@@ -10,7 +10,6 @@ import type { FieldValues, Path, PathValue, UseFormReturn } from "react-hook-for
  * fail validation ("… is required"). This reads the named inputs' live DOM
  * values into RHF (via `setValue`) before it validates, then runs the form's
  * normal `handleSubmit`.
- *
  * @param form    the `useForm` return for this form
  * @param fields  the text-input field names to sync from the DOM on submit
  * @param onValid called with the validated values (RHF's `handleSubmit` callback)
@@ -18,15 +17,16 @@ import type { FieldValues, Path, PathValue, UseFormReturn } from "react-hook-for
 export function autofillSafeSubmit<T extends FieldValues>(
   form: UseFormReturn<T>,
   fields: Path<T>[],
-  onValid: (values: T) => unknown
+  onValid: (values: T) => unknown,
 ) {
   return (event: FormEvent<HTMLFormElement>) => {
-    for (const field of fields) {
-      const el = event.currentTarget.elements.namedItem(field);
+    const { elements } = event.currentTarget;
+    fields.forEach((field) => {
+      const el = elements.namedItem(field);
       if (el instanceof HTMLInputElement) {
         form.setValue(field, el.value as PathValue<T, Path<T>>, { shouldValidate: false });
       }
-    }
+    });
     void form.handleSubmit(onValid)(event);
   };
 }

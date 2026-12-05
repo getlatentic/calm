@@ -1,13 +1,14 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { importRatings } from "../lib/api";
-import { RatingImportResult, RatingImportRow } from "../lib/experiments";
+import { useRatingImport } from "../hooks/useRatingImport";
+import { RatingImportResult } from "../lib/experiments";
 
 type FormValues = { payload: string };
 
@@ -16,78 +17,89 @@ const PLACEHOLDER = `[
   {"packet_code": "PKT-...", "rater_name": "Rater B", "overall_score": 4}
 ]`;
 
+function ImportHint() {
+  return (
+    <p className="mt-2 text-xs text-muted-foreground">
+      Paste a JSON array of {`{packet_code, rater_name, overall_score}`} rows.
+    </p>
+  );
+}
+
+function ImportFooter({ children }: { children: ReactNode }) {
+  return <div className="mt-2 flex items-center justify-between gap-3">{children}</div>;
+}
+
+function ImportStatus({ parseError, result }: { parseError: null | string; result: null | RatingImportResult }) {
+  const errorCount = result?.errors.length ?? 0;
+  const errorSuffix = errorCount ? ` · ${errorCount} error(s)` : "";
+  return (
+    <div className="text-xs">
+      {parseError && <span className="text-destructive">{parseError}</span>}
+      {result && (
+        <span className="text-muted-foreground">
+          Imported {result.imported}, updated {result.updated}, skipped {result.skipped}
+          {errorSuffix}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ImportErrors({ errors }: { errors: string[] }) {
+  return (
+    <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-destructive">
+      {errors.map((error) => (
+        <li key={error}>{error}</li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * Research-manager action: paste a JSON array of offline ratings (packet_code +
  * rater_name + overall_score) to bulk-import them — e.g. ratings collected on paper
  * or in a spreadsheet. Imported ratings flow straight into the results dashboards.
  */
 export function OfflineRatingImport() {
-  const queryClient = useQueryClient();
-  const { register, handleSubmit } = useForm<FormValues>({ defaultValues: { payload: "" } });
-  const [parseError, setParseError] = useState<string | null>(null);
-  const [result, setResult] = useState<RatingImportResult | null>(null);
-
-  const mutation = useMutation({
-    mutationFn: (rows: RatingImportRow[]) => importRatings(rows),
-    onSuccess: (data) => {
-      setResult(data);
-      void queryClient.invalidateQueries({ queryKey: ["experimentRatings"] });
-      void queryClient.invalidateQueries({ queryKey: ["investigationResults"] });
-    },
+  const { register, handleSubmit } = useForm<FormValues>({
+    defaultValues: { payload: "" },
   });
-
-  const submit = handleSubmit((values) => {
-    setParseError(null);
-    setResult(null);
-    let rows: RatingImportRow[];
-    try {
-      const parsed = JSON.parse(values.payload);
-      rows = Array.isArray(parsed) ? parsed : parsed.ratings;
-      if (!Array.isArray(rows)) throw new Error("Expected an array of rating rows.");
-    } catch (error) {
-      setParseError(error instanceof Error ? error.message : "Invalid JSON.");
-      return;
-    }
-    mutation.mutate(rows);
-  });
+  const { parseError, result, submit, isPending } = useRatingImport();
+  const onImport = handleSubmit((values) => submit(values.payload));
+  const importErrors = result?.errors ?? [];
+  const hasImportErrors = importErrors.length > 0;
 
   return (
-    <Collapsible className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-(--ink)">
-        Import offline ratings
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <p className="mt-2 text-xs text-(--muted)">
-          Paste a JSON array of {`{packet_code, rater_name, overall_score}`} rows.
-        </p>
-        <Textarea
-          {...register("payload")}
-          rows={6}
-          placeholder={PLACEHOLDER}
-          className="mt-3 min-h-32 p-2 font-mono text-xs md:text-xs"
-        />
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <div className="text-xs">
-            {parseError ? <span className="text-(--danger)">{parseError}</span> : null}
-            {result ? (
-              <span className="text-(--muted)">
-                Imported {result.imported}, updated {result.updated}, skipped {result.skipped}
-                {result.errors.length ? ` · ${result.errors.length} error(s)` : ""}
-              </span>
-            ) : null}
-          </div>
-          <Button size="sm" onClick={submit} isLoading={mutation.isPending}>
-            Import ratings
-          </Button>
-        </div>
-        {result && result.errors.length ? (
-          <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-(--danger)">
-            {result.errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        ) : null}
-      </CollapsibleContent>
-    </Collapsible>
+    <Card size="sm">
+      <CardContent>
+        <Collapsible>
+          <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-foreground">
+            Import offline ratings
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ImportHint />
+            <Textarea
+              {...register("payload")}
+              className="mt-3 min-h-32 p-2 font-mono text-xs md:text-xs"
+              placeholder={PLACEHOLDER}
+              rows={6}
+            />
+            <ImportFooter>
+              <ImportStatus parseError={parseError} result={result} />
+              <Button
+                isLoading={isPending}
+                size="sm"
+                onClick={() => {
+                  void onImport();
+                }}
+              >
+                Import ratings
+              </Button>
+            </ImportFooter>
+            {hasImportErrors && <ImportErrors errors={importErrors} />}
+          </CollapsibleContent>
+        </Collapsible>
+      </CardContent>
+    </Card>
   );
 }

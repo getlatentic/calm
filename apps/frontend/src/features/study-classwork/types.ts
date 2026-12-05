@@ -1,24 +1,24 @@
-export type ClassworkQuestion = {
-  n: number;
-  lesson_objective_id: string;
-  text: string;
-  answer: string | null;
+type ClassworkQuestion = {
+  answer: null | string;
   /** Where the answer came from: the teacher's correction, or derived by the researcher. */
-  answer_source: string | null;
+  answer_source: null | string;
+  lesson_objective_id: string;
+  n: number;
+  text: string;
 };
 
 export type ClassworkAnswer = {
+  mark: string;
+  misconception_code: null | string;
+  misconception_why: null | string;
   n: number;
-  mark: "correct" | "incorrect" | "unmarked" | string;
   /** The transcriber could not read the teacher's mark with certainty. */
   uncertain: boolean;
   working: string;
-  misconception_code: string | null;
-  misconception_why: string | null;
 };
 
 /** A lesson's classwork questions, and one learner's marked script if they sat it. */
 export type LearnerClasswork = {
   questions: ClassworkQuestion[];
-  script: { teacher_total: string; capture_complete: boolean; answers: ClassworkAnswer[] } | null;
+  script: null | { answers: ClassworkAnswer[]; capture_complete: boolean; teacher_total: string };
 };

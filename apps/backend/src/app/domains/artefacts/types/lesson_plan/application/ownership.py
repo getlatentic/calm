@@ -107,3 +107,13 @@ async def teacher_owned_plan_version_ids(
         .where(TeacherWorkspace.teacher_id == teacher_id, still_teaches())
     )
     return list((await db.execute(stmt)).scalars().all())
+
+
+async def lesson_of_plan_version(db: AsyncSession, plan_version_id: str) -> uuid.UUID | None:
+    """The lesson period a plan version is a plan of; none for a version that does not exist."""
+    lesson: uuid.UUID | None = await db.scalar(
+        select(LessonPlan.lesson_period_id)
+        .join(PlanVersion, PlanVersion.plan_id == LessonPlan.plan_id)
+        .where(PlanVersion.version_id == plan_version_id)
+    )
+    return lesson

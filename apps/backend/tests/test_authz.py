@@ -16,19 +16,23 @@ Two layers under test:
 from __future__ import annotations
 
 import uuid
+from typing import cast
 
 import casbin
 import pytest
 from casbin import StringAdapter
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.shared import authz
-from app.shared.auth import (
+from app.shared.auth import Actor
+from app.shared.roles import (
+    ROLE_ADMIN,
     ROLE_ANONYMOUS,
     ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_TEACHER,
-    Actor,
 )
+from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 
 # Stable test identities. UUIDs go straight into the ``g`` rows so the in-memory
 # enforcer sees the same subject the production ``enforce()`` would compute.
@@ -36,6 +40,7 @@ RESEARCHER_ID = uuid.UUID(int=1)
 TEACHER_JANE_ID = uuid.UUID(int=2)
 TEACHER_BOB_ID = uuid.UUID(int=3)
 RATER_RHEA_ID = uuid.UUID(int=4)
+ADMIN_ADA_ID = uuid.UUID(int=5)
 WORKSPACE_JANE_ID = uuid.UUID(int=10)
 WORKSPACE_BOB_ID = uuid.UUID(int=11)
 
@@ -43,7 +48,8 @@ WORKSPACE_BOB_ID = uuid.UUID(int=11)
 # ``casbin_policy_seed._CAPABILITY_POLICIES``. Keep in lock-step with that seed:
 # the teacher deliberately holds NO ``experiment:*`` verb (detail/story/stats are
 # researcher surfaces) and NO ``c4_decision:*`` verb (C4 is now ``pack:* approve``).
-POLICY_TEXT = f"""
+POLICY_TEXT = (
+    f"""
 p, researcher, *, *, allow
 p, teacher, lesson_plan:*, author_plan, allow
 p, teacher, lesson_plan:*, freeze_plan, allow
@@ -68,7 +74,14 @@ g, {RESEARCHER_ID}, researcher
 g, {TEACHER_JANE_ID}, teacher
 g, {TEACHER_BOB_ID}, teacher
 g, {RATER_RHEA_ID}, rater
+g, {ADMIN_ADA_ID}, admin
 """.strip()
+    + "".join(
+        f"\np, admin, {obj}, {act}, allow"
+        for role, obj, act in _CAPABILITY_POLICIES
+        if role == "admin"
+    )
+)
 
 
 @pytest.fixture(autouse=True)
@@ -95,7 +108,7 @@ def _actor(*, role: str, user_id: uuid.UUID | None) -> Actor:
 # Tests don't use the DB session for the policy layer; we still need a
 # placeholder because ``enforce`` typing wants one. ``None`` is fine — the
 # unscoped branch returns before any DB call.
-_NO_DB = None  # type: ignore[assignment]
+_NO_DB = cast("AsyncSession", None)
 
 
 # ===== Anonymous always denied =====
@@ -174,6 +187,67 @@ async def test_teacher_allowed_for_declared_capabilities(obj: str, act: str) -> 
 )
 async def test_teacher_denied_for_undeclared_capabilities(obj: str, act: str, reason: str) -> None:
     actor = _actor(role=ROLE_TEACHER, user_id=TEACHER_JANE_ID)
+    with pytest.raises(authz._Forbidden):
+        await authz.enforce(actor, obj=obj, act=act, db=_NO_DB)
+
+
+# ===== Admin: teaches like a teacher and runs the admin pages, nothing more =====
+
+_ADMIN_PAGE_VERBS = [
+    ("auth/user:any", "read"),
+    ("auth/user:any", "create"),
+    ("auth/user:any", "update"),
+    ("school:S-1", "read"),
+    ("school:S-1", "create"),
+    ("school:S-1", "update"),
+    ("learner:any", "create"),
+    ("learner:any", "update"),
+    ("ops:any", "read"),
+    ("ops:any", "manage"),
+]
+
+
+def test_the_seed_holds_no_admin_wildcard() -> None:
+    admin_rows = [row for row in _CAPABILITY_POLICIES if row[0] == authz.CASBIN_ROLE_ADMIN]
+    assert admin_rows
+    assert all(obj != "*" and act != "*" for _, obj, act in admin_rows)
+
+
+def test_admin_holds_every_teacher_verb_and_the_admin_page_verbs() -> None:
+    held = {(obj, act) for role, obj, act in _CAPABILITY_POLICIES if role == "admin"}
+    teacher = {(obj, act) for role, obj, act in _CAPABILITY_POLICIES if role == "teacher"}
+    assert teacher <= held
+    assert {(obj.split(":")[0] + ":*", act) for obj, act in _ADMIN_PAGE_VERBS} <= held
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("obj", "act"),
+    [("lesson_plan:LPV-1", "author_plan"), ("content:any", "approve"), *_ADMIN_PAGE_VERBS],
+)
+async def test_admin_may_teach_and_run_the_admin_pages(obj: str, act: str) -> None:
+    actor = _actor(role=ROLE_ADMIN, user_id=ADMIN_ADA_ID)
+    await authz.enforce(actor, obj=obj, act=act, db=_NO_DB)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("obj", "act"),
+    [
+        ("experiment:EXP-1", "read"),
+        ("experiment:EXP-1", "create"),
+        ("rating:any", "read"),
+        ("rating:any", "import"),
+        ("assignment:any", "create"),
+        ("audit:any", "build"),
+        ("study:INV-1", "read"),
+        ("synthetic:any", "trigger"),
+        ("execution:any", "export"),
+        ("school:S-1", "delete"),
+    ],
+)
+async def test_admin_is_denied_the_research_surfaces(obj: str, act: str) -> None:
+    actor = _actor(role=ROLE_ADMIN, user_id=ADMIN_ADA_ID)
     with pytest.raises(authz._Forbidden):
         await authz.enforce(actor, obj=obj, act=act, db=_NO_DB)
 

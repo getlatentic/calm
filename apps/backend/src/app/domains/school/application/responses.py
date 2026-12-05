@@ -30,6 +30,7 @@ def school_response(
         id=school.id,
         name=school.name,
         school_code=school.code,
+        kind=school.kind,
         default_academic_year=school.default_academic_year,
         current_term=school.current_term,
         created_at=school.created_at,
@@ -83,6 +84,5 @@ def teacher_option_response(teacher: User) -> TeacherOptionResponse:
     return TeacherOptionResponse(
         id=teacher.id,
         full_name=teacher.full_name,
-        auth_id=teacher.auth_id,
         email=teacher.email,
     )

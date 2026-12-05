@@ -6,7 +6,7 @@ import secrets
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import CursorResult, delete, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
@@ -170,14 +170,42 @@ class SqlAlchemyLearnerSignIns:
             )
         )
 
-    async def set_failed_attempts(
-        self, user_id: uuid.UUID, *, failed_attempts: int, locked_until: datetime | None
-    ) -> None:
+    async def count_attempt(self, user_id: uuid.UUID, now: datetime) -> int | None:
+        counted = await self._db.execute(
+            update(LearnerSignIn)
+            .where(
+                LearnerSignIn.user_id == user_id,
+                or_(LearnerSignIn.locked_until.is_(None), LearnerSignIn.locked_until <= now),
+            )
+            .values(failed_attempts=LearnerSignIn.failed_attempts + 1)
+        )
+        if isinstance(counted, CursorResult) and counted.rowcount == 0:
+            return None
+        # The update holds the row until commit, so this reads the count it made.
+        attempts: int | None = await self._db.scalar(
+            select(LearnerSignIn.failed_attempts).where(LearnerSignIn.user_id == user_id)
+        )
+        return attempts
+
+    async def lock(self, user_id: uuid.UUID, *, until: datetime) -> None:
         await self._db.execute(
             update(LearnerSignIn)
             .where(LearnerSignIn.user_id == user_id)
-            .values(failed_attempts=failed_attempts, locked_until=locked_until)
+            .values(failed_attempts=0, locked_until=until)
         )
+
+    async def clear_attempts(self, user_id: uuid.UUID) -> None:
+        await self._db.execute(
+            update(LearnerSignIn)
+            .where(LearnerSignIn.user_id == user_id)
+            .values(failed_attempts=0, locked_until=None)
+        )
+
+    async def end_sessions(self, user_id: uuid.UUID, *, keeping: str | None = None) -> None:
+        ended = delete(SignInSession).where(SignInSession.user_id == user_id)
+        if keeping is not None:
+            ended = ended.where(SignInSession.token_hash != keeping)
+        await self._db.execute(ended)
 
     async def open_session(self, user_id: uuid.UUID, now: datetime) -> str:
         token = secrets.token_urlsafe(32)

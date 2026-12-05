@@ -7,7 +7,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_TEACHER
 
 
 async def assert_actor_owns_lesson(

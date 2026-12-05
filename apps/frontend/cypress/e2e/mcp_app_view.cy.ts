@@ -59,7 +59,7 @@ describe("engine content in the page of an MCP server", () => {
   });
 
   it("draws it in a sandboxed frame that holds the server's page", () => {
-    cy.visit(`/research/teacher/content/${contentId}`, as(teacher()));
+    cy.visit(`/app/content/${contentId}`, as(teacher()));
 
     cy.get('iframe[data-mcp-view="ready"]').as("view");
     cy.get("@view").should("have.attr", "sandbox", "allow-scripts");
@@ -72,7 +72,7 @@ describe("engine content in the page of an MCP server", () => {
   });
 
   it("draws the item again once it is approved", () => {
-    cy.visit(`/research/teacher/content/${contentId}`, as(teacher()));
+    cy.visit(`/app/content/${contentId}`, as(teacher()));
     cy.get('iframe[data-mcp-view="ready"]').should("exist");
 
     cy.contains("button", "Approve").click();

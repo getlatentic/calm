@@ -1,44 +1,67 @@
+import type { ReactNode } from "react";
+
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Section } from "@/shared/components/site/Section";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { useStudyStories } from "../hooks/useStudyStories";
 import type { StudyStory } from "../types";
 
+import { useStudyStories } from "../hooks/useStudyStories";
+import { CardGrid, ErrorNote, LinkedCard, MutedNote } from "./StudyParts";
+
 function place(story: StudyStory): string {
-  return [story.term, story.week != null ? `Week ${story.week}` : null].filter(Boolean).join(" · ");
+  return [story.term, story.week == null ? null : `Week ${story.week}`].filter(Boolean).join(" · ");
+}
+
+function StoryLink({ experimentId, children }: { children: ReactNode; experimentId: string }) {
+  return (
+    <Link className="group block h-full no-underline" href={`/study/stories/${experimentId}`}>
+      {children}
+    </Link>
+  );
+}
+
+function StoryPlace({ children }: { children: ReactNode }) {
+  return <span className="block text-xs text-muted-foreground">{children}</span>;
+}
+
+function StoryTitle({ children }: { children: ReactNode }) {
+  return <span className="mt-1 block font-semibold text-foreground">{children}</span>;
 }
 
 function StoryCard({ story }: { story: StudyStory }) {
   return (
-    <Link
-      href={`/study/stories/${story.experiment_id}`}
-      className="block h-full rounded-lg border border-(--line) bg-(--surface) p-5 no-underline transition hover:border-(--accent)"
-    >
-      <span className="block text-xs text-(--ink-2)">{place(story)}</span>
-      <span className="mt-1 block font-semibold text-(--ink)">{story.lesson_title}</span>
-    </Link>
+    <StoryLink experimentId={story.experiment_id}>
+      <LinkedCard>
+        <StoryPlace>{place(story)}</StoryPlace>
+        <StoryTitle>{story.lesson_title}</StoryTitle>
+      </LinkedCard>
+    </StoryLink>
   );
 }
 
 function Stories() {
   const view = useStudyStories();
   switch (view.kind) {
-    case "loading":
-      return <p className="text-sm text-(--ink-2)">Loading…</p>;
-    case "error":
-      return <p className="text-sm text-(--danger-ink)">The stories didn&apos;t load. Refresh to try again.</p>;
     case "empty":
-      return <p className="text-sm text-(--ink-2)">No stories are published yet.</p>;
+      return <MutedNote>No stories are published yet.</MutedNote>;
+    case "error":
+      return <ErrorNote>The stories didn&apos;t load. Refresh to try again.</ErrorNote>;
     case "list":
       return (
-        <ul className="grid gap-4 md:grid-cols-3">
+        <CardGrid columns={3}>
           {view.stories.map((story) => (
             <li key={story.experiment_id}>
               <StoryCard story={story} />
             </li>
           ))}
-        </ul>
+        </CardGrid>
       );
+    case "loading":
+      return <ContentSkeleton label="Loading" />;
+    default:
+      return assertNever(view);
   }
 }
 

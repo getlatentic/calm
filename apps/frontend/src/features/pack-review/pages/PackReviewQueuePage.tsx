@@ -1,7 +1,9 @@
+import { ErrorNote } from "@/features/evaluation/components/Notice";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
 import { PendingPackList } from "../components/PendingPackList";
+import { AgentHint, QueueHeader, QueueLayout, QueueSection } from "../components/QueueParts";
 import { usePendingPacks } from "../hooks/usePendingPacks";
 
 /**
@@ -12,38 +14,30 @@ export default function PackReviewQueuePage() {
   const { packs, isLoading, isError } = usePendingPacks();
   const approved = usePendingPacks(undefined, "approved");
 
+  const summary = isLoading
+    ? ""
+    : `${packs.length} to review. Each learner has one note per lesson. A learner sees their note once you approve it.`;
+
   const panel = (
     <RightPanel
+      agent={<AgentHint>Each note has its own chat with the agent. Open a note to talk to it.</AgentHint>}
       needs={[]}
-      agent={
-        <p className="text-xs text-(--faint)">
-          Each note has its own chat with the agent. Open a note to talk to it.
-        </p>
-      }
     />
   );
 
   return (
     <WorkspacePage panel={panel}>
-      <div className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-(--ink)">Personalised notes</h1>
-          <p className="text-xs text-(--ink-2)">
-            {isLoading ? "" : `${packs.length} to review. Each learner has one note per lesson. A learner sees their note once you approve it.`}
-          </p>
-        </header>
+      <QueueLayout>
+        <QueueHeader title="Personalised notes">{summary}</QueueHeader>
 
-        {isError ? (
-          <p className="text-sm text-(--danger)">We couldn&apos;t load the notes. Please refresh in a moment.</p>
-        ) : null}
+        {isError && <ErrorNote>We couldn&apos;t load the notes. Please refresh in a moment.</ErrorNote>}
 
-        <PendingPackList packs={packs} isLoading={isLoading} />
+        <PendingPackList isLoading={isLoading} packs={packs} />
 
-        <section aria-label="Approved notes" className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold text-(--ink)">Approved</h2>
-          <PendingPackList packs={approved.packs} isLoading={approved.isLoading} kind="approved" />
-        </section>
-      </div>
+        <QueueSection label="Approved notes" title="Approved">
+          <PendingPackList isLoading={approved.isLoading} kind="approved" packs={approved.packs} />
+        </QueueSection>
+      </QueueLayout>
     </WorkspacePage>
   );
 }

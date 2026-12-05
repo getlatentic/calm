@@ -1,9 +1,11 @@
+import type { GazeSlot, Session, SessionState } from "@calm/attention";
+
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import type { GazeSlot, Session, SessionState } from "@calm/attention";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Cue } from "./lookAwayScript";
+
 import { useLookAwayRecording } from "./useLookAwayRecording";
 
 beforeEach(() => vi.useFakeTimers());
@@ -39,9 +41,13 @@ function fakeSession(): Pick<Session, "getState"> {
 it("steps through the cues and records one settled second at a time against them", () => {
   const session = fakeSession();
   const { result } = renderHook(() => useLookAwayRecording(session, SCRIPT, true));
-  act(() => void vi.advanceTimersByTime(1_000));
+  act(() => {
+    vi.advanceTimersByTime(1_000);
+  });
   expect(result.current.cue?.id).toBe("read");
-  act(() => void vi.advanceTimersByTime(8_000));
+  act(() => {
+    vi.advanceTimersByTime(8_000);
+  });
   expect(result.current.done).toBe(true);
   expect(result.current.rows.map((row) => [row.cue, row.slot])).toEqual([
     ["read", "on"],

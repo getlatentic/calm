@@ -8,7 +8,7 @@ import { downloadLessonPlanPdf, downloadPackPdf } from "../lib/api";
  * Downloads the lesson plan as a WeasyPrint PDF and saves it locally.
  * Same render pipeline as the H1/H2/audit pack exports.
  */
-export const useDownloadLessonPlanPdf = (planVersionId: string | null | undefined) =>
+export const useDownloadLessonPlanPdf = (planVersionId: null | string | undefined) =>
   useMutation({
     mutationFn: async () => downloadLessonPlanPdf(planVersionId ?? ""),
     onSuccess: ({ blob, filename }) => saveBlob(blob, filename),

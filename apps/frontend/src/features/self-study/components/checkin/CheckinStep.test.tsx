@@ -1,12 +1,13 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Session } from "@calm/attention";
-import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { createAttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
-import { noteToManifest } from "@/shared/lib/attention/noteLesson";
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it } from "vitest";
+
 import { strategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
 import { readCheckins } from "@/shared/lib/attention/checkinRecords";
+import { createAttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
+import { noteToManifest } from "@/shared/lib/attention/noteLesson";
 
 import { CheckinStep } from "./CheckinStep";
 
@@ -15,13 +16,28 @@ const manifest = noteToManifest({
   plan_version_id: "plan-1",
   subtopic: "Fractions",
   steps: [
-    { step_id: "a", title: "Review", blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }] },
-    { step_id: "b", title: "Example", blocks: [{ type: "worked_example", id: "w1", problem: "Compare 2/3 and 3/4.", steps: [{ label: "Step 1", content: "Use twelfths." }], final_answer: "3/4 is greater." }] },
+    {
+      step_id: "a",
+      title: "Review",
+      blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }],
+    },
+    {
+      step_id: "b",
+      title: "Example",
+      blocks: [
+        {
+          type: "worked_example",
+          id: "w1",
+          problem: "Compare 2/3 and 3/4.",
+          steps: [{ label: "Step 1", content: "Use twelfths." }],
+          final_answer: "3/4 is greater.",
+        },
+      ],
+    },
   ],
 });
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
 
 /** A session reading the note with no sensor, as a learner who asked for help would have. */
 function readingSession(): Session {
@@ -33,9 +49,17 @@ function readingSession(): Session {
 }
 
 function draw(session: Session) {
-  const overlay = session.getState().overlay;
-  if (overlay === null) return null;
-  return render(<CheckinStep session={session} overlay={overlay} label="Refocus 1" rows={[]} where={null} sectionIds={["a", "b"]} />);
+  const { overlay } = session.getState();
+  if (overlay === null) {
+    return null;
+  }
+  return render(
+    <CheckinStep
+      context={{ label: "Refocus 1", rows: [], where: null, sectionIds: ["a", "b"] }}
+      overlay={overlay}
+      session={session}
+    />,
+  );
 }
 
 it("asking for help offers what the note holds, and tapping one applies it at once", () => {
@@ -54,16 +78,25 @@ it("asking for help offers what the note holds, and tapping one applies it at on
 it("the chosen example is marked in its section until the learner says they have finished it", () => {
   const session = readingSession();
   session.selfCaught();
-  const overlay = session.getState().overlay;
-  if (overlay?.kind !== "support") throw new Error("expected support options");
-  session.chooseSupport(overlay.options.find((option) => option.support === "worked_example")!);
+  const { overlay } = session.getState();
+  if (overlay?.kind !== "support") {
+    throw new Error("expected support options");
+  }
+  const workedExample = overlay.options.find((option) => option.support === "worked_example");
+  if (workedExample === undefined) {
+    throw new Error("expected a worked-example option");
+  }
+  session.chooseSupport(workedExample);
 
   const latest = () => readCheckins(session.recorder.events).done.at(-1);
-  expect(strategyInNote(latest(), manifest, false)).toMatchObject({ support: "worked_example", sectionId: "b", finished: false });
+  expect(strategyInNote(latest(), manifest, false)).toMatchObject({
+    support: "worked_example",
+    sectionId: "b",
+    finished: false,
+  });
 
   session.finishStrategy();
   expect(session.getState().overlay?.kind).toBe("reflection");
-  cleanup();
   draw(session);
   fireEvent.click(screen.getByText("Yes"));
   expect(latest()?.outcome).toMatchObject({ kind: "chose", helped: "yes" });

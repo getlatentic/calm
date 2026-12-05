@@ -23,12 +23,8 @@ class UserApplicationService:
     ) -> User | None:
         return await self.repository.get_user_by_auth_id(db, auth_id)
 
-    async def list_users(
-        self,
-        *,
-        db: AsyncSession,
-    ) -> list[User]:
-        return await self.repository.list_users(db)
+    async def list_teaching_staff(self, *, db: AsyncSession) -> list[User]:
+        return await self.repository.list_teaching_staff(db)
 
     async def create_user(
         self,

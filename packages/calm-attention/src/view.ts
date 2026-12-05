@@ -1,30 +1,32 @@
-import type { Evidence, ItemEvidence, ObjectiveEvidence, StrategyEvidence, AttentionEvidence } from "./evidence";
 import type { Mode } from "./events";
+import type { AttentionEvidence, Evidence, ItemEvidence, ObjectiveEvidence, StrategyEvidence } from "./evidence";
+
+import { assertNever } from "./assert-never";
 
 export type { Mode };
 
 /** S0: the CALM mastery baseline. Objective-level assessment only. */
-export interface ViewS0 {
+export type ViewS0 = {
   mode: "S0";
   objectives: ObjectiveEvidence[];
-}
+};
 
 /** S1: S0 plus during-task evidence: practice, confidence and strategy. No attention fields. */
-export interface ViewS1 {
+export type ViewS1 = {
+  items: ItemEvidence[];
   mode: "S1";
   objectives: ObjectiveEvidence[];
-  items: ItemEvidence[];
   strategies: StrategyEvidence;
-}
+};
 
 /** S2: S1 plus thought reports, meta-awareness and gaze check-in context. */
-export interface ViewS2 {
+export type ViewS2 = {
+  attention: AttentionEvidence;
+  items: ItemEvidence[];
   mode: "S2";
   objectives: ObjectiveEvidence[];
-  items: ItemEvidence[];
   strategies: StrategyEvidence;
-  attention: AttentionEvidence;
-}
+};
 
 export type View = ViewS0 | ViewS1 | ViewS2;
 
@@ -50,5 +52,7 @@ export function viewFor(mode: Mode, evidence: Evidence): View {
         strategies: evidence.strategies,
         attention: evidence.attention,
       };
+    default:
+      return assertNever(mode);
   }
 }

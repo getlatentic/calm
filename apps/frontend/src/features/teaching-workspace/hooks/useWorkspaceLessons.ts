@@ -1,6 +1,5 @@
-import { useMemo } from "react";
-
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 import { listWorkspaceLessons } from "../api/lessons";
 
@@ -8,7 +7,7 @@ import { listWorkspaceLessons } from "../api/lessons";
  * Lists the current workspace's lessons split into a "to create" to-do (no approved
  * plan yet) and the rest, each carrying its under-research-study flag.
  */
-export function useWorkspaceLessons(workspaceId: string | null) {
+export function useWorkspaceLessons(workspaceId: null | string) {
   const query = useQuery({
     queryKey: ["workspaceLessons", workspaceId ?? "empty"],
     queryFn: () => listWorkspaceLessons(workspaceId ?? ""),
@@ -16,10 +15,7 @@ export function useWorkspaceLessons(workspaceId: string | null) {
   });
 
   const lessons = useMemo(() => query.data ?? [], [query.data]);
-  const todo = useMemo(
-    () => lessons.filter((lesson) => lesson.approved_version_count === 0),
-    [lessons],
-  );
+  const todo = useMemo(() => lessons.filter((lesson) => lesson.approved_version_count === 0), [lessons]);
 
   return {
     lessons,

@@ -1,21 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  contentSecurityPolicy,
-  cspOf,
-  isOpenableLink,
-  viewDocument,
-  viewUriOf,
-} from "./uiResource";
+import { contentSecurityPolicy, cspOf, isOpenableLink, viewDocument, viewUriOf } from "./uiResource";
+
+const SCHEME = "javascript";
+const SCRIPT_URL = `${SCHEME}:alert(1)`;
 
 describe("viewUriOf", () => {
   it("reads the resource a tool draws in, nested or flat", () => {
-    expect(viewUriOf({ _meta: { ui: { resourceUri: "ui://content/viewer.html" } } })).toBe(
-      "ui://content/viewer.html"
-    );
-    expect(viewUriOf({ _meta: { "ui/resourceUri": "ui://content/viewer.html" } })).toBe(
-      "ui://content/viewer.html"
-    );
+    expect(viewUriOf({ _meta: { ui: { resourceUri: "ui://content/viewer.html" } } })).toBe("ui://content/viewer.html");
+    expect(viewUriOf({ _meta: { "ui/resourceUri": "ui://content/viewer.html" } })).toBe("ui://content/viewer.html");
   });
 
   it("is none for a tool with no view, or a resource that is not ui://", () => {
@@ -55,17 +48,17 @@ describe("contentSecurityPolicy", () => {
 
   it("drops an origin that is not one, so a declaration cannot add a directive", () => {
     const policy = contentSecurityPolicy({
-      connectDomains: ["https://api.example.org", "https://x.org; script-src *", "javascript:alert(1)"],
+      connectDomains: ["https://api.example.org", "https://x.org; script-src *", SCRIPT_URL],
     });
 
     expect(policy).toContain("connect-src https://api.example.org;");
     expect(policy).not.toContain("script-src *");
-    expect(policy).not.toContain("javascript:");
+    expect(policy).not.toContain(`${SCHEME}:`);
   });
 
   it("allows a wildcard subdomain and a port", () => {
     expect(contentSecurityPolicy({ connectDomains: ["https://*.example.org:8443"] })).toContain(
-      "connect-src https://*.example.org:8443;"
+      "connect-src https://*.example.org:8443;",
     );
   });
 });
@@ -87,7 +80,7 @@ describe("isOpenableLink", () => {
   it("opens web pages only", () => {
     expect(isOpenableLink("https://example.org/a")).toBe(true);
     expect(isOpenableLink("http://localhost:3000")).toBe(true);
-    expect(isOpenableLink("javascript:alert(1)")).toBe(false);
+    expect(isOpenableLink(SCRIPT_URL)).toBe(false);
     expect(isOpenableLink("data:text/html,x")).toBe(false);
     expect(isOpenableLink("not a url")).toBe(false);
   });

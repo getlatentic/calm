@@ -1,29 +1,18 @@
 import katex from "katex";
 
-/**
- * TeX as KaTeX reads it.
- *
- * The textbook was typeset for MathJax, and its records lost escapes on the way into
- * JSON and Python strings; the model copies both into what it writes. Each rewrite here
- * keeps what the author meant and changes only how it is spelled.
- */
-export function asKatex(tex: string): string {
-  return withRowBreaks(
-    withColumnSpecs(withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex)))),
-  ).replace(/\\require\{[^}]*\}/g, "");
-}
-
 const known = new Map<string, boolean>();
 
 /** Whether KaTeX has a command of this name: it names the ones it lacks as undefined. */
-export function isKatexCommand(name: string): boolean {
+function isKatexCommand(name: string): boolean {
   const cached = known.get(name);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
   let found = true;
   try {
     katex.renderToString(`\\${name}`, { throwOnError: true, strict: "ignore" });
   } catch (error) {
-    found = !String((error as Error).message).includes("Undefined control sequence");
+    found = !(error instanceof Error && error.message.includes("Undefined control sequence"));
   }
   known.set(name, found);
   return found;
@@ -54,9 +43,7 @@ function withEatenEscapes(tex: string): string {
       const letter = EATEN[whole[0]];
       const always = "bfav".includes(letter);
       const enough = letter !== "n" || letters.length >= 2;
-      return always || (enough && isKatexCommand(letter + letters))
-        ? `\\${letter}${letters}`
-        : whole;
+      return always || (enough && isKatexCommand(letter + letters)) ? `\\${letter}${letters}` : whole;
     })
     .replace(/(?<![\\A-Za-z])ewline(?![A-Za-z])/g, "\\newline");
 }
@@ -78,6 +65,25 @@ const ENCLOSURES: Record<string, (body: string) => string> = {
   downdiagonalstrike: (body) => `\\bcancel{${body}}`,
 };
 
+/** The index of the `}` closing a group whose body starts at `start`, or -1. */
+function closingBrace(tex: string, start: number): number {
+  let depth = 1;
+  for (let index = start; index < tex.length; index += 1) {
+    const char = tex[index];
+    if (char === "\\") {
+      index += 1;
+    } else if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return index;
+      }
+    }
+  }
+  return -1;
+}
+
 /**
  * MathJax's `\enclose{notation}[attributes]{body}`. A notation KaTeX has no equivalent
  * for keeps its body; a `mathcolor` attribute keeps its colour.
@@ -87,39 +93,42 @@ function withEnclosures(tex: string): string {
   let rest = tex;
   for (;;) {
     const found = /\\enclose\{([^}]*)\}(?:\[([^\]]*)\])?\{/.exec(rest);
-    if (!found) return out + rest;
+    if (!found) {
+      return out + rest;
+    }
     const end = closingBrace(rest, found.index + found[0].length);
-    if (end < 0) return out + rest;
+    if (end < 0) {
+      return out + rest;
+    }
     const body = rest.slice(found.index + found[0].length, end);
     const notation = found[1].split(/[\s,]+/).find((name) => name in ENCLOSURES);
     const drawn = notation ? ENCLOSURES[notation](body) : `{${body}}`;
-    const colour = /mathcolor\s*=\s*"?([#\w]+)"?/.exec(found[2] ?? "")?.[1];
+    const colour = /mathcolor\s*=\s*"?([#\w]+)"?/.exec(found.at(2) ?? "")?.[1];
     out += rest.slice(0, found.index) + (colour ? `\\textcolor{${colour}}{${drawn}}` : drawn);
     rest = rest.slice(end + 1);
   }
 }
 
-/** The index of the `}` closing a group whose body starts at `start`, or -1. */
-function closingBrace(tex: string, start: number): number {
-  let depth = 1;
-  for (let index = start; index < tex.length; index += 1) {
-    const char = tex[index];
-    if (char === "\\") index += 1;
-    else if (char === "{") depth += 1;
-    else if (char === "}" && (depth -= 1) === 0) return index;
-  }
-  return -1;
-}
-
 /** MathJax reads `{array}{2}` as two columns; KaTeX wants a letter for each. */
 function withColumnSpecs(tex: string): string {
-  return tex.replace(/\\begin\{array\}\{(\d+)\}/g, (_whole, count: string) => {
-    return `\\begin{array}{${"l".repeat(Number(count))}}`;
-  });
+  return tex.replace(
+    /\\begin\{array\}\{(\d+)\}/g,
+    (_whole, count: string) => `\\begin{array}{${"l".repeat(Number(count))}}`,
+  );
 }
 
 const ENVIRONMENT =
-  /\\begin\{(array|aligned|align\*?|gathered|gather\*?|split|cases|[pbBvV]?matrix)\}((?:\{[lcr|\s]*\})?)([\s\S]*?)\\end\{\1\}/g;
+  /\\begin\{(array|aligned|gathered|split|cases|[pbBvV]?matrix|(?:align|gather)\*?)\}((?:\{[lcr|\s]*\})?)([\s\S]*?)\\end\{\1\}/g;
+
+/** The pieces of a body between its `\hline`s, trimmed on the sides that touch a rule. */
+function betweenRules(body: string): string[] {
+  const pieces = body.split("\\hline");
+  const last = pieces.length - 1;
+  return pieces.map((piece, index) => {
+    const fromRule = index === 0 ? piece : piece.trimStart();
+    return index === last ? fromRule : fromRule.trimEnd();
+  });
+}
 
 /**
  * Inside an environment MathJax takes `\newline` as the row break `\\`. A row the
@@ -128,17 +137,34 @@ const ENVIRONMENT =
  */
 function withRowBreaks(tex: string): string {
   return tex.replace(ENVIRONMENT, (_whole, name: string, columns: string, body: string) => {
-    const rows = body
-      .replace(/\\newline(?![A-Za-z])/g, "\\\\")
-      .replace(/(?<!\\)\\(?!\\)\s*(?=\\hline)/g, "\\\\ ")
-      .replace(/(?<!\\)\\\s*$/, "\\\\ ")
-      .split(/\s*\\hline\s*/);
+    const rows = betweenRules(
+      body
+        .replace(/\\newline(?![A-Za-z])/g, "\\\\")
+        .replace(/(?<!\\)\\(?!\\)\s*(?=\\hline)/g, "\\\\ ")
+        .replace(/(?<!\\)\\\s*$/, "\\\\ "),
+    );
     const ruled = rows.map((row, index) => {
       const before = (rows[index - 1] ?? "").trim();
-      if (index === 0) return row;
+      if (index === 0) {
+        return row;
+      }
       const rule = before === "" || before.endsWith("\\\\") ? " \\hline" : " \\\\ \\hline";
       return row === "" ? rule : `${rule} ${row}`;
     });
     return `\\begin{${name}}${columns}${ruled.join("")}\\end{${name}}`;
   });
+}
+
+/**
+ * TeX as KaTeX reads it.
+ *
+ * The textbook was typeset for MathJax, and its records lost escapes on the way into
+ * JSON and Python strings; the model copies both into what it writes. Each rewrite here
+ * keeps what the author meant and changes only how it is spelled.
+ */
+export function asKatex(tex: string): string {
+  return withRowBreaks(withColumnSpecs(withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex))))).replace(
+    /\\require\{[^}]*\}/g,
+    "",
+  );
 }

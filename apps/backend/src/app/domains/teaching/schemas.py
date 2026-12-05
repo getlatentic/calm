@@ -8,6 +8,7 @@ from calm.json_types import JsonObject
 from calm.learners.state import ObjectiveBand
 from pydantic import BaseModel, Field
 
+from app.shared.paging import Page
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
@@ -82,16 +83,35 @@ class LastClassTestResponse(BaseModel):
     taken_at: UtcDatetime
 
 
+class TestScoreResponse(BaseModel):
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+
+
 class ClassLearnerResponse(BaseModel):
     student_id: str
     full_name: str
     last_test: LastClassTestResponse | None
+    #: Their newest class tests, oldest first, to show which way they are going.
+    recent: list[TestScoreResponse] = []
+    #: In their latest test, the objective they most need help with; none when all are strengths.
+    weakest_objective: str | None = None
     notes_to_review: int = 0
     notes_approved: int = 0
 
 
 class ClassLearnersResponse(BaseModel):
     learners: list[ClassLearnerResponse]
+
+
+class ClassLearnerPage(Page[ClassLearnerResponse]):
+    """One page of a class's learners; how many the class holds, and the notes waiting across it."""
+
+    class_size: int
+    notes_to_review: int
+    #: How many of the whole class are in each band by their latest test; "untested" for none yet.
+    band_counts: dict[str, int]
 
 
 class LearnerTestResponse(BaseModel):
@@ -150,6 +170,30 @@ class LessonReviewsResponse(BaseModel):
     """The lessons with something waiting for the teacher; the others are left out."""
 
     lessons: list[LessonReviewResponse]
+
+
+class ChatAboutResponse(BaseModel):
+    """A content type a chat was about."""
+
+    type: str
+    label: str
+
+
+class ClassChatResponse(BaseModel):
+    """A lesson's chat with the agent."""
+
+    lesson_period_id: uuid.UUID
+    title: str
+    week: int
+    #: What it was about, the most recent first.
+    about: list[ChatAboutResponse]
+    last_at: UtcDatetime
+
+
+class ClassChatsResponse(BaseModel):
+    """The class's lessons with a chat, the latest first."""
+
+    chats: list[ClassChatResponse]
 
 
 class StudySourceResponse(BaseModel):

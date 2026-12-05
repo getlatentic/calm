@@ -18,7 +18,9 @@ class SubjectTeacher:
 @dataclass(frozen=True)
 class ClassSubject:
     course_id: uuid.UUID
+    #: The course's name, such as "JSS1 Mathematics"; ``subject`` is the subject's alone.
     name: str
+    subject: str
     teachers: tuple[SubjectTeacher, ...]
 
 
@@ -27,6 +29,8 @@ class WorkspaceClass:
     class_id: uuid.UUID
     name: str
     grade_level_id: uuid.UUID
+    #: The grade's name, such as "JSS1".
+    grade: str
     subjects: tuple[ClassSubject, ...]
 
 

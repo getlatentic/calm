@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.school.domain.school_kind import SchoolKind
 from app.shared.schema_base import UtcDatetime
 
 
@@ -22,6 +23,8 @@ class SchoolResponse(BaseModel):
     id: uuid.UUID
     name: str
     school_code: str
+    #: A real school, or a teacher's personal workspace.
+    kind: SchoolKind = "school"
     default_academic_year: str | None = None
     current_term: str | None = None
     created_at: UtcDatetime | None = None
@@ -30,15 +33,17 @@ class SchoolResponse(BaseModel):
 
 
 class SchoolCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(..., min_length=1, max_length=128)
-    school_code: str = Field(..., min_length=2, max_length=32)
     default_academic_year: str | None = Field(default=None, min_length=4, max_length=32)
     current_term: str | None = Field(default=None, min_length=2, max_length=32)
 
 
 class SchoolUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(..., min_length=1, max_length=128)
-    school_code: str = Field(..., min_length=2, max_length=32)
     default_academic_year: str | None = Field(default=None, min_length=4, max_length=32)
     current_term: str | None = Field(default=None, min_length=2, max_length=32)
 
@@ -57,7 +62,6 @@ class SubjectOptionResponse(BaseModel):
 class TeacherOptionResponse(BaseModel):
     id: uuid.UUID
     full_name: str | None = None
-    auth_id: str
     email: str
 
 

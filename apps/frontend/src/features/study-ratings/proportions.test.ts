@@ -32,11 +32,11 @@ describe("shares", () => {
       of: 100,
       percent: 81,
     });
-    expect(shareOf(94, 102).percent).toBe(92.2);
+    expect(shareOf(94, 102).percent).toBeCloseTo(92.2, 5);
   });
 
   it("reads both raters' favourable cells out of the double-rated ones", () => {
-    expect(bothFavourable(described("C3", "lca", [0, 0, 1, 1, 3], 51, 44)).percent).toBe(86.3);
+    expect(bothFavourable(described("C3", "lca", [0, 0, 1, 1, 3], 51, 44)).percent).toBeCloseTo(86.3, 5);
   });
 
   it("is zero, not a division by zero, with nothing to share", () => {
@@ -59,8 +59,7 @@ describe("favourableRows", () => {
   });
 });
 
-const spread = (...percents: number[]) =>
-  Object.fromEntries(percents.map((percent, i) => [`Score ${i + 1}`, percent]));
+const spread = (...percents: number[]) => Object.fromEntries(percents.map((percent, i) => [`Score ${i + 1}`, percent]));
 
 describe("spreadRows", () => {
   it("gives each score's percentage of a condition's scores, criteria pooled", () => {

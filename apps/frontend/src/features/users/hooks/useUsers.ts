@@ -1,15 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
-import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
+
 import type { StaffRole, UserCreateRequest } from "../types";
 
-/** Lists users with optional role + experiment filters (admin-only on the backend). */
-export function useUsers(role: string | null, experimentId: string | null) {
-  return useQuery({
-    queryKey: ["users", role ?? "all", experimentId ?? "any"],
-    queryFn: () => listUsers(role, experimentId),
-    staleTime: 30_000,
+import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
+
+/** Every role: a toggle cannot carry an empty value. */
+export const ALL_ROLES = "all";
+
+/**
+ * The users list, a page at a time, narrowed by role and, for students, by experiment.
+ * Leaving the student filter drops the experiment, which only students take part in.
+ */
+export function useUserList() {
+  const [role, setRole] = useState(ALL_ROLES);
+  const [experimentId, setExperimentId] = useState("");
+  const roleFilter = role === ALL_ROLES ? null : role;
+  const { query, page, setPage } = usePagedQuery({
+    queryKey: ["users"],
+    filters: [roleFilter, experimentId || null],
+    fetchPage: (next) => listUsers(roleFilter, experimentId || null, next),
   });
+  const chooseRole = (next: string) => {
+    setRole(next);
+    if (next !== "student") {
+      setExperimentId("");
+    }
+  };
+  return { query, page, setPage, role, chooseRole, experimentId, chooseExperiment: setExperimentId };
 }
 
 /** Creates a user and invalidates the cached list so the new row appears. */
@@ -27,8 +47,7 @@ export function useCreateUser() {
 export function useChangeUserRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, role }: { userId: string; role: StaffRole }) =>
-      changeUserRole(userId, role),
+    mutationFn: ({ userId, role }: { role: StaffRole; userId: string }) => changeUserRole(userId, role),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },

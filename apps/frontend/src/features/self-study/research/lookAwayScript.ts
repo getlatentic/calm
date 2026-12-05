@@ -1,16 +1,16 @@
 import type { GazeSlot } from "@calm/attention";
 
 /** What the learner is asked to do for one stretch of the test, and what the readout should say. */
-export interface Cue {
+export type Cue = {
+  /** The learner cannot see the screen during this cue, so a sound marks its end. */
+  beepAtEnd?: boolean;
+  /** "on" when the eyes should be on the passage; "off" for every kind of looking away. */
+  expected: "off" | "on";
   id: string;
   /** Shown large on screen while the cue runs. */
   instruction: string;
   seconds: number;
-  /** "on" when the eyes should be on the passage; "off" for every kind of looking away. */
-  expected: "on" | "off";
-  /** The learner cannot see the screen during this cue, so a sound marks its end. */
-  beepAtEnd?: boolean;
-}
+};
 
 /** About three minutes: reading between each kind of looking away, so every change is measured. */
 export const LOOK_AWAY_SCRIPT: readonly Cue[] = [
@@ -28,45 +28,53 @@ export const LOOK_AWAY_SCRIPT: readonly Cue[] = [
 ];
 
 /** One second of the test: which cue was running, and what the readout said about that second. */
-export interface SecondRow {
-  /** Seconds since the test started. */
-  t: number;
+export type SecondRow = {
   cue: string;
   expected: Cue["expected"];
   /** Seconds since this cue started. */
   intoCue: number;
   slot: GazeSlot;
-}
+  /** Seconds since the test started. */
+  t: number;
+};
 
 /** The readout as on or off; time it could not judge is kept apart rather than counted either way. */
-function verdictOf(slot: GazeSlot): "on" | "off" | "unjudged" {
-  if (slot === "on") return "on";
-  if (slot === "away" || slot === "noface") return "off";
+function verdictOf(slot: GazeSlot): "off" | "on" | "unjudged" {
+  if (slot === "on") {
+    return "on";
+  }
+  if (slot === "away" || slot === "noface") {
+    return "off";
+  }
   return "unjudged";
 }
 
 /** How one cue went: how many seconds were read right, wrong, or not at all, and how fast a look-away was caught. */
-export interface CueResult {
+export type CueResult = {
+  /** Seconds from the start of a look-away cue to the first second read as off; null if never. */
+  caughtAfter: null | number;
+  correct: number;
   cue: string;
   expected: Cue["expected"];
+  instruction: string;
   seconds: number;
-  correct: number;
-  wrong: number;
-  unjudged: number;
-  /** Seconds from the start of a look-away cue to the first second read as off; null if never. */
-  caughtAfter: number | null;
   slots: Partial<Record<GazeSlot, number>>;
-}
+  unjudged: number;
+  wrong: number;
+};
 
 export function scoreCue(cue: Cue, rows: readonly SecondRow[]): CueResult {
   const mine = rows.filter((row) => row.cue === cue.id);
   const verdicts = mine.map((row) => verdictOf(row.slot));
-  const slots: Partial<Record<GazeSlot, number>> = {};
-  for (const row of mine) slots[row.slot] = (slots[row.slot] ?? 0) + 1;
+  const slots = mine.reduce<Partial<Record<GazeSlot, number>>>(
+    (counts, row) => ({ ...counts, [row.slot]: (counts[row.slot] ?? 0) + 1 }),
+    {},
+  );
   const firstOff = mine.find((row) => verdictOf(row.slot) === "off");
   return {
     cue: cue.id,
     expected: cue.expected,
+    instruction: cue.instruction,
     seconds: mine.length,
     correct: verdicts.filter((verdict) => verdict === cue.expected).length,
     wrong: verdicts.filter((verdict) => verdict !== "unjudged" && verdict !== cue.expected).length,
@@ -89,4 +97,12 @@ export function scoreRecording(script: readonly Cue[], rows: readonly SecondRow[
     /** Share of judged seconds read right. */
     accuracy: judged === 0 ? 0 : correct / judged,
   };
+}
+
+/** How long a look-away took to catch, as the results table says it. */
+export function caughtLabel(cue: CueResult): string {
+  if (cue.expected === "on") {
+    return "";
+  }
+  return cue.caughtAfter === null ? "never" : `${cue.caughtAfter} s`;
 }

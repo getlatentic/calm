@@ -2,56 +2,64 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { runJob } from "@/shared/api/jobs";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
 import {
   AUTHOR_EXPERIMENT_PLAN,
-  RUN_CONDITIONED_EXECUTION,
   authorExperimentPlan,
   createExperiment,
   createReviewNote,
   exportExperimentPackets,
   freezeExperimentPlan,
   getExperiment,
-  getExperimentExecution,
   getExperimentSummary,
   launchExperimentExecution,
-  listExperimentApprovedVersions,
+  listExperiments,
   listExperimentWorkspaceLessons,
   listExperimentWorkspaces,
-  listExperiments,
   retryExperimentCondition,
+  RUN_CONDITIONED_EXECUTION,
   sendAssessment,
   setExperimentSandbox,
   updateExperimentFocalLearners,
 } from "../lib/api";
-import {
-  ExperimentCreateRequest,
-  ExperimentExecutionCreateRequest,
-  ExperimentFilters,
-} from "../lib/experiments";
+import { ExperimentCreateRequest, ExperimentExecutionCreateRequest, ExperimentFilters } from "../lib/experiments";
 
 export const experimentKey = (experimentId: string) => ["experiment", experimentId] as const;
 const executionKey = (executionId: string) => ["experimentExecution", executionId] as const;
 
-/** Lists experiment containers using the current filter state. */
+const filterKey = (filters: ExperimentFilters) => [
+  filters.schoolId,
+  filters.teacherId,
+  filters.teacherWorkspaceId,
+  filters.experimentCode,
+  filters.query,
+  filters.hypothesis,
+  filters.status,
+];
+
+/** The newest 100 experiments matching the filters, the most the API sends at once: for pickers and a teacher's own lessons. */
 export const useExperiments = (filters: ExperimentFilters) =>
   useQuery({
-    queryKey: [
-      "experiments",
-      filters.schoolId,
-      filters.teacherWorkspaceId,
-      filters.experimentCode,
-      filters.query,
-      filters.hypothesis,
-      filters.status,
-    ],
-    queryFn: () => listExperiments(filters),
+    queryKey: ["experiments", "first", ...filterKey(filters)],
+    queryFn: async () => {
+      const page = await listExperiments(filters, 1, 100);
+      return page.items;
+    },
     placeholderData: (previousData) => previousData,
   });
 
+/** The experiments matching the filters, a page at a time, for the experiments list. */
+export const useExperimentPage = (filters: ExperimentFilters) =>
+  usePagedQuery({
+    queryKey: ["experiments", "page"],
+    filters: filterKey(filters),
+    fetchPage: (page) => listExperiments(filters, page),
+  });
+
 /** Fetches a single experiment detail payload. */
-export const useExperiment = (experimentId: string | null) =>
+export const useExperiment = (experimentId: null | string) =>
   useQuery({
     queryKey: experimentId ? experimentKey(experimentId) : ["experiment", "empty"],
     queryFn: () => getExperiment(experimentId ?? ""),
@@ -69,19 +77,11 @@ export const useExperiment = (experimentId: string | null) =>
  * action. The two are never mounted together (teacher vs researcher routes), and
  * the header is a strict subset of the detail, so the shared cache is safe.
  */
-export const useExperimentSummary = (experimentId: string | null) =>
+export const useExperimentSummary = (experimentId: null | string) =>
   useQuery({
     queryKey: experimentId ? experimentKey(experimentId) : ["experiment", "empty"],
     queryFn: () => getExperimentSummary(experimentId ?? ""),
     enabled: Boolean(experimentId),
-  });
-
-/** Fetches a single execution detail payload. */
-export const useExperimentExecution = (executionId: string | null) =>
-  useQuery({
-    queryKey: executionId ? executionKey(executionId) : ["experimentExecution", "empty"],
-    queryFn: () => getExperimentExecution(executionId ?? ""),
-    enabled: Boolean(executionId),
   });
 
 /** Lists workspace options for experiment creation and filtering. */
@@ -92,27 +92,11 @@ export const useExperimentWorkspaces = (schoolId?: string) =>
   });
 
 /** Lists lesson options for a selected workspace. */
-export const useExperimentWorkspaceLessons = (workspaceId: string | null) =>
+export const useExperimentWorkspaceLessons = (workspaceId: null | string) =>
   useQuery({
     queryKey: ["experimentWorkspaceLessons", workspaceId ?? "empty"],
     queryFn: () => listExperimentWorkspaceLessons(workspaceId ?? ""),
     enabled: Boolean(workspaceId),
-  });
-
-/** Lists approved baseline versions for a selected workspace lesson. */
-export const useExperimentApprovedVersions = (
-  workspaceId: string | null,
-  lessonPeriodId: string | null
-) =>
-  useQuery({
-    queryKey: [
-      "experimentApprovedVersions",
-      workspaceId ?? "empty",
-      lessonPeriodId ?? "empty",
-    ],
-    queryFn: () =>
-      listExperimentApprovedVersions(workspaceId ?? "", lessonPeriodId ?? ""),
-    enabled: Boolean(workspaceId && lessonPeriodId),
   });
 
 /** Creates a new experiment and refreshes the list cache. */
@@ -157,13 +141,14 @@ export const useAuthorExperimentPlan = (experimentId: string) => {
   };
 };
 
-/** The teacher accepts (freezes) the experiment's plan — triggers generation.
- *  Pass the revised head ``acceptedVersionId`` so feedback-loop edits aren't lost. */
+/**
+ * The teacher accepts (freezes) the experiment's plan — triggers generation.
+ *  Pass the revised head ``acceptedVersionId`` so feedback-loop edits aren't lost.
+ */
 export const useFreezeExperimentPlan = (experimentId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (acceptedVersionId?: string | null) =>
-      freezeExperimentPlan(experimentId, acceptedVersionId),
+    mutationFn: (acceptedVersionId?: null | string) => freezeExperimentPlan(experimentId, acceptedVersionId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });
@@ -181,7 +166,7 @@ export const useFreezeExperimentPlan = (experimentId: string) => {
  * or a lab's P0/P1 generation, so its page refreshes as soon as it ends. `executionId` is null
  * when there is none to follow.
  */
-export const useFollowExecution = (experimentId: string, executionId: string | null) => {
+export const useFollowExecution = (experimentId: string, executionId: null | string) => {
   const queryClient = useQueryClient();
   return useFollowJob(RUN_CONDITIONED_EXECUTION, executionId, () => {
     void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
@@ -211,7 +196,7 @@ const refreshAssessment = (queryClient: QueryClient, experimentId: string) => {
 };
 
 /** Teacher action: create the exit assessment for a lesson, as a job the gate follows. */
-export const useCreateAssessment = (planVersionId: string | null) => {
+export const useCreateAssessment = (planVersionId: null | string) => {
   const generation = useGenerateContent(planVersionId, "class-test");
   return {
     mutate: () => generation.create({}),
@@ -221,7 +206,7 @@ export const useCreateAssessment = (planVersionId: string | null) => {
 };
 
 /** Teacher action: send (release) the lesson's assessment to students. */
-export const useSendAssessment = (experimentId: string, planVersionId: string | null) => {
+export const useSendAssessment = (experimentId: string, planVersionId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => sendAssessment(planVersionId ?? ""),
@@ -230,7 +215,7 @@ export const useSendAssessment = (experimentId: string, planVersionId: string | 
 };
 
 /** Launches an execution for the current experiment. */
-export const useLaunchExperimentExecution = (experimentId: string | null) => {
+export const useLaunchExperimentExecution = (experimentId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: ExperimentExecutionCreateRequest) => {
@@ -250,7 +235,7 @@ export const useLaunchExperimentExecution = (experimentId: string | null) => {
 };
 
 /** Marks/unmarks an experiment as a throwaway sandbox + refreshes caches. */
-export const useSetExperimentSandbox = (experimentId: string | null) => {
+export const useSetExperimentSandbox = (experimentId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (isSandbox: boolean) => {
@@ -269,7 +254,7 @@ export const useSetExperimentSandbox = (experimentId: string | null) => {
 };
 
 /** Retries one FAILED H1 condition + refreshes the experiment detail cache. */
-export const useRetryExperimentCondition = (experimentId: string | null) => {
+export const useRetryExperimentCondition = (experimentId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (conditionCode: string) => {
@@ -287,7 +272,7 @@ export const useRetryExperimentCondition = (experimentId: string | null) => {
 };
 
 /** Saves focal learners and refreshes the experiment detail cache. */
-export const useUpdateExperimentFocalLearners = (experimentId: string | null) => {
+export const useUpdateExperimentFocalLearners = (experimentId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (learnerIds: string[]) => {
@@ -305,7 +290,7 @@ export const useUpdateExperimentFocalLearners = (experimentId: string | null) =>
 };
 
 /** Exports evaluation packets for the current execution. */
-export const useExportExperimentPackets = (executionId: string | null) => {
+export const useExportExperimentPackets = (executionId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => {

@@ -4,14 +4,9 @@ import { problemsOf } from "./problems";
 
 describe("problemsOf", () => {
   it("lists each problem the API found", () => {
-    const error = new Error(
-      JSON.stringify({ detail: ["plugin.json: missing", "mcp.json: bad"] }),
-    );
+    const error = new Error(JSON.stringify({ detail: ["plugin.json: missing", "mcp.json: bad"] }));
 
-    expect(problemsOf(error)).toEqual([
-      "plugin.json: missing",
-      "mcp.json: bad",
-    ]);
+    expect(problemsOf(error)).toEqual(["plugin.json: missing", "mcp.json: bad"]);
   });
 
   it("says a refusal code as a sentence", () => {
@@ -21,9 +16,7 @@ describe("problemsOf", () => {
       }),
     );
 
-    expect(problemsOf(error)).toEqual([
-      "lesson-note-writer ships with the app, so only a deploy changes it.",
-    ]);
+    expect(problemsOf(error)).toEqual(["lesson-note-writer ships with the app, so only a deploy changes it."]);
   });
 
   it("shows a code it does not know as it is", () => {

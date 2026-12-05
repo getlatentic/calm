@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`syllabus route 1`] = `
+[
+  "<div class="flex h-full flex-col bg-muted/50"><header class="border-b border-border bg-white px-8 py-6"><div class="mx-auto max-w-5xl"><h1 class="font-display text-2xl font-medium text-foreground">Syllabus Management</h1><p class="mt-1 text-muted-foreground">Manage your course curriculum, weeks, and lesson sessions.</p></div></header><main class="flex-1 overflow-y-auto p-8"><div class="mx-auto max-w-5xl"><section class="rounded-xl border border-border bg-white p-6"><header class="mb-6 flex items-center justify-between"><div><h2 class="text-lg font-medium text-foreground">Course Curriculum</h2></div></header><p>browser</p></section></div></main></div>",
+  "<div class="flex h-full flex-col bg-muted/50"><header class="border-b border-border bg-white px-8 py-6"><div class="mx-auto max-w-5xl"><h1 class="font-display text-2xl font-medium text-foreground">Syllabus Management</h1><p class="mt-1 text-muted-foreground">Manage your course curriculum, weeks, and lesson sessions.</p></div></header><main class="flex-1 overflow-y-auto p-8"><div class="mx-auto max-w-5xl"><section class="rounded-xl border border-border bg-white p-6"><header class="mb-6 flex items-center justify-between"><div><h2 class="text-lg font-medium text-foreground">Curriculum: JSS1 Gold · Maths</h2><span class="text-sm text-muted-foreground">First Term</span></div></header><p>browser</p></section></div></main></div>",
+]
+`;

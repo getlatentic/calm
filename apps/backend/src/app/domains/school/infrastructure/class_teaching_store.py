@@ -14,7 +14,14 @@ from app.domains.school.application.class_teaching_ports import (
     WorkspaceClass,
 )
 from app.domains.school.domain.membership import WorkspaceRole
-from app.domains.school.models import Class, Course, SchoolMember, TermClassSubject
+from app.domains.school.models import (
+    Class,
+    Course,
+    GradeLevel,
+    SchoolMember,
+    Subject,
+    TermClassSubject,
+)
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
 
@@ -33,9 +40,20 @@ class SqlAlchemyClassTeaching:
 
     async def classes(self, school_id: uuid.UUID) -> list[WorkspaceClass]:
         subjects = await self._db.execute(
-            select(Class.id, Class.name, Class.grade_level_id, Course.id, Course.name)
+            select(
+                Class.id,
+                Class.name,
+                Class.grade_level_id,
+                GradeLevel.name,
+                Course.id,
+                Course.name,
+                Subject.name,
+            )
             .join(TermClassSubject, TermClassSubject.class_id == Class.id)
             .join(Course, Course.id == TermClassSubject.course_id)
+            # A class takes only its own grade's courses, so the course names the class's grade.
+            .join(GradeLevel, GradeLevel.id == Course.grade_level_id)
+            .join(Subject, Subject.id == Course.subject_id)
             .where(Class.school_id == school_id)
             .distinct()
         )
@@ -57,19 +75,23 @@ class SqlAlchemyClassTeaching:
         taught: dict[tuple[uuid.UUID, uuid.UUID], dict[uuid.UUID, str]] = defaultdict(dict)
         for class_id, course_id, user_id, name, email in teachers.tuples():
             taught[(class_id, course_id)][user_id] = name or email or ""
-        by_class: dict[uuid.UUID, tuple[str, uuid.UUID, list[ClassSubject]]] = {}
-        for class_id, class_name, grade, course_id, course_name in subjects.tuples():
+        by_class: dict[uuid.UUID, tuple[str, uuid.UUID, str, list[ClassSubject]]] = {}
+        for row in subjects.tuples():
+            class_id, class_name, grade_id, grade, course_id, course_name, subject_name = row
             names = taught[(class_id, course_id)]
             subject = ClassSubject(
                 course_id,
                 course_name,
+                subject_name,
                 tuple(SubjectTeacher(u, n) for u, n in sorted(names.items(), key=lambda t: t[1])),
             )
-            by_class.setdefault(class_id, (class_name, grade, []))[2].append(subject)
+            by_class.setdefault(class_id, (class_name, grade_id, grade, []))[3].append(subject)
         return sorted(
             (
-                WorkspaceClass(cid, name, grade, tuple(sorted(subs, key=lambda s: s.name)))
-                for cid, (name, grade, subs) in by_class.items()
+                WorkspaceClass(
+                    cid, name, grade_id, grade, tuple(sorted(subs, key=lambda s: s.name))
+                )
+                for cid, (name, grade_id, grade, subs) in by_class.items()
             ),
             key=lambda c: c.name,
         )

@@ -1,0 +1,387 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws experiments grouped by scheme of work 1`] = `
+<div>
+  <div
+    class="space-y-6"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+      >
+        Experiment stories
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Browse by scheme of work
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Pick a subject and lesson to walk its experiment story end to end — rendered artefacts, with every generated step traceable to its raw LLM calls.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-3"
+        data-slot="card-content"
+      >
+        <header>
+          <h2
+            class="font-semibold text-foreground text-lg"
+          >
+            Maths · JSS1
+          </h2>
+          <p
+            class="text-muted-foreground text-xs"
+          >
+            T1 · School
+          </p>
+        </header>
+        <ul
+          class="divide-border divide-y"
+        >
+          <li
+            class="flex flex-wrap gap-3 items-center justify-between py-3"
+          >
+            <div
+              class="min-w-0"
+            >
+              <p
+                class="font-medium text-foreground text-sm truncate"
+              >
+                Lesson 1
+              </p>
+              <p
+                class="text-muted-foreground text-xs"
+              >
+                CODE-1
+              </p>
+            </div>
+            <div
+              class="flex gap-2 items-center"
+            >
+              <span
+                class="[&>svg]:pointer-events-none [&>svg]:size-3! [a]:hover:bg-success/20 aria-invalid:border-destructive aria-invalid:ring-destructive/20 bg-success/10 border border-transparent dark:aria-invalid:ring-destructive/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1 group/badge h-5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 inline-flex items-center justify-center overflow-hidden px-2 py-0.5 rounded-4xl shrink-0 text-success text-xs transition-all w-fit whitespace-nowrap"
+                data-slot="badge"
+                data-variant="success"
+              >
+                succeeded
+              </span>
+              <a
+                class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1 group/button h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-primary/80 in-data-[slot=button-group]:rounded-lg inline-flex items-center justify-center outline-none px-2.5 rounded-[min(var(--radius-md),12px)] select-none shrink-0 text-[0.8rem] text-primary-foreground transition-all whitespace-nowrap"
+                href="/research/experiments/1/story"
+              >
+                Open story →
+              </a>
+            </div>
+          </li>
+          <li
+            class="flex flex-wrap gap-3 items-center justify-between py-3"
+          >
+            <div
+              class="min-w-0"
+            >
+              <p
+                class="font-medium text-foreground text-sm truncate"
+              >
+                Lesson 2
+              </p>
+              <p
+                class="text-muted-foreground text-xs"
+              >
+                CODE-2
+              </p>
+            </div>
+            <div
+              class="flex gap-2 items-center"
+            >
+              <span
+                class="[&>svg]:pointer-events-none [&>svg]:size-3! [a]:hover:bg-warning/20 aria-invalid:border-destructive aria-invalid:ring-destructive/20 bg-warning/10 border border-transparent dark:aria-invalid:ring-destructive/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1 group/badge h-5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 inline-flex items-center justify-center overflow-hidden px-2 py-0.5 rounded-4xl shrink-0 text-warning text-xs transition-all w-fit whitespace-nowrap"
+                data-slot="badge"
+                data-variant="warning"
+              >
+                running
+              </span>
+              <a
+                class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1 group/button h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-primary/80 in-data-[slot=button-group]:rounded-lg inline-flex items-center justify-center outline-none px-2.5 rounded-[min(var(--radius-md),12px)] select-none shrink-0 text-[0.8rem] text-primary-foreground transition-all whitespace-nowrap"
+                href="/research/experiments/2/story"
+              >
+                Open story →
+              </a>
+            </div>
+          </li>
+          <li
+            class="flex flex-wrap gap-3 items-center justify-between py-3"
+          >
+            <div
+              class="min-w-0"
+            >
+              <p
+                class="font-medium text-foreground text-sm truncate"
+              >
+                CODE-3
+              </p>
+              <p
+                class="text-muted-foreground text-xs"
+              >
+                CODE-3
+              </p>
+            </div>
+            <div
+              class="flex gap-2 items-center"
+            >
+              <span
+                class="[&>svg]:pointer-events-none [&>svg]:size-3! [a]:hover:bg-destructive/20 aria-invalid:border-destructive aria-invalid:ring-destructive/20 bg-destructive/10 border border-transparent dark:aria-invalid:ring-destructive/40 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-destructive/20 font-medium gap-1 group/badge h-5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 inline-flex items-center justify-center overflow-hidden px-2 py-0.5 rounded-4xl shrink-0 text-destructive text-xs transition-all w-fit whitespace-nowrap"
+                data-slot="badge"
+                data-variant="destructive"
+              >
+                failed
+              </span>
+              <a
+                class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1 group/button h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-primary/80 in-data-[slot=button-group]:rounded-lg inline-flex items-center justify-center outline-none px-2.5 rounded-[min(var(--radius-md),12px)] select-none shrink-0 text-[0.8rem] text-primary-foreground transition-all whitespace-nowrap"
+                href="/research/experiments/3/story"
+              >
+                Open story →
+              </a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-3"
+        data-slot="card-content"
+      >
+        <header>
+          <h2
+            class="font-semibold text-foreground text-lg"
+          >
+            Experiments
+          </h2>
+        </header>
+        <ul
+          class="divide-border divide-y"
+        >
+          <li
+            class="flex flex-wrap gap-3 items-center justify-between py-3"
+          >
+            <div
+              class="min-w-0"
+            >
+              <p
+                class="font-medium text-foreground text-sm truncate"
+              >
+                Lesson 4
+              </p>
+              <p
+                class="text-muted-foreground text-xs"
+              >
+                CODE-4
+              </p>
+            </div>
+            <div
+              class="flex gap-2 items-center"
+            >
+              <span
+                class="[&>svg]:pointer-events-none [&>svg]:size-3! [a]:hover:bg-secondary/80 aria-invalid:border-destructive aria-invalid:ring-destructive/20 bg-secondary border border-transparent dark:aria-invalid:ring-destructive/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1 group/badge h-5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 inline-flex items-center justify-center overflow-hidden px-2 py-0.5 rounded-4xl shrink-0 text-secondary-foreground text-xs transition-all w-fit whitespace-nowrap"
+                data-slot="badge"
+                data-variant="secondary"
+              >
+                draft
+              </span>
+              <a
+                class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1 group/button h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-primary/80 in-data-[slot=button-group]:rounded-lg inline-flex items-center justify-center outline-none px-2.5 rounded-[min(var(--radius-md),12px)] select-none shrink-0 text-[0.8rem] text-primary-foreground transition-all whitespace-nowrap"
+                href="/research/experiments/4/story"
+              >
+                Open story →
+              </a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws the loading, error and empty states > empty 1`] = `
+<div>
+  <div
+    class="space-y-6"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+      >
+        Experiment stories
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Browse by scheme of work
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Pick a subject and lesson to walk its experiment story end to end — rendered artefacts, with every generated step traceable to its raw LLM calls.
+      </p>
+    </header>
+    <p
+      class="text-destructive text-sm"
+    >
+      Couldn't load experiments.
+    </p>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(8)] bg-card border-dashed data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) text-center"
+        data-slot="card-content"
+      >
+        <h2
+          class="font-semibold text-foreground text-lg"
+        >
+          No experiments yet.
+        </h2>
+        <p
+          class="mt-2 text-muted-foreground text-sm"
+        >
+          Create one from an approved baseline, then return to walk its story.
+        </p>
+        <a
+          class="font-semibold hover:underline inline-block mt-3 text-primary text-sm"
+          href="/research/experiments/new"
+        >
+          New experiment →
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws the loading, error and empty states > error 1`] = `
+<div>
+  <div
+    class="space-y-6"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+      >
+        Experiment stories
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Browse by scheme of work
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Pick a subject and lesson to walk its experiment story end to end — rendered artefacts, with every generated step traceable to its raw LLM calls.
+      </p>
+    </header>
+    <p
+      class="text-destructive text-sm"
+    >
+      Couldn't load experiments.
+    </p>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(8)] bg-card border-dashed data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) text-center"
+        data-slot="card-content"
+      >
+        <h2
+          class="font-semibold text-foreground text-lg"
+        >
+          No experiments yet.
+        </h2>
+        <p
+          class="mt-2 text-muted-foreground text-sm"
+        >
+          Create one from an approved baseline, then return to walk its story.
+        </p>
+        <a
+          class="font-semibold hover:underline inline-block mt-3 text-primary text-sm"
+          href="/research/experiments/new"
+        >
+          New experiment →
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws the loading, error and empty states > loading 1`] = `
+<div>
+  <div
+    class="space-y-6"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+      >
+        Experiment stories
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Browse by scheme of work
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Pick a subject and lesson to walk its experiment story end to end — rendered artefacts, with every generated step traceable to its raw LLM calls.
+      </p>
+    </header>
+    <div
+      aria-label="Loading experiments"
+      class="flex flex-col gap-2.5 py-1 w-full"
+      role="status"
+    >
+      <div
+        aria-hidden="true"
+        class="animate-pulse bg-muted h-4 rounded-md w-full"
+        data-slot="skeleton"
+      />
+      <div
+        aria-hidden="true"
+        class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+        data-slot="skeleton"
+      />
+      <div
+        aria-hidden="true"
+        class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+        data-slot="skeleton"
+      />
+    </div>
+  </div>
+</div>
+`;

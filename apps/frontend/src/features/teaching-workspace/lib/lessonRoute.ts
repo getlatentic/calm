@@ -1,39 +1,36 @@
 /** Which lesson a teacher page belongs to, as far as its address says. */
 export type LessonRoute =
+  | { artefactId: string; kind: "pack" }
+  | { contentId: string; kind: "content" }
+  | { kind: "diagnostic"; planVersionId: string }
   | { kind: "lesson"; lessonPeriodId: string }
-  | { kind: "plan"; planId: string }
-  | { kind: "content"; contentId: string }
-  | { kind: "pack"; artefactId: string }
-  | { kind: "diagnostic"; planVersionId: string };
+  | { kind: "plan"; planId: string };
 
 const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
-  [
-    /^\/research\/teacher\/lessons\/([^/]+)/,
-    (lessonPeriodId) => ({ kind: "lesson", lessonPeriodId }),
-  ],
+  [/^\/app\/lessons\/([^/]+)/, (lessonPeriodId) => ({ kind: "lesson", lessonPeriodId })],
   // "new" and "manual" are the generator and the manual entry, which have no lesson yet.
-  [
-    /^\/research\/teacher\/lesson-plan\/(?!new$|manual)([^/]+)$/,
-    (planId) => ({ kind: "plan", planId }),
-  ],
-  [
-    /^\/research\/teacher\/content\/([^/]+)/,
-    (contentId) => ({ kind: "content", contentId }),
-  ],
-  [
-    /^\/research\/teacher\/pack-reviews\/([^/]+)/,
-    (artefactId) => ({ kind: "pack", artefactId }),
-  ],
-  [
-    /^\/research\/teacher\/diagnostics\/([^/]+)/,
-    (planVersionId) => ({ kind: "diagnostic", planVersionId }),
-  ],
+  [/^\/app\/lesson-plan\/(?!new$|manual)([^/]+)$/, (planId) => ({ kind: "plan", planId })],
+  [/^\/app\/content\/([^/]+)/, (contentId) => ({ kind: "content", contentId })],
+  [/^\/app\/pack-reviews\/([^/]+)/, (artefactId) => ({ kind: "pack", artefactId })],
+  [/^\/app\/diagnostics\/([^/]+)/, (planVersionId) => ({ kind: "diagnostic", planVersionId })],
 ];
 
-export function lessonRouteOf(pathname: string): LessonRoute | null {
-  for (const [pattern, make] of ROUTES) {
-    const match = pattern.exec(pathname);
-    if (match) return make(decodeURIComponent(match[1]));
+/** An address a visitor typed can hold a ``%`` that is no escape: that address names no lesson. */
+function decoded(segment: string, make: (id: string) => LessonRoute): LessonRoute | null {
+  try {
+    return make(decodeURIComponent(segment));
+  } catch (error) {
+    if (error instanceof URIError) {
+      return null;
+    }
+    throw error;
   }
-  return null;
+}
+
+export function lessonRouteOf(pathname: string): LessonRoute | null {
+  const hit = ROUTES.flatMap(([pattern, make]) => {
+    const match = pattern.exec(pathname);
+    return match ? [{ segment: match[1], make }] : [];
+  }).at(0);
+  return hit ? decoded(hit.segment, hit.make) : null;
 }

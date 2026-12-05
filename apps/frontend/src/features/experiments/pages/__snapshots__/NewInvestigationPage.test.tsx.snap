@@ -1,0 +1,215 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a failed create and a missing name 1`] = `
+<div>
+  <main
+    class="max-w-3xl mx-auto px-6 py-10 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-primary text-xs tracking-[0.18em] uppercase"
+      >
+        New study
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Create a study
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        A study groups experiments under a shared hypothesis — it can span several schools and subjects. Name it now; add experiments to it next.
+      </p>
+    </header>
+    <form
+      class="mt-6 space-y-6"
+    >
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) space-y-4"
+          data-slot="card-content"
+        >
+          <div
+            class="*:w-full [&>.sr-only]:w-auto data-[invalid=true]:text-destructive flex flex-col gap-1 group/field w-full"
+            data-orientation="vertical"
+            data-slot="field"
+            role="group"
+          >
+            <label
+              class="*:data-[slot=field]:p-2.5 dark:has-data-checked:bg-primary/10 dark:has-data-checked:border-primary/20 flex font-semibold gap-2 group-data-[disabled=true]/field:opacity-50 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none group/field-label has-[>[data-slot=field]]:border has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:w-full has-data-checked:bg-primary/5 has-data-checked:border-primary/30 items-center leading-snug peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer/field-label select-none text-foreground text-sm w-fit"
+              data-slot="field-label"
+              for="study-title"
+            >
+              Study name
+            </label>
+            <input
+              class="aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-transparent border border-input dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:bg-input/30 dark:disabled:bg-input/80 disabled:bg-input/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-none file:bg-transparent file:border-0 file:font-medium file:h-6 file:inline-flex file:text-foreground file:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 h-8 md:text-sm min-w-0 outline-none placeholder:text-muted-foreground px-2.5 py-1 rounded-lg text-base transition-colors w-full"
+              data-slot="input"
+              id="study-title"
+              name="title"
+              placeholder="e.g. Grounding depth and curriculum alignment"
+            />
+            <span
+              class="text-destructive text-xs"
+            >
+              Name the study.
+            </span>
+          </div>
+          <div
+            class="*:w-full [&>.sr-only]:w-auto data-[invalid=true]:text-destructive flex flex-col gap-1 group/field w-full"
+            data-orientation="vertical"
+            data-slot="field"
+            role="group"
+          >
+            <label
+              class="*:data-[slot=field]:p-2.5 dark:has-data-checked:bg-primary/10 dark:has-data-checked:border-primary/20 flex font-semibold gap-2 group-data-[disabled=true]/field:opacity-50 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none group/field-label has-[>[data-slot=field]]:border has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:w-full has-data-checked:bg-primary/5 has-data-checked:border-primary/30 items-center leading-snug peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer/field-label select-none text-foreground text-sm w-fit"
+              data-slot="field-label"
+              for="study-description"
+            >
+              Description 
+              <span
+                class="font-normal text-muted-foreground"
+              >
+                (optional)
+              </span>
+            </label>
+            <textarea
+              class="aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-transparent border border-input dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:bg-input/30 dark:disabled:bg-input/80 disabled:bg-input/50 disabled:cursor-not-allowed disabled:opacity-50 field-sizing-content flex focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm min-h-24 outline-none placeholder:text-muted-foreground px-2.5 py-2 resize-y rounded-lg text-base transition-colors w-full"
+              data-slot="textarea"
+              id="study-description"
+              name="description"
+              placeholder="The hypothesis this study tests, and what it pools across."
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        class="flex gap-3 items-center justify-end"
+      >
+        <p
+          class="text-destructive text-sm"
+        >
+          Couldn't create the study.
+        </p>
+        <button
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+          data-slot="button"
+          tabindex="0"
+          type="submit"
+        >
+          Create study
+        </button>
+      </div>
+    </form>
+  </main>
+</div>
+`;
+
+exports[`draws the empty form 1`] = `
+<div>
+  <main
+    class="max-w-3xl mx-auto px-6 py-10 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-primary text-xs tracking-[0.18em] uppercase"
+      >
+        New study
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Create a study
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        A study groups experiments under a shared hypothesis — it can span several schools and subjects. Name it now; add experiments to it next.
+      </p>
+    </header>
+    <form
+      class="mt-6 space-y-6"
+    >
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) space-y-4"
+          data-slot="card-content"
+        >
+          <div
+            class="*:w-full [&>.sr-only]:w-auto data-[invalid=true]:text-destructive flex flex-col gap-1 group/field w-full"
+            data-orientation="vertical"
+            data-slot="field"
+            role="group"
+          >
+            <label
+              class="*:data-[slot=field]:p-2.5 dark:has-data-checked:bg-primary/10 dark:has-data-checked:border-primary/20 flex font-semibold gap-2 group-data-[disabled=true]/field:opacity-50 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none group/field-label has-[>[data-slot=field]]:border has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:w-full has-data-checked:bg-primary/5 has-data-checked:border-primary/30 items-center leading-snug peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer/field-label select-none text-foreground text-sm w-fit"
+              data-slot="field-label"
+              for="study-title"
+            >
+              Study name
+            </label>
+            <input
+              class="aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-transparent border border-input dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:bg-input/30 dark:disabled:bg-input/80 disabled:bg-input/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-none file:bg-transparent file:border-0 file:font-medium file:h-6 file:inline-flex file:text-foreground file:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 h-8 md:text-sm min-w-0 outline-none placeholder:text-muted-foreground px-2.5 py-1 rounded-lg text-base transition-colors w-full"
+              data-slot="input"
+              id="study-title"
+              name="title"
+              placeholder="e.g. Grounding depth and curriculum alignment"
+            />
+          </div>
+          <div
+            class="*:w-full [&>.sr-only]:w-auto data-[invalid=true]:text-destructive flex flex-col gap-1 group/field w-full"
+            data-orientation="vertical"
+            data-slot="field"
+            role="group"
+          >
+            <label
+              class="*:data-[slot=field]:p-2.5 dark:has-data-checked:bg-primary/10 dark:has-data-checked:border-primary/20 flex font-semibold gap-2 group-data-[disabled=true]/field:opacity-50 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none group/field-label has-[>[data-slot=field]]:border has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:w-full has-data-checked:bg-primary/5 has-data-checked:border-primary/30 items-center leading-snug peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer/field-label select-none text-foreground text-sm w-fit"
+              data-slot="field-label"
+              for="study-description"
+            >
+              Description 
+              <span
+                class="font-normal text-muted-foreground"
+              >
+                (optional)
+              </span>
+            </label>
+            <textarea
+              class="aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-transparent border border-input dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:bg-input/30 dark:disabled:bg-input/80 disabled:bg-input/50 disabled:cursor-not-allowed disabled:opacity-50 field-sizing-content flex focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm min-h-24 outline-none placeholder:text-muted-foreground px-2.5 py-2 resize-y rounded-lg text-base transition-colors w-full"
+              data-slot="textarea"
+              id="study-description"
+              name="description"
+              placeholder="The hypothesis this study tests, and what it pools across."
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        class="flex gap-3 items-center justify-end"
+      >
+        <button
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+          data-slot="button"
+          tabindex="0"
+          type="submit"
+        >
+          Create study
+        </button>
+      </div>
+    </form>
+  </main>
+</div>
+`;

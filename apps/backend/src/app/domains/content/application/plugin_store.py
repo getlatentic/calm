@@ -8,6 +8,7 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.plugins import PluginFiles, PluginRevision
+from app.shared.paging import PageRequest
 
 
 class PluginStore(Protocol):
@@ -20,6 +21,12 @@ class PluginStore(Protocol):
 
         A plugin that only implements the type is not the one that added it.
         """
+        ...
+
+    async def page_of_latest(
+        self, db: AsyncSession, request: PageRequest
+    ) -> tuple[list[PluginRevision], int]:
+        """One page of the latest revision of each plugin, a type's plugins together; the total."""
         ...
 
     async def all_latest(self, db: AsyncSession) -> list[PluginRevision]:

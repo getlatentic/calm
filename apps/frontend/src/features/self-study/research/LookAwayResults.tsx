@@ -1,21 +1,28 @@
 import { Button } from "@/shared/components/ui/button";
 
-import { LOOK_AWAY_SCRIPT, type scoreRecording } from "./lookAwayScript";
+import { caughtLabel, type scoreRecording } from "./lookAwayScript";
 
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /** The test's result: overall accuracy, then each cue with its seconds read right, wrong and not at all. */
-export function LookAwayResults({ score, onDownload }: { score: ReturnType<typeof scoreRecording>; onDownload: () => void }) {
+export function LookAwayResults({
+  score,
+  onDownload,
+}: {
+  onDownload: () => void;
+  score: ReturnType<typeof scoreRecording>;
+}) {
   return (
-    <section className="grid gap-4 rounded-2xl border border-line bg-surface p-5" data-testid="look-away-results">
+    <section className="border-line bg-surface grid gap-4 rounded-2xl border p-5" data-testid="look-away-results">
       <div className="grid gap-1">
-        <h1 className="text-xl font-semibold text-ink">Result</h1>
-        <p className="text-sm text-ink-2">
-          Right on <b className="text-ink">{pct(score.accuracy)}</b> of the seconds the panel could judge. It could judge <b className="text-ink">{pct(score.judgedShare)}</b> of all seconds.
+        <h1 className="text-ink text-xl font-semibold">Result</h1>
+        <p className="text-ink-2 text-sm">
+          Right on <b className="text-ink">{pct(score.accuracy)}</b> of the seconds the panel could judge. It could
+          judge <b className="text-ink">{pct(score.judgedShare)}</b> of all seconds.
         </p>
       </div>
       <table className="w-full text-left text-sm">
-        <thead className="text-xs text-ink-2">
+        <thead className="text-ink-2 text-xs">
           <tr>
             <th className="py-1 font-medium">Instruction</th>
             <th className="py-1 font-medium">Right</th>
@@ -25,18 +32,18 @@ export function LookAwayResults({ score, onDownload }: { score: ReturnType<typeo
           </tr>
         </thead>
         <tbody>
-          {score.cues.map((cue, index) => (
-            <tr key={cue.cue} className="border-t border-line">
-              <td className="py-1.5 text-ink">{LOOK_AWAY_SCRIPT[index]?.instruction}</td>
+          {score.cues.map((cue) => (
+            <tr key={cue.cue} className="border-line border-t">
+              <td className="text-ink py-1.5">{cue.instruction}</td>
               <td className="py-1.5">{cue.correct}</td>
               <td className="py-1.5">{cue.wrong}</td>
               <td className="py-1.5">{cue.unjudged}</td>
-              <td className="py-1.5">{cue.expected === "on" ? "" : cue.caughtAfter === null ? "never" : `${cue.caughtAfter} s`}</td>
+              <td className="py-1.5">{caughtLabel(cue)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <Button className="justify-self-start" onClick={onDownload} data-testid="look-away-download">
+      <Button className="justify-self-start" data-testid="look-away-download" onClick={onDownload}>
         Download the recording
       </Button>
     </section>

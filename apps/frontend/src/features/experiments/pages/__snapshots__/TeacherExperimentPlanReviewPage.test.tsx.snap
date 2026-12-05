@@ -1,0 +1,645 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws an accepted plan 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher · review & refine
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-xs"
+      >
+        Maths · JSS1 · T1
+      </p>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you're satisfied and study packs begin preparing for your students.
+      </p>
+    </header>
+    <div
+      class="space-y-5"
+    >
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) space-y-6"
+          data-slot="card-content"
+        >
+          <div
+            data-stub="plan"
+          />
+        </div>
+      </div>
+      <div
+        class="bg-accent border border-primary/40 bottom-4 flex flex-wrap gap-3 items-center justify-between px-4 py-3 sticky z-10"
+      >
+        <p
+          class="font-medium text-foreground text-sm"
+        >
+          Accepted — study packs are now preparing for your students.
+        </p>
+        <div
+          class="flex gap-3 items-center"
+        >
+          <a
+            class="font-semibold hover:underline text-primary text-sm"
+            href="/app/experiment-plans/EXP-1"
+          >
+            Back to lesson
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws loading, missing and unplanned lessons > loading 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <div
+          aria-label="Loading lesson"
+          class="flex flex-col gap-2.5 py-1 w-full"
+          role="status"
+        >
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-full"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+            data-slot="skeleton"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws loading, missing and unplanned lessons > no draft 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-2"
+        data-slot="card-content"
+      >
+        <h1
+          class="font-semibold text-foreground text-xl"
+        >
+          No draft to review
+        </h1>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          This lesson doesn't have a draft plan yet — author it from your lessons list and you'll land here.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws loading, missing and unplanned lessons > not found 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          Lesson not found.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the draft while it loads > fetching 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher · review & refine
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-xs"
+      >
+        Maths · JSS1 · T1
+      </p>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you're satisfied and study packs begin preparing for your students.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <div
+          aria-label="Loading draft plan"
+          class="flex flex-col gap-2.5 py-1 w-full"
+          role="status"
+        >
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-full"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+            data-slot="skeleton"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the draft while it loads > resolving 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher · review & refine
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-xs"
+      >
+        Maths · JSS1 · T1
+      </p>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you're satisfied and study packs begin preparing for your students.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <div
+          aria-label="Loading draft plan"
+          class="flex flex-col gap-2.5 py-1 w-full"
+          role="status"
+        >
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-full"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+            data-slot="skeleton"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the editor 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher · review & refine
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-xs"
+      >
+        Maths · JSS1 · T1
+      </p>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you're satisfied and study packs begin preparing for your students.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-4"
+        data-slot="card-content"
+      >
+        <header
+          class="border-b border-border flex items-center justify-between pb-3"
+        >
+          <h3
+            class="font-semibold text-base text-foreground"
+          >
+            Editing the plan
+          </h3>
+          <span
+            class="text-muted-foreground text-xs"
+          >
+            Edits save as a new draft you can still refine or accept.
+          </span>
+        </header>
+        <div
+          data-stub="editor"
+        />
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the plan to review, with a failed accept > accept failed 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher · review & refine
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-xs"
+      >
+        Maths · JSS1 · T1
+      </p>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you're satisfied and study packs begin preparing for your students.
+      </p>
+    </header>
+    <div
+      class="space-y-5"
+    >
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) space-y-6"
+          data-slot="card-content"
+        >
+          <div
+            class="flex gap-2 justify-end"
+          >
+            <div
+              data-stub="chat"
+            />
+            <button
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-expanded:bg-secondary aria-expanded:text-secondary-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-secondary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1 group/button h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] in-data-[slot=button-group]:rounded-lg inline-flex items-center justify-center outline-none px-2.5 rounded-[min(var(--radius-md),12px)] select-none shrink-0 text-[0.8rem] text-secondary-foreground transition-all whitespace-nowrap"
+              data-slot="button"
+              tabindex="0"
+              type="button"
+            >
+              Edit the plan
+            </button>
+          </div>
+          <div
+            data-stub="plan"
+          />
+        </div>
+      </div>
+      <section
+        class="space-y-2"
+      >
+        <h2
+          class="font-semibold text-foreground text-sm"
+        >
+          Not yet met
+        </h2>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          Ask the agent in the chat to fix these, or accept the plan as it is.
+        </p>
+        <ul
+          class="list-disc pl-5 space-y-1 text-muted-foreground text-sm"
+        >
+          <li>
+            Add a worked example
+          </li>
+        </ul>
+      </section>
+      <div
+        class="bg-accent border border-primary/40 bottom-4 flex flex-wrap gap-3 items-center justify-between px-4 py-3 sticky z-10"
+      >
+        <p
+          class="text-foreground text-sm"
+        >
+          Once accepted, the plan locks in and study packs start preparing for your students.
+        </p>
+        <div
+          class="flex gap-3 items-center"
+        >
+          <button
+            class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+            data-slot="button"
+            tabindex="0"
+            type="button"
+          >
+            Accept the plan
+          </button>
+          <a
+            class="font-semibold hover:underline text-primary text-sm"
+            href="/app/experiment-plans/EXP-1"
+          >
+            Back to lesson
+          </a>
+        </div>
+      </div>
+      <p
+        class="text-destructive text-sm"
+      >
+        Locked
+      </p>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the plan to review, with a failed accept > review 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline self-start text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← Back to your lessons
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher · review & refine
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-xs"
+      >
+        Maths · JSS1 · T1
+      </p>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you're satisfied and study packs begin preparing for your students.
+      </p>
+    </header>
+    <div
+      class="space-y-5"
+    >
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) space-y-6"
+          data-slot="card-content"
+        >
+          <div
+            class="flex gap-2 justify-end"
+          >
+            <div
+              data-stub="chat"
+            />
+            <button
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-expanded:bg-secondary aria-expanded:text-secondary-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-secondary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1 group/button h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] in-data-[slot=button-group]:rounded-lg inline-flex items-center justify-center outline-none px-2.5 rounded-[min(var(--radius-md),12px)] select-none shrink-0 text-[0.8rem] text-secondary-foreground transition-all whitespace-nowrap"
+              data-slot="button"
+              tabindex="0"
+              type="button"
+            >
+              Edit the plan
+            </button>
+          </div>
+          <div
+            data-stub="plan"
+          />
+        </div>
+      </div>
+      <section
+        class="space-y-2"
+      >
+        <h2
+          class="font-semibold text-foreground text-sm"
+        >
+          Not yet met
+        </h2>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          Ask the agent in the chat to fix these, or accept the plan as it is.
+        </p>
+        <ul
+          class="list-disc pl-5 space-y-1 text-muted-foreground text-sm"
+        >
+          <li>
+            Add a worked example
+          </li>
+        </ul>
+      </section>
+      <div
+        class="bg-accent border border-primary/40 bottom-4 flex flex-wrap gap-3 items-center justify-between px-4 py-3 sticky z-10"
+      >
+        <p
+          class="text-foreground text-sm"
+        >
+          Once accepted, the plan locks in and study packs start preparing for your students.
+        </p>
+        <div
+          class="flex gap-3 items-center"
+        >
+          <button
+            class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+            data-slot="button"
+            tabindex="0"
+            type="button"
+          >
+            Accept the plan
+          </button>
+          <a
+            class="font-semibold hover:underline text-primary text-sm"
+            href="/app/experiment-plans/EXP-1"
+          >
+            Back to lesson
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;

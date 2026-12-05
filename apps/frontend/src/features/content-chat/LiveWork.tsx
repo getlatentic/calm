@@ -1,8 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+
+import type { ProgressLine } from "./useProgressLines";
 
 import { ChatTranscript } from "./ChatTranscript";
-import { empty, reduce } from "./transcript";
-import type { ProgressLine } from "./useProgressLines";
+import {
+  PanelBody,
+  PanelClock,
+  PanelFooter,
+  PanelHeader,
+  PanelLayout,
+  PanelTitle,
+  StatusDot,
+  StatusHeading,
+  ThreadPanel,
+  WorkEmpty,
+} from "./LivePanel";
+import { empty, reduce, type Transcript } from "./transcript";
 
 /** Seconds as minutes and seconds, such as 2:05. */
 export const clock = (seconds: number): string =>
@@ -13,10 +26,7 @@ export function Elapsed() {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
-    const timer = setInterval(
-      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
-      1000,
-    );
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
   return <span className="tabular-nums">{clock(seconds)}</span>;
@@ -27,48 +37,62 @@ function useLiveTranscript(events: readonly ProgressLine[], stopped: boolean) {
   // The progress channel carries no status: an agent that has not stopped is at work.
   return useMemo(
     () => ({
-      ...events.reduce(
-        (state, event) =>
-          reduce(state, { seq: event.id, kind: event.kind, data: event.data }),
-        empty,
-      ),
+      ...events.reduce((state, event) => reduce(state, { seq: event.id, kind: event.kind, data: event.data }), empty),
       working: !stopped,
     }),
     [events, stopped],
   );
 }
 
+/** What the agent thought, said and did, without the line saying it is at work. */
+export function WorkLog({ events }: { events: readonly ProgressLine[] }) {
+  const transcript = useLiveTranscript(events, false);
+  if (events.length === 0) {
+    return null;
+  }
+  return <ChatTranscript queued={[]} transcript={transcript} />;
+}
+
+function ThreadStatus({ stopped }: { stopped: boolean }) {
+  if (stopped) {
+    return <>Stopped</>;
+  }
+  return (
+    <>
+      Working · <Elapsed />
+    </>
+  );
+}
+
+function TranscriptOrEmpty({
+  events,
+  transcript,
+  empty: placeholder,
+}: {
+  empty: ReactNode;
+  events: readonly ProgressLine[];
+  transcript: Transcript;
+}) {
+  if (events.length === 0) {
+    return <>{placeholder}</>;
+  }
+  return <ChatTranscript queued={[]} transcript={transcript} />;
+}
+
 /**
  * An agent's work as a thread, for a panel: a line saying it is at work, then what it thought,
  * said and did.
  */
-export function LiveThread({
-  events,
-  stopped = false,
-}: {
-  events: readonly ProgressLine[];
-  stopped?: boolean;
-}) {
+export function LiveThread({ events, stopped = false }: { events: readonly ProgressLine[]; stopped?: boolean }) {
   const transcript = useLiveTranscript(events, stopped);
   return (
-    <section aria-label="The agent at work" className="flex flex-col gap-3">
-      <p className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
-        <span
-          aria-hidden
-          className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
-        />
-        {stopped ? (
-          "Stopped"
-        ) : (
-          <>
-            Working · <Elapsed />
-          </>
-        )}
-      </p>
-      {events.length === 0 ? null : (
-        <ChatTranscript transcript={transcript} queued={[]} />
-      )}
-    </section>
+    <ThreadPanel>
+      <StatusHeading>
+        <StatusDot stopped={stopped} />
+        <ThreadStatus stopped={stopped} />
+      </StatusHeading>
+      <TranscriptOrEmpty empty={null} events={events} transcript={transcript} />
+    </ThreadPanel>
   );
 }
 
@@ -84,42 +108,26 @@ export function LiveWork({
   stopped = false,
 }: {
   events: readonly ProgressLine[];
-  title: string;
   footer: string;
   stopped?: boolean;
+  title: string;
 }) {
   const transcript = useLiveTranscript(events, stopped);
+  const showClock = !stopped;
   return (
-    <section
-      aria-label="The agent at work"
-      className="flex max-h-[30rem] min-h-[12rem] flex-col border border-(--line) bg-(--surface)"
-    >
-      <header className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
-          />
-          <h3 className="text-sm font-semibold text-(--ink)">{title}</h3>
-        </div>
-        {stopped ? null : (
-          <span className="text-xs text-(--muted)">
+    <PanelLayout>
+      <PanelHeader>
+        <PanelTitle stopped={stopped}>{title}</PanelTitle>
+        {showClock && (
+          <PanelClock>
             <Elapsed />
-          </span>
+          </PanelClock>
         )}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
-        {events.length === 0 ? (
-          <p className="text-sm text-(--muted)">Starting the agent…</p>
-        ) : (
-          <ChatTranscript transcript={transcript} queued={[]} />
-        )}
-      </div>
-      <footer
-        className={`border-t border-(--line) px-4 py-2 text-xs ${stopped ? "text-(--danger-ink)" : "text-(--muted)"}`}
-      >
-        {footer}
-      </footer>
-    </section>
+      </PanelHeader>
+      <PanelBody>
+        <TranscriptOrEmpty empty={<WorkEmpty />} events={events} transcript={transcript} />
+      </PanelBody>
+      <PanelFooter stopped={stopped}>{footer}</PanelFooter>
+    </PanelLayout>
   );
 }

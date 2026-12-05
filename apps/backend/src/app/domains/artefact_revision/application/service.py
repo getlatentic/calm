@@ -104,6 +104,14 @@ class ArtefactRevisionService:
             db, artefact_type, subject_id, slot=0, created_by=created_by, title=None
         )
 
+    async def name_chat_if_unnamed(self, *, db: AsyncSession, thread_id: str, title: str) -> bool:
+        """Give the chat a name when it has none; whether it was given. The caller commits."""
+        thread = await self._thread_or_error(db=db, thread_id=thread_id)
+        if thread.title is not None:
+            return False
+        thread.title = title[:200]
+        return True
+
     async def create_chat(
         self,
         *,
@@ -270,14 +278,26 @@ class ArtefactRevisionService:
         thread_id: str,
         instruction: str,
         highlight: JsonObject | None,
+        base_version: int | None = None,
     ) -> tuple[RevisionTurn, RevisionExecutionOutcome]:
+        """Take one turn; ``base_version`` is the version to change, when the teacher chose one."""
         async with _TURNS.of(thread_id):
             return await self._take_turn(
-                db=db, thread_id=thread_id, instruction=instruction, highlight=highlight
+                db=db,
+                thread_id=thread_id,
+                instruction=instruction,
+                highlight=highlight,
+                base_version=base_version,
             )
 
     async def _take_turn(
-        self, *, db: AsyncSession, thread_id: str, instruction: str, highlight: JsonObject | None
+        self,
+        *,
+        db: AsyncSession,
+        thread_id: str,
+        instruction: str,
+        highlight: JsonObject | None,
+        base_version: int | None,
     ) -> tuple[RevisionTurn, RevisionExecutionOutcome]:
         thread = await self._thread_or_error(db=db, thread_id=thread_id)
         executor = self._executor(thread.artefact_type)
@@ -300,6 +320,7 @@ class ArtefactRevisionService:
                     instruction=instruction,
                     highlight=highlight,
                     conversation_summary=self._conversation_summary(prior_turns),
+                    base_version=base_version,
                 )
         except LookupError as error:
             raise ArtefactRevisionError(404, str(error)) from error

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import case, delete, select, update
+from sqlalchemy import CursorResult, case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -50,7 +50,7 @@ class SqlAlchemyWorkspaceStore:
             select(School.id, School.name, SchoolMember.role)
             .join(SchoolMember, SchoolMember.school_id == School.id)
             .where(SchoolMember.user_id == user_id)
-            .order_by(SchoolMember.created_at)
+            .order_by(SchoolMember.created_at, SchoolMember.school_id)
         )
         return [WorkspaceRecord(school_id, name, role) for school_id, name, role in rows]
 
@@ -72,7 +72,7 @@ class SqlAlchemyWorkspaceStore:
             select(User.id, User.full_name, User.email, SchoolMember.role, SchoolMember.created_at)
             .join(SchoolMember, SchoolMember.user_id == User.id)
             .where(SchoolMember.school_id == school_id)
-            .order_by(owner_first, SchoolMember.created_at)
+            .order_by(owner_first, SchoolMember.created_at, User.id)
         )
         return [
             MemberRecord(user_id, name or "", email, role, as_utc(joined))
@@ -88,7 +88,7 @@ class SqlAlchemyWorkspaceStore:
                 SchoolInvite.accepted_at.is_(None),
                 SchoolInvite.revoked_at.is_(None),
             )
-            .order_by(SchoolInvite.created_at.desc())
+            .order_by(SchoolInvite.created_at.desc(), SchoolInvite.id)
         )
         return [_invite(row, name) for row, name in rows]
 
@@ -126,12 +126,25 @@ class SqlAlchemyWorkspaceStore:
             update(SchoolInvite).where(SchoolInvite.id == invite_id).values(revoked_at=at)
         )
 
-    async def accept_invite(self, invite_id: uuid.UUID, user_id: uuid.UUID, at: datetime) -> None:
-        await self._db.execute(
+    async def accept_invite(self, invite_id: uuid.UUID, user_id: uuid.UUID, at: datetime) -> bool:
+        claimed = await self._db.execute(
             update(SchoolInvite)
-            .where(SchoolInvite.id == invite_id)
+            .where(
+                SchoolInvite.id == invite_id,
+                SchoolInvite.accepted_at.is_(None),
+                SchoolInvite.revoked_at.is_(None),
+            )
             .values(accepted_at=at, accepted_by=user_id)
         )
+        return isinstance(claimed, CursorResult) and claimed.rowcount == 1
+
+    async def invites_sent_since(self, school_id: uuid.UUID, since: datetime) -> int:
+        sent = await self._db.scalar(
+            select(func.count())
+            .select_from(SchoolInvite)
+            .where(SchoolInvite.school_id == school_id, SchoolInvite.created_at >= since)
+        )
+        return sent or 0
 
     async def add_member(
         self, school_id: uuid.UUID, user_id: uuid.UUID, role: WorkspaceRole

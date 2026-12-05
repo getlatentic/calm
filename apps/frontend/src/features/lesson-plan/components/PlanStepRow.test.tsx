@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
-
 import type { LessonStepStructured } from "@calm/react";
 
-import { PlanStepRow } from "./PlanStepRow";
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
-afterEach(cleanup);
+import { PlanStepRow } from "./PlanStepRow";
 
 const step = {
   step_id: "S3",
@@ -17,16 +15,7 @@ const step = {
 } as LessonStepStructured;
 
 const open = (mark?: "changed" | "revising") =>
-  render(
-    <PlanStepRow
-      step={step}
-      number={3}
-      share={40}
-      open={false}
-      onToggle={() => undefined}
-      mark={mark}
-    />,
-  );
+  render(<PlanStepRow open={false} row={{ step, number: 3, share: 40, mark }} onToggle={() => undefined} />);
 
 it("says nothing more about a step the agent has not touched", () => {
   open();

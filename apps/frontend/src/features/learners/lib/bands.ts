@@ -16,3 +16,20 @@ export const STANDING_LABEL: Record<ClassBand, string> = {
   reinforce: "On track",
   extend: "Strength",
 };
+
+/**
+ * How each band is marked: red for a gap, grey on track, outlined when ready for more.
+ *  Green stays for approved.
+ */
+export const BAND_BADGE: Record<ClassBand, "destructive" | "outline" | "secondary"> = {
+  remediate: "destructive",
+  reinforce: "secondary",
+  extend: "outline",
+};
+
+/** The fill of a score's bar, by its band. */
+export const BAND_FILL: Record<ClassBand, string> = {
+  remediate: "bg-destructive",
+  reinforce: "bg-muted-foreground/50",
+  extend: "bg-primary",
+};

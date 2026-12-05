@@ -7,11 +7,9 @@ export type CompactLearnerTrait = {
   value: string;
 };
 
-const PRIMARY_TRAIT_KEYS = [
-  "language_level",
-  "pace_preference",
-  "time_budget_minutes",
-] as const;
+const PRIMARY_TRAIT_KEYS = ["language_level", "pace_preference", "time_budget_minutes"] as const;
+
+const MAX_COMPACT_TRAITS = 3;
 
 const labelize = (value: string) => value.replaceAll("_", " ");
 
@@ -48,14 +46,14 @@ export function getLearnerSummary(focalLearner: EvaluationLearnerStateCard) {
 
 /** Formats one mastered section into a short rater-facing label. */
 export function formatMasteredSection(section: Record<string, unknown>) {
-  return String(
-    section.section_title ??
-      section.title ??
-      section.objective_text ??
-      section.lesson_objective_text ??
-      section.section_id ??
-      "Mastered section"
-  );
+  const labels = [
+    section.section_title,
+    section.title,
+    section.objective_text,
+    section.lesson_objective_text,
+    section.section_id,
+  ];
+  return labels.find((label): label is string => typeof label === "string") ?? "Mastered section";
 }
 
 /** Formats the stored rater name into a display-friendly heading form. */
@@ -65,41 +63,18 @@ export function formatRaterDisplayName(displayName: string) {
 
 /** Selects the most important learner traits for compact packet navigation. */
 export function getCompactLearnerTraits(
-  preferences: Record<string, unknown> | null | undefined
-) {
-  const entries = Object.entries(preferences ?? {}).filter(
-    ([, value]) => value !== null && value !== ""
+  preferences: null | Record<string, unknown> | undefined,
+): CompactLearnerTrait[] {
+  const entries = Object.entries(preferences ?? {}).filter(([, value]) => value !== null && value !== "");
+  const primary = PRIMARY_TRAIT_KEYS.map((key) => entries.find(([entryKey]) => entryKey === key)).filter(
+    (entry) => entry !== undefined,
   );
-  const chosen: CompactLearnerTrait[] = [];
-  const seenKeys = new Set<string>();
-
-  for (const key of PRIMARY_TRAIT_KEYS) {
-    const match = entries.find(([entryKey]) => entryKey === key);
-    if (!match) {
-      continue;
-    }
-    seenKeys.add(match[0]);
-    chosen.push({
-      key: labelize(match[0]),
-      value: String(match[1]),
-    });
-  }
-
-  for (const [key, value] of entries) {
-    if (chosen.length >= 3) {
-      break;
-    }
-    if (seenKeys.has(key)) {
-      continue;
-    }
-    seenKeys.add(key);
-    chosen.push({
-      key: labelize(key),
-      value: String(value),
-    });
-  }
-
-  return chosen;
+  const others = entries.filter(([key]) => !PRIMARY_TRAIT_KEYS.some((primaryKey) => primaryKey === key));
+  const room = Math.max(MAX_COMPACT_TRAITS - primary.length, 0);
+  return [...primary, ...others.slice(0, room)].map(([key, value]) => ({
+    key: labelize(key),
+    value: String(value),
+  }));
 }
 
 /**
@@ -108,11 +83,17 @@ export function getCompactLearnerTraits(
  * "Missing factor of two" from the code rather than claiming none is recorded.
  */
 export const misconceptionText = (state?: {
-  misconception_description?: string | null;
-  misconception_code?: string | null;
-}): string | null => {
-  if (!state) return null;
-  if (state.misconception_description) return state.misconception_description;
-  if (state.misconception_code) return humaniseMisconceptionCode(state.misconception_code);
+  misconception_code?: null | string;
+  misconception_description?: null | string;
+}): null | string => {
+  if (!state) {
+    return null;
+  }
+  if (state.misconception_description) {
+    return state.misconception_description;
+  }
+  if (state.misconception_code) {
+    return humaniseMisconceptionCode(state.misconception_code);
+  }
   return null;
 };

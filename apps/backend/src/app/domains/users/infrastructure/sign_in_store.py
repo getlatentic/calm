@@ -8,7 +8,11 @@ from datetime import datetime
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.users.application.sign_in_accounts import ROLE_TEACHER, Account
+from app.domains.users.application.sign_in_accounts import (
+    ROLE_TEACHER,
+    Account,
+    is_bound_to_a_google_account,
+)
 from app.domains.users.models import SignInHandoff, SignInSession, User
 
 
@@ -26,13 +30,24 @@ class SqlAlchemySignInAccounts:
         self._db = db
 
     async def find(self, *, auth_id: str, email: str) -> Account | None:
-        # The Google account wins over an email match: an email can move between accounts.
+        """The account of this Google account, else one with this email not bound to another.
+
+        An email can move between people, so an account bound to a Google account is never
+        found by email.
+        """
         rows = await self._db.execute(
             select(User.id, User.role, User.auth_id).where(
                 or_(User.auth_id == auth_id, User.email == email)
             )
         )
-        found = sorted(rows.all(), key=lambda row: row.auth_id != auth_id)
+        found = sorted(
+            (
+                row
+                for row in rows.all()
+                if row.auth_id == auth_id or not is_bound_to_a_google_account(row.auth_id)
+            ),
+            key=lambda row: row.auth_id != auth_id,
+        )
         if not found:
             return None
         return Account(user_id=found[0].id, role=found[0].role, auth_id=found[0].auth_id)

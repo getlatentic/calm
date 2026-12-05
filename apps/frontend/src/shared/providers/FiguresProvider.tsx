@@ -1,5 +1,6 @@
-import { type FigureSources, FigureSourcesProvider } from "@calm/react";
 import type { ReactNode } from "react";
+
+import { type FigureSources, FigureSourcesProvider } from "@calm/react";
 
 import { API_BASE_URL } from "@/shared/api/client";
 import { localFigureSrc } from "@/shared/utils/figure-url";

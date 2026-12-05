@@ -13,6 +13,7 @@ from app.domains.school.application import SchoolApplicationError, SchoolApplica
 from app.domains.school.application.workspace_provisioning_service import (
     WorkspaceProvisioningApplicationService,
 )
+from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.schemas import (
     ClassResponse,
     SchoolCreateRequest,
@@ -28,6 +29,7 @@ from app.domains.school.schemas import (
 )
 from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 
 router = APIRouter(prefix="/school", tags=["school"])
 
@@ -47,13 +49,14 @@ async def list_classes(
     return await service.list_classes(db=db, grade=grade, school_id=school_id)
 
 
-@router.get("/schools", response_model=list[SchoolResponse])
+@router.get("/schools", response_model=Page[SchoolResponse])
 async def list_schools(
+    kind: SchoolKind | None = None,
+    request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(requires(obj="school:*", act="read")),
-) -> list[SchoolResponse]:
-    service = SchoolApplicationService()
-    return await service.list_schools(db=db)
+) -> Page[SchoolResponse]:
+    return await SchoolApplicationService().page_of_schools(db=db, request=request, kind=kind)
 
 
 @router.post("/schools", response_model=SchoolResponse)
@@ -94,7 +97,6 @@ async def create_teacher(
     return TeacherOptionResponse(
         id=teacher.id,
         full_name=teacher.full_name,
-        auth_id=teacher.auth_id,
         email=teacher.email,
     )
 

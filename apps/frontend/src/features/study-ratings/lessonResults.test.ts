@@ -41,7 +41,7 @@ describe("outcomeCounts", () => {
         { criterion_id: "fit", favoured: "P1", strength: "clearly", count: 4 },
         { criterion_id: "other", favoured: "P1", strength: "slightly", count: 9 },
       ],
-      "fit"
+      "fit",
     );
 
     expect(counts).toEqual([4, 0, 1, 0, 2]);

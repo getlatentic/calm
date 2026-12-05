@@ -1,31 +1,30 @@
-import type {
-  ClassworkItemPayload,
-  ExistingClassworkItem,
-} from "./api/manualClasswork";
+import type { ClassworkItemPayload, ExistingClassworkItem } from "./api/manualClasswork";
 
 /** One MCQ option as edited in the form: a stable key (A, B, …) plus its text. */
 export type OptionDraft = { key: string; text: string };
 
 export type ClassworkItemDraft = {
-  lessonObjectiveId: string;
-  stem: string;
-  options: OptionDraft[];
   correctOption: string;
-  knowledgeComponentId: string;
   difficulty: string;
   // Wrong option key -> misconception code (FD-03: derived then teacher-edited).
   distractorMisconceptions: Record<string, string>;
+  knowledgeComponentId: string;
+  lessonObjectiveId: string;
+  options: OptionDraft[];
+  stem: string;
 };
 
 export type ClassworkDraft = { items: ClassworkItemDraft[] };
 
 const OPTION_KEYS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+export const MAX_OPTIONS = OPTION_KEYS.length;
+export const MIN_OPTIONS = 2;
 
 export function nextOptionKey(options: OptionDraft[]): string {
   return OPTION_KEYS.find((key) => !options.some((option) => option.key === key)) ?? "";
 }
 
-export const emptyOptions = (): OptionDraft[] => [
+const emptyOptions = (): OptionDraft[] => [
   { key: "A", text: "" },
   { key: "B", text: "" },
   { key: "C", text: "" },
@@ -46,7 +45,9 @@ export const emptyClassworkDraft = (): ClassworkDraft => ({ items: [emptyClasswo
 
 /** Seed the form from items already entered, so re-opening edits them in place. */
 export function draftFromExistingItems(items: ExistingClassworkItem[]): ClassworkDraft {
-  if (items.length === 0) return emptyClassworkDraft();
+  if (items.length === 0) {
+    return emptyClassworkDraft();
+  }
   return {
     items: items.map((item) => ({
       lessonObjectiveId: item.lesson_objective_id ?? "",
@@ -69,7 +70,7 @@ export function buildManualClassworkPayload(draft: ClassworkDraft): {
       lesson_objective_id: item.lessonObjectiveId,
       stem: item.stem,
       options: Object.fromEntries(
-        item.options.filter((option) => option.text.trim()).map((option) => [option.key, option.text])
+        item.options.filter((option) => option.text.trim()).map((option) => [option.key, option.text]),
       ),
       correct_option: item.correctOption,
       knowledge_component_id: item.knowledgeComponentId || null,
@@ -77,18 +78,15 @@ export function buildManualClassworkPayload(draft: ClassworkDraft): {
       option_misconceptions: Object.fromEntries(
         item.options
           .filter((option) => option.text.trim() && option.key !== item.correctOption)
-          .map((option) => [option.key, (item.distractorMisconceptions[option.key] ?? "").trim()])
-          .filter(([, code]) => code)
+          .map((option): [string, string] => [option.key, (item.distractorMisconceptions[option.key] ?? "").trim()])
+          .filter(([, code]) => code),
       ),
     })),
   };
 }
 
 /** Teacher-facing reasons the classwork can't be saved yet (mirrors the server checks). */
-export function manualClassworkIssues(
-  draft: ClassworkDraft,
-  objectiveIds: Set<string>
-): string[] {
+export function manualClassworkIssues(draft: ClassworkDraft, objectiveIds: Set<string>): string[] {
   const issues: string[] = [];
   if (draft.items.length === 0) {
     issues.push("Add at least one classwork item.");

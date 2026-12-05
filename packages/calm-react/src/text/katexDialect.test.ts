@@ -8,7 +8,8 @@ const renders = (tex: string) => () =>
 
 describe("asKatex", () => {
   it("draws MathJax's long division with the bar and bracket KaTeX has", () => {
-    const tex = "\\require{enclose}\\begin{array}{r} 4\\newline 7 \\enclose{longdiv}{30}\\newline \\underline{-28} \\newline 2 \\end{array}";
+    const tex =
+      "\\require{enclose}\\begin{array}{r} 4\\newline 7 \\enclose{longdiv}{30}\\newline \\underline{-28} \\newline 2 \\end{array}";
 
     expect(asKatex(tex)).toBe(
       "\\begin{array}{r} 4\\\\ 7 \\overline{\\smash{)}\\,30}\\\\ \\underline{-28} \\\\ 2 \\end{array}",
@@ -46,9 +47,7 @@ describe("asKatex", () => {
   });
 
   it("halves an escape written twice where it names a command", () => {
-    expect(asKatex("\\\\begin{array}{r} 1 \\\\ 2 \\end{array}")).toBe(
-      "\\begin{array}{r} 1 \\\\ 2 \\end{array}",
-    );
+    expect(asKatex("\\\\begin{array}{r} 1 \\\\ 2 \\end{array}")).toBe("\\begin{array}{r} 1 \\\\ 2 \\end{array}");
     expect(asKatex("a \\\\ b")).toBe("a \\\\ b");
   });
 

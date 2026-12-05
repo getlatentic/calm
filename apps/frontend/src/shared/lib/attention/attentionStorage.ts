@@ -1,4 +1,4 @@
-import { parseProfile, type AnySessionEvent, type EventStore, type LearnerProfile } from "@calm/attention";
+import { type AnySessionEvent, type EventStore, type LearnerProfile, parseProfile } from "@calm/attention";
 
 const PROFILE_PREFIX = "calm:attention:profile:";
 const SESSION_PREFIX = "calm:attention:session:";
@@ -7,7 +7,7 @@ const MAX_SESSIONS = 3;
 const FLUSH_MS = 1_000;
 
 /** The slice of Storage this uses, so a test can supply its own. */
-export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type KeyValueStore = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 
 function read(store: KeyValueStore, key: string): unknown {
   try {
@@ -26,6 +26,11 @@ function write(store: KeyValueStore, key: string, value: unknown): void {
   }
 }
 
+function readIndex(store: KeyValueStore): string[] {
+  const kept = read(store, INDEX_KEY);
+  return Array.isArray(kept) ? kept.map(String) : [];
+}
+
 /** What has been learned about one learner, kept on this device. An empty profile when there is none. */
 export function loadProfile(learnerKey: string, store: KeyValueStore = localStorage): LearnerProfile {
   return parseProfile(read(store, `${PROFILE_PREFIX}${learnerKey}`));
@@ -39,8 +44,7 @@ export function saveProfile(learnerKey: string, profile: LearnerProfile, store: 
 /** Erases what the agent learned about this learner and every session it kept for them. */
 export function forgetLearner(learnerKey: string, store: KeyValueStore = localStorage): void {
   store.removeItem(`${PROFILE_PREFIX}${learnerKey}`);
-  const kept = read(store, INDEX_KEY);
-  for (const id of Array.isArray(kept) ? kept : []) store.removeItem(`${SESSION_PREFIX}${String(id)}`);
+  readIndex(store).forEach((id) => store.removeItem(`${SESSION_PREFIX}${id}`));
   store.removeItem(INDEX_KEY);
 }
 
@@ -50,7 +54,7 @@ export function forgetLearner(learnerKey: string, store: KeyValueStore = localSt
  */
 export class LocalEventStore implements EventStore {
   private readonly buffers = new Map<string, AnySessionEvent[]>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private timer: null | ReturnType<typeof setTimeout> = null;
 
   constructor(private readonly store: KeyValueStore = localStorage) {}
 
@@ -65,13 +69,14 @@ export class LocalEventStore implements EventStore {
   /** Writes what is buffered and forgets the oldest sessions beyond the limit. */
   flush(): void {
     this.timer = null;
-    const kept = read(this.store, INDEX_KEY);
-    const index = (Array.isArray(kept) ? kept.map(String) : []).filter((id) => !this.buffers.has(id));
-    for (const [id, events] of this.buffers) {
+    const index = readIndex(this.store).filter((id) => !this.buffers.has(id));
+    this.buffers.forEach((events, id) => {
       write(this.store, `${SESSION_PREFIX}${id}`, events);
       index.push(id);
-    }
-    for (const dropped of index.splice(0, Math.max(0, index.length - MAX_SESSIONS))) this.store.removeItem(`${SESSION_PREFIX}${dropped}`);
+    });
+    index
+      .splice(0, Math.max(0, index.length - MAX_SESSIONS))
+      .forEach((dropped) => this.store.removeItem(`${SESSION_PREFIX}${dropped}`));
     write(this.store, INDEX_KEY, index);
   }
 }

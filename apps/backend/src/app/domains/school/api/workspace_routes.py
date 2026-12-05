@@ -85,6 +85,8 @@ def _store(db: AsyncSession = Depends(get_db)) -> SqlAlchemyWorkspaceStore:
 def person_of(actor: Actor) -> workspaces.Person:
     if actor.teacher_id is None:
         raise HTTPException(403, "sign in to use a workspace")
+    if actor.password_change_required:
+        raise HTTPException(403, "Change your password first.")
     return workspaces.Person(actor.teacher_id, actor.full_name or "", actor.email)
 
 

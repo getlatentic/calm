@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Class, Course, School
@@ -116,7 +117,7 @@ def _no_role_grants(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def _signed_up(db: AsyncSession, identity: GoogleIdentity) -> User:
     accounts = SqlAlchemySignInAccounts(db)
-    code = await hand_off_google_sign_in(db, accounts, identity)
+    code = await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), identity)
     signed_in = await open_handed_off_session(db, accounts, code)
     assert signed_in is not None
     return await db.get(User, signed_in.user_id)
@@ -354,3 +355,39 @@ async def test_a_subject_is_refused_twice_for_another_grade_or_by_a_teacher(
         "not the owner": 403,
         "teacher assigns": 403,
     }
+
+
+@pytest.mark.asyncio
+async def test_the_owner_renames_a_class_and_the_listing_names_grade_and_subject(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, _caller = client
+    await _set_up(http, world)
+    class_id = await _class_id(http, world)
+    path = f"/workspaces/{world['workspace']}/classes/{class_id}"
+
+    renamed = await http.patch(path, json={"name": "  JSS1   Blue "})
+    [blue] = (await http.get(f"/workspaces/{world['workspace']}/teaching")).json()["classes"]
+
+    assert renamed.status_code == 204, renamed.text
+    assert (blue["name"], blue["grade"]) == ("JSS1 Blue", "JSS1"), "spaces are tidied"
+    assert [(s["name"], s["subject"]) for s in blue["subjects"]] == [
+        ("JSS1 Mathematics", "Mathematics")
+    ]
+
+
+@pytest.mark.asyncio
+async def test_only_the_owner_renames_and_never_to_a_name_taken(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, caller = client
+    await _set_up(http, world)
+    class_id = await _class_id(http, world)
+    await _set_up(http, world, name="JSS1 Blue")
+    path = f"/workspaces/{world['workspace']}/classes/{class_id}"
+
+    taken = await http.patch(path, json={"name": "JSS1 Blue"})
+    caller[0] = _actor(world["bisi"])  # type: ignore[arg-type]
+    refused = await http.patch(path, json={"name": "JSS1 Green"})
+
+    assert (taken.status_code, refused.status_code) == (409, 403)

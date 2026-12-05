@@ -1,10 +1,10 @@
 import type { UseFormReturn } from "react-hook-form";
 
-import {
-  SurveyScaleSelect,
-  type SurveyScaleOption,
-} from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
+
+import { type SurveyScaleOption, SurveyScaleSelect } from "@/features/student/components/SurveyScaleSelect";
+
+import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
 
 /** 1-5 answer options per the learner-model survey spec (session level). */
 const INTEREST_OPTIONS: readonly SurveyScaleOption[] = [
@@ -27,31 +27,24 @@ const AFFECT_OPTIONS: readonly SurveyScaleOption[] = [
  * subtopic session (the per-objective confidence/difficulty questions live on
  * each objective card). Learner-model spec: Interest(s,σ), Affect(s,σ) ∈ {1..5}.
  */
-export function ExitAssessmentSessionCard({
-  form,
-}: {
-  form: UseFormReturn<AssessmentFormValues>;
-}) {
+export function ExitAssessmentSessionCard({ form }: { form: UseFormReturn<AssessmentFormValues> }) {
   return (
-    <article className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <h3 className="mb-3 font-semibold text-(--ink)">
-        About today&apos;s lesson
-      </h3>
-      {/* One survey question per row, matching the objective cards. */}
-      <div className="flex flex-col gap-4">
+    <Panel as="article">
+      <SurveyHeading>About today&apos;s lesson</SurveyHeading>
+      <SurveyStack>
         <SurveyScaleSelect
           form={form}
           name="session.interest"
-          question="How interested were you in today's topic?"
           options={INTEREST_OPTIONS}
+          question="How interested were you in today's topic?"
         />
         <SurveyScaleSelect
           form={form}
           name="session.affect"
-          question="How did you feel at the end of the lesson?"
           options={AFFECT_OPTIONS}
+          question="How did you feel at the end of the lesson?"
         />
-      </div>
-    </article>
+      </SurveyStack>
+    </Panel>
   );
 }
