@@ -52,7 +52,7 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
 
   const diagnosticQuery = useQuery({
     queryKey: ["diagnostic-questions", planVersionId],
-    queryFn: () => getDiagnosticQuestions(planVersionId!),
+    queryFn: () => getDiagnosticQuestions(planVersionId ?? ""),
     enabled: Boolean(planVersionId),
   });
 

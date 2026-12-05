@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { ArtefactSummary } from "@/features/student/lib/studentLessons";
@@ -36,13 +36,11 @@ function useSyllabusQueries(studentId: null | string) {
   });
   const submissionsQuery = useQuery({
     queryKey: ["studentSubmissions", studentId],
-    queryFn: () => listSubmissions(studentId as string),
-    enabled,
+    queryFn: studentId ? () => listSubmissions(studentId) : skipToken,
   });
   const packStatusesQuery = useQuery({
     queryKey: ["studentPackStatuses", studentId],
-    queryFn: () => listPackStatuses(studentId as string),
-    enabled,
+    queryFn: studentId ? () => listPackStatuses(studentId) : skipToken,
   });
   return { lessonsQuery, submissionsQuery, packStatusesQuery };
 }

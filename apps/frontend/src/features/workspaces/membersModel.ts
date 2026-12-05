@@ -1,10 +1,12 @@
+import { firstText } from "@/shared/lib/firstText";
+
 import type { Invite, Member, Workspace } from "./api";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 /** A person is shown by name, or by email when they have no name. */
 export const memberLabel = (member: null | Pick<Member, "email" | "name"> | undefined) =>
-  member?.name || member?.email;
+  firstText(member?.name, member?.email);
 
 export const memberDetail = (member: Member) => {
   const role = member.role === "owner" ? "Owner" : "Teacher";

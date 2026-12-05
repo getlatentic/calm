@@ -68,6 +68,6 @@ export function resolveRunStatus(progress: FlowEvents): RunStatusView {
     others: present.filter(({ key }) => key !== featured.key).map(({ key, event }) => summarise(key, event)),
     tone: toneOf(featured.event),
     percent: percentOf(featured.event),
-    message: featured.event.message || null,
+    message: featured.event.message?.length ? featured.event.message : null,
   };
 }

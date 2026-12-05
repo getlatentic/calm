@@ -1,6 +1,7 @@
 import {
   candidateFormKey,
   H2CandidateDrafts,
+  H2SectionDraft,
   isSectionComplete,
   isSectionStarted,
   sectionFormKey,
@@ -17,6 +18,16 @@ export type H2Step = { index: number; kind: "section"; section: H2Section } | { 
 export const orderedCandidates = (detail: H2PacketDetail): H2Candidate[] =>
   [...detail.candidates].sort((a, b) => a.display_order - b.display_order);
 
+/** One candidate's draft of one section; none when that candidate or section has not been scored. */
+export const draftOf = (
+  drafts: H2CandidateDrafts | undefined,
+  candidateKey: string,
+  sectionKey: string
+): H2SectionDraft | undefined => {
+  const sparse: Partial<Record<string, Partial<Record<string, H2SectionDraft>>>> | undefined = drafts;
+  return sparse?.[candidateKey]?.[sectionKey];
+};
+
 /** A section is finished only once every candidate's strip is fully scored. */
 export const isSectionAllRated = (
   candidates: H2Candidate[],
@@ -24,7 +35,7 @@ export const isSectionAllRated = (
   sectionKey: string
 ): boolean =>
   candidates.every((candidate) =>
-    isSectionComplete(drafts[candidateFormKey(candidate.display_order)]?.[sectionKey])
+    isSectionComplete(draftOf(drafts, candidateFormKey(candidate.display_order), sectionKey))
   );
 
 /** The rater resumes at the first section that is not fully rated, else at the first. */
@@ -44,19 +55,19 @@ export const initiallyRevealed = (
   sections: H2Section[],
   candidates: H2Candidate[],
   drafts: H2CandidateDrafts
-): Record<string, boolean> =>
+): Partial<Record<string, boolean>> =>
   Object.fromEntries(
     sections.map((section, index) => [
       section.section_id,
       candidates.some((candidate) =>
-        isSectionStarted(drafts[candidateFormKey(candidate.display_order)]?.[sectionFormKey(index)])
+        isSectionStarted(draftOf(drafts, candidateFormKey(candidate.display_order), sectionFormKey(index)))
       ),
     ])
   );
 
 /** Steps are the sections in order, then one final step to review and save. */
 export const stepAt = (sections: H2Section[], index: number): H2Step => {
-  const section = sections[index];
+  const section = sections.at(index);
   return section ? { kind: "section", index, section } : { kind: "final" };
 };
 

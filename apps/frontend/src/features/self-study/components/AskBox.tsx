@@ -13,7 +13,7 @@ export function AskBox({ placeholder, busy, onSend, maxLength = 500 }: { busy?: 
   "use no memo";
   const { register, send, sendOnEnter, sendDisabled } = useMessageBox({ busy, onSend });
   return (
-    <AskForm onSubmit={send}>
+    <AskForm onSubmit={(event) => { void send(event); }}>
       <HiddenLabel htmlFor="self-study-ask">{placeholder}</HiddenLabel>
       <MessageInput
         id="self-study-ask"

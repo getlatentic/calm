@@ -23,10 +23,9 @@ function useLearnerForm(learnerQuery: UseQueryResult<LearnerProfile>) {
 
 function useWatchedChoices(form: UseFormReturn<LearnerFormState>) {
   const grade = useWatch({ control: form.control, name: "grade" }) || "SS1";
-  const fieldOfStudy = useWatch({ control: form.control, name: "field_of_study" }) ?? "";
-  const watchedCore = useWatch({ control: form.control, name: "field_core_subjects" });
-  const tradeSubject = useWatch({ control: form.control, name: "trade_subject" }) ?? "";
-  const coreSubjects = useMemo(() => watchedCore ?? [], [watchedCore]);
+  const fieldOfStudy = useWatch({ control: form.control, name: "field_of_study" });
+    const tradeSubject = useWatch({ control: form.control, name: "trade_subject" });
+  const coreSubjects = useWatch({ control: form.control, name: "field_core_subjects" });
   return { grade, fieldOfStudy, coreSubjects, tradeSubject };
 }
 
@@ -65,7 +64,7 @@ function useCoreSubjectEdits(
   setFormError: SetFormError,
 ) {
   const toggleCoreSubject = (subject: string) => {
-    const pick = toggleCorePick(form.getValues("field_core_subjects") ?? [], subject);
+    const pick = toggleCorePick(form.getValues("field_core_subjects"), subject);
     if (pick.kind === "full") {
       setFormError("Select exactly 3 field core subjects.");
       return;
@@ -75,7 +74,7 @@ function useCoreSubjectEdits(
   };
   const handleFieldOfStudyChange = (nextField: string) => {
     const offered = coreSubjectsOf(catalog, nextField);
-    const current = form.getValues("field_core_subjects") ?? [];
+    const current = form.getValues("field_core_subjects");
     form.setValue("field_of_study", nextField);
     form.setValue("field_core_subjects", keepCoreSubjects(current, offered));
   };

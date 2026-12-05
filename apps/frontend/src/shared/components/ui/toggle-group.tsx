@@ -65,8 +65,8 @@ function ToggleGroupItem({
   ...props
 }: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext)
-  const resolvedVariant = context.variant || variant
-  const resolvedSize = context.size || size
+  const resolvedVariant = context.variant ?? variant
+  const resolvedSize = context.size ?? size
 
   const dataAttributes = {
     "data-slot": "toggle-group-item",

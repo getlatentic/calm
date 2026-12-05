@@ -7,6 +7,8 @@ import { cn } from "@/shared/lib/utils";
 
 import type { SchemeOfWork } from "../hooks/useSchemeOfWork";
 
+import { lessonPeriodName } from "../lib/lessonPeriodLabels";
+
 type WeekHeaderProps = {
   isOpen: boolean;
   onEdit?: () => void;
@@ -31,7 +33,7 @@ function EditWeekButton({ weekNumber, onEdit }: { onEdit: () => void; weekNumber
 }
 
 function WeekHeading({ week, isOpen, onToggle, onEdit }: WeekHeaderProps) {
-  const lessons = week.lesson_periods.map((day) => day.title || day.subtopic_title || day.subtopic_id);
+  const lessons = week.lesson_periods.map((day) => lessonPeriodName(day));
   const isCollapsed = !isOpen;
   const unitsSummary = `${lessons.length} units: ${lessons.join(", ")}`;
   const titleClass = cn("truncate text-sm font-medium", isOpen ? "text-foreground" : "text-muted-foreground");

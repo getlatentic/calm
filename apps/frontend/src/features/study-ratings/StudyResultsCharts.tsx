@@ -76,7 +76,7 @@ export function Part2Chart({
       >
         <XAxis hide type="number" />
         <YAxis dataKey="criterion" type="category" width={140} {...AXIS} />
-        <Tooltip formatter={(value) => `${value}%`} />
+        <Tooltip formatter={(value) => `${String(value)}%`} />
         <Legend formatter={inkLabel} itemSorter={inOrder(labels)} wrapperStyle={{ fontSize: 12 }} />
         {labels.map((label, index) => (
           <Bar

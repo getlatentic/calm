@@ -21,14 +21,15 @@ vi.mock("@/shared/router", () => ({
   ),
 }));
 vi.mock("../api", () => ({
-  listStudyStories: async () => [
-    {
-      experiment_id: "e-4",
-      lesson_title: "Mixed fractions",
-      term: "First Term",
-      week: 4,
-    },
-  ],
+  listStudyStories: () =>
+    Promise.resolve([
+      {
+        experiment_id: "e-4",
+        lesson_title: "Mixed fractions",
+        term: "First Term",
+        week: 4,
+      },
+    ]),
 }));
 
 

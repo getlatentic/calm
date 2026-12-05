@@ -34,7 +34,7 @@ export default function StudentLoginPage() {
       <LoginCard>
         <LoginIntro eyebrow="Student Portal" line="See the portal as a learner does. Learners sign in at /student." title="Open a learner's portal" />
 
-        <LoginForm onSubmit={handleSubmit}>
+        <LoginForm onSubmit={(event) => { void handleSubmit(event); }}>
           <LoginField>
             <Label className="text-muted-foreground" htmlFor="code">
               Learner ID

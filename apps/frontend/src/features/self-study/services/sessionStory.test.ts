@@ -25,7 +25,7 @@ describe("sessionStory", () => {
   it("tells a gaze check-in from the window that started it to what the learner said afterwards", () => {
     const selected = event("strategy_selected", 46_000, { support: "worked_example", actionId: "worked-example", recommended: false });
     const enacted = event("strategy_enacted", 80_000, { support: "worked_example", actionId: "worked-example", selectedEventId: selected.eventId });
-    const [story] = sessionStory(
+    const story = sessionStory(
       [
         event("session_started", 0, { thresholds: { offContentDwellMs: 20_000, minOutsideProportion: 0.9 } }),
         event("checkin_considered", 38_000, { features, outcome: "trigger", decider: { id: "heuristic-0.1", score: null } }),
@@ -41,7 +41,7 @@ describe("sessionStory", () => {
       ],
       manifest,
       true,
-    );
+    ).at(0);
     expect(story?.steps.map((step) => step.title)).toEqual(["Observed", "Decided", "Reflected", "Chose and acted", "Afterwards"]);
     const text = story?.steps.flatMap((step) => step.lines.map((line) => line.text));
     expect(text).toEqual([
@@ -59,7 +59,7 @@ describe("sessionStory", () => {
   });
 
   it("names the learner's own model when it, not the rule, offered the check-in", () => {
-    const [story] = sessionStory(
+    const story = sessionStory(
       [
         event("session_started", 0, { thresholds: {} }),
         event("checkin_considered", 30_000, { features, outcome: "trigger", decider: { id: "adaptive-0.1+4labels", score: 0.72 } }),
@@ -68,7 +68,7 @@ describe("sessionStory", () => {
       ],
       manifest,
       false,
-    );
+    ).at(0);
     const decided = story?.steps.find((step) => step.title === "Decided");
     expect(decided?.lines.map((line) => line.text)).toEqual([
       "The model fitted to your own answers scored 72%, above 50%, so a check-in was offered",
@@ -77,7 +77,7 @@ describe("sessionStory", () => {
   });
 
   it("tells a learner's own request for help without any sensor step", () => {
-    const [story] = sessionStory([event("session_started", 0, { thresholds: {} }), event("self_caught_drift", 9_000)], manifest, false);
+    const story = sessionStory([event("session_started", 0, { thresholds: {} }), event("self_caught_drift", 9_000)], manifest, false).at(0);
     expect(story?.steps).toEqual([{ title: "Observed", source: "learner", lines: [{ atMs: 9_000, text: "You asked for help to refocus" }] }]);
   });
 

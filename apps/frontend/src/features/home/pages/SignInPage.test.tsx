@@ -26,7 +26,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   search.params = new URLSearchParams();
   vi.stubGlobal("location", {
-    ...window.location,
+    hash: window.location.hash,
+    pathname: window.location.pathname,
+    search: window.location.search,
     origin: "https://calm.example",
     assign,
   });

@@ -1,5 +1,5 @@
 import { Level } from "@calm/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ExpertSources } from "@/features/content/types";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
@@ -69,8 +69,7 @@ export function useSetDefaultGenerator() {
 export function useSpec(type: string, revision: number | undefined) {
   return useQuery({
     queryKey: keys.spec(type, revision ?? 0),
-    queryFn: () => getSpec(type, revision as number),
-    enabled: revision !== undefined,
+    queryFn: revision === undefined ? skipToken : () => getSpec(type, revision),
     staleTime: Infinity,
   });
 }
@@ -78,8 +77,7 @@ export function useSpec(type: string, revision: number | undefined) {
 export function useLessonContent(planVersionId: null | string) {
   return useQuery({
     queryKey: keys.lesson(planVersionId),
-    queryFn: () => findContent(planVersionId as string),
-    enabled: Boolean(planVersionId),
+    queryFn: planVersionId ? () => findContent(planVersionId) : skipToken,
   });
 }
 
@@ -132,8 +130,9 @@ export function useGenerateContent(
       instructions,
     }: { instructions?: string; sources?: ExpertSources; } = {}) =>
       runJob<{ content_id: string }>(async () => {
+        if (!planVersionId) throw new Error("Choose a lesson to generate for.");
         const accepted = await generateContent(
-          planVersionId as string,
+          planVersionId,
           type,
           "class",
           { sources, instructions },

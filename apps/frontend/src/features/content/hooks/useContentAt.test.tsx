@@ -14,7 +14,7 @@ vi.mock("./useContent", () => ({
 }));
 vi.mock("../api/versionBody", () => ({
   versionBodyKey: (id: string, n: number) => ["body", id, n],
-  getVersionBody: (id: string, n: number) => state.body(id, n),
+  getVersionBody: (id: string, n: number): unknown => state.body(id, n),
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (

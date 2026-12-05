@@ -81,7 +81,10 @@ export function H1OpenRating({ model, isSaving }: { isSaving: boolean; model: H1
   const { form } = model;
   const hasGuidance = model.guidance.length > 0;
   return (
-    <form className="flex min-h-0 flex-1 flex-col" onSubmit={model.submit}>
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
+        void model.submit(event);
+      }}
+    >
       <div className="min-h-0 flex-1 space-y-4 p-4 min-[1200px]:overflow-y-auto">
         {hasGuidance && <RatingGuidance notes={model.guidance} />}
         <CriterionScores model={model} />
@@ -99,7 +102,9 @@ export function H1OpenRating({ model, isSaving }: { isSaving: boolean; model: H1
             canSave={model.canSave}
             footer={model.footer}
             isSaving={isSaving}
-            onSaveAndOpenNext={model.submit}
+            onSaveAndOpenNext={() => {
+              void model.submit();
+            }}
           />
         </div>
       </footer>

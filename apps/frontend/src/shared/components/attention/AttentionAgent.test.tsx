@@ -88,7 +88,7 @@ it("keeps what it learned on this device under the learner's own key", async () 
   await startWithoutCamera();
   fireEvent.click(screen.getByTestId("self-caught"));
   await screen.findByRole("heading", { name: "What would you like to do next?" });
-  await waitFor(() => expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}").selfCaught).toBe(1));
+  await waitFor(() => expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}")).toMatchObject({ selfCaught: 1 }));
   expect(localStorage.getItem("calm:attention:profile:bo")).toBeNull();
 });
 

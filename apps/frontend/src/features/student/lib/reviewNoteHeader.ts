@@ -1,5 +1,7 @@
 import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
 
+import { firstText } from "@/shared/lib/firstText";
+
 /** Header line for a revision note: subject · class · week · sections. */
 export function noteMeta(manifest: ReviewNoteManifest): string {
   return [
@@ -13,7 +15,7 @@ export function noteMeta(manifest: ReviewNoteManifest): string {
 }
 
 export function noteTitle(manifest: ReviewNoteManifest): string {
-  return manifest.subtopic || manifest.topic || "Revision note";
+  return firstText(manifest.subtopic, manifest.topic) ?? "Revision note";
 }
 
 export function pdfButtonLabel(downloading: boolean): string {

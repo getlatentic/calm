@@ -8,7 +8,7 @@ type ClassworkQuestion = {
 };
 
 export type ClassworkAnswer = {
-  mark: "correct" | "incorrect" | "unmarked" | string;
+  mark: string;
   misconception_code: null | string;
   misconception_why: null | string;
   n: number;

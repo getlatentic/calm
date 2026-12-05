@@ -72,7 +72,7 @@ const QUEUE: EvaluationPacketQueueItem[] = [
   { evaluation_packet_id: "EP-2", packet_code: "H1-002", hypothesis: "H1", status: "assigned" },
 ];
 
-const pending = { isPending: false, mutateAsync: vi.fn(async () => undefined) };
+const pending = { isPending: false, mutateAsync: vi.fn(() => Promise.resolve(undefined)) };
 function arrange({ session = { rater_id: "RT-1", display_name: "Ada" }, hydrated = true, packet = { data: H1 } as { data?: H1PacketDetail | H2PacketDetail; isError?: boolean } } = {}) {
   hooks.session.mockReturnValue({ session, isHydrated: hydrated });
   hooks.packet.mockReturnValue({ isError: false, data: undefined, ...packet });

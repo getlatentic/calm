@@ -1,9 +1,18 @@
+import { nonEmpty } from "@/shared/lib/nonEmpty";
+
 import type { LessonPeriod } from "../hooks/useSchemeOfWork";
 
 type Labelled = Pick<LessonPeriod, "subtopic_id" | "subtopic_title" | "title">;
 
 const sameText = (a: string, b: string) =>
   a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/** A lesson period's name: its own title, else its curriculum subtopic's title, else the subtopic's id. */
+export function lessonPeriodName(period: Labelled): null | string {
+  if (period.title) return period.title;
+  if (period.subtopic_title) return period.subtopic_title;
+  return period.subtopic_id;
+}
 
 /**
  * The line under a lesson period's name: the curriculum subtopic it teaches, when that says
@@ -14,5 +23,5 @@ export function lessonPeriodSubtitle(period: Labelled): null | string {
   if (period.title && period.subtopic_title) {
     return sameText(period.title, period.subtopic_title) ? null : period.subtopic_title;
   }
-  return period.subtopic_id || "No subtopic assigned";
+  return nonEmpty(period.subtopic_id) ?? "No subtopic assigned";
 }

@@ -28,7 +28,9 @@ export function H1PacketWorkspace({ packet }: { packet: H1Packet }) {
           <WorksheetButton
             isLoading={packet.isDownloadingWorksheet}
             size="sm"
-            onDownload={packet.downloadWorksheet}
+            onDownload={() => {
+              void packet.downloadWorksheet();
+            }}
           />
           <PacketBriefButton size="sm" onOpen={packet.reopenBrief} />
         </SummaryActions>

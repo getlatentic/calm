@@ -27,5 +27,5 @@ export function queueItemSourceRef(item: SourceAuditQueueItem): string {
 }
 
 export function generatedExcerptText(detail: SourceAuditItemDetail): string {
-  return detail.generated_excerpt ?? "";
+  return detail.generated_excerpt;
 }

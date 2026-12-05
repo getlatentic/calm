@@ -71,8 +71,11 @@ function StepHeading({ row, onChange }: { onChange: (change: Partial<Step>) => v
   );
 }
 
+/** A step the server sent may carry its material in blocks and have no content text. */
+const contentOf = (step: { content?: string }): string => step.content ?? "";
+
 function StepContent({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields; }) {
-  const contentValue = row.step.content ?? "";
+  const contentValue = contentOf(row.step);
   return (
     <Collapsible>
       <CollapsibleTrigger className="cursor-pointer text-left text-xs text-muted-foreground">

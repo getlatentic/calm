@@ -9,12 +9,6 @@ export type Hypothesis = (typeof EXPERIMENT_HYPOTHESES)[number];
 /** Condition identifier: H1 conditions are the `C*` codes, H2 conditions the `P*` codes. */
 type ConditionCode = "C0" | "C1" | "C2" | "C3" | "C4" | "P0" | "P1";
 
-/** Execution state identifier. */
-type ExecutionStatus = "cancelled" | "draft" | "failed" | "queued" | "running" | "succeeded";
-
-/** Packet export state. */
-type PacketStatus = "draft" | "exported" | "failed" | "queued" | "ready";
-
 /** Persisted focal-case category. */
 type FocalCaseType =
   | "extend"
@@ -388,23 +382,17 @@ export type EvaluationPacket = {
   packet_code: string;
   packet_id: string;
   primary_condition_run_id: string;
-  status: PacketStatus | string;
+  /** Packet export state: draft, queued, ready, exported or failed. */
+  status: string;
 };
-
-/** Structured failure category set by the backend worker (null unless failed). */
-type ExecutionErrorCategory =
-  | "cancelled"
-  | "generation"
-  | "inputs_missing"
-  | "persistence";
 
 /** Execution detail shown in the experiment page. */
 export type ExperimentExecution = {
   attempt_number: number;
   condition_runs?: ExperimentConditionRun[];
   created_at?: null | string;
-  /** Why it failed, classified server-side by exception type. */
-  error_category?: ExecutionErrorCategory | null | string;
+  /** Why it failed, classified server-side by exception type: cancelled, generation, inputs_missing or persistence. */
+  error_category?: null | string;
   error_message?: null | string;
   execution_id: string;
   experiment_id: string;
@@ -412,7 +400,8 @@ export type ExperimentExecution = {
   hypothesis: Hypothesis;
   packets?: EvaluationPacket[];
   runtime_snapshot?: null | Record<string, unknown>;
-  status: ExecutionStatus | string;
+  /** Execution state: draft, queued, running, succeeded, failed or cancelled. */
+  status: string;
   updated_at?: null | string;
 };
 
@@ -447,11 +436,10 @@ export const buildExperimentQuery = (filters: ExperimentFilters) => {
 };
 
 /** Returns the primary human-facing experiment title. */
-export const experimentTitle = (experiment: ExperimentSummary | null) =>
-  experiment?.lesson_title?.trim() ||
-  experiment?.lesson_subtitle?.trim() ||
-  experiment?.experiment_code ||
-  "Experiment";
+export const experimentTitle = (experiment: ExperimentSummary | null) => {
+  const names = [experiment?.lesson_title?.trim(), experiment?.lesson_subtitle?.trim(), experiment?.experiment_code];
+  return names.find((name) => name !== undefined && name !== "") ?? "Experiment";
+};
 
 /** Returns the tone token used for status pills. */
 export const executionStatusTone = (status: string) => {

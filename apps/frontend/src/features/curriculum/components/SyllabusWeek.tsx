@@ -49,7 +49,7 @@ function SyllabusSession({
     ? () => onEditDay({ id: day.id, subtopic_title: day.subtopic_title, period_number: day.period_number })
     : undefined;
   const openToEdit = onEditDay
-    ? () => onEditDay({ id: day.id, subtopic_title: day.subtopic_title || "", period_number: day.period_number })
+    ? () => onEditDay({ id: day.id, subtopic_title: day.subtopic_title ?? "", period_number: day.period_number })
     : undefined;
   const select = () => onSessionSelect(sessionPick(syllabus.term, week, day, planId));
   const deletion = useConfirmation<string>((dayId) => onDeleteDay?.(dayId));

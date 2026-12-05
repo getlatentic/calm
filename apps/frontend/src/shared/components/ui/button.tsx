@@ -59,7 +59,7 @@ function Button({
   children,
   ...props
 }: ButtonProps) {
-  const isDisabled = disabled || isLoading;
+  const isDisabled = disabled === true || isLoading;
   const ariaBusy = isLoading || undefined;
   return (
     <ButtonPrimitive

@@ -12,7 +12,7 @@ export type PlanListKey = "entry_behaviour" | "instructional_materials" | "refer
 export function useManualPlanDraft(sessionPlan: EditableSessionPlan) {
   const [draft, setDraft] = useState<EditableSessionPlan>(() => structuredClone(sessionPlan));
   const objectives = (draft.lesson_plan_objectives ?? []) as Objective[];
-  const steps = (draft.steps ?? []) as unknown as Step[];
+  const steps = draft.steps as unknown as Step[];
   const changes = changeCount(sessionPlan, draft);
 
   const patch = (next: Partial<EditableSessionPlan>) => setDraft((current) => ({ ...current, ...next }));

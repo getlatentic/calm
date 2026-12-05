@@ -21,6 +21,9 @@ const isObject = (value: unknown): value is Json =>
 const text = (value: unknown): null | string =>
   typeof value === "string" && value.trim() ? value : null;
 
+const idText = (value: unknown): string =>
+  typeof value === "string" || typeof value === "number" ? String(value) : "";
+
 function misconception(value: unknown): null | string {
   if (isObject(value)) return text(value.description) ?? text(value.code);
   return text(value);
@@ -34,7 +37,7 @@ function fromAppState(state: Json): ObjectiveStateRow {
       ? `${correct} of ${total} correct`
       : null;
   return {
-    objectiveId: String(state.lesson_objective_id ?? ""),
+    objectiveId: idText(state.lesson_objective_id),
     band: text(state.band),
     mastery,
     misconception: text(state.misconception_description) ?? text(state.misconception_code),

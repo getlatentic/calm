@@ -122,7 +122,12 @@ export function CreateUserForm({
   const fieldId = useId();
 
   return (
-    <UserFormLayout onSubmit={form.submit}>
+    <UserFormLayout
+      onSubmit={(event) => {
+        // The form shows a failed create through createError.
+        form.submit(event).catch(() => undefined);
+      }}
+    >
       <FieldGrid>
         <CodeField form={form} id={`${fieldId}-code`} />
         <EmailField form={form} id={`${fieldId}-email`} />

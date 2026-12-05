@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
+import { nonEmpty } from "@/shared/lib/nonEmpty";
 
 import { openWeek, planBySession, type WeekChoice } from "../lib/syllabusView";
 import { useCoursePlanStatuses } from "./useCoursePlanStatuses";
@@ -27,10 +28,10 @@ export function useSyllabus(
   selectedSessionId: string | undefined
 ): SyllabusView {
   const { currentWorkspace, teacherId } = useTeachingWorkspace();
-  const { data: scheme, isLoading } = useSchemeOfWork(tcsId || currentWorkspace?.term_class_subject_id);
+  const { data: scheme, isLoading } = useSchemeOfWork(nonEmpty(tcsId) ?? currentWorkspace?.term_class_subject_id);
   const { data: plans } = useCoursePlanStatuses({
     term: scheme?.term,
-    teacherId: teacherId || undefined,
+    teacherId: nonEmpty(teacherId),
   });
   const [choice, setChoice] = useState<null | WeekChoice>(null);
 

@@ -96,7 +96,13 @@ export function OfflineRatingImport() {
             />
             <ImportFooter>
               <ImportStatus parseError={parseError} result={result} />
-              <Button isLoading={isPending} size="sm" onClick={onImport}>
+              <Button
+                isLoading={isPending}
+                size="sm"
+                onClick={() => {
+                  void onImport();
+                }}
+              >
                 Import ratings
               </Button>
             </ImportFooter>

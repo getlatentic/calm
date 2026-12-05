@@ -45,7 +45,7 @@ export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: Cho
   const unanswered = answer === "";
   return (
     <DockCard description={description} testId={testId} title={title}>
-      <form className="grid gap-3" onSubmit={submit}>
+      <form className="grid gap-3" onSubmit={(event) => { void submit(event); }}>
         <Controller
           control={control}
           name="answer"

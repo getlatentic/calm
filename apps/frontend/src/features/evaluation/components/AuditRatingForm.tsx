@@ -78,7 +78,9 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
   return (
     <form
       className="space-y-3"
-      onSubmit={submit}
+      onSubmit={(event) => {
+        void submit(event);
+      }}
     >
       <CriterionFields control={form.control} criteria={detail.criteria} />
 

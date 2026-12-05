@@ -51,7 +51,8 @@ export type StudentPackGenerationStatusRow = {
   error_category?: null | string;
   full_name: string;
   produced_artefact_id?: null | string;
-  status: "failed" | "queued" | "running" | "succeeded" | string;
+  /** `failed`, `queued`, `running` or `succeeded`; the server may add others. */
+  status: string;
   student_id: string;
   updated_at?: null | string;
 };

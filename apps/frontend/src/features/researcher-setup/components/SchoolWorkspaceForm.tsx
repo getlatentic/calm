@@ -70,7 +70,12 @@ export function SchoolWorkspaceForm({
   const choices = workspaceChoices(catalog);
 
   return (
-    <form className="grid gap-3 md:grid-cols-2" onSubmit={submit}>
+    <form
+      className="grid gap-3 md:grid-cols-2"
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+    >
       <Input placeholder="Class name e.g. JSS1A" {...form.register("class_name")} />
       {SELECT_FIELDS.map((field) => (
         <WorkspaceSelect key={field.name} choices={choices} control={form.control} field={field} />

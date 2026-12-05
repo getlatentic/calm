@@ -43,10 +43,10 @@ export const inviteTo = (id: string, email: string) =>
   });
 
 export const revokeInvite = (id: string, inviteId: string) =>
-  apiFetch<void>(`/workspaces/${id}/invites/${inviteId}`, { method: "DELETE" });
+  apiFetch<undefined>(`/workspaces/${id}/invites/${inviteId}`, { method: "DELETE" });
 
 export const removeMember = (id: string, userId: string) =>
-  apiFetch<void>(`/workspaces/${id}/members/${userId}`, { method: "DELETE" });
+  apiFetch<undefined>(`/workspaces/${id}/members/${userId}`, { method: "DELETE" });
 
 export const getInvite = (token: string) =>
   apiFetch<InvitePreview>(`/invites/${encodeURIComponent(token)}`);
@@ -98,7 +98,7 @@ export type WorkspaceTeaching = { can_change: boolean; classes: WorkspaceClass[]
 export const getTeaching = (id: string) => apiFetch<WorkspaceTeaching>(`/workspaces/${id}/teaching`);
 
 export const renameClass = (id: string, classId: string, name: string) =>
-  apiFetch<void>(`/workspaces/${id}/classes/${classId}`, { method: "PATCH", body: JSON.stringify({ name }) });
+  apiFetch<undefined>(`/workspaces/${id}/classes/${classId}`, { method: "PATCH", body: JSON.stringify({ name }) });
 
 export type Assignment = { classId: string; courseId: string; teaches: boolean; userId: string; };
 

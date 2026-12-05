@@ -1,5 +1,7 @@
 import type { VisualBlock } from "./lesson-schema";
 
+import { nonEmpty } from "../text/nonEmpty";
+
 /** What a visual block draws: a textbook image, a teacher's TikZ drawing, a gap, or nothing. */
 export type VisualFigure =
   | { alt: string; kind: "image"; url: string; }
@@ -9,7 +11,7 @@ export type VisualFigure =
 
 export function visualFigure(block: VisualBlock): VisualFigure {
   if (block.variant === "image" && block.url) {
-    return { kind: "image", url: block.url, alt: block.caption || "Lesson visual" };
+    return { kind: "image", url: block.url, alt: nonEmpty(block.caption, "Lesson visual") };
   }
   if (block.variant === "diagram_tikz" && block.source_tikz) {
     return { kind: "tikz", source: block.source_tikz };

@@ -35,7 +35,7 @@ function useStandInPairing(
   studyLearners: StudyLearnerResult[],
 ) {
   const standIns = useStandIns(lessonPeriodId);
-  const [chosen, setChosen] = useState<Record<number, Choice>>({});
+  const [chosen, setChosen] = useState<Partial<Record<number, Choice>>>({});
   const rows: Row[] = suggestStandIns(classLearners, studyLearners).map((suggested, at) => ({
     student: chosen[at]?.student ?? suggested.studentId,
     study: chosen[at]?.study ?? suggested.studyStudentId,

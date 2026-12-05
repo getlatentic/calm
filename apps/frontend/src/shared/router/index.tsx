@@ -37,16 +37,16 @@ export function useRouter() {
   const navigate = useNavigate();
   return {
     push: (href: string) => {
-      navigate(href);
+      void navigate(href);
     },
     replace: (href: string) => {
-      navigate(href, { replace: true });
+      void navigate(href, { replace: true });
     },
     back: () => {
-      navigate(-1);
+      void navigate(-1);
     },
     forward: () => {
-      navigate(1);
+      void navigate(1);
     },
   };
 }
@@ -62,7 +62,7 @@ export function useSearchParams(): URLSearchParams {
   return searchParams;
 }
 
-/** Route params typed like `next/navigation`'s useParams. */
-export function useParams<T extends Record<string, string>>(): T {
-  return useRouterParams() as T;
+/** Route params; a segment the route does not declare is undefined. */
+export function useParams(): Readonly<Partial<Record<string, string>>> {
+  return useRouterParams();
 }

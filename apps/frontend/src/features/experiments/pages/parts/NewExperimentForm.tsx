@@ -78,7 +78,9 @@ export function NewExperimentForm({ page }: { page: PageState }) {
   return (
     <Panel className="space-y-5">
       <StepCards steps={steps} />
-      <form className="grid gap-4 md:grid-cols-2" onSubmit={page.submit}>
+      <form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => {
+          void page.submit(event);
+        }}>
         <StudyField page={page} />
         <SchoolChoice page={page} />
         <WorkspaceChoice page={page} />

@@ -45,7 +45,11 @@ export function StudentForm({ form, onSubmit, status, classOptions, subjects }: 
         </>
       }
     >
-      <form onSubmit={onSubmit}>
+      <form
+        onSubmit={(event) => {
+          void onSubmit(event);
+        }}
+      >
         <FormSections>
           <IdentitySection form={form} isNewLearner={isNewLearner} />
           <ClassificationSection classOptions={classOptions} form={form} />

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import {
   getStudyInstrument,
@@ -12,8 +12,7 @@ import {
 export function useStudyRatings(noteId: string | undefined) {
   return useQuery({
     queryKey: ["studyRatings", noteId],
-    queryFn: () => getStudyRatings(noteId as string),
-    enabled: Boolean(noteId),
+    queryFn: noteId ? () => getStudyRatings(noteId) : skipToken,
   });
 }
 

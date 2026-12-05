@@ -3,7 +3,8 @@ import { authHeaders } from "@/shared/lib/auth";
 const DEFAULT_API_BASE = "http://localhost:8000";
 
 // Baked in at build time by Vite (.env.production / the deploy pipeline).
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE;
+const configuredBase: unknown = import.meta.env.VITE_API_BASE_URL;
+export const API_BASE_URL = typeof configuredBase === "string" ? configuredBase : DEFAULT_API_BASE;
 
 function applyContentType(headers: Headers, options?: RequestInit): void {
   const method = options?.method ?? "GET";

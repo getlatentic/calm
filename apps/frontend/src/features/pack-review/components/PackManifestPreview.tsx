@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { ReviewNotePager } from "@calm/react";
 
+import { firstText } from "@/shared/lib/firstText";
+
 import { PackManifest } from "../types";
 
 function PreviewLayout({ children }: { children: ReactNode }) {
@@ -27,7 +29,7 @@ export function PackManifestPreview({
   onSectionChange?: (index: number) => void;
   section?: number;
 }) {
-  const heading = manifest.subtopic || manifest.topic || "Revision note";
+  const heading = firstText(manifest.subtopic, manifest.topic) ?? "Revision note";
   const sectionCount = manifest.steps.length;
   const meta = [
     manifest.subject,

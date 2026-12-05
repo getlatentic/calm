@@ -96,7 +96,7 @@ const SUBJECT_TOGGLE = {
 
 function AllLessons({ subjects, loading }: { loading: boolean; subjects: ReturnType<typeof useStudentSyllabus>["subjects"]; }) {
   const [chosen, setChosen] = useState<null | string>(null);
-  const subject = chosen ?? subjects[0]?.subject ?? null;
+  const subject = chosen ?? subjects.at(0)?.subject ?? null;
   const lessons = subjects.find((each) => each.subject === subject)?.lessons ?? [];
   const showSubjectPicker = subjects.length > 1;
   const selected = subject ? [subject] : [];

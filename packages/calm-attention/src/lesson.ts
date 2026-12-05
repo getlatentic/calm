@@ -38,6 +38,11 @@ function text(value: unknown, field: string): string {
   return value;
 }
 
+/** A id written as text or as a number, as text; anything else is not an id. */
+function idText(value: unknown): null | string {
+  return typeof value === "string" || typeof value === "number" ? String(value) : null;
+}
+
 function record(value: unknown, field: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) fail(`${field} must be an object`);
   return value as Record<string, unknown>;
@@ -46,6 +51,32 @@ function record(value: unknown, field: string): Record<string, unknown> {
 function list(value: unknown, field: string): unknown[] {
   if (!Array.isArray(value)) fail(`${field} must be a list`);
   return value;
+}
+
+function optionalId(value: unknown, message: string): string | undefined {
+  if (value === undefined) return undefined;
+  return idText(value) ?? fail(message);
+}
+
+function parseAction(raw: unknown, i: number, sectionIds: ReadonlySet<string>): ApprovedAction {
+  const action = record(raw, `actions[${i}]`);
+  const {kind} = action;
+  if (!ACTION_KINDS.includes(kind as ActionKind)) fail(`actions[${i}].kind is not a known action kind`);
+  const sectionId = optionalId(action.sectionId, `actions[${i}].sectionId names no section`);
+  if (sectionId !== undefined && !sectionIds.has(sectionId)) fail(`actions[${i}].sectionId names no section`);
+  const {status} = action;
+  if (status !== "approved" && status !== "withdrawn") fail(`actions[${i}].status must be approved or withdrawn`);
+  const objectiveId = optionalId(action.objectiveId, `actions[${i}].objectiveId must be a string`);
+  return {
+    id: text(action.id, `actions[${i}].id`),
+    kind: kind as ActionKind,
+    label: text(action.label, `actions[${i}].label`),
+    ...(typeof action.body === "string" ? { body: action.body } : {}),
+    approvedVersion: text(action.approvedVersion, `actions[${i}].approvedVersion`),
+    status,
+    ...(sectionId === undefined ? {} : { sectionId }),
+    ...(objectiveId === undefined ? {} : { objectiveId }),
+  } satisfies ApprovedAction;
 }
 
 /** Reads and checks a manifest. A lesson that is not approved is refused, not repaired. */
@@ -62,25 +93,7 @@ export function parseManifest(raw: unknown): LessonManifest {
   });
   if (sections.length === 0) fail("a lesson needs at least one section");
   const sectionIds = new Set(sections.map((s) => s.id));
-  const actions = list(m.actions, "actions").map((a, i) => {
-    const action = record(a, `actions[${i}]`);
-    const {kind} = action;
-    if (!ACTION_KINDS.includes(kind as ActionKind)) fail(`actions[${i}].kind is not a known action kind`);
-    const {sectionId} = action;
-    if (sectionId !== undefined && !sectionIds.has(String(sectionId))) fail(`actions[${i}].sectionId names no section`);
-    const {status} = action;
-    if (status !== "approved" && status !== "withdrawn") fail(`actions[${i}].status must be approved or withdrawn`);
-    return {
-      id: text(action.id, `actions[${i}].id`),
-      kind: kind as ActionKind,
-      label: text(action.label, `actions[${i}].label`),
-      ...(typeof action.body === "string" ? { body: action.body } : {}),
-      approvedVersion: text(action.approvedVersion, `actions[${i}].approvedVersion`),
-      status,
-      ...(sectionId === undefined ? {} : { sectionId: String(sectionId) }),
-      ...(action.objectiveId === undefined ? {} : { objectiveId: String(action.objectiveId) }),
-    } satisfies ApprovedAction;
-  });
+  const actions = list(m.actions, "actions").map((a, i) => parseAction(a, i, sectionIds));
   const practice = list(m.practice, "practice").map((p, i) => {
     const item = record(p, `practice[${i}]`);
     const sectionId = text(item.sectionId, `practice[${i}].sectionId`);

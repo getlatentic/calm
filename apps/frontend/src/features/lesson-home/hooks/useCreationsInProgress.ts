@@ -43,7 +43,7 @@ export function useCreationsInProgress(
         : null;
       return {
         queryKey: followedJobKey(GENERATE_CONTENT, subject),
-        queryFn: () => latestJob(GENERATE_CONTENT, subject as string),
+        queryFn: () => latestJob(GENERATE_CONTENT, subject ?? ""),
         enabled: Boolean(subject),
         refetchInterval: (current: {
           state: { data?: Awaited<ReturnType<typeof latestJob>> };

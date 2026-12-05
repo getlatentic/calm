@@ -19,5 +19,5 @@ export function useMessageBox({ busy, onSend }: { busy?: boolean; onSend: (text:
     }
   };
 
-  return { register, send, sendOnEnter, sendDisabled: busy || !text?.trim() };
+  return { register, send, sendOnEnter, sendDisabled: busy === true || !text.trim() };
 }

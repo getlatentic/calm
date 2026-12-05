@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { RevisionSummary } from "@calm/react";
 
 import { Badge } from "@/shared/components/ui/badge";
+import { nonEmpty } from "@/shared/lib/nonEmpty";
 
 import { DiagnosticRevisionTurn } from "../types";
 
@@ -27,7 +28,7 @@ function NoRevisions() {
 }
 
 function Turn({ turn }: { turn: DiagnosticRevisionTurn }) {
-  const summary = turn.summary || "Updated the diagnostic.";
+  const summary = nonEmpty(turn.summary) ?? "Updated the diagnostic.";
   return (
     <li className="space-y-1">
       <div className="rounded-lg bg-accent/40 p-2 text-sm text-foreground">{turn.instruction}</div>

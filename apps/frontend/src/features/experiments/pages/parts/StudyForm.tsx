@@ -18,7 +18,9 @@ export function StudyPage({ children }: { children: ReactNode }) {
 /** The fields of a new study and the button that creates it. */
 export function StudyForm({ form }: { form: NewInvestigationForm }) {
   return (
-    <form className="mt-6 space-y-6" onSubmit={form.submit}>
+    <form className="mt-6 space-y-6" onSubmit={(event) => {
+        void form.submit(event);
+      }}>
       <Panel className="space-y-4">
         <Field className="gap-1">
           <FieldLabel className="font-semibold text-foreground" htmlFor="study-title">

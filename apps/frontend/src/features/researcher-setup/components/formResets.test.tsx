@@ -14,7 +14,7 @@ import { SchoolWorkspaceForm } from "./SchoolWorkspaceForm";
 
 vi.mock("../api", async (actual) => ({
   ...(await actual()),
-  createTeacher: vi.fn(async () => ({ id: "t-new" })),
+  createTeacher: vi.fn(() => Promise.resolve({ id: "t-new" })),
 }));
 
 

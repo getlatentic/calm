@@ -61,7 +61,7 @@ export function withSuggestedMisconceptions(
 ): ClassworkDraft {
   const items = [...draft.items];
   derivable.forEach(({ index }, sentIndex) => {
-    const target = items[index];
+    const target = items.at(index);
     if (!target) return;
     const suggested = response.items[sentIndex]?.option_misconceptions ?? {};
     items[index] = {

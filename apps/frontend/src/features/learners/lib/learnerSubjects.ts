@@ -14,7 +14,7 @@ export function coreSubjectsOf(catalog: Catalog, field: string): string[] {
 /** Every subject the learner takes: the compulsory ones, their core picks and their trade subject. */
 export function subjectSummaryOf(catalog: Catalog, core: readonly string[], trade: string): string[] {
   if (!catalog) return [];
-  const compulsory = (catalog.core_compulsory_subjects ?? []).filter((subject) => subject !== "One Trade Subject");
+  const compulsory = catalog.core_compulsory_subjects.filter((subject) => subject !== "One Trade Subject");
   return [...compulsory, ...core, ...(trade ? [trade] : [])];
 }
 

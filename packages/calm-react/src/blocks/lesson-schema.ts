@@ -13,8 +13,8 @@ export type StepActivity = {
 }
 
 type BaseContentBlock = {
-  // Generated UUID for keying
-  id: string;
+  // Generated UUID for keying; blocks saved before ids existed lack it
+  id?: string;
   type: ContentBlockType;
 }
 

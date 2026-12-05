@@ -77,7 +77,7 @@ export function learnerToday(subjects: SubjectSyllabus[]): LearnerToday {
   const lessons = subjects.flatMap((subject) => subject.lessons);
   const open = lessons.filter((lesson) => lesson.status === "open").sort(newestFirst);
   const notes = lessons.filter((lesson) => lesson.status === "ready").sort(newestFirst);
-  const now = open[0] ?? notes[0] ?? null;
+  const now = open.at(0) ?? notes.at(0) ?? null;
   return {
     now,
     notes: notes.filter((lesson) => lesson !== now),

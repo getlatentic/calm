@@ -22,7 +22,8 @@ type DirectorySource = {
 const schoolFor = ({ choices, context }: DirectorySource): string => choices.school ?? context?.school_id ?? "";
 
 function workspaceFor({ choices, context, workspaceParam }: DirectorySource): string {
-  const named = workspaceParam || context?.teacher_workspace_id || "";
+  const param = workspaceParam?.length ? workspaceParam : undefined;
+  const named = param ?? context?.teacher_workspace_id ?? "";
   return choices.workspace ?? named;
 }
 

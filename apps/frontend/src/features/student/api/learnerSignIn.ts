@@ -9,7 +9,7 @@ export const signInLearner = (username: string, password: string) =>
   });
 
 export const changeLearnerPassword = (current: string, next: string) =>
-  apiFetch<void>("/auth/learner/password", {
+  apiFetch<undefined>("/auth/learner/password", {
     method: "POST",
     body: JSON.stringify({ current, new: next }),
   });

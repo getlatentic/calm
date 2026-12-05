@@ -2,6 +2,7 @@ import type { ApprovedAction, LessonManifest } from "@calm/attention";
 import type { ContentBlock, ReviewNoteSection } from "@calm/react";
 
 import { assertNever } from "@/shared/lib/assertNever";
+import { firstText } from "@/shared/lib/firstText";
 
 /** What the agent needs of a note: which note and lesson it is, its name, and its sections. */
 export type AgentNote = {
@@ -48,7 +49,7 @@ export function sectionMinutes(blocks: readonly ContentBlock[]): number {
 export function noteToManifest(note: AgentNote): LessonManifest {
   const version = note.artefact_id;
   const objectiveId = note.plan_version_id;
-  const title = note.subtopic || note.topic || "Revision note";
+  const title = firstText(note.subtopic, note.topic) ?? "Revision note";
   const sections = note.steps.map((step, index) => ({ id: step.step_id, title: step.title ?? `Section ${index + 1}`, minutes: sectionMinutes(step.blocks) }));
   const base = { approvedVersion: version, status: "approved" as const, objectiveId };
 
@@ -68,6 +69,8 @@ export function noteToManifest(note: AgentNote): LessonManifest {
     approvedMaterialVersion: version,
     sections,
     actions,
-    practice: note.steps.flatMap((step) => step.blocks.filter((block) => block.type === "practice").map((block) => ({ id: block.id, sectionId: step.step_id, objectiveId }))),
+    practice: note.steps.flatMap((step) =>
+      step.blocks.flatMap((block) => (block.type === "practice" && block.id !== undefined ? [{ id: block.id, sectionId: step.step_id, objectiveId }] : [])),
+    ),
   };
 }

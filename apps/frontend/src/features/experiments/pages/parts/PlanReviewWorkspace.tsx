@@ -47,7 +47,9 @@ function ReviewingPlan({ experimentId, planId, isAccepted, plan, review }: Revie
         accepting={review.accepting}
         experimentId={experimentId}
         isAccepted={isAccepted}
-        onAccept={review.accept}
+        onAccept={() => {
+          void review.accept();
+        }}
       />
       {review.acceptError && <ErrorText>{review.acceptError}</ErrorText>}
     </div>
@@ -80,7 +82,9 @@ export function PlanReviewWorkspace({
             isSaving={review.saving}
             sessionPlan={view.plan.session_plan}
             onCancel={review.stopEditing}
-            onSave={review.saveEdits}
+            onSave={(next) => {
+              void review.saveEdits(next);
+            }}
           />
         </Panel>
       );

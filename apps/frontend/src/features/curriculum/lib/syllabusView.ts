@@ -51,7 +51,7 @@ export function sessionPick(
     week: week.week_number,
     session_id: day.id,
     topic: week.title || "",
-    subtopic_title: day.subtopic_title || "",
+    subtopic_title: day.subtopic_title ?? "",
   };
   return existingPlanId ? { ...pick, existingPlanId } : pick;
 }

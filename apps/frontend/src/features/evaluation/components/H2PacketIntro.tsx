@@ -50,7 +50,14 @@ export function H2PacketIntro({ packet }: { packet: H2Packet }) {
     sessionName: packet.sessionName,
     progress: packet.position,
     onContinue: packet.continueToReview,
-    secondaryAction: <WorksheetButton isLoading={packet.isDownloadingWorksheet} onDownload={packet.downloadWorksheet} />,
+    secondaryAction: (
+      <WorksheetButton
+        isLoading={packet.isDownloadingWorksheet}
+        onDownload={() => {
+          void packet.downloadWorksheet();
+        }}
+      />
+    ),
   };
   return <PacketIntroFrame columns={columns} copy={copy} session={session} />;
 }

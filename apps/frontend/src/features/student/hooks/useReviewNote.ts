@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { fetchReviewNote } from "../api/reviewNote";
 
@@ -6,6 +6,5 @@ import { fetchReviewNote } from "../api/reviewNote";
 export const useReviewNote = (artefactId?: null | string) =>
   useQuery({
     queryKey: ["reviewNote", artefactId],
-    queryFn: () => fetchReviewNote(artefactId as string),
-    enabled: Boolean(artefactId),
+    queryFn: artefactId ? () => fetchReviewNote(artefactId) : skipToken,
   });

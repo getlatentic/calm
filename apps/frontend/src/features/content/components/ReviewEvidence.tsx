@@ -60,7 +60,7 @@ function passageLabel(ref: string, title: null | string | undefined): string {
 
 function Passages({ item, section }: { item: ContentItem; section: number }) {
   const record = item.review;
-  const cited = sectionCitations(item)[section];
+  const cited = sectionCitations(item).at(section);
   if (!record || !cited) return null;
   const citesNothing = cited.refs.length === 0;
   const aside = `· ${citesNothing ? "none" : cited.refs.length}`;

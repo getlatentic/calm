@@ -4,9 +4,9 @@ import { filesOfFolder, MAX_FILES, pathInFolder } from "./folderFiles";
 
 const file = (path: string, text = "x") => ({
   webkitRelativePath: path,
-  name: path.split("/").at(-1) as string,
+  name: path.slice(path.lastIndexOf("/") + 1),
   size: text.length,
-  text: async () => text,
+  text: () => Promise.resolve(text),
 });
 
 describe("pathInFolder", () => {

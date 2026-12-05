@@ -24,11 +24,9 @@ beforeAll(() => {
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
     onchange: null,
     dispatchEvent: () => false,
-  }));
+  })) as unknown as typeof window.matchMedia;
 });
 
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");

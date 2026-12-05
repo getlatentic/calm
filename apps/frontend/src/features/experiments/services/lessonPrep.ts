@@ -48,9 +48,9 @@ const prepFacts = (
     planApproved: Boolean(experiment.baseline_approved_by),
     lessonNoteId: readiness.lesson_note_artefact_id,
     lessonNoteApproved: Boolean(readiness.lesson_note_approved),
-    noteReady: Boolean(readiness.base_pack_ready),
+    noteReady: readiness.base_pack_ready,
     noteApproved: Boolean(readiness.base_pack_approved),
-    someSubmitted: Boolean(readiness.learner_evidence_ready),
+    someSubmitted: readiness.learner_evidence_ready,
     // Whether the class revision note's background build has been kicked off.
     noteBuildStarted: experiment.h1_summary.execution_count > 0,
   };

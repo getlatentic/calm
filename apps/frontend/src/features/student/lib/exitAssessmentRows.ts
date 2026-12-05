@@ -50,7 +50,7 @@ const SUBMITTED = {
 };
 
 /** The panel after submitting: the headline, the note about review, and a tally for each objective that has one. */
-export function submittedView(objectives: readonly ExitAssessmentObjective[], answeredByObjective: Record<string, Tally>, alreadySubmitted: boolean): SubmittedView {
+export function submittedView(objectives: readonly ExitAssessmentObjective[], answeredByObjective: Partial<Record<string, Tally>>, alreadySubmitted: boolean): SubmittedView {
   const words = alreadySubmitted ? SUBMITTED.earlier : SUBMITTED.fresh;
   return {
     ...words,

@@ -56,7 +56,7 @@ export const prepareLesson = (
   inputs: LessonPrepInputs,
 ): PreparedLesson => {
   const planId = experiment.plan_version_id;
-  const assessment = (planId && inputs.assessmentByPlan.get(planId)) || NO_ASSESSMENT;
+  const assessment = (planId === null ? undefined : inputs.assessmentByPlan.get(planId)) ?? NO_ASSESSMENT;
   const notes = {
     made: planId ? (inputs.notesMade?.get(planId) ?? 0) : 0,
     awaiting: planId ? (inputs.pendingNotesByPlan.get(planId) ?? 0) : 0,

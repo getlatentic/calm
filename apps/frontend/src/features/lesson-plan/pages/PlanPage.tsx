@@ -18,8 +18,8 @@ export function PlanPage({ planId }: { planId: string }) {
     generator.isFetching,
   );
 
-  const retry = async () => {
-    await generator.reload();
+  const retry = () => {
+    void generator.reload();
   };
 
   switch (load.kind) {

@@ -11,7 +11,8 @@ import {
   H2PacketDetail,
   H2SectionRatingSaveRequest,
 } from "../types";
-import { H2Candidate, H2Section } from "./h2Progress";
+import { draftOf, H2Candidate, H2Section } from "./h2Progress";
+import { noteText } from "./noteText";
 
 /**
  * The form's watch carries only the dimensions touched on the mounted step, so
@@ -23,7 +24,7 @@ export const liveDraft = (
   candidateKey: string,
   sectionKey: string
 ): H2SectionDraft =>
-  mergeDraft(accumulated[candidateKey]?.[sectionKey], watched?.[candidateKey]?.[sectionKey]);
+  mergeDraft(draftOf(accumulated, candidateKey, sectionKey), draftOf(watched, candidateKey, sectionKey));
 
 /** The accumulated drafts with one section replaced by its live values. */
 export const withLiveSection = (
@@ -73,9 +74,9 @@ export const h2FormDefaults = (
   return {
     candidate_scores: seed,
     notes: {
-      strengths: String(notes?.strengths ?? ""),
-      concerns: String(notes?.concerns ?? ""),
-      recommendation: String(notes?.recommendation ?? ""),
+      strengths: noteText(notes?.strengths),
+      concerns: noteText(notes?.concerns),
+      recommendation: noteText(notes?.recommendation),
     },
   };
 };

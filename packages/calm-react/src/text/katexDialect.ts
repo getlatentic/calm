@@ -10,7 +10,7 @@ function isKatexCommand(name: string): boolean {
   try {
     katex.renderToString(`\\${name}`, { throwOnError: true, strict: "ignore" });
   } catch (error) {
-    found = !String((error as Error).message).includes("Undefined control sequence");
+    found = !(error instanceof Error && error.message.includes("Undefined control sequence"));
   }
   known.set(name, found);
   return found;
@@ -95,7 +95,7 @@ function withEnclosures(tex: string): string {
     const body = rest.slice(found.index + found[0].length, end);
     const notation = found[1].split(/[\s,]+/).find((name) => name in ENCLOSURES);
     const drawn = notation ? ENCLOSURES[notation](body) : `{${body}}`;
-    const colour = /mathcolor\s*=\s*"?([#\w]+)"?/.exec(found[2] ?? "")?.[1];
+    const colour = /mathcolor\s*=\s*"?([#\w]+)"?/.exec(found.at(2) ?? "")?.[1];
     out += rest.slice(0, found.index) + (colour ? `\\textcolor{${colour}}{${drawn}}` : drawn);
     rest = rest.slice(end + 1);
   }

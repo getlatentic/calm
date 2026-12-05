@@ -82,8 +82,9 @@ export class ReplaySensor implements GazeSensor {
     this.paused = false;
   }
 
-  async start(): Promise<void> {
+  start(): Promise<void> {
     this.running = true;
+    return Promise.resolve();
   }
 
   stop(): void {

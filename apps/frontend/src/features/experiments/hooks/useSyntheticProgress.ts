@@ -50,6 +50,7 @@ export const useSyntheticProgress = (experimentId: null | string) => {
     socket.onerror = () => setState((prev) => ({ ...prev, connected: false }));
 
     socket.onmessage = (event) => {
+      if (typeof event.data !== "string") return;
       const payload = parse(event.data);
       if (!payload?.flow) return;
       setState((prev) => ({ ...prev, [payload.flow]: payload }));

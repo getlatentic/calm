@@ -83,6 +83,7 @@ const load = (over: object = {}) => {
       lifecycle_status: "active",
       readiness: READY,
       executions: [],
+      selected_focal_learners: [],
       ...over,
     },
     isLoading: false,

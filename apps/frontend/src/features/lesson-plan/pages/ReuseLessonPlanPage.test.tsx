@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ReuseLessonPlanPage } from "./ReuseLessonPlanPage";
 
 const state = vi.hoisted(() => ({
-  mutate: vi.fn(),
+  mutate: vi.fn<(variables: unknown, options: { onSuccess: (result: unknown) => void }) => void>(),
   data: undefined,
   push: vi.fn(),
 }));

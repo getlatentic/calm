@@ -24,9 +24,10 @@ export function useNewInvestigationForm() {
   });
 
   const submit = handleSubmit(async (values) => {
+    const description = values.description?.trim();
     const investigation = await createMutation.mutateAsync({
       title: values.title,
-      description: values.description?.trim() || null,
+      description: description?.length ? description : null,
     });
     router.push(`/research/investigations/${investigation.investigation_id}`);
   });

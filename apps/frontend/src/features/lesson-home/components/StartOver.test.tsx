@@ -7,14 +7,14 @@ import { StartOver } from "./StartOver";
 
 const state = vi.hoisted(() => ({
   preview: { counts: {}, blocked: [] as unknown[] },
-  clear: vi.fn(),
+  clear: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
   useTeachingWorkspace: () => ({ currentWorkspace: { id: "W-1" } }),
 }));
 vi.mock("../api/startOver", () => ({
-  previewStartOver: async () => state.preview,
+  previewStartOver: () => Promise.resolve(state.preview),
   startOver: (...args: unknown[]) => state.clear(...args),
 }));
 

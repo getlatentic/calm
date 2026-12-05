@@ -108,8 +108,8 @@ export function lifecycleIndex(experiment: ExperimentDetail | undefined): number
   const mode = experiment?.evaluation_mode;
   if (mode === "live" || mode === "mixed") return 3;
   const executions = experiment?.executions ?? [];
-  if (executions.some((e) => /run|queue|pending|progress/i.test(e.status ?? ""))) return 1;
-  if (executions.some((e) => /succeed|complete|done/i.test(e.status ?? ""))) return 2;
+  if (executions.some((e) => /run|queue|pending|progress/i.test(e.status))) return 1;
+  if (executions.some((e) => /succeed|complete|done/i.test(e.status))) return 2;
   return 0;
 }
 

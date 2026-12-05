@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AnySessionEvent, GazeFeatures } from "./events";
 
 import { evaluate, type LabelledObservation, MIN_PER_CLASS, observationsOf } from "./evaluate";
+import { must } from "./must";
 import { seeded } from "./random";
 
 const window = (outside: number, headTurn: number, faceProportion = 1): GazeFeatures => ({
@@ -56,7 +57,7 @@ describe("evaluating the arms against a learner's own answers", () => {
       { features: w, unrelated: true, origin: "random", session: "a" },
       { features: w, unrelated: false, origin: "random", session: "a" },
     ];
-    const learned = evaluate(obs).arms[2]!;
+    const learned = must(evaluate(obs).arms[2], "learned arm");
     expect(learned.tp + learned.fn).toBe(1);
     expect(learned.tp).toBe(0);
   });

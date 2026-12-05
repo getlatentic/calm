@@ -26,7 +26,7 @@ export function executionsOf(
 ): ExperimentExecution[] {
   return (executions ?? [])
     .filter((item) => item.hypothesis === hypothesis)
-    .sort((a, b) => (b.attempt_number ?? 0) - (a.attempt_number ?? 0));
+    .sort((a, b) => b.attempt_number - a.attempt_number);
 }
 
 /**

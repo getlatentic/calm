@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { isUnfinished, type JobStatus, latestJob } from "@/shared/api/jobs";
@@ -22,8 +22,7 @@ export function useFollowJob(
 ) {
   const query = useQuery({
     queryKey: followedJobKey(kind, subject),
-    queryFn: () => latestJob(kind, subject as string),
-    enabled: Boolean(subject),
+    queryFn: subject ? () => latestJob(kind, subject) : skipToken,
     refetchInterval: (current) => (isUnfinished(current.state.data) ? POLL_MS : false),
   });
   const running = isUnfinished(query.data);

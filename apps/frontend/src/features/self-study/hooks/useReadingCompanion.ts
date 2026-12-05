@@ -53,7 +53,7 @@ export function useReadingCompanion({ sessionId, planVersionId, title, steps, pa
     learnerKey: GUEST_LEARNER,
     content: pane,
     neutral,
-    currentSectionId: steps[section]?.step_id ?? steps[0]?.step_id ?? "",
+    currentSectionId: steps.at(section)?.step_id ?? steps.at(0)?.step_id ?? "",
     onGoToSection: (stepId) => {
       const index = steps.findIndex((step) => step.step_id === stepId);
       if (index >= 0) onGoToSection(index);

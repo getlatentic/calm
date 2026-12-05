@@ -44,7 +44,7 @@ function useRatingsEvidence(experimentId: string, planVersionId: null | string) 
 /** The learner whose journey is shown: the one chosen, else the first. */
 function useChosenBand(bands: Band[]) {
   const [chosenLearner, setChosenLearner] = useState<null | string>(null);
-  const band = bands.find((entry) => entry.learner_id === chosenLearner) ?? bands[0];
+  const band = bands.find((entry) => entry.learner_id === chosenLearner) ?? bands.at(0);
   return { band, chooseLearner: setChosenLearner };
 }
 

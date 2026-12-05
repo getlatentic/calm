@@ -79,7 +79,7 @@ export function buildManualClassworkPayload(draft: ClassworkDraft): {
       option_misconceptions: Object.fromEntries(
         item.options
           .filter((option) => option.text.trim() && option.key !== item.correctOption)
-          .map((option) => [option.key, (item.distractorMisconceptions[option.key] ?? "").trim()])
+          .map((option): [string, string] => [option.key, (item.distractorMisconceptions[option.key] ?? "").trim()])
           .filter(([, code]) => code)
       ),
     })),

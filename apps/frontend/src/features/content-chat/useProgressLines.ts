@@ -33,6 +33,9 @@ export function appendLines(
   return lines.slice(-KEPT);
 }
 
+/** The query parameters back from the JSON `key` that `useProgress` made of them. */
+const parseParams = (key: string): Record<string, string> => JSON.parse(key) as Record<string, string>;
+
 type Reading<E> = {
   /** The query parameters, as JSON. */
   key: string;
@@ -47,7 +50,7 @@ function progressReader<E extends object>({ path, key, signal, onRead }: Reading
   let after = 0;
   return async () => {
     try {
-      const query = new URLSearchParams({ ...JSON.parse(key), after: String(after) });
+      const query = new URLSearchParams({ ...parseParams(key), after: String(after) });
       const progress = await apiFetch<E & Progress>(`${path}?${query.toString()}`, { signal });
       const { lines: fresh, next, ...rest } = progress;
       after = next;

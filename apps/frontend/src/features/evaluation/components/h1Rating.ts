@@ -1,6 +1,9 @@
 import { z } from "zod";
 
+import { nonEmpty } from "@/shared/lib/nonEmpty";
+
 import { EvaluationNoteFields, H1PacketDetail } from "../types";
+import { noteText } from "./noteText";
 
 export const H1_SCORE_OPTIONS = [
   { value: 1, label: "1 Poor" },
@@ -35,7 +38,7 @@ const isValidH1Score = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
 
 const criterionLabel = (criterion: H1PacketDetail["rubric"][number]) =>
-  criterion.display_label || criterion.label;
+  nonEmpty(criterion.display_label) ?? criterion.label;
 
 export const h1CriterionLabels = (detail: H1PacketDetail) =>
   detail.rubric.map((criterion) => ({
@@ -54,7 +57,7 @@ export const h1View = (detail: H1PacketDetail): H1View => {
     rows: h1CriterionLabels(detail).map(({ criterionId, label }) => ({
       criterionId,
       label,
-      score: existing.rubric_scores?.[criterionId] ?? null,
+      score: existing.rubric_scores[criterionId] ?? null,
     })),
   };
 };
@@ -66,16 +69,14 @@ export const canSaveH1 = (
 
 type ExistingNotes = NonNullable<H1PacketDetail["existing_rating"]>["notes"];
 
-const text = (value: unknown): string => String(value ?? "");
-
 const h1NoteDefaults = (notes: ExistingNotes): H1FormValues["notes"] => {
   const saved: Partial<Record<string, unknown>> = notes ?? {};
   return {
-    strengths: text(saved.strengths),
-    concerns: text(saved.concerns),
-    recommendation: text(saved.recommendation),
+    strengths: noteText(saved.strengths),
+    concerns: noteText(saved.concerns),
+    recommendation: noteText(saved.recommendation),
     major_issues: Array.isArray(saved.major_issues) ? (saved.major_issues as string[]) : [],
-    major_issue_other: text(saved.major_issue_other),
+    major_issue_other: noteText(saved.major_issue_other),
   };
 };
 
@@ -106,10 +107,11 @@ export const h1ScoresPayload = (
   values: H1FormValues
 ): Record<string, number> =>
   Object.fromEntries(
-    detail.rubric.map((criterion) => [
-      criterion.criterion_id,
-      values.rubric_scores[criterion.criterion_id] as number,
-    ])
+    detail.rubric.map((criterion): [string, number] => {
+      const score = values.rubric_scores[criterion.criterion_id];
+      if (score === undefined) throw new Error(`No score for the criterion "${criterion.criterion_id}".`);
+      return [criterion.criterion_id, score];
+    })
   );
 
 export const toggled = (selected: string[], key: string): string[] =>

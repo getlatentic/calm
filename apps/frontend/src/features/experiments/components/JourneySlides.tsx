@@ -155,7 +155,7 @@ export function JourneySlides({
     index: shown,
     onIndexChange,
   });
-  const slide = slides[current];
+  const slide = slides.at(current);
 
   if (!slide) return <Note>Nothing to walk through yet.</Note>;
   const neighbours = deckNeighbours(slides, current);

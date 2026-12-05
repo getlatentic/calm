@@ -35,41 +35,45 @@ afterEach(() => vi.restoreAllMocks());
 
 it("starts one camera however many times start is pressed", async () => {
   const { result } = renderHook(() => useCameraSetup(session));
-  await act(async () => {
+  await act(() => {
     void result.current.start();
     void result.current.start();
+    return Promise.resolve();
   });
   expect(camera.made).toBe(1);
-  await act(async () => camera.release?.());
+  await act(() => Promise.resolve(camera.release?.()));
   expect(result.current.setup.step).toBe("ready");
 });
 
 it("a failed start can be tried again", async () => {
   camera.fail = true;
   const { result } = renderHook(() => useCameraSetup(session));
-  await act(async () => {
+  await act(() => {
     void result.current.start();
+    return Promise.resolve();
   });
-  await act(async () => camera.release?.());
+  await act(() => Promise.resolve(camera.release?.()));
   expect(result.current.setup).toMatchObject({ step: "failed", reason: "failed" });
   expect(result.current.setup).toHaveProperty("cause.message", "model failed");
 
   camera.fail = false;
-  await act(async () => {
+  await act(() => {
     result.current.reset();
     void result.current.start();
+    return Promise.resolve();
   });
-  await act(async () => camera.release?.());
+  await act(() => Promise.resolve(camera.release?.()));
   expect(result.current.setup.step).toBe("ready");
   expect(camera.made).toBe(2);
 });
 
 it("closing setup turns off a camera the session never took", async () => {
   const { result } = renderHook(() => useCameraSetup(session));
-  await act(async () => {
+  await act(() => {
     void result.current.start();
+    return Promise.resolve();
   });
-  await act(async () => camera.release?.());
+  await act(() => Promise.resolve(camera.release?.()));
   act(() => result.current.reset());
   expect(camera.stopped).toBe(1);
   expect(result.current.setup.step).toBe("off");

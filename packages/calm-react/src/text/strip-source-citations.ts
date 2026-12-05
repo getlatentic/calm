@@ -64,7 +64,7 @@ function withoutSourceLines(text: string): string {
 function removeWithLeadingSpace(text: string, pattern: RegExp): string {
   const kept: string[] = [];
   const end = [...text.matchAll(pattern)].reduce((last, match) => {
-    const start = match.index ?? 0;
+    const start = match.index;
     kept.push(text.slice(last, start).trimEnd());
     return start + match[0].length;
   }, 0);
@@ -102,7 +102,7 @@ export function stripSourceCitations(text: string): string {
   return tidied
     .split("\n")
     .map((line) =>
-      line.length > 0 && (line[0] === " " || line[0] === "\t")
+      line.length > 0 && (line.startsWith(" ") || line.startsWith("\t"))
         ? line
         : line.replace(MULTISPACE_RE, " "),
     )

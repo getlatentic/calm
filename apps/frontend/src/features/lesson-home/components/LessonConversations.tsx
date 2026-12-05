@@ -21,17 +21,20 @@ export function LessonConversations({
   lessonPeriodId: string;
 }) {
   const { rows } = useLessonHome(lessonPeriodId);
-  const made = [rows.plan, ...rows.materials].filter((row) => pageOf(row));
+  const made = [rows.plan, ...rows.materials].flatMap((row) => {
+    const href = pageOf(row);
+    return href ? [{ row, href }] : [];
+  });
   if (made.length === 0) return null;
 
   return (
     <OverlineSection label="Conversations" level="h3" title="Conversations">
       <RuledList>
-        {made.map((row) => (
+        {made.map(({ row, href }) => (
           <RuledLink
             key={row.key}
             hint="Open chat"
-            href={pageOf(row) as string}
+            href={href}
             title={row.title}
           />
         ))}

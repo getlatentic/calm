@@ -23,7 +23,7 @@ export function useExperimentCompare(experimentId: string) {
   const [bandLearner, setBandLearner] = useState<null | string>(null);
 
   const activeBand =
-    (data?.h2_bands ?? []).find((band) => band.learner_id === bandLearner) ?? data?.h2_bands?.[0];
+    (data?.h2_bands ?? []).find((band) => band.learner_id === bandLearner) ?? data?.h2_bands.at(0);
 
   const bandOptions = [...(data?.h2_bands ?? [])]
     .sort((a, b) => a.learner_id.localeCompare(b.learner_id))

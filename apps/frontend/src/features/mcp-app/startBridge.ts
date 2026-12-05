@@ -16,39 +16,33 @@ type BridgeEvents = {
 
 type Lifecycle = { isLive: () => boolean; markStarted: () => void };
 
-type Handlers = Pick<
-  AppBridge,
-  "oninitialized" | "onmessage" | "onopenlink" | "onsizechange"
->;
+/** What a page tells the host: that it is ready, and how tall it is. */
+function listenToView(bridge: AppBridge, view: LoadedView, life: Lifecycle, events: BridgeEvents) {
+  bridge.addEventListener("initialized", () => {
+    life.markStarted();
+    void bridge.sendToolInput({ arguments: view.input });
+    void bridge.sendToolResult(view.result).then(() => {
+      if (life.isLive()) events.onShown();
+    });
+  });
+  bridge.addEventListener("sizechange", ({ height }) => {
+    if (height && life.isLive()) events.onHeight(Math.ceil(height));
+  });
+}
 
-/** What a page may ask of the host: its comments, its size, and web links to open. */
-function handlersFor(
-  bridge: AppBridge,
-  view: LoadedView,
-  life: Lifecycle,
-  events: BridgeEvents,
-): Handlers {
+/** What a page may ask of the host: to take its comments and to open web links. */
+function requestHandlers(view: LoadedView): Pick<AppBridge, "onmessage" | "onopenlink"> {
   return {
-    oninitialized: () => {
-      life.markStarted();
-      void bridge.sendToolInput({ arguments: view.input });
-      void bridge.sendToolResult(view.result).then(() => {
-        if (life.isLive()) events.onShown();
-      });
-    },
     // A comment the view sends is the teacher's own message: the chat of this content takes it,
     // shows it, and answers it, as it does a message typed there.
-    onmessage: async (params) => {
+    onmessage: (params) => {
       const comment = commentFromMessage(params, view.input.content_id);
-      return comment && deliverComment(comment) ? {} : { isError: true };
+      return Promise.resolve(comment && deliverComment(comment) ? {} : { isError: true });
     },
-    onsizechange: ({ height }) => {
-      if (height && life.isLive()) events.onHeight(Math.ceil(height));
-    },
-    onopenlink: async ({ url }) => {
-      if (!isOpenableLink(url)) return { isError: true };
+    onopenlink: ({ url }) => {
+      if (!isOpenableLink(url)) return Promise.resolve({ isError: true });
       window.open(url, "_blank", "noopener,noreferrer");
-      return {};
+      return Promise.resolve({});
     },
   };
 }
@@ -83,7 +77,8 @@ export function startBridge(target: Window, view: LoadedView, events: BridgeEven
       started = true;
     },
   };
-  Object.assign(bridge, handlersFor(bridge, view, life, events));
+  listenToView(bridge, view, life, events);
+  Object.assign(bridge, requestHandlers(view));
   // The listener is attached before the page is loaded, so its first message is heard.
   void bridge.connect(new PostMessageTransport(target, target)).then(() => {
     if (live) events.onDocument(viewDocument(view.html, view.csp));

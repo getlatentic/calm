@@ -39,7 +39,7 @@ function publishIndex(entry: string) {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.stubGlobal("location", { ...window.location, reload });
+  vi.stubGlobal("location", { href: window.location.href, pathname: window.location.pathname, reload });
 });
 
 afterEach(() => {

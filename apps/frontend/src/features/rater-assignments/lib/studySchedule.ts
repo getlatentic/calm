@@ -36,8 +36,8 @@ export function part1Grid(sets: RatedSet[]): Part1Grid {
   const part1 = sets.filter((set) => set.part === 1 && set.condition && set.draw);
   const cells = grouped([...part1].sort(byRater), (set) => `${set.condition}|${set.draw}`);
   return {
-    conditions: sorted(part1.map((set) => set.condition as string)),
-    draws: sorted(part1.map((set) => set.draw as number)),
+    conditions: sorted(part1.flatMap((set) => (set.condition ? [set.condition] : []))),
+    draws: sorted(part1.flatMap((set) => (set.draw ? [set.draw] : []))),
     ratedBy: (condition, draw) => cells.get(`${condition}|${draw}`) ?? [],
   };
 }

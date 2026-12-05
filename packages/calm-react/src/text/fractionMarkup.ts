@@ -28,7 +28,7 @@ const SLASHED_FRACTION = /(?<![\w./\\])(\d+)[⁄/](\d+)(?![\w/]|\.\d)/g;
 const VULGAR_FRACTION = new RegExp(`[${Object.keys(VULGAR_FRACTIONS).join("")}]`, "g");
 
 function digitsOf(script: string, alphabet: string): string {
-  return [...script].map((glyph) => String(alphabet.indexOf(glyph))).join("");
+  return Array.from(script, (glyph) => String(alphabet.indexOf(glyph))).join("");
 }
 
 function fraction(top: string, bottom: string): string {

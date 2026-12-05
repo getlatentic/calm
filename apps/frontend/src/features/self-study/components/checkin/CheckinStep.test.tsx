@@ -56,7 +56,9 @@ it("the chosen example is marked in its section until the learner says they have
   session.selfCaught();
   const {overlay} = session.getState();
   if (overlay?.kind !== "support") throw new Error("expected support options");
-  session.chooseSupport(overlay.options.find((option) => option.support === "worked_example")!);
+  const workedExample = overlay.options.find((option) => option.support === "worked_example");
+  if (workedExample === undefined) throw new Error("expected a worked-example option");
+  session.chooseSupport(workedExample);
 
   const latest = () => readCheckins(session.recorder.events).done.at(-1);
   expect(strategyInNote(latest(), manifest, false)).toMatchObject({ support: "worked_example", sectionId: "b", finished: false });

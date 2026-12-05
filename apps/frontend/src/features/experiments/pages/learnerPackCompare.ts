@@ -17,7 +17,8 @@ function learnerNotesOf(
 ): LearnerNotes | null {
   const execution = (experiment?.executions ?? [])
     .filter((item) => item.hypothesis === "H2")
-    .sort((a, b) => (b.attempt_number ?? 0) - (a.attempt_number ?? 0))[0];
+    .sort((a, b) => b.attempt_number - a.attempt_number)
+    .at(0);
   const focalCase = execution?.focal_cases?.find((item) => item.learner_id === learnerId);
   if (!execution || !focalCase) return null;
   const runs = (execution.condition_runs ?? []).filter((run) => run.learner_id === learnerId);

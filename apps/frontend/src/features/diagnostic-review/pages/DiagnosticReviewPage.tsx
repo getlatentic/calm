@@ -20,7 +20,9 @@ function ReviewActions({ review, view }: { review: DiagnosticReviewState; view: 
         disabled={view.generateDisabled}
         isLoading={review.isGenerating}
         variant="secondary"
-        onClick={() => review.generate()}
+        onClick={() => {
+          void review.generate();
+        }}
       >
         {view.generateLabel}
       </Button>

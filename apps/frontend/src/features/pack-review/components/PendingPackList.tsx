@@ -3,6 +3,7 @@ import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { StatusMark } from "@/shared/components/ui/StatusMark";
 import { assertNever } from "@/shared/lib/assertNever";
+import { firstText } from "@/shared/lib/firstText";
 import { Link } from "@/shared/router";
 
 import { PackArtefact } from "../types";
@@ -16,11 +17,11 @@ type PendingPackListProps = {
 };
 
 const packTitle = (pack: PackArtefact) =>
-  pack.manifest?.subtopic || pack.manifest?.topic || "Personalised study pack";
+  firstText(pack.manifest.subtopic, pack.manifest.topic) ?? "Personalised study pack";
 
 /** Names the lesson a note belongs to, since each learner has one note per lesson. */
 const packMeta = (pack: PackArtefact) =>
-  [pack.manifest?.week ? `Week ${pack.manifest.week}` : null, packTitle(pack), pack.manifest?.subject, pack.manifest?.grade]
+  [pack.manifest.week ? `Week ${pack.manifest.week}` : null, packTitle(pack), pack.manifest.subject, pack.manifest.grade]
     .filter(Boolean)
     .join(" · ");
 

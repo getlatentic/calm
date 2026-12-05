@@ -25,7 +25,7 @@ function useSchemeMutation<Variables, Result>(mutationFn: (variables: Variables)
   return useMutation({
     mutationFn,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teaching", "term-class-subject"] });
+      void queryClient.invalidateQueries({ queryKey: ["teaching", "term-class-subject"] });
     },
   });
 }
@@ -49,7 +49,7 @@ export const useSyllabusMutations = () => {
   );
 
   const deleteDay = useSchemeMutation((dayId: string) =>
-    apiFetch<void>(`/teaching/lesson-periods/${dayId}`, { method: "DELETE" })
+    apiFetch<undefined>(`/teaching/lesson-periods/${dayId}`, { method: "DELETE" })
   );
 
   return {

@@ -5,7 +5,7 @@ import { noteHref, scoreChange, scoreText } from "./learnerResults";
 import { lessonShort } from "./lessonTitle";
 import { type Trend, trendOf } from "./trend";
 
-const NOTE_STATE: Record<string, string> = { to_review: "Waiting for you", approved: "Approved" };
+const NOTE_STATE: Partial<Record<string, string>> = { to_review: "Waiting for you", approved: "Approved" };
 const TREND_WORDS: Record<Trend, string> = { up: "Going up", down: "Going down", level: "Holding level" };
 
 /** How many gaps the learner's page lists before "Show all". */
@@ -33,7 +33,7 @@ export function overviewStats({ latest, recent, trend, counts, note }: LearnerOv
     },
     {
       label: "Revision note",
-      value: (note && NOTE_STATE[note.revision_note]) || "None yet",
+      value: (note ? NOTE_STATE[note.revision_note] : undefined) ?? "None yet",
       detail: note ? lessonShort(note.lesson_title) : undefined,
     },
   ];

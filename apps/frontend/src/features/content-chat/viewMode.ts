@@ -15,7 +15,8 @@ export type ViewMode =
 const whole = (value: unknown): null | number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
 
-export const contentIdOf = (input: Record<string, unknown>): string => String(input.content_id ?? "");
+export const contentIdOf = (input: Record<string, unknown>): string =>
+  typeof input.content_id === "string" ? input.content_id : "";
 
 function collapsedLabel(choosing: boolean, name: string | undefined): string {
   if (choosing) return "Show the versions";

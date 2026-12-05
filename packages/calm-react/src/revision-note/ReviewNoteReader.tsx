@@ -56,7 +56,7 @@ export function ReviewNoteReader({
 }) {
   const total = sections.length;
   const { index, goTo } = useKeptIndex({ count: total, controlled, onChange: onSectionChange });
-  const current = sections[index];
+  const current = sections.at(index);
   if (!current) return <EmptyNote>This revision note has no sections yet.</EmptyNote>;
 
   const atFirst = isFirstIndex(index);
