@@ -113,9 +113,11 @@ run_seeds: false
 seed_experiments: true
 
 # ── Content engine harness ──────────────────────────────────────────────────
-# The release of OpenCode the engine's adapter was traced on. It is the adapter's
-# OPENCODE_VERSION; a test fails when the two differ.
-opencode_version: "1.18.32"
+# The release of OpenCode 2 the engine's adapter was traced on. It is the adapter's
+# OPENCODE_VERSION; a test fails when the two differ. The checksum is the one GitHub publishes
+# for that release's opencode-linux-x64.tar.gz.
+opencode_version: "2.4.4"
+opencode_sha256: "c70a43cb2fbbf9724aaba2c7fa47124f5af434f382083fab01508e08ed51c93c"
 content_plugins: # the folders under packages/calm-materials/src/calm_materials/plugins/ that every deploy installs or updates
   - lesson-plan
   - lesson-note
@@ -130,3 +132,5 @@ retired_plugins:
   - class-test-engine
   - revision-note-engine
 opencode_prefix: /opt/ptt-tools
+# Where OpenCode 2 is unpacked; the API's service puts it first on its PATH.
+opencode_bin: "{{ opencode_prefix }}/bin"

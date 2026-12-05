@@ -1,0 +1,130 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a connected stream with entries 1`] = `
+<div>
+  <div
+    class="py-6 space-y-3"
+  >
+    <div
+      class="flex gap-2 items-center text-sm"
+    >
+      <span
+        class="animate-pulse bg-success h-2.5 rounded-none w-2.5"
+      />
+      <span
+        class="text-muted-foreground"
+      >
+        Streaming
+      </span>
+    </div>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(3)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 max-h-[30rem] overflow-hidden overflow-y-auto py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) text-xs"
+        data-slot="card-content"
+      >
+        <ul
+          class="space-y-1"
+        >
+          <li
+            class="flex gap-3 items-baseline"
+          >
+            <span
+              class="font-semibold shrink-0 text-primary w-20"
+            >
+              generation
+            </span>
+            <span
+              class="shrink-0 text-muted-foreground text-right w-12"
+            >
+              1/4
+            </span>
+            <span
+              class="text-foreground"
+            >
+              Making packs
+            </span>
+          </li>
+          <li
+            class="flex gap-3 items-baseline"
+          >
+            <span
+              class="font-semibold shrink-0 text-primary w-20"
+            >
+              ratings
+            </span>
+            <span
+              class="shrink-0 text-muted-foreground text-right w-12"
+            >
+              error
+            </span>
+            <span
+              class="text-destructive"
+            >
+              Failed
+            </span>
+          </li>
+          <li
+            class="flex gap-3 items-baseline"
+          >
+            <span
+              class="font-semibold shrink-0 text-primary w-20"
+            >
+              custom
+            </span>
+            <span
+              class="shrink-0 text-muted-foreground text-right w-12"
+            >
+              info
+            </span>
+            <span
+              class="text-foreground"
+            >
+              info
+            </span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws a stream that is connecting with no activity 1`] = `
+<div>
+  <div
+    class="py-6 space-y-3"
+  >
+    <div
+      class="flex gap-2 items-center text-sm"
+    >
+      <span
+        class="bg-border h-2.5 rounded-none w-2.5"
+      />
+      <span
+        class="text-muted-foreground"
+      >
+        Connecting…
+      </span>
+    </div>
+    <p
+      class="py-6 text-muted-foreground text-sm"
+    >
+      No activity yet. Runs started on Test show here.
+    </p>
+  </div>
+</div>
+`;
+
+exports[`draws an ended experiment 1`] = `
+<div>
+  <p
+    class="py-6 text-muted-foreground text-sm"
+  >
+    Nothing runs on an ended experiment.
+  </p>
+</div>
+`;

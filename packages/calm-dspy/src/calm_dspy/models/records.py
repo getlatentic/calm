@@ -272,6 +272,7 @@ MODELS: dict[str, Model] = {
         call_as="openai/google.gemma-4-31b",
         host="api.aws/openai",
         ids=frozenset({"openai/google.gemma-4-31b"}),
+        opencode_options={"reasoningEffort": "low"},
     ),
 }
 
@@ -352,7 +353,8 @@ HOSTS: dict[str, Host] = {
 #: ``generator`` is the study's frozen generator and the DSPy pipelines'. ``engine`` is the
 #: writer of the plugin types, run by the harness: a different decision with its own model,
 #: so choosing it never changes what a study run used. A machine that cannot reach
-#: DeepSeek, such as a developer's laptop, sets ``ENGINE_MODEL=openai/openai.gpt-oss-120b``.
+#: DeepSeek, such as a developer's laptop, sets ``ENGINE_MODEL=openai/google.gemma-4-31b``;
+#: production keeps the default.
 ROLES: dict[str, str] = {
     "generator": "gpt-oss-120b",
     "engine": "deepseek-v4-flash",

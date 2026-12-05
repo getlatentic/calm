@@ -35,6 +35,9 @@ class ContentRecord:
     review_reason: str | None = None
     #: The checks it passed and the passages it cites, as recorded when it was written.
     review: JsonObject | None = None
+    #: The version learners see; none until one is approved. ``version`` is the newest version,
+    #: which is a draft waiting for review when it is newer than this.
+    approved_version: int | None = None
 
 
 @dataclass(frozen=True)

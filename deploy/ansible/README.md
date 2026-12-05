@@ -116,7 +116,7 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | `manage_app_user`, `manage_default_site` | `true` | Whether the play creates the user and disables the nginx default site |
 | `content_plugins` | the folders in `packages/calm-materials/src/calm_materials/plugins/` | The plugins that each deploy installs or updates |
 | `retired_plugins` | set in `group_vars/all.yml` | The plugins that each deploy removes |
-| `opencode_version`, `opencode_prefix` | set in `group_vars/all.yml` | The pinned OpenCode release and its install folder |
+| `opencode_version`, `opencode_sha256`, `opencode_prefix`, `opencode_bin` | set in `group_vars/all.yml` | The pinned OpenCode 2 release, the checksum of its Linux archive, its tools folder, and the folder it is unpacked in |
 | `db_backup_schedule` | `*-*-* 02:30:00` | The systemd `OnCalendar` time of the backup |
 
 ### Git access on the server
@@ -216,7 +216,7 @@ The roles in [`site.yml`](site.yml) run in this order:
 
 1. The play checks that the run has one instance, that the vault loaded, and that production has a release tag.
 2. `common` installs git, uv, the WeasyPrint libraries, and TeX with TikZ and `dvisvgm`.
-3. `opencode` installs the release in `opencode_version` with the box's own npm, in `opencode_prefix`, and links it to `/usr/local/bin/opencode`. The engine's adapter refuses any other release. The role installs nothing when the release is already there.
+3. `opencode` downloads the OpenCode 2 release in `opencode_version` from GitHub, checks it against `opencode_sha256`, unpacks it in `opencode_bin`, which only the API's service puts on its `PATH`. No other app on the box finds it, and the role removes a `/usr/local/bin/opencode` link to the engine's folder that an earlier release made. The engine's adapter accepts that release, and OpenCode 1.18.32 for reproducing the study, and refuses any other. An OpenCode 1 installed in `opencode_prefix` stays there. The role installs nothing when the release is already there.
 4. `mysql` installs MySQL if it is missing, and creates the instance database and its user.
 5. `backend` checks that `release_tag` exists on origin, pulls the code, writes `apps/backend/.env`, and runs `uv sync`.
 6. `backend` stops and deletes the units in `retired_units`, if they exist.

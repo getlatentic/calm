@@ -18,7 +18,8 @@ from app.domains.artefacts.types.lesson_plan.application.plan_reuse import Reuse
 from app.domains.artefacts.types.lesson_plan.application.service import (
     LessonPlanApplicationService,
 )
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_TEACHER
 
 
 async def _owns(db: AsyncSession, actor: Actor, lesson_period_id: uuid.UUID) -> bool:

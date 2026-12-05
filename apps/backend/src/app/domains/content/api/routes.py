@@ -53,8 +53,9 @@ from app.domains.teaching.application.study_results_service import StudyResultsS
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.roles import ROLE_TEACHER
 from app.shared.schema_base import StrictRequest
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ def _summary(record: ContentRecord) -> ContentSummary:
         provenance=record.provenance,
         read_only=record.read_only,
         review_reason=record.review_reason,
+        approved_version=record.approved_version,
     )
 
 
@@ -354,6 +356,27 @@ async def reuse_lesson_note(
     return ReusedNote(content_id=content_id)
 
 
+class GenerationStopped(BaseModel):
+    """Whether a generation was under way to stop."""
+
+    stopped: bool
+
+
+@router.delete("/generation", response_model=GenerationStopped)
+async def stop_generation(
+    plan_version_id: str,
+    type: str,
+    level: Level = Level.CLASS,
+    actor: Actor = Depends(requires(obj="content:*", act="create")),
+    db: AsyncSession = Depends(get_db),
+) -> GenerationStopped:
+    """Stop the content's generation. Nothing it wrote is saved; asking again starts afresh."""
+    await _assert_owns(actor, db, plan_version_id)
+    stopped = await JobQueue(db).cancel(generation_subject(plan_version_id, type, level))
+    await db.commit()
+    return GenerationStopped(stopped=bool(stopped))
+
+
 @router.get("/generation-progress", response_model=GenerationProgress)
 async def generation_progress(
     plan_version_id: str,
@@ -431,6 +454,7 @@ async def revise_content(
             feedback=body.feedback,
             requested_by=actor.display_name,
             highlight=body.highlight.model_dump(exclude_none=True) if body.highlight else None,
+            base_version=body.base_version,
         )
     except ContentError as error:
         _raise(error)

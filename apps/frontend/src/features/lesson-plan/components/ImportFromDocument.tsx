@@ -1,20 +1,10 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { Stack } from "@/shared/components/ui/Layout";
+import { Panel } from "@/shared/components/ui/Panel";
 
-import { errorDetail } from "@/shared/api/errors";
-import { runJob } from "@/shared/api/jobs";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Textarea } from "@/shared/components/ui/textarea";
-import { Link } from "@/shared/router";
+import type { ImportedPlan } from "../api/importPlan";
 
-import {
-  ImportedPlan,
-  READABLE_DOCUMENTS,
-  importPlanFromDocument,
-} from "../api/importPlan";
-
-const LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+import { useImportFromDocument } from "../hooks/useImportFromDocument";
+import { FileField, ImportActions, PasteField } from "./ImportParts";
 
 /**
  * Write the plan from the teacher's own document instead of entering it by hand. The app
@@ -26,73 +16,25 @@ export function ImportFromDocument({
   onImported,
   cancelHref,
 }: {
-  sessionId: string;
+  cancelHref?: string;
   experimentId?: string;
   onImported: (plan: ImportedPlan) => void;
-  cancelHref?: string;
+  sessionId: string;
 }) {
-  const [text, setText] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const importing = useMutation({
-    mutationFn: () =>
-      runJob<ImportedPlan>(() =>
-        importPlanFromDocument(
-          sessionId,
-          { text: text.trim() || undefined, file: file ?? undefined },
-          experimentId,
-        ),
-      ),
-    onSuccess: onImported,
-  });
-  const ready = Boolean(text.trim() || file);
-
+  const draft = useImportFromDocument({ sessionId, experimentId, onImported });
+  const importState = {
+    label: draft.label,
+    isPending: draft.isPending,
+    disabled: draft.notReady,
+    errorMessage: draft.errorMessage,
+  };
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 border border-(--line) bg-(--surface) p-4">
-        <label className="flex flex-col gap-2">
-          <span className={LABEL}>Paste the plan</span>
-          <Textarea
-            className="min-h-36 p-3"
-            placeholder="Paste the teacher's plan here"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            disabled={importing.isPending}
-          />
-        </label>
-        <label className="flex flex-col gap-2">
-          <span className={LABEL}>Or upload a file</span>
-          <input
-            type="file"
-            accept={READABLE_DOCUMENTS}
-            aria-label="The plan's file"
-            className="text-sm text-(--ink-2)"
-            disabled={importing.isPending}
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-          <span className="text-xs text-(--faint)">
-            {READABLE_DOCUMENTS.replaceAll(",", "  ")}
-          </span>
-        </label>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          isLoading={importing.isPending}
-          disabled={!ready}
-          onClick={() => importing.mutate()}
-        >
-          {importing.isPending ? "Writing the plan…" : "Import the plan"}
-        </Button>
-        {cancelHref ? (
-          <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
-            Cancel
-          </Link>
-        ) : null}
-        {importing.isError ? (
-          <span role="alert" className="text-xs text-(--danger-ink)">
-            {errorDetail(importing.error, "Could not import the plan.")}
-          </span>
-        ) : null}
-      </div>
-    </section>
+    <Stack as="section" gap={4}>
+      <Panel as="div" gap={4}>
+        <PasteField disabled={draft.isPending} value={draft.text} onChange={draft.setText} />
+        <FileField disabled={draft.isPending} onPick={draft.pickFile} />
+      </Panel>
+      <ImportActions cancelHref={cancelHref} state={importState} onImport={draft.importPlan} />
+    </Stack>
   );
 }

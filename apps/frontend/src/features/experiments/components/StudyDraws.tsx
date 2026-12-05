@@ -1,13 +1,86 @@
+import { Button } from "@/shared/components/ui/button";
+import { LINK } from "@/shared/components/ui/link-style";
+import { Section } from "@/shared/components/ui/Section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Link } from "@/shared/router";
 
-import { Section } from "@/shared/components/ui/Section";
-import { Button } from "@/shared/components/ui/button";
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
-
+import { runSucceeded } from "../lib/conditionRuns";
 import { ExperimentConditionRun, ExperimentExecution } from "../lib/experiments";
+import { conditionCodes, drawReadHref, runOfCondition } from "../lib/studyDraws";
 
-const succeeded = (run: ExperimentConditionRun | undefined) =>
-  Boolean(run?.artefact_id && /succeed|complete|done/i.test(run.status));
+const readable = (run: ExperimentConditionRun | undefined): run is ExperimentConditionRun & { artefact_id: string } =>
+  Boolean(run?.artefact_id && runSucceeded(run.status));
+
+type ExportProps = {
+  exportingArtefactId: null | string;
+  onExportPack: (artefactId: string) => void;
+};
+
+function DrawCell({
+  run,
+  readHref,
+  packs,
+}: {
+  packs: ExportProps;
+  readHref: string;
+  run: ExperimentConditionRun | undefined;
+}) {
+  if (!readable(run)) {
+    const statusLabel = run?.status ?? "—";
+    return (
+      <TableCell>
+        <span className="text-muted-foreground">{statusLabel}</span>
+      </TableCell>
+    );
+  }
+  const isExporting = packs.exportingArtefactId === run.artefact_id;
+  const exportLabel = isExporting ? "Exporting…" : "PDF";
+  return (
+    <TableCell>
+      <span className="flex gap-4">
+        <Link className={LINK} href={readHref}>
+          Read
+        </Link>
+        <Button
+          className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+          disabled={isExporting}
+          variant="link"
+          onClick={() => packs.onExportPack(run.artefact_id)}
+        >
+          {exportLabel}
+        </Button>
+      </span>
+    </TableCell>
+  );
+}
+
+function ConditionDrawRow({
+  condition,
+  draws,
+  experimentBaseHref,
+  packs,
+}: {
+  condition: string;
+  draws: ExperimentExecution[];
+  experimentBaseHref: string;
+  packs: ExportProps;
+}) {
+  return (
+    <TableRow>
+      <TableHead className="align-top font-medium whitespace-normal text-foreground" scope="row">
+        {condition}
+      </TableHead>
+      {draws.map((draw) => (
+        <DrawCell
+          key={draw.execution_id}
+          packs={packs}
+          readHref={drawReadHref(experimentBaseHref, condition, draw)}
+          run={runOfCondition(draw, condition)}
+        />
+      ))}
+    </TableRow>
+  );
+}
 
 /** An imported study's class notes: one row per condition, one column per draw. */
 export function StudyDraws({
@@ -15,69 +88,37 @@ export function StudyDraws({
   experimentBaseHref,
   onExportPack,
   exportingArtefactId,
-}: {
+}: ExportProps & {
   draws: ExperimentExecution[];
   experimentBaseHref: string;
-  onExportPack: (artefactId: string) => void;
-  exportingArtefactId: string | null;
 }) {
-  const conditions = [
-    ...new Set(draws.flatMap((draw) => (draw.condition_runs ?? []).map((run) => run.condition_code))),
-  ].sort();
-  const runOf = (draw: ExperimentExecution, condition: string) =>
-    (draw.condition_runs ?? []).find((run) => run.condition_code === condition);
+  const conditions = conditionCodes(draws);
+  const packs = { onExportPack, exportingArtefactId };
 
   return (
-    <Section title="Class revision notes" aside={`${conditions.length} conditions × ${draws.length} draws`}>
+    <Section aside={`${conditions.length} conditions × ${draws.length} draws`} title="Class revision notes">
       <div className="overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th className={TH}>Condition</th>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Condition</TableHead>
               {draws.map((draw) => (
-                <th key={draw.execution_id} className={TH}>
-                  Draw {draw.attempt_number}
-                </th>
+                <TableHead key={draw.execution_id}>Draw {draw.attempt_number}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {conditions.map((condition) => (
-              <tr key={condition}>
-                <th scope="row" className={ROW_HEAD}>
-                  {condition}
-                </th>
-                {draws.map((draw) => {
-                  const run = runOf(draw, condition);
-                  return (
-                    <td key={draw.execution_id} className={TD}>
-                      {run && succeeded(run) ? (
-                        <span className="flex gap-4">
-                          <Link
-                            href={`${experimentBaseHref}/${condition.toLowerCase()}?draw=${draw.attempt_number}`}
-                            className={LINK}
-                          >
-                            Read
-                          </Link>
-                          <Button
-                            variant="link"
-                            onClick={() => onExportPack(run.artefact_id as string)}
-                            disabled={exportingArtefactId === run.artefact_id}
-                            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
-                          >
-                            {exportingArtefactId === run.artefact_id ? "Exporting…" : "PDF"}
-                          </Button>
-                        </span>
-                      ) : (
-                        <span className="text-(--muted)">{run?.status ?? "—"}</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
+              <ConditionDrawRow
+                key={condition}
+                condition={condition}
+                draws={draws}
+                experimentBaseHref={experimentBaseHref}
+                packs={packs}
+              />
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </Section>
   );

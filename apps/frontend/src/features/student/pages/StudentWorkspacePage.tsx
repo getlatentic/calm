@@ -1,83 +1,174 @@
-import { useMemo, useState } from "react";
+import { ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
-import SubjectFilterPills from "@/features/student/components/SubjectFilterPills";
 import LessonSyllabusList from "@/features/student/components/LessonSyllabusList";
-import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
-import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
-import { Button } from "@/shared/components/ui/button";
+import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
+import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+import { assertNever } from "@/shared/lib/assertNever";
 
+import { NowLesson } from "../components/NowLesson";
+import { ErrorAlert, MutedText } from "../components/PageParts";
+import { HomeMain, NotesSection, ToDoStack } from "../components/WorkspaceParts";
+import { learnerToday, type LearnerToday } from "../lib/studentLessons";
+import { resolveToDoView, type ToDoView } from "../lib/toDoView";
+import { toDoCount, toDoTabLabel, workspaceHeading } from "../lib/workspaceCopy";
+
+/** The heading: a welcome until the learner has taken a test, then their lessons. */
+function Heading({
+  firstVisit,
+  name,
+  className,
+}: {
+  className: null | string;
+  firstVisit: boolean;
+  name: null | string;
+}) {
+  const { title, lede } = workspaceHeading(firstVisit, name, className);
+  return <PageHeader lede={lede} title={title} />;
+}
+
+function NothingToDo({ onSeeAll }: { onSeeAll: () => void }) {
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyTitle>Nothing to do now</EmptyTitle>
+        <EmptyDescription>A lesson appears here when its test opens or your revision note is ready.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" onClick={onSeeAll}>
+          See all lessons
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}
+
+function NowToDo({ view }: { view: Extract<ToDoView, { kind: "now" }> }) {
+  return (
+    <ToDoStack>
+      <NowLesson lesson={view.now} />
+      {view.showNotes && (
+        <NotesSection>
+          <LessonSyllabusList lessons={view.notes} />
+        </NotesSection>
+      )}
+      {view.showEarlier && (
+        <Collapsible className="flex flex-col gap-2" data-testid="earlier-tests">
+          <CollapsibleTrigger className={buttonVariants({ variant: "ghost", className: "self-start" })}>
+            Earlier tests ({view.earlierCount})
+            <ChevronDownIcon aria-hidden="true" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="flex flex-col gap-2">
+            <MutedText>From before this week. Your teacher may ask you to catch up on some.</MutedText>
+            <LessonSyllabusList lessons={view.earlier} />
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </ToDoStack>
+  );
+}
+
+/** Now: one lesson to act on, the notes to read, and older open tests folded away. */
+function ToDo({ today, onSeeAll }: { onSeeAll: () => void; today: LearnerToday }) {
+  const view = resolveToDoView(today);
+  switch (view.kind) {
+    case "nothing":
+      return <NothingToDo onSeeAll={onSeeAll} />;
+    case "now":
+      return <NowToDo view={view} />;
+    default:
+      return assertNever(view);
+  }
+}
+
+function ToDoTab({ loading, today, onSeeAll }: { loading: boolean; onSeeAll: () => void; today: LearnerToday }) {
+  if (loading) {
+    return <ContentSkeleton label="Loading your lessons" />;
+  }
+  return <ToDo today={today} onSeeAll={onSeeAll} />;
+}
+
+const SUBJECT_TOGGLE = {
+  "aria-label": "Subject",
+  variant: "outline",
+  size: "sm",
+  spacing: 1,
+  className: "flex-wrap",
+} as const;
+
+function AllLessons({
+  subjects,
+  loading,
+}: {
+  loading: boolean;
+  subjects: ReturnType<typeof useStudentSyllabus>["subjects"];
+}) {
+  const [chosen, setChosen] = useState<null | string>(null);
+  const subject = chosen ?? subjects.at(0)?.subject ?? null;
+  const lessons = subjects.find((each) => each.subject === subject)?.lessons ?? [];
+  const showSubjectPicker = subjects.length > 1;
+  const selected = subject ? [subject] : [];
+  const choose = (next: string[]) => {
+    if (next[0]) {
+      setChosen(next[0]);
+    }
+  };
+  return (
+    <>
+      {showSubjectPicker && (
+        <ToggleGroup {...SUBJECT_TOGGLE} value={selected} onValueChange={choose}>
+          {subjects.map((each) => (
+            <ToggleGroupItem key={each.subject} value={each.subject}>
+              {each.subject} ({each.lessons.length})
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
+      <LessonSyllabusList lessons={lessons} loading={loading} />
+    </>
+  );
+}
+
+/** ``/learn``: a learner's lessons, what to do now on one tab and every lesson by subject on the other. */
 export default function StudentWorkspacePage() {
-  const { student, studentId, logout } = useStudentAuth();
+  const { studentId, student } = useStudentAuth();
   const { packs } = useStudentWorkspace(studentId);
   const { subjects, lessonsQuery } = useStudentSyllabus(studentId, packs);
-
-  const [activeSubject, setActiveSubject] = useState<string | null>(null);
-  const currentSubject = activeSubject ?? subjects[0]?.subject ?? null;
-  const lessons = subjects.find((s) => s.subject === currentSubject)?.lessons ?? [];
-  const subjectOptions = subjects.map((s) => ({
-    value: s.subject,
-    label: s.subject,
-    count: s.lessons.length,
-  }));
-
-  // Lessons the student can act on right now: an assessment to take, or an
-  // approved revision note to read. Surfaced up top so they go straight in.
-  const needsAttention = useMemo(
-    () =>
-      subjects
-        .flatMap((s) => s.lessons)
-        .filter((lesson) => lesson.status === "open" || lesson.status === "ready"),
-    [subjects]
-  );
-
-  const workspaceLabel = student?.grade ? `${student.grade} Student workspace` : "Student workspace";
+  const today = learnerToday(subjects);
+  const hasNow = Boolean(today.now);
+  const toDoLabel = toDoTabLabel(toDoCount(hasNow, today.notes.length));
+  const [tab, setTab] = useState<null | string>(null);
+  const openTab = tab ?? (hasNow ? "to-do" : "all");
+  const firstName = student?.full_name.trim().split(/\s+/)[0] ?? null;
+  const className = student?.class_name ?? null;
+  const showLoadError = lessonsQuery.isError;
+  const { isLoading } = lessonsQuery;
+  const showAll = () => setTab("all");
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-            {workspaceLabel}
-          </p>
-          <h1 data-testid="student-home" className="mt-1 text-3xl font-semibold text-(--ink)">Your lessons</h1>
-          <p className="mt-2 text-sm text-(--muted)">
-            Open a lesson to take its assessment and read your revision note.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={logout} className="rounded-none text-sm font-normal text-(--ink-2)">
-          Log out
-        </Button>
-      </div>
-
-      {lessonsQuery.isError && (
-        <div className="mt-8 border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
-          We couldn&rsquo;t load your lessons right now. Please refresh in a moment.
-        </div>
-      )}
-
-      {/* What to do now — actionable lessons, straight to the lesson page. */}
-      {needsAttention.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold text-(--ink)">Needs your attention</h2>
-          <LessonSyllabusList lessons={needsAttention} />
-        </section>
-      ) : null}
-
-      {/* All lessons, by subject. */}
-      <section className="mt-10">
-        <h2 className="mb-3 text-sm font-semibold text-(--ink)">All lessons</h2>
-        {subjectOptions.length > 0 ? (
-          <nav className="mb-4">
-            <SubjectFilterPills
-              options={subjectOptions}
-              active={currentSubject ?? ""}
-              onSelect={setActiveSubject}
-            />
-          </nav>
-        ) : null}
-        <LessonSyllabusList lessons={lessons} loading={lessonsQuery.isLoading} />
-      </section>
-    </main>
+    <HomeMain>
+      <Heading className={className} firstVisit={today.firstVisit} name={firstName} />
+      {showLoadError && <ErrorAlert>Your lessons did not load. Refresh in a moment.</ErrorAlert>}
+      <Tabs value={openTab} onValueChange={(next) => setTab(String(next))}>
+        <TabsList>
+          <TabsTrigger value="to-do">{toDoLabel}</TabsTrigger>
+          <TabsTrigger value="all">All lessons</TabsTrigger>
+        </TabsList>
+        <TabsContent className="pt-4" value="to-do">
+          <ToDoTab loading={isLoading} today={today} onSeeAll={showAll} />
+        </TabsContent>
+        <TabsContent className="flex flex-col gap-4 pt-4" value="all">
+          <AllLessons loading={isLoading} subjects={subjects} />
+        </TabsContent>
+      </Tabs>
+    </HomeMain>
   );
 }

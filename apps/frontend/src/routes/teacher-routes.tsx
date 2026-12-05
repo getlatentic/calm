@@ -1,35 +1,43 @@
 import type { RouteObject } from "react-router";
-import { useParams } from "react-router";
 
-import { ClassSetupPage } from "@/features/class-setup/ClassSetupPage";
-import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
-import DiagnosticReviewPage from "@/features/diagnostic-review/pages/DiagnosticReviewPage";
-import OnBehalfEntryPage from "@/features/responses/pages/OnBehalfEntryPage";
-import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/TeacherExperimentPlanReviewPage";
-import { TeacherExperimentPlansPage } from "@/features/experiments/pages/TeacherExperimentPlansPage";
-import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
-import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
-import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
-import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
-import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
-import { SettingsPage } from "@/features/settings/SettingsPage";
-import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
-import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
+import { Navigate, useParams } from "react-router";
+
+import { MaterialChatPage } from "@/features/agent-chat/pages/MaterialChatPage";
+import { PlanChatPage } from "@/features/agent-chat/pages/PlanChatPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
 import { LessonLearnerEvidencePage } from "@/features/class-evidence/pages/LessonLearnerEvidencePage";
+import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
+import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
+import { ClassSetupPage } from "@/features/class-setup/ClassSetupPage";
+import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
+import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
+import DiagnosticReviewPage from "@/features/diagnostic-review/pages/DiagnosticReviewPage";
+import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
+import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/TeacherExperimentPlanReviewPage";
+import { TeacherExperimentPlansPage } from "@/features/experiments/pages/TeacherExperimentPlansPage";
+import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
+import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
+import { LEARNER_TABS, LearnerDetailPage, type LearnerTab } from "@/features/learners/pages/StudentDetailPage";
+import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { LessonChatPage } from "@/features/lesson-chat/pages/LessonChatPage";
 import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
+import { ReuseLessonNotePage } from "@/features/lesson-home/pages/ReuseLessonNotePage";
+import { makePlanPath, writePlanPath } from "@/features/lesson-plan/lib/planPaths";
 import { ImportPlanPage } from "@/features/lesson-plan/pages/ImportPlanPage";
 import { MakePlanPage } from "@/features/lesson-plan/pages/MakePlanPage";
-import { makePlanPath, writePlanPath } from "@/features/lesson-plan/lib/planPaths";
-import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
+import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
 import { ReuseLessonPlanPage } from "@/features/lesson-plan/pages/ReuseLessonPlanPage";
-import { ReuseLessonNotePage } from "@/features/lesson-home/pages/ReuseLessonNotePage";
 import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
-import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
 import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
+import OnBehalfEntryPage from "@/features/responses/pages/OnBehalfEntryPage";
+import { AccountPage } from "@/features/settings/AccountPage";
+import { PreferencesPage } from "@/features/settings/PreferencesPage";
+import { SettingsLayout } from "@/features/settings/SettingsLayout";
 import TeacherTodoPage from "@/features/teaching-workspace/pages/TeacherTodoPage";
+import { WORKSPACE_TABS, WorkspaceSettingsPage, type WorkspaceTab } from "@/features/workspaces/WorkspaceSettingsPage";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { LessonPlanEntryRedirect, LessonPlanPathRedirect, NavigateWithSearch } from "./redirects";
 import { TeacherLessonPreviewListRoute } from "./TeacherLessonPreviewListRoute";
@@ -44,9 +52,19 @@ function ExperimentPlanRoute({ review }: { review?: boolean }) {
   );
 }
 
+function WorkspaceSettingsRoute() {
+  const { workspaceId = "", tab = "members" } = useParams();
+  const known = WORKSPACE_TABS.some((each) => each.tab === tab);
+  const openTab = (known ? tab : "members") as WorkspaceTab;
+  return <WorkspaceSettingsPage tab={openTab} workspaceId={workspaceId} />;
+}
+
 function LearnerDetailRoute() {
-  const { learnerId = "" } = useParams();
-  return <LearnerDetailPage learnerId={learnerId} />;
+  const { learnerId = "", tab = "overview" } = useParams();
+  // Progress was a tab of its own; the overview holds it now.
+  const known = LEARNER_TABS.some((each) => each.tab === tab);
+  const openTab = (known ? tab : "overview") as LearnerTab;
+  return <LearnerDetailPage learnerId={learnerId} tab={openTab} />;
 }
 
 function LessonHomeRoute() {
@@ -79,6 +97,22 @@ function LessonPlanEditRoute() {
   return <PlanPage planId={planId} />;
 }
 
+function PlanChatRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <PlanChatPage lessonPeriodId={lessonPeriodId} />;
+}
+
+function MaterialChatRoute() {
+  const { lessonPeriodId = "", type = "" } = useParams();
+  return <MaterialChatPage lessonPeriodId={lessonPeriodId} type={type} />;
+}
+
+function LessonChatsRoute() {
+  const { lessonPeriodId = "", chatId } = useParams();
+  const openChatId = chatId ?? null;
+  return <LessonChatPage chatId={openChatId} lessonId={lessonPeriodId} />;
+}
+
 function MakePlanRoute() {
   const { lessonPeriodId = "" } = useParams();
   return <MakePlanPage lessonPeriodId={lessonPeriodId} />;
@@ -99,14 +133,9 @@ function ExperimentManualPlanRoute() {
   const experiment = useExperimentSummary(experimentId);
   const lessonId = experiment.data?.lesson_period_id ?? "";
   if (!lessonId) {
-    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+    return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
-  return (
-    <ManualPlanEntryPage
-      experimentId={experimentId}
-      initialSessionId={lessonId}
-    />
-  );
+  return <ManualPlanEntryPage experimentId={experimentId} initialSessionId={lessonId} />;
 }
 
 function ExperimentReusePlanRoute() {
@@ -119,14 +148,9 @@ function ExperimentManualClassworkRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+    return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
-  return (
-    <ManualClassworkEntryPage
-      experimentId={experimentId}
-      planVersionId={planVersionId}
-    />
-  );
+  return <ManualClassworkEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
 }
 
 function ExperimentOnBehalfResponsesRoute() {
@@ -134,14 +158,9 @@ function ExperimentOnBehalfResponsesRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+    return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
-  return (
-    <OnBehalfEntryPage
-      experimentId={experimentId}
-      planVersionId={planVersionId}
-    />
-  );
+  return <OnBehalfEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
 }
 
 function LessonPreviewDetailRoute() {
@@ -154,97 +173,110 @@ function DiagnosticReviewRoute() {
   return <DiagnosticReviewPage planVersionId={planVersionId} />;
 }
 
-function ContentReviewRoute({
-  contentParam = "contentId",
-}: {
-  contentParam?: string;
-}) {
+function ContentReviewRoute({ contentParam = "contentId" }: { contentParam?: string }) {
   const params = useParams();
-  return <ContentReviewPage contentId={params[contentParam] ?? ""} />;
+  const contentId = params[contentParam] ?? "";
+  return <ContentReviewPage contentId={contentId} />;
 }
 
-/** `/research/teacher/*` children (spliced into the research route table). */
+/** `/app/*` children (spliced into the research route table). */
 export const teacherRoutes: RouteObject[] = [
-  { path: "teacher/setup", element: <ClassSetupPage /> },
-  { path: "teacher/to-do", element: <TeacherTodoPage /> },
+  { path: "setup", element: <ClassSetupPage /> },
+  { path: "to-do", element: <TeacherTodoPage /> },
   {
-    path: "teacher/experiment-plans",
+    path: "experiment-plans",
     element: <TeacherExperimentPlansPage view="to-prepare" />,
   },
   {
-    path: "teacher/experiment-plans/all",
+    path: "experiment-plans/all",
     element: <TeacherExperimentPlansPage view="all" />,
   },
   {
-    path: "teacher/experiment-plans/:experimentId",
+    path: "experiment-plans/:experimentId",
     element: <ExperimentPlanRoute />,
   },
   {
-    path: "teacher/experiment-plans/:experimentId/plan",
+    path: "experiment-plans/:experimentId/plan",
     element: <ExperimentPlanRoute review />,
   },
   {
-    path: "teacher/experiment-plans/:experimentId/manual",
+    path: "experiment-plans/:experimentId/manual",
     element: <ExperimentManualPlanRoute />,
   },
   {
-    path: "teacher/experiment-plans/:experimentId/reuse",
+    path: "experiment-plans/:experimentId/reuse",
     element: <ExperimentReusePlanRoute />,
   },
   {
-    path: "teacher/experiment-plans/:experimentId/classwork",
+    path: "experiment-plans/:experimentId/classwork",
     element: <ExperimentManualClassworkRoute />,
   },
   {
-    path: "teacher/experiment-plans/:experimentId/responses",
+    path: "experiment-plans/:experimentId/responses",
     element: <ExperimentOnBehalfResponsesRoute />,
   },
-  { path: "teacher/settings", element: <SettingsPage /> },
-  { path: "teacher/learners", element: <LearnerListPage /> },
-  { path: "teacher/learners/new", element: <NewLearnerPage /> },
-  { path: "teacher/learners/sign-in-cards", element: <SignInCardsPage /> },
-  { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
-  { path: "teacher/lessons", element: <ClassLandingPage /> },
-  { path: "teacher/lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
   {
-    path: "teacher/lessons/:lessonPeriodId/evidence",
+    path: "settings",
+    element: <SettingsLayout />,
+    children: [
+      { index: true, element: <Navigate replace to="account" /> },
+      { path: "account", element: <AccountPage /> },
+      { path: "preferences", element: <PreferencesPage /> },
+      { path: "workspaces/:workspaceId", element: <WorkspaceSettingsRoute /> },
+      { path: "workspaces/:workspaceId/:tab", element: <WorkspaceSettingsRoute /> },
+    ],
+  },
+  { path: "learners", element: <LearnerListPage /> },
+  { path: "learners/new", element: <Navigate replace to="/app/learners" /> },
+  { path: "learners/sign-in-cards", element: <SignInCardsPage /> },
+  { path: "learners/:learnerId", element: <LearnerDetailRoute /> },
+  { path: "learners/:learnerId/:tab", element: <LearnerDetailRoute /> },
+  { path: "home", element: <ClassHomePage /> },
+  { path: "lessons", element: <ClassLandingPage /> },
+  { path: "lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
+  {
+    path: "lessons/:lessonPeriodId/evidence",
     element: <LessonEvidenceRoute />,
   },
   {
-    path: "teacher/lessons/:lessonPeriodId/evidence/:studentId",
+    path: "lessons/:lessonPeriodId/evidence/:studentId",
     element: <LessonLearnerEvidenceRoute />,
   },
-  { path: "teacher/lessons/:lessonPeriodId/reuse-plan", element: <ReuseLessonPlanRoute /> },
-  { path: "teacher/lessons/:lessonPeriodId/reuse-note", element: <ReuseLessonNoteRoute /> },
-  { path: "teacher/lessons/:lessonPeriodId/plan/new", element: <MakePlanRoute /> },
-  { path: "teacher/lessons/:lessonPeriodId/plan/import", element: <ImportPlanRoute /> },
-  { path: "teacher/lessons/:lessonPeriodId/plan/write", element: <WritePlanRoute /> },
-  { path: "teacher/lesson-plan", element: <LessonPlanEntryRedirect to={makePlanPath} /> },
-  { path: "teacher/lesson-plan/new", element: <LessonPlanEntryRedirect to={makePlanPath} /> },
-  { path: "teacher/lesson-plan/manual", element: <LessonPlanEntryRedirect to={writePlanPath} /> },
-  { path: "teacher/lesson-plan/manual/:sessionId", element: <LessonPlanPathRedirect to={writePlanPath} /> },
-  { path: "teacher/lesson-plan/:planId", element: <LessonPlanEditRoute /> },
+  { path: "lessons/:lessonPeriodId/reuse-plan", element: <ReuseLessonPlanRoute /> },
+  { path: "lessons/:lessonPeriodId/reuse-note", element: <ReuseLessonNoteRoute /> },
+  { path: "lessons/:lessonPeriodId/chat", element: <PlanChatRoute /> },
+  { path: "lessons/:lessonPeriodId/chat/:type", element: <MaterialChatRoute /> },
+  { path: "lessons/:lessonPeriodId/chats", element: <LessonChatsRoute /> },
+  { path: "lessons/:lessonPeriodId/chats/:chatId", element: <LessonChatsRoute /> },
+  { path: "lessons/:lessonPeriodId/plan/new", element: <MakePlanRoute /> },
+  { path: "lessons/:lessonPeriodId/plan/import", element: <ImportPlanRoute /> },
+  { path: "lessons/:lessonPeriodId/plan/write", element: <WritePlanRoute /> },
+  { path: "lesson-plan", element: <LessonPlanEntryRedirect to={makePlanPath} /> },
+  { path: "lesson-plan/new", element: <LessonPlanEntryRedirect to={makePlanPath} /> },
+  { path: "lesson-plan/manual", element: <LessonPlanEntryRedirect to={writePlanPath} /> },
+  { path: "lesson-plan/manual/:sessionId", element: <LessonPlanPathRedirect to={writePlanPath} /> },
+  { path: "lesson-plan/:planId", element: <LessonPlanEditRoute /> },
   {
-    path: "teacher/lesson-preview",
+    path: "lesson-preview",
     element: <TeacherLessonPreviewListRoute />,
   },
   {
-    path: "teacher/lesson-preview/:artefactId",
+    path: "lesson-preview/:artefactId",
     element: <LessonPreviewDetailRoute />,
   },
-  { path: "teacher/pack-reviews", element: <PackReviewQueuePage /> },
+  { path: "pack-reviews", element: <PackReviewQueuePage /> },
   {
-    path: "teacher/pack-reviews/:artefactId",
+    path: "pack-reviews/:artefactId",
     element: <ContentReviewRoute contentParam="artefactId" />,
   },
   {
-    path: "teacher/pack-runner",
-    element: <NavigateWithSearch to="/research/teacher/lesson-preview" />,
+    path: "pack-runner",
+    element: <NavigateWithSearch to="/app/lesson-preview" />,
   },
   {
-    path: "teacher/diagnostics/:planVersionId",
+    path: "diagnostics/:planVersionId",
     element: <DiagnosticReviewRoute />,
   },
-  { path: "teacher/content/:contentId", element: <ContentReviewRoute /> },
-  { path: "teacher/syllabus", element: <TeacherSyllabusRoute /> },
+  { path: "content/:contentId", element: <ContentReviewRoute /> },
+  { path: "syllabus", element: <TeacherSyllabusRoute /> },
 ];

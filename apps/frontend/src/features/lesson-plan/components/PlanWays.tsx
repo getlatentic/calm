@@ -1,71 +1,67 @@
+import type { ReactNode } from "react";
+
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { RuledItem, RuledList } from "@/shared/components/ui/RuledList";
+import { MutedText } from "@/shared/components/ui/Text";
 import { Link } from "@/shared/router";
 
 import { importPlanPath, reusePlanPath, writePlanPath } from "../lib/planPaths";
 
-function Way({
-  title,
-  detail,
-  action,
-}: {
-  title: string;
-  detail: string;
-  action: React.ReactNode;
-}) {
+function WayText({ title, detail }: { detail: string; title: string }) {
   return (
-    <li className="flex items-center gap-4 border-t border-(--line) px-4 py-4 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold text-(--ink)">{title}</h2>
-        <p className="text-sm text-(--ink-2)">{detail}</p>
-      </div>
+    <div className="min-w-0 flex-1">
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <MutedText>{detail}</MutedText>
+    </div>
+  );
+}
+
+function Way({ title, detail, action }: { action: ReactNode; detail: string; title: string }) {
+  return (
+    <RuledItem className="flex items-center gap-4 px-4 py-4">
+      <WayText detail={detail} title={title} />
       {action}
-    </li>
+    </RuledItem>
   );
 }
 
 /** The four ways to make a lesson's plan: the agent writes it, or the teacher brings it. */
-export function PlanWays({
-  lessonPeriodId,
-  onGenerate,
-}: {
-  lessonPeriodId: string;
-  onGenerate: () => void;
-}) {
+export function PlanWays({ lessonPeriodId, onGenerate }: { lessonPeriodId: string; onGenerate: () => void }) {
   const quiet = buttonVariants({ variant: "secondary" });
   return (
-    <ul className="border border-(--line) bg-(--surface)">
+    <RuledList filled>
       <Way
-        title="Generate with the agent"
-        detail="The agent writes it from the scheme of work."
         action={<Button onClick={onGenerate}>Generate</Button>}
+        detail="The agent writes it from the scheme of work."
+        title="Generate with the agent"
       />
       <Way
-        title="Import a plan document"
-        detail="Paste or upload your own plan."
         action={
-          <Link href={importPlanPath(lessonPeriodId)} className={quiet}>
+          <Link className={quiet} href={importPlanPath(lessonPeriodId)}>
             Import
           </Link>
         }
+        detail="Paste or upload your own plan."
+        title="Import a plan document"
       />
       <Way
-        title="Write it by hand"
-        detail="Fill it in yourself."
         action={
-          <Link href={writePlanPath(lessonPeriodId)} className={quiet}>
+          <Link className={quiet} href={writePlanPath(lessonPeriodId)}>
             Write
           </Link>
         }
+        detail="Fill it in yourself."
+        title="Write it by hand"
       />
       <Way
-        title="Reuse an approved plan"
-        detail="Copy one you approved before."
         action={
-          <Link href={reusePlanPath(lessonPeriodId)} className={quiet}>
+          <Link className={quiet} href={reusePlanPath(lessonPeriodId)}>
             Choose
           </Link>
         }
+        detail="Copy one you approved before."
+        title="Reuse an approved plan"
       />
-    </ul>
+    </RuledList>
   );
 }

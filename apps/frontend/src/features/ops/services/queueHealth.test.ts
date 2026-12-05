@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { OpsHealth, RunnerInfo } from "../api";
-import { readQueueHealth } from "./queueHealth";
+
+import { readQueueHealth, stoppedRunnersNote } from "./queueHealth";
 
 function runner(overrides: Partial<RunnerInfo> = {}): RunnerInfo {
   return {
@@ -18,6 +19,7 @@ function runner(overrides: Partial<RunnerInfo> = {}): RunnerInfo {
 function health(overrides: Partial<OpsHealth> = {}): OpsHealth {
   return {
     runners: [runner()],
+    stopped_runners: 0,
     counts: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
     oldest_queued_age_seconds: null,
     slots_per_runner: 4,
@@ -47,12 +49,8 @@ describe("readQueueHealth", () => {
   });
 
   it("separates every slot busy from a runner that cannot claim", () => {
-    const busy = readQueueHealth(
-      health({ runners: [runner({ running: 4 })], ...waiting(3, 600) }),
-    );
-    const stuck = readQueueHealth(
-      health({ runners: [runner({ running: 1 })], ...waiting(2, 120) }),
-    );
+    const busy = readQueueHealth(health({ runners: [runner({ running: 4 })], ...waiting(3, 600) }));
+    const stuck = readQueueHealth(health({ runners: [runner({ running: 1 })], ...waiting(2, 120) }));
 
     expect(busy.state).toBe("busy");
     expect(busy.tone).toBe("warn");
@@ -65,5 +63,16 @@ describe("readQueueHealth", () => {
 
     expect(read.state).toBe("running");
     expect(read.detail).toContain("1 waiting; the oldest for 2s");
+  });
+});
+
+describe("stoppedRunnersNote", () => {
+  it("is empty when no runner stopped", () => {
+    expect(stoppedRunnersNote(0)).toBe("");
+  });
+
+  it("counts the runners that stopped, in the singular or plural", () => {
+    expect(stoppedRunnersNote(1)).toBe("1 runner stopped in the last day, each left by a restart of the API.");
+    expect(stoppedRunnersNote(3)).toContain("3 runners stopped");
   });
 });

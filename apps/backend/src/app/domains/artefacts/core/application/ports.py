@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
     from calm.json_types import JsonObject
+    from calm.versions import VersionHistory
 
     from app.domains.artefacts.core.infrastructure.models import Artefact
 
@@ -33,6 +34,10 @@ class ArtefactReadPort(Protocol):
     async def get_artefact_for_update(
         self, db: AsyncSession, artefact_id: str
     ) -> Artefact | None: ...
+
+    async def publish_version(self, db: AsyncSession, artefact: Artefact, number: int) -> bool:
+        """Make a stored version what the locked row holds; whether that version exists."""
+        ...
 
     async def get_latest_artefact_for_plan_version(
         self,
@@ -89,6 +94,20 @@ class ContentApprovals(Protocol):
     ) -> None: ...
 
     async def list_approvals(self, db: AsyncSession, artefact_id: str) -> list[Approval]: ...
+
+
+class ContentVersions(Protocol):
+    """Every version of a content item's body, kept as it was made."""
+
+    async def history(self, db: AsyncSession, artefact_id: str) -> VersionHistory | None:
+        """Its versions and the approved one; none when there is no such item."""
+        ...
+
+    async def version_body(
+        self, db: AsyncSession, artefact_id: str, number: int
+    ) -> JsonObject | None:
+        """The body of one version; none when the item has no such version."""
+        ...
 
 
 class ReviewPackExportPort(Protocol):

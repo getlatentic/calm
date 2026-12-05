@@ -139,6 +139,11 @@ class LearnerSignInConfig(BaseModel):
     max_failures: int = 5
     lock_minutes: int = 15
     min_password_length: int = 6
+    # Wrong passwords from one address before it is refused for a while, whatever the student
+    # IDs: this stops one client trying every ID. Up to this many addresses are remembered.
+    address_max_failures: int = 20
+    address_window_minutes: int = 15
+    addresses_tracked: int = 10_000
     # scrypt's cost: 2**14 rounds of 8-block memory, about 16 MB and 50 ms a check.
     scrypt_n: int = 2**14
     scrypt_r: int = 8
@@ -152,11 +157,13 @@ class InviteConfig(BaseModel):
 
     # An invitation that is not accepted by then has to be sent again.
     days: int = 14
+    # A workspace may send this many invitations in a day: each is an email from CALM's sender.
+    most_per_day: int = 20
     # Cloudflare Email Sending sends the invitation, from the subdomain onboarded to it. The
     # account and the sender are not secrets; the API token is, in CLOUDFLARE_EMAIL_API_TOKEN.
     cloudflare_account_id: str = "f868290b46a61872545e64f71de18d51"
     sender_address: str = "invites@notification.getlatentic.com"
-    sender_name: str = "CALM by Graspy"
+    sender_name: str = "CALM"
     send_timeout_seconds: float = 10.0
 
 

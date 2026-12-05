@@ -14,10 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.infra.jobs.claims import finish
 from app.infra.jobs.models import UNFINISHED, Job, JobRunner, JobState
+from app.shared.paging import FIRST_PAGE, PageRequest, fetch_page
 from app.shared.time import as_utc, utc_now
 
 #: A runner reports every ten seconds; one silent for three reports is taken to be gone.
 _RUNNER_SILENCE = timedelta(seconds=30)
+#: A runner is written each time the API starts, so the table only grows; the panel counts
+#: the ones that stopped within this window and leaves older ones out.
+_RECENTLY_STOPPED = timedelta(days=1)
 
 
 def _aware(moment: datetime | None) -> datetime | None:
@@ -30,16 +34,22 @@ def _iso(moment: datetime | None) -> str | None:
 
 
 async def job_health(db: AsyncSession) -> dict[str, Any]:
-    """The runners, how many jobs are in each state, and how long the oldest has waited."""
+    """The runners online, how many stopped lately, the jobs in each state, the oldest wait."""
     now = utc_now()
-    runners = (await db.execute(select(JobRunner).order_by(JobRunner.seen_at.desc()))).scalars()
+    seen_lately = await db.execute(
+        select(JobRunner)
+        .where(JobRunner.seen_at >= now - _RECENTLY_STOPPED)
+        .order_by(JobRunner.seen_at.desc())
+    )
+    runners = [_runner(runner, now) for runner in seen_lately.scalars()]
     counts = dict(
         (await db.execute(select(Job.state, func.count()).group_by(Job.state))).tuples().all()
     )
     oldest = await db.scalar(select(func.min(Job.created_at)).where(Job.state == JobState.QUEUED))
     oldest_aware = _aware(oldest)
     return {
-        "runners": [_runner(runner, now) for runner in runners],
+        "runners": [runner for runner in runners if runner["online"]],
+        "stopped_runners": sum(1 for runner in runners if not runner["online"]),
         "counts": {state.value: counts.get(state.value, 0) for state in JobState},
         "oldest_queued_age_seconds": (
             None if oldest_aware is None else max((now - oldest_aware).total_seconds(), 0.0)
@@ -61,14 +71,14 @@ def _runner(runner: JobRunner, now: datetime) -> dict[str, Any]:
 
 
 async def recent_jobs(
-    db: AsyncSession, *, state: str | None = None, limit: int = 50
-) -> list[dict[str, Any]]:
-    """Unfinished jobs first, then the most recent, newest first within each."""
-    unfinished_first = Job.state.in_(UNFINISHED).desc()
-    statement = select(Job).order_by(unfinished_first, Job.created_at.desc()).limit(limit)
+    db: AsyncSession, *, state: str | None = None, request: PageRequest = FIRST_PAGE
+) -> tuple[list[dict[str, Any]], int]:
+    """One page of jobs, unfinished first, then newest first; and how many there are in all."""
+    statement = select(Job).order_by(Job.state.in_(UNFINISHED).desc(), Job.created_at.desc())
     if state:
         statement = statement.where(Job.state == state)
-    return [_job(job) for job in (await db.execute(statement)).scalars()]
+    rows, total = await fetch_page(db, statement, request)
+    return [_job(job) for (job,) in rows], total
 
 
 def _job(job: Job) -> dict[str, Any]:

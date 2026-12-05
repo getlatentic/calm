@@ -1,27 +1,11 @@
-import { useState } from "react";
-import { useSearchParams, useRouter } from "@/shared/router";
-import { Link } from "@/shared/router";
-
-import { Button } from "@/shared/components/ui/button";
-import { saveBlob } from "@/shared/lib/saveBlob";
-
-import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsight";
-import { ReviewNoteWithSupport } from "@/features/student/components/ReviewNoteWithSupport";
+import { NoticeText } from "@/features/student/components/PageParts";
+import { ReviewNoteScreen } from "@/features/student/components/ReviewNoteScreen";
 import { useReviewNote } from "@/features/student/hooks/useReviewNote";
-import { ReviewNoteManifest, fetchReviewNotePdf } from "@/features/student/api/reviewNote";
-import { normaliseBand } from "@/features/student/services/reviewNoteBand";
-
-/** Header line for a revision note: subject · class · week · sections. */
-function noteMeta(manifest: ReviewNoteManifest): string {
-  return [
-    manifest.subject,
-    manifest.grade,
-    manifest.week ? `Week ${manifest.week}` : null,
-    `${manifest.steps.length} section${manifest.steps.length === 1 ? "" : "s"}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
+import { useReviewNotePdfExport } from "@/features/student/hooks/useReviewNotePdfExport";
+import { resolveReviewNotePage } from "@/features/student/lib/reviewNotePageView";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
+import { useSearchParams } from "@/shared/router";
 
 /**
  * A student's personalised revision note. Shows the lesson context, then the note
@@ -30,77 +14,21 @@ function noteMeta(manifest: ReviewNoteManifest): string {
  * the server-rendered PDF (the same WeasyPrint template as the C0–C4 packs).
  */
 export function StudentReviewNotePage() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const artefactId = searchParams.get("artefact_id");
+  const artefactId = useSearchParams().get("artefact_id");
   const { data: manifest, isLoading, isError } = useReviewNote(artefactId);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState(false);
+  const pdf = useReviewNotePdfExport();
+  const view = resolveReviewNotePage({ artefactId, isLoading, isError, manifest });
 
-  if (!artefactId) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">No revision note selected.</p>;
+  switch (view.kind) {
+    case "failed":
+      return <NoticeText>We couldn&rsquo;t load your revision note right now. Please refresh in a moment.</NoticeText>;
+    case "loading":
+      return <ContentSkeleton className="mx-auto max-w-3xl px-6 py-8" label="Loading your revision note" />;
+    case "noNoteChosen":
+      return <NoticeText>No revision note selected.</NoticeText>;
+    case "ready":
+      return <ReviewNoteScreen artefactId={view.artefactId} manifest={view.manifest} pdf={pdf} />;
+    default:
+      return assertNever(view);
   }
-  if (isLoading) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">Loading your revision note…</p>;
-  }
-  if (isError || !manifest) {
-    return (
-      <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">
-        We couldn&rsquo;t load your revision note right now. Please refresh in a moment.
-      </p>
-    );
-  }
-
-  const lessonHref = `/research/student/lesson/${manifest.plan_version_id}`;
-
-  const exportPdf = async () => {
-    setDownloading(true);
-    setDownloadError(false);
-    try {
-      const { blob, filename } = await fetchReviewNotePdf(artefactId);
-      saveBlob(blob, filename);
-    } catch {
-      setDownloadError(true);
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex items-center justify-between gap-3">
-        <Link href={lessonHref} className="text-sm text-(--accent-deep) hover:underline">
-          ← Back to lesson
-        </Link>
-        <Button variant="outline" size="sm" onClick={exportPdf} isLoading={downloading}>
-          {downloading ? "Preparing PDF…" : "Export to PDF"}
-        </Button>
-      </div>
-
-      <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          Revision note
-        </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">
-          {manifest.subtopic || manifest.topic || "Revision note"}
-        </h1>
-        <p className="text-sm text-(--muted)">{noteMeta(manifest)}</p>
-      </header>
-
-      {downloadError ? (
-        <p className="text-sm text-(--danger-ink)">
-          We couldn&rsquo;t generate the PDF just now. Please try again.
-        </p>
-      ) : null}
-
-      <ReviewNoteWithSupport
-        note={manifest}
-        onDone={() => router.push(lessonHref)}
-        renderBandInsight={(band) => {
-          const normalised = normaliseBand(band);
-          return normalised ? <ReviewNoteInsight band={normalised} /> : null;
-        }}
-      />
-    </main>
-  );
 }

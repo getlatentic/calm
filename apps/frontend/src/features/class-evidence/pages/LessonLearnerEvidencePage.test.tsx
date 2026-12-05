@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { LessonLearnerEvidencePage } from "./LessonLearnerEvidencePage";
 
@@ -18,8 +18,6 @@ vi.mock("../hooks/useStudyResults", () => ({
   useLearnerAnswers: () => ({ data: { source: "none", answers: [] }, isLoading: false, isError: false }),
 }));
 
-afterEach(cleanup);
-
 const open = () =>
   render(
     <MemoryRouter>
@@ -32,15 +30,45 @@ it("shows the learner's score, each objective and their note for this lesson onl
     student_id: "S-1",
     full_name: "Student Two",
     tests: [
-      { lesson_period_id: "P-1", lesson_title: "Coefficients", band: "remediate", correct: 1, out_of: 4, taken_at: "", entered_by: "Teacher One · marks of student-01" },
+      {
+        lesson_period_id: "P-1",
+        lesson_title: "Coefficients",
+        band: "remediate",
+        correct: 1,
+        out_of: 4,
+        taken_at: "",
+        entered_by: "Teacher One · marks of student-01",
+      },
       { lesson_period_id: "P-2", lesson_title: "Other", band: "extend", correct: 4, out_of: 4, taken_at: "" },
     ],
     objectives: [
-      { lesson_period_id: "P-1", lesson_title: "Coefficients", objective_text: "Order of operations", band: "remediate", correct: 0, out_of: 2 },
-      { lesson_period_id: "P-2", lesson_title: "Other", objective_text: "Something else", band: "extend", correct: 2, out_of: 2 },
+      {
+        lesson_period_id: "P-1",
+        lesson_title: "Coefficients",
+        objective_text: "Order of operations",
+        band: "remediate",
+        correct: 0,
+        out_of: 2,
+      },
+      {
+        lesson_period_id: "P-2",
+        lesson_title: "Other",
+        objective_text: "Something else",
+        band: "extend",
+        correct: 2,
+        out_of: 2,
+      },
     ],
     lessons: [
-      { lesson_period_id: "P-1", lesson_title: "Coefficients", correct: 1, out_of: 4, band: "remediate", revision_note: "to_review", revision_note_id: "AT-9" },
+      {
+        lesson_period_id: "P-1",
+        lesson_title: "Coefficients",
+        correct: 1,
+        out_of: 4,
+        band: "remediate",
+        revision_note: "to_review",
+        revision_note_id: "AT-9",
+      },
     ],
   };
   open();
@@ -51,7 +79,7 @@ it("shows the learner's score, each objective and their note for this lesson onl
   expect(screen.getByText("Order of operations")).toBeTruthy();
   expect(screen.queryByText("Something else")).toBeNull();
   expect(screen.getByText("Waiting for your review")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open note" }).getAttribute("href")).toBe("/research/teacher/pack-reviews/AT-9");
+  expect(screen.getByRole("link", { name: "Open note" }).getAttribute("href")).toBe("/app/pack-reviews/AT-9");
 });
 
 it("says so when the learner has no result on the lesson", () => {
@@ -65,6 +93,6 @@ it("leads back to the class evidence and to all of the learner's results", () =>
   state.results = { student_id: "S-1", full_name: "Student Two", tests: [], objectives: [], lessons: [] };
   open();
 
-  expect(screen.getByRole("link", { name: /Class evidence/ }).getAttribute("href")).toBe("/research/teacher/lessons/P-1/evidence");
-  expect(screen.getByRole("link", { name: /All of Student Two/ }).getAttribute("href")).toBe("/research/teacher/learners/S-1");
+  expect(screen.getByRole("link", { name: /Class evidence/ }).getAttribute("href")).toBe("/app/lessons/P-1/evidence");
+  expect(screen.getByRole("link", { name: /All of Student Two/ }).getAttribute("href")).toBe("/app/learners/S-1");
 });

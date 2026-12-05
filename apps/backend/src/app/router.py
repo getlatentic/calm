@@ -11,15 +11,19 @@ from app.domains.assessments.api import study_classwork
 from app.domains.attachments.api import routes as attachments
 from app.domains.content.api import chat_routes as content_chats
 from app.domains.content.api import file_routes as content_files
+from app.domains.content.api import generator_routes as content_generators
+from app.domains.content.api import lesson_chat_routes as lesson_chats
 from app.domains.content.api import plugin_routes as content_plugins
 from app.domains.content.api import preference_routes as content_preferences
 from app.domains.content.api import routes as content
 from app.domains.content.api import skill_routes as content_skills
+from app.domains.content.api import version_routes as content_versions
 from app.domains.content.api import workspace_plugin_routes as workspace_plugins
 from app.domains.content_engine.api import routes as plan_imports
 from app.domains.curriculum.api import routes as curriculum
 from app.domains.evaluation.api import routes as evaluation
 from app.domains.evaluation.api import study_ratings
+from app.domains.evaluation.api import work_queue_routes as evaluation_work_queue
 from app.domains.events.api import routes as events
 from app.domains.events.api import summary_routes as event_summaries
 from app.domains.experiments.api import investigation_routes as investigations
@@ -33,7 +37,7 @@ from app.domains.jobs.api import routes as jobs
 from app.domains.learners.api import routes as learners
 from app.domains.learners.api import sign_in_routes as learner_sign_in
 from app.domains.ops.api import routes as ops
-from app.domains.school.api import class_routes, workspace_routes
+from app.domains.school.api import class_routes, class_settings_routes, workspace_routes
 from app.domains.school.api import routes as school
 from app.domains.self_study.api import routes as self_study
 from app.domains.teaching.api import routes as teaching
@@ -55,14 +59,18 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     # Before content: its /content/{content_id} would otherwise take /content/skills and /plugins.
     content_skills.router,
     content_plugins.router,
+    content_generators.router,
     workspace_plugins.router,
     content_preferences.router,
     content_chats.router,
+    lesson_chats.router,
+    content_versions.router,
     content_files.router,
     content.router,
     plan_imports.router,
     curriculum.router,
     evaluation.router,
+    evaluation_work_queue.router,
     study_ratings.router,
     figures.router,
     study_classwork.router,
@@ -81,6 +89,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     school.router,
     workspace_routes.router,
     class_routes.router,
+    class_settings_routes.router,
     teaching.router,
     tutor.router,
     self_study.router,

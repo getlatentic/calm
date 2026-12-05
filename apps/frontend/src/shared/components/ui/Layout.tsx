@@ -1,0 +1,76 @@
+import type { ReactNode } from "react";
+
+import { cn } from "@/shared/lib/utils";
+
+const GAP = {
+  1: "gap-1",
+  1.5: "gap-1.5",
+  2: "gap-2",
+  3: "gap-3",
+  4: "gap-4",
+  5: "gap-5",
+  6: "gap-6",
+} as const;
+
+type Gap = keyof typeof GAP;
+
+const ALIGN = {
+  center: "items-center",
+  start: "items-start",
+  baseline: "items-baseline",
+  stretch: "",
+} as const;
+
+/** Children one under another, a fixed gap apart. */
+export function Stack({
+  gap = 2,
+  as: Tag = "div",
+  label,
+  className,
+  children,
+}: {
+  as?: "div" | "label" | "section";
+  children: ReactNode;
+  className?: string;
+  gap?: Gap;
+  /** Names the section for a screen reader; not for `as="div"`. */
+  label?: string;
+}) {
+  return (
+    <Tag aria-label={label} className={cn("flex flex-col", GAP[gap], className)}>
+      {children}
+    </Tag>
+  );
+}
+
+/** Children side by side, a fixed gap apart. */
+export function Row({
+  gap,
+  between = false,
+  wrap = false,
+  align = "center",
+  className,
+  children,
+}: {
+  align?: "baseline" | "center" | "start" | "stretch";
+  between?: boolean;
+  children: ReactNode;
+  className?: string;
+  gap?: Gap;
+  wrap?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex",
+        ALIGN[align],
+        between && "justify-between",
+        wrap && "flex-wrap",
+        gap && GAP[gap],
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}

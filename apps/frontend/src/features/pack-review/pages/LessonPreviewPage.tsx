@@ -1,11 +1,14 @@
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
-
 import { PackManifestPreview } from "../components/PackManifestPreview";
+import { NotFoundPage, PreviewHeader, PreviewPage } from "../components/PreviewParts";
 import { usePackReview } from "../hooks/usePackReview";
+import { resolveLessonPreviewView } from "./lessonPreviewView";
 
-const BACK_HREF = "/research/teacher/lesson-preview";
+const BACK_HREF = "/app/lesson-preview";
 
 /**
  * Read-only teacher preview of one compiled lesson's revision note. Renders the
@@ -13,45 +16,36 @@ const BACK_HREF = "/research/teacher/lesson-preview";
  * ReviewNoteSections), without the approve / revision controls — so the teacher
  * sees exactly what a student would, before personalising.
  */
-export default function LessonPreviewPage({
-  artefactId,
-}: {
-  artefactId: string;
-}) {
+export default function LessonPreviewPage({ artefactId }: { artefactId: string }) {
   const { pack, isLoading, isError } = usePackReview(artefactId);
+  const view = resolveLessonPreviewView({ pack, isLoading, isError });
 
-  if (isLoading) {
-    return (
-      <p className="p-8 text-sm text-(--muted)">Loading lesson preview…</p>
-    );
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton className="p-8" label="Loading lesson preview" />;
+    case "notFound":
+      return (
+        <NotFoundPage title="Lesson preview not found">
+          <Link className={buttonVariants({ variant: "ghost", className: "mt-4 inline-block" })} href={BACK_HREF}>
+            Back to lesson preview
+          </Link>
+        </NotFoundPage>
+      );
+    case "ready":
+      return (
+        <PreviewPage>
+          <PreviewHeader
+            action={
+              <Link className={buttonVariants({ variant: "ghost", size: "sm" })} href={BACK_HREF}>
+                Back to lessons
+              </Link>
+            }
+            label="Phase 2 · Lesson preview"
+          />
+          <PackManifestPreview manifest={view.pack.manifest} />
+        </PreviewPage>
+      );
+    default:
+      return assertNever(view);
   }
-  if (isError || !pack) {
-    return (
-      <main className="mx-auto max-w-[40rem] p-8 text-center">
-        <h1 className="text-xl font-semibold text-(--ink)">
-          Lesson preview not found
-        </h1>
-        <Link href={BACK_HREF} className="mt-4 inline-block">
-          <Button variant="ghost">Back to lesson preview</Button>
-        </Link>
-      </main>
-    );
-  }
-
-  return (
-    <main className="mx-auto w-full max-w-[48rem] p-6 md:p-8">
-      <header className="mb-6 flex items-center justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          Phase 2 · Lesson preview
-        </p>
-        <Link href={BACK_HREF}>
-          <Button variant="ghost" size="sm">
-            Back to lessons
-          </Button>
-        </Link>
-      </header>
-
-      <PackManifestPreview manifest={pack.manifest} />
-    </main>
-  );
 }

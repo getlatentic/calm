@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
-
 import type { LessonStepStructured } from "@calm/react";
 
-import { SessionPlanView, type SessionPlanData } from "./SessionPlanView";
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
-afterEach(cleanup);
+import { type SessionPlanData, SessionPlanView } from "./SessionPlanView";
 
-const step = (
-  id: string,
-  title: string,
-  teacher: string,
-): LessonStepStructured =>
+const step = (id: string, title: string, teacher: string): LessonStepStructured =>
   ({
     step_id: id,
     title,
@@ -22,16 +16,8 @@ const step = (
 
 const plan: SessionPlanData = {
   steps: [
-    step(
-      "intro01",
-      "Activating prior knowledge",
-      "Prompt students to recall fractions.",
-    ),
-    step(
-      "step01",
-      "Convert improper fractions",
-      "Explain the four-step algorithm.",
-    ),
+    step("intro01", "Activating prior knowledge", "Prompt students to recall fractions."),
+    step("step01", "Convert improper fractions", "Explain the four-step algorithm."),
     step("step02", "Convert mixed fractions", "Demonstrate the short method."),
   ],
   lesson_plan_objectives: [
@@ -52,13 +38,9 @@ const plan: SessionPlanData = {
 it("shows every step open, with what the teacher does, and no paging", () => {
   render(<SessionPlanView sessionPlan={plan} />);
 
-  for (const title of [
-    "Activating prior knowledge",
-    "Convert improper fractions",
-    "Convert mixed fractions",
-  ]) {
+  ["Activating prior knowledge", "Convert improper fractions", "Convert mixed fractions"].forEach((title) => {
     expect(screen.getByText(title)).toBeTruthy();
-  }
+  });
   expect(screen.getByText("Explain the four-step algorithm.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   expect(screen.queryByText(/Overview ·/)).toBeNull();
@@ -67,10 +49,8 @@ it("shows every step open, with what the teacher does, and no paging", () => {
 it("shows the objectives and the basis for the plan, with nothing folded away", () => {
   const { container } = render(<SessionPlanView sessionPlan={plan} />);
 
-  expect(
-    screen.getByText("Convert improper fractions to mixed fractions."),
-  ).toBeTruthy();
-  expect(container.querySelector("details")).toBeNull();
+  expect(screen.getByText("Convert improper fractions to mixed fractions.")).toBeTruthy();
+  expect(container.innerHTML).not.toContain("<details");
   const basis = screen.getByRole("region", { name: "Basis for the plan" });
   expect(basis.textContent).toContain("Students already know");
   expect(basis.textContent).toContain("Fraction charts");
@@ -79,7 +59,5 @@ it("shows the objectives and the basis for the plan, with nothing folded away", 
 it("says how many steps there are", () => {
   render(<SessionPlanView sessionPlan={plan} />);
 
-  expect(screen.getByRole("heading", { name: /Steps/ }).textContent).toContain(
-    "3",
-  );
+  expect(screen.getByRole("heading", { name: /Steps/ }).textContent).toContain("3");
 });

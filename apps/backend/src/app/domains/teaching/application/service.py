@@ -6,8 +6,10 @@ from typing import cast
 from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.teaching.application.class_learner_rows import class_learner
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.domain import canonical_term_sort_key
+from app.domains.teaching.domain.class_order import BAND_ORDER, arranged
 from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
 from app.domains.teaching.domain.learner_lessons import (
     ClassTestTaken,
@@ -24,9 +26,7 @@ from app.domains.teaching.infrastructure.review_queue_repository import (
     ReviewQueueRepository,
 )
 from app.domains.teaching.schemas import (
-    ClassLearnerResponse,
     ClassLearnersResponse,
-    LastClassTestResponse,
     LearnerLessonResponse,
     LearnerObjectiveResponse,
     LearnerResultsResponse,
@@ -35,8 +35,6 @@ from app.domains.teaching.schemas import (
     LessonReviewsResponse,
     TeachingWorkspaceResponse,
 )
-
-_WEAKEST_FIRST = ("remediate", "reinforce", "extend")
 
 
 class TeachingWorkspaceApplicationService:
@@ -125,36 +123,17 @@ class TeachingWorkspaceApplicationService:
 
         The latest for the subject, or for one lesson when `lesson_period_id` is given.
         """
-        rows = await self.class_tests.learners_with_latest_test(db, workspace_id, lesson_period_id)
-        if rows is None:
+        roster = await self.class_tests.learners_with_recent_tests(
+            db, workspace_id, lesson_period_id
+        )
+        if roster is None:
             raise TeachingSequenceApplicationError(404, "workspace_or_lesson_not_found")
         notes = await self.review_queue.notes_by_learner(db, workspace_id)
-        learners: list[ClassLearnerResponse] = []
-        for row in rows:
-            outcome = (
-                outcome_of(row.student_id, row.latest_test.results) if row.latest_test else None
-            )
-            last_test = (
-                LastClassTestResponse(
-                    lesson_title=row.latest_test.lesson_title,
-                    band=outcome.band,
-                    correct=outcome.correct,
-                    out_of=outcome.out_of,
-                    taken_at=row.latest_test.taken_at,
-                )
-                if row.latest_test and outcome
-                else None
-            )
-            learners.append(
-                ClassLearnerResponse(
-                    student_id=row.student_id,
-                    full_name=row.full_name,
-                    last_test=last_test,
-                    notes_to_review=notes.get(row.student_id, LearnerNotes()).to_review,
-                    notes_approved=notes.get(row.student_id, LearnerNotes()).approved,
-                )
-            )
-        return ClassLearnersResponse(learners=learners)
+        learners = [
+            class_learner(row, roster.objective_texts, notes.get(row.student_id, LearnerNotes()))
+            for row in roster.learners
+        ]
+        return ClassLearnersResponse(learners=arranged(learners))
 
     async def lesson_reviews(
         self, *, db: AsyncSession, workspace_id: uuid.UUID
@@ -213,7 +192,7 @@ class TeachingWorkspaceApplicationService:
                         out_of=objective.out_of,
                     )
                 )
-        objectives.sort(key=lambda objective: _WEAKEST_FIRST.index(objective.band))
+        objectives.sort(key=lambda objective: BAND_ORDER.index(objective.band))
         return LearnerResultsResponse(
             student_id=student_id,
             full_name=found.full_name,

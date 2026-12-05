@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import { LiveWork } from "./LiveWork";
-
-afterEach(cleanup);
 
 it("draws what the agent says and does as the chat does, under the title it is given", () => {
   render(
     <LiveWork
-      title="The agent is writing the class test"
-      footer="It takes a few minutes."
       events={[
         { id: 1, kind: "start", data: {} },
         {
@@ -24,6 +20,8 @@ it("draws what the agent says and does as the chat does, under the title it is g
           data: { tool: "read_draft", status: "completed" },
         },
       ]}
+      footer="It takes a few minutes."
+      title="The agent is writing the class test"
     />,
   );
 
@@ -34,7 +32,7 @@ it("draws what the agent says and does as the chat does, under the title it is g
 });
 
 it("says the agent is starting before it has done anything", () => {
-  render(<LiveWork title="Writing" footer="Wait." events={[]} />);
+  render(<LiveWork events={[]} footer="Wait." title="Writing" />);
 
   expect(screen.getByText("Starting the agent…")).toBeTruthy();
 });

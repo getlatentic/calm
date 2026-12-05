@@ -1,111 +1,118 @@
-import { Link } from "@/shared/router";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
 
-import { Card } from "@/shared/components/ui/card";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
 import { Label } from "@/shared/components/ui/label";
-import { OptionSelect } from "@/shared/components/ui/option-select";
+import { type Option, OptionSelect } from "@/shared/components/ui/option-select";
+import { assertNever } from "@/shared/lib/assertNever";
+import { Link } from "@/shared/router";
 
-import {
-  useCreateResearchLearner,
-  useResearchLearners,
-  useSchoolClasses,
-} from "../hooks/useSchoolSetup";
+import type { CreateResearchLearnerRequest } from "../types";
+
+import { useCreateResearchLearner, useResearchLearners, useSchoolClasses } from "../hooks/useSchoolSetup";
+import { type CurrentLearnersView, resolveCurrentLearners } from "../lib/currentLearnersView";
+import { classOptions, learnerLine, selectedClassIdOf } from "../lib/setupViews";
 import { SchoolLearnerForm } from "./SchoolLearnerForm";
+import { ClassPicker, Muted, RecordCard, SetupList, SetupPanel } from "./SetupParts";
 
 type SchoolLearnersTabProps = {
   schoolId: string;
 };
 
+function CurrentLearners({ view }: { view: CurrentLearnersView }): ReactElement {
+  switch (view.kind) {
+    case "empty":
+      return <Muted>No learners in this class yet.</Muted>;
+    case "learners":
+      return (
+        <>
+          {view.learners.map((learner) => (
+            <RecordCard key={learner.student_id} lines={[learnerLine(learner)]} title={learner.full_name} />
+          ))}
+        </>
+      );
+    case "noClassPicked":
+      return <Muted>Select a class to view learners.</Muted>;
+    default:
+      return assertNever(view);
+  }
+}
+
+const CLASS_SELECT = { className: "w-auto min-w-56", id: "learners-class", placeholder: "Select class" } as const;
+
+function NoClasses({ schoolId }: { schoolId: string }) {
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyTitle>No classes yet</EmptyTitle>
+        <EmptyDescription>Add a class first, then enrol its learners here.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Link className={buttonVariants({ variant: "outline" })} href={`/admin/schools/${schoolId}/classes`}>
+          Go to Classes
+        </Link>
+      </EmptyContent>
+    </Empty>
+  );
+}
+
+function LearnerClassPicker({
+  options,
+  value,
+  onChange,
+}: {
+  onChange: (classId: string) => void;
+  options: Option[];
+  value: null | string;
+}) {
+  return (
+    <ClassPicker>
+      <Label className="font-semibold text-foreground" htmlFor="learners-class">
+        Class
+      </Label>
+      <OptionSelect {...CLASS_SELECT} options={options} value={value} onValueChange={onChange} />
+    </ClassPicker>
+  );
+}
+
 /** Renders the learner assignment tab for a selected school. */
 export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
-  const [selectedClassId, setSelectedClassId] = useState("");
+  const [pickedClassId, setPickedClassId] = useState("");
   const classesQuery = useSchoolClasses(schoolId);
   const createLearner = useCreateResearchLearner();
   const classes = useMemo(() => classesQuery.data ?? [], [classesQuery.data]);
+  const selectedClassId = selectedClassIdOf(pickedClassId, classes);
   const learnersQuery = useResearchLearners(selectedClassId || undefined);
   const selectedClass = classes.find((item) => item.id === selectedClassId);
   const noClasses = !classesQuery.isLoading && classes.length === 0;
-
-  useEffect(() => {
-    if (!selectedClassId && classes.length > 0) {
-      setSelectedClassId(classes[0].id);
-    }
-  }, [classes, selectedClassId]);
+  const hasClasses = !noClasses;
+  const selectedGrade = selectedClass?.grade ?? "";
+  const options = classOptions(classes);
+  const selectedValue = selectedClassId || null;
+  const currentLearners = resolveCurrentLearners({ classId: selectedClassId, learners: learnersQuery.data?.items });
+  const createFor = (values: CreateResearchLearnerRequest) => createLearner.mutateAsync(values).then(() => undefined);
 
   return (
-    <Card size="lg" className="space-y-5">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          Learners
-        </p>
-        <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
-          Assign and review learners by class
-        </h2>
-      </div>
-
-      {noClasses ? (
-        <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center">
-          <p className="text-sm font-semibold text-(--ink)">No classes yet.</p>
-          <p className="mt-1 text-sm text-(--muted)">
-            Add a class workspace first, then come back here to enrol its learners.
-          </p>
-          <Link
-            href={`/research/setup/${schoolId}/classes`}
-            className="mt-3 inline-flex text-sm font-semibold text-(--accent-deep) hover:underline"
-          >
-            Go to Classes →
-          </Link>
-        </div>
-      ) : (
+    <SetupPanel eyebrow="Learners" spacing={5} title="Assign and review learners by class">
+      {noClasses && <NoClasses schoolId={schoolId} />}
+      {hasClasses && (
         <>
-          <div className="space-y-2">
-            <Label className="font-semibold text-[color:var(--ink)]" htmlFor="learners-class">
-              Class
-            </Label>
-            <OptionSelect
-              className="w-auto min-w-56"
-              id="learners-class"
-              onValueChange={setSelectedClassId}
-              options={classes.map((item) => ({
-                value: item.id,
-                label: `${item.name} ${item.grade ? `· ${item.grade}` : ""}`,
-              }))}
-              placeholder="Select class"
-              value={selectedClassId || null}
-            />
-          </div>
+          <LearnerClassPicker options={options} value={selectedValue} onChange={setPickedClassId} />
 
           {selectedClass && (
             <SchoolLearnerForm
               classId={selectedClass.id}
-              grade={selectedClass.grade ?? ""}
+              grade={selectedGrade}
               isLoading={createLearner.isPending}
-              onSubmit={(values) => createLearner.mutateAsync(values).then(() => undefined)}
+              onSubmit={createFor}
             />
           )}
 
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold text-[color:var(--ink)]">Current learners</h3>
-            {!selectedClassId ? (
-              <p className="text-sm text-[color:var(--muted)]">Select a class to view learners.</p>
-            ) : learnersQuery.data?.data.length ? (
-              learnersQuery.data.data.map((learner) => (
-                <div
-                  key={learner.student_id}
-                  className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 text-sm text-[color:var(--muted)]"
-                >
-                  <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
-                  <p className="mt-1">
-                    {learner.code ?? learner.student_id} · {learner.track}
-                  </p>
-                </div>
-              ))
-            ) : (
-              <p className="text-sm text-[color:var(--muted)]">No learners in this class yet.</p>
-            )}
-          </div>
+          <SetupList title="Current learners">
+            <CurrentLearners view={currentLearners} />
+          </SetupList>
         </>
       )}
-    </Card>
+    </SetupPanel>
   );
 }

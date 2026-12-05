@@ -10,17 +10,15 @@ import type { ExperimentExecution } from "../lib/experiments";
  * generic message.
  */
 const CATEGORY_MESSAGE: Record<string, string> = {
-  inputs_missing:
-    "Missing required inputs — the lesson plan or its approved version wasn't available.",
+  inputs_missing: "Missing required inputs — the lesson plan or its approved version wasn't available.",
   persistence:
     "Couldn't save the generated packs — a database error. This is usually transient; try running the test again.",
   generation: "The generation pipeline failed. Try running the test again.",
-  cancelled:
-    "The run was interrupted before it finished (worker restart or timeout). Try running the test again.",
+  cancelled: "The run was interrupted before it finished (worker restart or timeout). Try running the test again.",
 };
 
 /** Whether an execution ended in failure — read from `status`, not the message. */
-export function executionFailed(execution: ExperimentExecution): boolean {
+function executionFailed(execution: ExperimentExecution): boolean {
   return execution.status === "failed";
 }
 
@@ -28,8 +26,10 @@ export function executionFailed(execution: ExperimentExecution): boolean {
  * User-facing reason for a failed execution, from the structured category.
  * Returns null when the execution didn't fail (so callers can branch on it).
  */
-export function executionErrorMessage(execution: ExperimentExecution): string | null {
-  if (!executionFailed(execution)) return null;
+export function executionErrorMessage(execution: ExperimentExecution): null | string {
+  if (!executionFailed(execution)) {
+    return null;
+  }
   const category = execution.error_category ?? "";
   return CATEGORY_MESSAGE[category] ?? "This run didn't complete. See technical details below.";
 }
@@ -41,8 +41,10 @@ export function executionErrorMessage(execution: ExperimentExecution): string | 
  * not a structured category — so we pattern-match the common causes into plain
  * language. The raw text stays available behind a "details" disclosure.
  */
-export function conditionErrorSummary(raw: string | null | undefined): string {
-  if (!raw) return "This condition's generation failed.";
+export function conditionErrorSummary(raw: null | string | undefined): string {
+  if (!raw) {
+    return "This condition's generation failed.";
+  }
   const lower = raw.toLowerCase();
   if (/cannot connect|connection|timed out|timeout|ssl|unreachable|getaddrinfo|nodename/.test(lower)) {
     return "Couldn't reach the generation service (network/LLM connection). Retry this condition.";
@@ -58,6 +60,8 @@ export function conditionErrorSummary(raw: string | null | undefined): string {
 
 /** Short id form (`EXE-xxxxxxxx…xxxx`) with the full id available via a tooltip. */
 export function shortExecutionId(id: string): string {
-  if (id.length <= 18) return id;
+  if (id.length <= 18) {
+    return id;
+  }
   return `${id.slice(0, 10)}…${id.slice(-6)}`;
 }

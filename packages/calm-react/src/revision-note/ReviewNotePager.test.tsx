@@ -1,18 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import { ReviewNoteSection } from "./review-note";
-
 import { ReviewNotePager } from "./ReviewNotePager";
 
-afterEach(cleanup);
-
-const section = (
-  id: string,
-  title: string,
-  text: string,
-): ReviewNoteSection => ({
+const section = (id: string, title: string, text: string): ReviewNoteSection => ({
   step_id: id,
   title,
   blocks: [{ id: `${id}:b0`, type: "explanation", content: text }],
@@ -31,20 +24,14 @@ it("shows one section at a time and moves with Next and Previous", () => {
   expect(screen.getByText("Section 1 of 2")).toBeTruthy();
   expect(screen.getByText("First section text.")).toBeTruthy();
   expect(screen.queryByText("Second section text.")).toBeNull();
-  expect(
-    (screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
   expect(screen.getByText("Section 2 of 2")).toBeTruthy();
   expect(screen.getByText("Second section text.")).toBeTruthy();
   expect(screen.queryByText("First section text.")).toBeNull();
-  expect(
-    (screen.getByRole("button", { name: "Next" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.click(screen.getByRole("button", { name: "Previous" }));
 

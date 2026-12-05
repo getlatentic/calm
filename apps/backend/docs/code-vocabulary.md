@@ -267,16 +267,16 @@ Population — how much of each shape exists:
 
 | Census key | Count | What it counts |
 | --- | --- | --- |
-| `store_protocols` | 14 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
+| `store_protocols` | 18 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
 | `reader_protocols` | 51 | `*Reader` protocols |
-| `bare_name_protocols` | 94 | application protocols carrying no role suffix |
-| `port_modules` | 11 | modules ending `ports.py` |
+| `bare_name_protocols` | 90 | application protocols carrying no role suffix |
+| `port_modules` | 14 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
 
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
-| `application_signatures_returning_orm` | 275 | public application callables naming an ORM type in their return annotation — a floor, not a total | application callables return application records |
+| `application_signatures_returning_orm` | 274 | public application callables naming an ORM type in their return annotation — a floor, not a total | application callables return application records |
 | `application_to_infrastructure_exemptions` | 93 | `application/` importing `infrastructure/` | bind the remaining leaf-domain services to stores |
 | `port_suffixed_references` | 47 | references to `Port`-suffixed names | drop the `Port` suffix |
 | `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | share the repeated read signatures |

@@ -1,40 +1,33 @@
 /** What CALM has approved: the only material a recommendation may point at. */
 
-export type ActionKind =
-  | "reread"
-  | "worked_example"
-  | "practice"
-  | "hint"
-  | "recap"
-  | "extension"
-  | "noticing_support";
+export type ActionKind = "extension" | "hint" | "noticing_support" | "practice" | "recap" | "reread" | "worked_example";
 
-export interface ApprovedAction {
+export type ApprovedAction = {
+  /** The material version this action was approved for. */
+  approvedVersion: string;
+  /** Approved wording shown with the action, where it has any. */
+  body?: string;
   id: string;
   kind: ActionKind;
   label: string;
-  /** Approved wording shown with the action, where it has any. */
-  body?: string;
-  sectionId?: string;
   objectiveId?: string;
-  /** The material version this action was approved for. */
-  approvedVersion: string;
+  sectionId?: string;
   status: "approved" | "withdrawn";
-}
+};
 
-export interface ApprovedCatalog {
-  materialVersion: string;
+export type ApprovedCatalog = {
   actions: ApprovedAction[];
-}
+  materialVersion: string;
+};
 
 /** An action may reach a learner only while approved and for the version being studied. */
-export function usable(catalog: ApprovedCatalog, action: ApprovedAction): boolean {
+function usable(catalog: ApprovedCatalog, action: ApprovedAction): boolean {
   return action.status === "approved" && action.approvedVersion === catalog.materialVersion;
 }
 
 export function findAction(
   catalog: ApprovedCatalog,
-  match: { kind: ActionKind | readonly ActionKind[]; sectionId?: string | undefined; objectiveId?: string | undefined },
+  match: { kind: ActionKind | readonly ActionKind[]; objectiveId?: string; sectionId?: string },
 ): ApprovedAction | undefined {
   const kinds = Array.isArray(match.kind) ? match.kind : [match.kind];
   return catalog.actions.find(

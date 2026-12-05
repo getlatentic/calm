@@ -25,11 +25,13 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
+from tests.membership_support import class_with_teacher
 
 STUDENT = uuid.UUID(int=801)
 UNENROLLED_STUDENT = uuid.UUID(int=802)
@@ -93,9 +95,14 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     monkeypatch.setattr(authz, "get_enforcer", _enforcer)
 
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    fractions = _lesson(OWN_CLASS, "Fractions")
+    taught = fractions[0]
+    assert isinstance(taught, TermClassSubject)
     db.add_all(
         [
-            *_lesson(OWN_CLASS, "Fractions"),
+            *fractions,
+            *class_with_teacher(OWN_CLASS, TEACHER),
+            TeacherWorkspace(teacher_id=TEACHER, term_class_subject_id=taught.id),
             *_lesson(OTHER_SCHOOL_CLASS, "Integers"),
             LearnerProfile(
                 student_id="STU-OWN",
@@ -160,13 +167,14 @@ async def test_a_student_with_no_class_is_refused(client) -> None:  # type: igno
 
 
 @pytest.mark.asyncio
-async def test_a_teacher_lists_plans_but_has_no_class_of_their_own(client) -> None:  # type: ignore[no-untyped-def]
+async def test_a_teacher_lists_only_the_plans_of_lessons_they_teach(client) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
     caller.actor = _actor(TEACHER, "teacher")
 
     listed = await http.get("/artefacts/lesson-plans?grade=JSS1")
 
     assert listed.status_code == 200
-    assert {row["version_id"] for row in listed.json()} == {"LPV-Fractions", "LPV-Integers"}
+    assert {row["version_id"] for row in listed.json()} == {"LPV-Fractions"}
     assert {row["source_type"] for row in listed.json()} == {"manual"}
+    assert (await http.get("/artefacts/lesson-plans/LPV-Integers")).status_code == 404
     assert (await http.get("/artefacts/lesson-plans/for-my-class")).status_code == 403

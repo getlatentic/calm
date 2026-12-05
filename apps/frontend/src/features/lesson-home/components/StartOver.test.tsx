@@ -1,25 +1,24 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { StartOver } from "./StartOver";
 
 const state = vi.hoisted(() => ({
-  preview: { counts: {}, blocked: [] } as { counts: Record<string, number>; blocked: string[] },
-  clear: vi.fn(),
+  preview: { counts: {}, blocked: [] as unknown[] },
+  clear: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
   useTeachingWorkspace: () => ({ currentWorkspace: { id: "W-1" } }),
 }));
 vi.mock("../api/startOver", () => ({
-  previewStartOver: async () => state.preview,
+  previewStartOver: () => Promise.resolve(state.preview),
   startOver: (...args: unknown[]) => state.clear(...args),
 }));
 
 afterEach(() => {
-  cleanup();
   state.clear.mockReset();
   state.preview = { counts: {}, blocked: [] };
 });

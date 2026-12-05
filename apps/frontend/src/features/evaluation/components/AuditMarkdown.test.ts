@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { AuditMarkdown } from "./AuditMarkdown";
 
-const render = (text: string): string =>
-  renderToStaticMarkup(createElement(AuditMarkdown, { text }));
+const render = (text: string): string => renderToStaticMarkup(createElement(AuditMarkdown, { text }));
 
 describe("AuditMarkdown", () => {
   it("typesets block math written with LaTeX-native \\[ … \\] delimiters", () => {

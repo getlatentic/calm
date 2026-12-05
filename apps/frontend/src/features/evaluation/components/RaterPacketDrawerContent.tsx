@@ -1,13 +1,12 @@
+import type { ReactNode } from "react";
+
 import { Button } from "@/shared/components/ui/button";
 
+import { formatMasteredSection, getCompactLearnerTraits, getLearnerSummary } from "../services/raterPresentation";
+import { referenceAidsSummary } from "../services/wording";
+import { H1PacketDetail, H2PacketDetail } from "../types";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
 import { ContextRow, DrawerSection, ObjectivesPanel, ReferenceSheetContent } from "./PacketMetaPanels";
-import {
-  formatMasteredSection,
-  getCompactLearnerTraits,
-  getLearnerSummary,
-} from "../services/raterPresentation";
-import { H1PacketDetail, H2PacketDetail } from "../types";
 
 /** Renders the H1 packet drawer with lesson reference details. */
 export function H1DrawerContent({ detail }: { detail: H1PacketDetail }) {
@@ -37,6 +36,83 @@ export function H1DrawerContent({ detail }: { detail: H1PacketDetail }) {
   );
 }
 
+function ReferenceHeading({ children }: { children: string }) {
+  return <p className="text-sm font-semibold text-foreground">{children}</p>;
+}
+
+function ReferenceBlock({ heading, children }: { children: ReactNode; heading: string }) {
+  return (
+    <div className="space-y-3">
+      <ReferenceHeading>{heading}</ReferenceHeading>
+      {children}
+    </div>
+  );
+}
+
+function MasteredSections({ sections }: { sections: H2PacketDetail["focal_learner"]["mastered_sections"] }) {
+  if (sections.length === 0) {
+    return <p className="text-sm text-muted-foreground">No mastered sections recorded.</p>;
+  }
+  return (
+    <ul className="space-y-2">
+      {sections.map((section, index) => (
+        <li
+          key={`${formatMasteredSection(section)}-${index}`}
+          className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
+        >
+          {formatMasteredSection(section)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CandidatePackButtons({
+  candidates,
+  onOpen,
+}: {
+  candidates: H2PacketDetail["candidates"];
+  onOpen: (candidateId: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      {candidates.map((candidate) => (
+        <Button
+          key={candidate.candidate_id}
+          type="button"
+          variant="outline"
+          onClick={() => onOpen(candidate.candidate_id)}
+        >
+          View full {candidate.label} pack
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function ReferenceAids({
+  detail,
+  onOpenCandidatePack,
+}: {
+  detail: H2PacketDetail;
+  onOpenCandidatePack: (candidateId: string) => void;
+}) {
+  const { objectives, focal_learner: learner, candidates } = detail;
+  return (
+    <div className="space-y-5">
+      <ReferenceBlock heading="Lesson objectives">
+        <ObjectivesPanel objectives={objectives} />
+      </ReferenceBlock>
+      <ReferenceBlock heading="Mastered sections">
+        <MasteredSections sections={learner.mastered_sections} />
+      </ReferenceBlock>
+      <ReferenceBlock heading="Full-pack references">
+        <CandidatePackButtons candidates={candidates} onOpen={onOpenCandidatePack} />
+      </ReferenceBlock>
+    </div>
+  );
+}
+
 /** Renders the H2 packet drawer with learner context and reference aids. */
 export function H2DrawerContent({
   detail,
@@ -47,71 +123,27 @@ export function H2DrawerContent({
   onOpenCandidatePack: (candidateId: string) => void;
 }) {
   const learnerTraits = getCompactLearnerTraits(detail.focal_learner.preferences);
+  const hasTraits = learnerTraits.length > 0;
+  const aidsSummary = referenceAidsSummary(detail.objectives.length, detail.focal_learner.mastered_sections.length);
 
   return (
     <div className="space-y-5">
       <DrawerSection title="Learner context">
-        <p className="text-base font-semibold text-[color:var(--ink)]">
-          {getLearnerSummary(detail.focal_learner)}
-        </p>
-        <p className="text-sm leading-6 text-[color:var(--muted)]">
+        <p className="text-base font-semibold text-foreground">{getLearnerSummary(detail.focal_learner)}</p>
+        <p className="text-sm leading-6 text-muted-foreground">
           This learner profile is the context used for the comparison in this revision note.
         </p>
-        {learnerTraits.length ? (
+        {hasTraits && (
           <dl className="space-y-3">
             {learnerTraits.map((trait) => (
               <ContextRow key={trait.key} label={trait.key} value={trait.value} />
             ))}
           </dl>
-        ) : null}
+        )}
       </DrawerSection>
 
-      <EvaluationDisclosure
-        summary={`${detail.objectives.length} objective${detail.objectives.length === 1 ? "" : "s"} · ${
-          detail.focal_learner.mastered_sections.length
-        } mastered section${detail.focal_learner.mastered_sections.length === 1 ? "" : "s"}`}
-        title="Reference aids"
-      >
-        <div className="space-y-5">
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Lesson objectives</p>
-            <ObjectivesPanel objectives={detail.objectives} />
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Mastered sections</p>
-            {detail.focal_learner.mastered_sections.length ? (
-              <ul className="space-y-2">
-                {detail.focal_learner.mastered_sections.map((section, index) => (
-                  <li
-                    key={`${formatMasteredSection(section)}-${index}`}
-                    className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
-                  >
-                    {formatMasteredSection(section)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-[color:var(--muted)]">No mastered sections recorded.</p>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Full-pack references</p>
-            <div className="flex flex-col gap-3">
-              {detail.candidates.map((candidate) => (
-                <Button
-                  key={candidate.candidate_id}
-                  onClick={() => onOpenCandidatePack(candidate.candidate_id)}
-                  type="button"
-                  variant="outline"
-                >
-                  View full {candidate.label} pack
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
+      <EvaluationDisclosure summary={aidsSummary} title="Reference aids">
+        <ReferenceAids detail={detail} onOpenCandidatePack={onOpenCandidatePack} />
       </EvaluationDisclosure>
     </div>
   );

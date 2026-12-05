@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.domain.term_of_year import TermDates
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,9 @@ class Curriculum:
     terms: tuple[str, ...]
     #: The grade it is taught to; a class takes only its own grade's curricula.
     grade_level_id: uuid.UUID
+    #: The grade's name, such as "JSS1", and the subject's, such as "Mathematics".
+    grade: str
+    subject: str
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,10 @@ class ClassRecord:
 class ClassSetupStore(Protocol):
     async def curricula(self) -> list[Curriculum]:
         """Every course whose template scheme of work covers every term the template teaches."""
+        ...
+
+    async def terms(self) -> list[TermDates]:
+        """Every term the school calendar has dates for."""
         ...
 
     async def role_of(self, school_id: uuid.UUID, user_id: uuid.UUID) -> WorkspaceRole | None: ...

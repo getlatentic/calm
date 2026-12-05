@@ -13,7 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.jobs.models import Job, JobState
-from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER
 from app.shared.time import as_utc
 
 _OPERATORS = frozenset({ROLE_ADMIN, ROLE_RESEARCH_MANAGER})

@@ -97,12 +97,12 @@ async def test_concurrent_update_school_to_same_name_converges(
     service = SchoolApplicationService()
 
     async def op(session, i):
-        # Both rename to the SAME name (ix_schools_name) — the loser slips past the conflict
-        # check (TOCTOU) and must converge to a clean 409, not a raw 500.
+        # Both rename to the SAME name (uq_schools_real_school_name) — the loser slips past the
+        # conflict check (TOCTOU) and must converge to a clean 409, not a raw 500.
         return await service.update_school(
             db=session,
             school_id=ids[i],
-            payload=SchoolUpdateRequest(name="Collide", school_code=("AAA" if i == 0 else "BBB")),
+            payload=SchoolUpdateRequest(name="Collide"),
         )
 
     out = await run_race(

@@ -1,150 +1,91 @@
-import { useState, useEffect } from "react";
-import { StudentForm } from "../components/StudentForm";
-import { StudentDetailView } from "../components/StudentDetailView";
-import { useQuery } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { Button } from "@/shared/components/ui/button";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
+import { TabBar } from "@/shared/components/ui/TabBar";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import type { LearnerProfile } from "../types";
+
+import { LearnerDetails } from "../components/LearnerDetails";
+import { LearnerHeader } from "../components/LearnerHeader";
+import { LearnerOverview } from "../components/LearnerOverview";
+import { Notice, PageStack } from "../components/LearnerParts";
+import { LearnerLessons } from "../components/LearnerResults";
 import { LearnersPanel } from "../components/LearnersPanel";
-import { ResetSignIn } from "../components/ResetSignIn";
-import { classLearnersQuery } from "../lib/classLearnersQuery";
-import { useLearnerDetail } from "../hooks/useStudentDetail";
+import { useLearnerResults } from "../hooks/useLearnerResults";
+import { useOpenLearner } from "../hooks/useOpenLearner";
+import { firstNameOf, learnerTabLinks } from "../lib/learnerPage";
+import { resolveLearnerResultsView, type ResultsTab } from "../lib/learnerResultsView";
 
-type StudentDetailPageProps = {
+export const LEARNER_TABS = [
+  { tab: "overview", label: "Overview" },
+  { tab: "lessons", label: "Lessons" },
+  { tab: "details", label: "Details" },
+] as const;
+
+export type LearnerTab = (typeof LEARNER_TABS)[number]["tab"];
+
+function LearnerResultsTab({
+  learnerId,
+  tab,
+  firstName,
+}: {
+  firstName: string;
   learnerId: string;
-};
-
-export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const { currentWorkspace } = useTeachingWorkspace();
-  const classLearners = useQuery(
-    classLearnersQuery(currentWorkspace?.id ?? ""),
-  );
-  const inClass = classLearners.data?.learners.find(
-    (learner) => learner.student_id === learnerId,
-  );
-
-  const {
-    form,
-    submitHandler: originalSubmitHandler,
-    isBusy,
-    formError,
-    classOptions,
-    fieldOptions,
-    catalogQuery,
-    toggleCoreSubject,
-    selectedCoreSubjects,
-    subjectSummary,
-    handleFieldOfStudyChange,
-    learnerQuery,
-  } = useLearnerDetail(learnerId);
-
-  // Wrap submit handler to exit edit mode on success
-  const handleSubmit = async (e?: React.BaseSyntheticEvent) => {
-    await originalSubmitHandler(e);
-    // Use isSuccess status from mutation if possible, or wait for learnerQuery to change?
-    // Since useLearnerDetail's updateMutation invalidates query,
-    // we can just wait or optimistically switch back if no error.
-    // But submitHandler is void promise.
-    // A better way is passing onSuccess to useStudentDetail, but for now specific logic:
-    if (!isBusy) {
-      // We can't know for sure here if it failed inside `useStudentDetail` easily without deeper refactor.
-      // Check `formError` after effect?
-      setIsEditing(false);
-    }
-  };
-
-  // Hacky fix for exiting edit mode: watch isSubmitSuccessful
-  useEffect(() => {
-    if (form.formState.isSubmitSuccessful) {
-      setIsEditing(false);
-      form.reset(undefined, { keepValues: true }); // reset dirty state
-    }
-  }, [form.formState.isSubmitSuccessful, form]);
-
-  if (learnerQuery.isLoading) {
-    return (
-      <WorkspacePage
-        panel={
-          <LearnersPanel
-            notesToReview={inClass?.notes_to_review ?? 0}
-            whose={inClass?.full_name ?? ""}
-          />
-        }
-      >
-        <p className="text-sm text-(--ink-2)">Loading learner details...</p>
-      </WorkspacePage>
-    );
+  tab: ResultsTab;
+}): null | ReactElement {
+  const results = useLearnerResults(learnerId);
+  const view = resolveLearnerResultsView({ tab, isError: results.isError, results: results.data });
+  switch (view.kind) {
+    case "lessons":
+      return <LearnerLessons lessons={view.lessons} />;
+    case "loading":
+      return null;
+    case "overview":
+      return <LearnerOverview firstName={firstName} overview={view.overview} studentId={learnerId} />;
+    case "unavailable":
+      return <Notice>Results are not available for this learner in this class.</Notice>;
+    default:
+      return assertNever(view);
   }
+}
 
-  if (learnerQuery.isError || !learnerQuery.data) {
-    return (
-      <WorkspacePage
-        panel={
-          <LearnersPanel
-            notesToReview={inClass?.notes_to_review ?? 0}
-            whose={inClass?.full_name ?? ""}
-          />
-        }
-      >
-        <p className="text-sm text-(--danger)">Failed to load learner.</p>
-      </WorkspacePage>
-    );
+function LearnerTabContent({
+  learnerId,
+  tab,
+  learner,
+  firstName,
+}: {
+  firstName: string;
+  learner: LearnerProfile | undefined;
+  learnerId: string;
+  tab: LearnerTab;
+}): null | ReactElement {
+  switch (tab) {
+    case "details":
+      return learner ? <LearnerDetails learner={learner} /> : null;
+    case "lessons":
+    case "overview":
+      return <LearnerResultsTab firstName={firstName} learnerId={learnerId} tab={tab} />;
+    default:
+      return assertNever(tab);
   }
+}
+
+/** ``/app/learners/:id/:tab``: one learner in the open class: where they stand, their lessons, their record. */
+export function LearnerDetailPage({ learnerId, tab }: { learnerId: string; tab: LearnerTab }) {
+  const { learner, isError, name, line, notesToReview, whose, band } = useOpenLearner(learnerId);
+  const tabLinks = learnerTabLinks(learnerId, LEARNER_TABS, tab);
 
   return (
-    <WorkspacePage
-      panel={
-        <LearnersPanel
-          notesToReview={inClass?.notes_to_review ?? 0}
-          whose={inClass?.full_name ?? ""}
-        />
-      }
-    >
-      <div className="flex flex-col gap-6">
-        {isEditing ? (
-          <div className="flex flex-col h-full animate-fade-in">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Edit Learner</h2>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsEditing(false);
-                  form.reset(); // Revert changes
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-            <StudentForm
-              form={form}
-              onSubmit={handleSubmit}
-              isBusy={isBusy}
-              selectedLearnerId={learnerId}
-              formError={formError}
-              classOptions={classOptions}
-              fieldOptions={fieldOptions}
-              tradeSubjects={catalogQuery.data?.trade_subjects ?? []}
-              fieldsOfStudy={Object.keys(
-                catalogQuery.data?.fields_of_study ?? {},
-              )}
-              toggleCoreSubject={toggleCoreSubject}
-              selectedCoreSubjects={selectedCoreSubjects}
-              subjectSummary={subjectSummary}
-              onFieldOfStudyChange={handleFieldOfStudyChange}
-            />
-          </div>
-        ) : (
-          <>
-            <StudentDetailView
-              student={learnerQuery.data}
-              onEdit={() => setIsEditing(true)}
-            />
-            <ResetSignIn learnerId={learnerQuery.data.student_id} />
-          </>
-        )}
-      </div>
+    <WorkspacePage panel={<LearnersPanel notesToReview={notesToReview} whose={whose} />}>
+      <PageStack>
+        <LearnerHeader band={band} line={line} name={name} />
+        <TabBar label="Learner" tabs={tabLinks} />
+        {isError && <ErrorMessage>The learner did not load. Refresh to try again.</ErrorMessage>}
+        <LearnerTabContent firstName={firstNameOf(name)} learner={learner} learnerId={learnerId} tab={tab} />
+      </PageStack>
     </WorkspacePage>
   );
 }

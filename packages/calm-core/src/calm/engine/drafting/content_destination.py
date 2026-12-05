@@ -41,7 +41,9 @@ class ContentDestination:
         if self._additions is not None:
             manifest = {**manifest, **await self._additions(draft, spec)}
         if draft.saved_as is not None:
-            await self._content.replace(draft.saved_as, manifest)
+            await self._content.replace(
+                draft.saved_as, manifest, based_on=draft.based_on, made_in=draft.made_in
+            )
             return draft.saved_as
         return await self._content.add(
             kind=draft.kind,
@@ -53,4 +55,5 @@ class ContentDestination:
                 "generator": generator,
                 "engine": {"draft_id": draft.draft_id},
             },
+            made_in=draft.made_in,
         )

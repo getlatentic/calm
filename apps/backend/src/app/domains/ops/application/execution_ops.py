@@ -17,6 +17,7 @@ from app.domains.experiments.infrastructure.models import Experiment, Experiment
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.infra.jobs.kinds import RUN_CONDITIONED_EXECUTION
 from app.infra.jobs.queue import JobQueue
+from app.shared.paging import FIRST_PAGE, PageRequest, fetch_page
 from app.shared.time import as_utc
 
 # Past these an execution is done: cancel is then an idempotent no-op, not a clobber.
@@ -42,19 +43,18 @@ def _row(
 
 
 async def recent_executions(
-    db: AsyncSession, *, limit: int = 50, status: str | None = None
-) -> list[dict[str, Any]]:
-    """Most-recent executions joined to their experiment, newest first."""
+    db: AsyncSession, *, status: str | None = None, request: PageRequest = FIRST_PAGE
+) -> tuple[list[dict[str, Any]], int]:
+    """One page of executions with their experiment, newest first; and how many in all."""
     stmt = (
         select(ExperimentExecution, Experiment.experiment_id, Experiment.experiment_code)
         .join(Experiment, Experiment.id == ExperimentExecution.experiment_db_id)
         .order_by(ExperimentExecution.created_at.desc())
-        .limit(limit)
     )
     if status:
         stmt = stmt.where(ExperimentExecution.status == status)
-    rows = (await db.execute(stmt)).all()
-    return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows]
+    rows, total = await fetch_page(db, stmt, request)
+    return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows], total
 
 
 async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:

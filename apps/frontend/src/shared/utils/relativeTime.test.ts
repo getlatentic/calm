@@ -7,9 +7,7 @@ const NOW = Date.parse("2026-09-27T14:05:00Z");
 describe("parseApiMoment", () => {
   it("reads a time sent without an offset as UTC", () => {
     expect(parseApiMoment("2026-09-27T14:00:00")).toBe(Date.parse("2026-09-27T14:00:00Z"));
-    expect(parseApiMoment("2026-09-27T14:00:00.123456")).toBe(
-      Date.parse("2026-09-27T14:00:00.123Z"),
-    );
+    expect(parseApiMoment("2026-09-27T14:00:00.123456")).toBe(Date.parse("2026-09-27T14:00:00.123Z"));
   });
 
   it("keeps the offset a time was sent with", () => {

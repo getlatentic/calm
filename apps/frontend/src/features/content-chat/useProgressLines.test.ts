@@ -10,23 +10,17 @@ const line = (id: number): ProgressLine => ({
 
 describe("appendLines", () => {
   it("puts fresh lines after those already read", () => {
-    expect(appendLines([line(1)], [line(2), line(3)]).map((l) => l.id)).toEqual(
-      [1, 2, 3],
-    );
+    expect(appendLines([line(1)], [line(2), line(3)]).map((l) => l.id)).toEqual([1, 2, 3]);
   });
 
   it("never shows a line twice", () => {
-    expect(
-      appendLines([line(1), line(2)], [line(2), line(3)]).map((l) => l.id),
-    ).toEqual([1, 2, 3]);
+    expect(appendLines([line(1), line(2)], [line(2), line(3)]).map((l) => l.id)).toEqual([1, 2, 3]);
   });
 
   it("drops what came before a run that starts", () => {
     const start: ProgressLine = { id: 5, kind: "start", data: {} };
 
-    expect(
-      appendLines([line(1), line(2)], [start, line(6)]).map((l) => l.id),
-    ).toEqual([5, 6]);
+    expect(appendLines([line(1), line(2)], [start, line(6)]).map((l) => l.id)).toEqual([5, 6]);
   });
 
   it("keeps only the latest few", () => {

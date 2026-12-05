@@ -37,7 +37,6 @@ from app.domains.experiments.application.experiment_views.execution import (
 from app.domains.experiments.application.experiment_views.experiment_response import (
     assemble_experiment_response,
     focal_candidate_response,
-    matches_experiment_query,
 )
 from app.domains.experiments.application.experiment_views.readiness import readiness_response
 from app.domains.experiments.application.filters import ExperimentListFilters
@@ -57,6 +56,7 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
+from app.shared.paging import Page, PageRequest
 
 
 class ExperimentHeaderReader(Protocol):
@@ -185,13 +185,16 @@ class ExperimentListQuery:
         self.evaluation_modes = evaluation_modes
         self.lesson_notes = lesson_notes
 
-    async def list_experiments(self, *, filters: ExperimentListFilters) -> list[ExperimentResponse]:
+    async def list_experiments(
+        self, *, filters: ExperimentListFilters, request: PageRequest
+    ) -> Page[ExperimentResponse]:
         return await list_experiment_views(
             self.queries,
             self.rows,
             self.evaluation_modes,
             self.lesson_notes,
             filters=filters,
+            request=request,
         )
 
 
@@ -307,17 +310,17 @@ async def list_experiment_views(
     lesson_notes: LessonNotesReader,
     *,
     filters: ExperimentListFilters,
-) -> list[ExperimentResponse]:
-    """Render every matching experiment, loading all N sets of view inputs at once.
+    request: PageRequest,
+) -> Page[ExperimentResponse]:
+    """Render one page of matching experiments, loading all N sets of view inputs at once.
 
     Same ``LoadedExperiment`` values and same ``experiment_view`` as the detail
     endpoint — only the loading differs, from ~10 queries per experiment to a
     constant number of ``IN(...)`` reads.
     """
     from app.domains.experiments.application.experiment_list_loader import load_experiment_list
-    from app.domains.experiments.application.service import ExperimentApplicationService
 
-    matching = await ExperimentApplicationService(queries).list_experiments(filters=filters)
+    matching, total = await queries.page_of_experiments(filters=filters, request=request)
     modes = await evaluation_modes.evaluation_modes_for_experiments(
         [experiment.id for experiment in matching]
     )
@@ -329,9 +332,7 @@ async def list_experiment_views(
         response = experiment_view(loaded).response
         response.evaluation_mode = modes.get(loaded.experiment.id)
         responses.append(response)
-    if filters.query is None or not filters.query.strip():
-        return responses
-    return [response for response in responses if matches_experiment_query(response, filters.query)]
+    return Page.of(responses, total, request)
 
 
 async def _annotate_evaluation_mode(

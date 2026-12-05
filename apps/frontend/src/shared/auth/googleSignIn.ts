@@ -9,8 +9,15 @@ export function googleSignInUrl(next: string): string {
   return `${API_BASE_URL}/auth/oidc/google/start?${query.toString()}`;
 }
 
+/** The sign-in page, which opens ``next`` once the visitor is signed in. */
+export function signInPath(next: string): string {
+  return `/sign-in?${new URLSearchParams({ next }).toString()}`;
+}
+
 /** A page of this site to open after sign-in; anything else opens the default. */
-export function safeNext(next: string | null, fallback = "/research"): string {
-  if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
+export function safeNext(next: null | string, fallback = "/app"): string {
+  if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+    return fallback;
+  }
   return next;
 }

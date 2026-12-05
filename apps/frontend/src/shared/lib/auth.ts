@@ -7,22 +7,28 @@ const CODE_KEY = "access_code";
 /** Where browsers kept the access code before it was named for every role. */
 const OLD_CODE_KEY = "teacher_code";
 const SESSION_KEY = "calm_session";
-export const AUTH_CHANGED_EVENT = "auth-changed";
+const AUTH_CHANGED_EVENT = "auth-changed";
 
 const notifyAuthChanged = () => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 };
 
-function read(key: string): string | null {
-  if (typeof window === "undefined") return null;
+function read(key: string): null | string {
+  if (typeof window === "undefined") {
+    return null;
+  }
   return localStorage.getItem(key);
 }
 
 /** The access code, moved once from where older browsers kept it. */
-export const getAccessCode = (): string | null => {
+export const getAccessCode = (): null | string => {
   const code = read(CODE_KEY);
-  if (code !== null) return code;
+  if (code !== null) {
+    return code;
+  }
   const old = read(OLD_CODE_KEY);
   if (old !== null) {
     localStorage.setItem(CODE_KEY, old);
@@ -31,10 +37,7 @@ export const getAccessCode = (): string | null => {
   return old;
 };
 
-export const getSessionToken = (): string | null => read(SESSION_KEY);
-
-/** Whichever credential is held: it changes whenever the signed-in person does. */
-export const getCredential = (): string | null => getSessionToken() ?? getAccessCode();
+export const getSessionToken = (): null | string => read(SESSION_KEY);
 
 export const setSessionToken = (token: string) => {
   localStorage.removeItem(CODE_KEY);
@@ -54,7 +57,9 @@ export const clearCredentials = () => {
 /** The headers that name the caller to the API. */
 export function authHeaders(): Record<string, string> {
   const session = getSessionToken();
-  if (session) return { Authorization: `Bearer ${session}` };
+  if (session) {
+    return { Authorization: `Bearer ${session}` };
+  }
   const code = getAccessCode();
   return code ? { "x-teacher-code": code } : {};
 }

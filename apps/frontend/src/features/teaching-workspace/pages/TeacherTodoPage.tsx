@@ -1,11 +1,41 @@
-import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Badge } from "@/shared/components/ui/badge";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
-import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
-
+import {
+  AllCaughtUp,
+  EmptyNotice,
+  LessonCard,
+  LessonList,
+  LoadError,
+  Summary,
+  TodoHeader,
+  TodoLayout,
+} from "../components/TodoParts";
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
+import { resolveTodoView, type TodoRow } from "../lib/todoView";
+
+function TodoLessons({ rows }: { rows: TodoRow[] }) {
+  return (
+    <LessonList>
+      {rows.map((row) => (
+        <LessonCard
+          key={row.id}
+          action={
+            <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href={row.planPath}>
+              Create plan
+            </Link>
+          }
+          badge={row.showBadge && <Badge variant="default">Under research study</Badge>}
+          title={row.title}
+          when={row.when}
+        />
+      ))}
+    </LessonList>
+  );
+}
 
 /**
  * Teacher "lessons to create" to-do: the subtopics in the current workspace that
@@ -13,89 +43,46 @@ import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
  * prioritise the ones a researcher has scoped into an investigation.
  */
 export default function TeacherTodoPage() {
-  const { currentWorkspace, isLoading: workspaceLoading } =
-    useTeachingWorkspace();
-  const { todo, lessons, isLoading, isError } = useWorkspaceLessons(
-    currentWorkspace?.id ?? null,
-  );
+  const { currentWorkspace, isLoading: workspaceLoading } = useTeachingWorkspace();
+  const { todo, lessons, isLoading, isError } = useWorkspaceLessons(currentWorkspace?.id ?? null);
+
+  const view = resolveTodoView({
+    workspace: currentWorkspace,
+    workspaceLoading,
+    isLoading,
+    isError,
+    todo,
+    lessonCount: lessons.length,
+  });
 
   return (
-    <main className="mx-auto w-full max-w-4xl p-6 md:p-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-(--ink)">
-            Lessons to create
-          </h1>
-          <p className="text-sm text-(--muted)">
-            {currentWorkspace
-              ? `${currentWorkspace.name} · ${currentWorkspace.subject_name}`
-              : "Subtopics that still need a lesson plan."}
-          </p>
-        </div>
-        <Link href="/research/teacher/lesson-plan">
-          <Button>Open lesson plan</Button>
-        </Link>
-      </header>
+    <TodoLayout>
+      <TodoHeader
+        action={
+          <Link className={buttonVariants()} href="/app/lesson-plan">
+            Open lesson plan
+          </Link>
+        }
+        subtitle={view.subtitle}
+        title="Lessons to create"
+      />
 
-      {!workspaceLoading && !currentWorkspace ? (
-        <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
-          You aren&apos;t assigned to a workspace yet. Ask a researcher to
-          assign your class — subjects, term and the scheme of work are
-          configured under Setup.
-        </p>
-      ) : null}
-      {isError ? (
-        <p className="mb-4 text-sm text-(--danger)">
-          Couldn&apos;t load lessons.
-        </p>
-      ) : null}
-      {isLoading ? (
-        <p className="text-sm text-(--muted)">Loading lessons…</p>
-      ) : null}
+      {view.showNoWorkspace && (
+        <EmptyNotice>
+          You aren&apos;t assigned to a workspace yet. Ask a researcher to assign your class — subjects, term and the
+          scheme of work are configured under Setup.
+        </EmptyNotice>
+      )}
+      {view.showError && <LoadError>Couldn&apos;t load lessons.</LoadError>}
+      {view.showLoading && <ContentSkeleton label="Loading lessons" />}
 
-      {!isLoading && currentWorkspace ? (
+      {view.showLessons && (
         <>
-          <p className="mb-3 text-sm text-(--muted)">
-            {todo.length} of {lessons.length} lessons still need a plan.
-          </p>
-          {todo.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
-              <h3 className="font-semibold text-(--ink)">All caught up 🎉</h3>
-              <p className="mt-1 text-sm text-(--muted)">
-                Every lesson in this class has a plan.
-              </p>
-            </div>
-          ) : (
-            <ul className="space-y-2">
-              {todo.map((lesson) => (
-                <li
-                  key={lesson.lesson_period_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-(--ink)">
-                        {lesson.lesson_title}
-                      </span>
-                      {lesson.under_research_study ? (
-                        <Badge variant="accent">Under research study</Badge>
-                      ) : null}
-                    </div>
-                    <p className="text-xs text-(--muted)">
-                      Week {lesson.week_number} · Period {lesson.period_number}
-                    </p>
-                  </div>
-                  <Link href={makePlanPath(lesson.lesson_period_id)}>
-                    <Button size="sm" variant="secondary">
-                      Create plan
-                    </Button>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <Summary>{view.summary}</Summary>
+          {view.allCaughtUp && <AllCaughtUp />}
+          {view.hasRows && <TodoLessons rows={view.rows} />}
         </>
-      ) : null}
-    </main>
+      )}
+    </TodoLayout>
   );
 }

@@ -1,7 +1,6 @@
-import { ExplanationBlock as ExplanationBlockType } from "./lesson-schema";
-import { stripSourceCitations } from "../text/strip-source-citations";
-
 import { RichText } from "../text/RichText";
+import { stripSourceCitations } from "../text/strip-source-citations";
+import { ExplanationBlock as ExplanationBlockType } from "./lesson-schema";
 
 /**
  * Render an `ExplanationBlock`'s markdown content as HTML.
@@ -18,13 +17,10 @@ export function ExplanationBlock({
   block: ExplanationBlockType;
   keepSourceCitations?: boolean;
 }) {
+  const prepare = keepSourceCitations ? undefined : stripSourceCitations;
   return (
-    <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
-      <RichText
-        text={block.content}
-        prepare={keepSourceCitations ? undefined : stripSourceCitations}
-        tables
-      />
+    <div className="prose prose-slate max-w-none text-foreground">
+      <RichText tables prepare={prepare} text={block.content} />
     </div>
   );
 }

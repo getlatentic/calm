@@ -13,8 +13,9 @@ from calm_study.design.types import (
     ExecutionErrorCategory,
     ExecutionStatus,
     Hypothesis,
+    InvestigationStatus,
 )
-from sqlalchemy import and_, case, delete, func, or_, select, update
+from sqlalchemy import and_, case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -47,6 +48,9 @@ from app.domains.experiments.domain.records import (
     ExperimentAdministrationRecord,
     ExperimentPlanBindingRecord,
 )
+from app.domains.experiments.infrastructure.experiment_list_statement import (
+    experiment_list_statement,
+)
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -59,6 +63,7 @@ from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.structure import Class, Course
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
+from app.shared.paging import PageRequest, fetch_page
 from app.shared.teaching_access import still_teaches
 from app.shared.time import utc_now
 
@@ -436,46 +441,12 @@ class ExperimentRepository:
         self._db.add(experiment)
         return experiment
 
-    async def list_experiments(
-        self,
-        *,
-        filters: ExperimentListFilters,
-    ) -> Sequence[Experiment]:
-        stmt = (
-            select(Experiment)
-            .join(TeacherWorkspace, Experiment.teacher_workspace_id == TeacherWorkspace.id)
-            .order_by(Experiment.created_at.desc())
-        )
-        if filters.workspace_id is not None:
-            stmt = stmt.where(Experiment.teacher_workspace_id == filters.workspace_id)
-        if filters.plan_version_id is not None:
-            stmt = stmt.where(Experiment.plan_version_id == filters.plan_version_id)
-        if filters.teacher_id is not None:
-            stmt = stmt.where(TeacherWorkspace.teacher_id == filters.teacher_id)
-        if filters.experiment_code is not None:
-            stmt = stmt.where(
-                Experiment.experiment_code.ilike(f"%{filters.experiment_code.strip()}%")
-            )
-        if filters.hypothesis is not None or filters.status is not None:
-            # LEFT join so experiments with no execution yet (created/eligible) survive.
-            stmt = stmt.outerjoin(
-                ExperimentExecution,
-                ExperimentExecution.experiment_db_id == Experiment.id,
-            )
-            exec_conditions = []
-            if filters.hypothesis is not None:
-                exec_conditions.append(ExperimentExecution.hypothesis == filters.hypothesis.value)
-            if filters.status is not None:
-                exec_conditions.append(ExperimentExecution.status == filters.status)
-            match = and_(*exec_conditions)
-            if filters.status is None:
-                # Lane discovery (hypothesis-only): also keep not-yet-run experiments
-                # visible so a researcher can find one and start that hypothesis. An
-                # explicit status filter stays strict (no un-run experiments).
-                match = or_(match, ExperimentExecution.id.is_(None))
-            stmt = stmt.where(match)
-        result = await self._db.execute(stmt.limit(filters.limit))
-        return result.scalars().unique().all()
+    async def page_of_experiments(
+        self, *, filters: ExperimentListFilters, request: PageRequest
+    ) -> tuple[list[Experiment], int]:
+        """One page of the experiments matching ``filters``, newest first; and how many match."""
+        rows, total = await fetch_page(self._db, experiment_list_statement(filters), request)
+        return [experiment for (experiment,) in rows], total
 
     async def evaluation_modes_for_experiments(
         self, experiment_db_ids: Sequence[uuid.UUID]
@@ -1133,11 +1104,28 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
-    async def list_investigations(self) -> Sequence[Investigation]:
-        result = await self._db.execute(
-            select(Investigation).order_by(Investigation.created_at.desc())
+    async def page_of_investigations(
+        self, request: PageRequest
+    ) -> tuple[list[tuple[Investigation, int]], int]:
+        """One page of studies, running ones first, then newest; each with its real experiments."""
+        experiment_count = func.count(Experiment.id)
+        statement = (
+            select(Investigation, experiment_count)
+            .outerjoin(
+                Experiment,
+                and_(
+                    Experiment.investigation_db_id == Investigation.id,
+                    Experiment.is_sandbox.is_(False),
+                ),
+            )
+            .group_by(Investigation.id)
+            .order_by(
+                case((Investigation.status == InvestigationStatus.ENDED, 1), else_=0),
+                Investigation.created_at.desc(),
+            )
         )
-        return result.scalars().all()
+        rows, total = await fetch_page(self._db, statement, request)
+        return [(investigation, int(count)) for investigation, count in rows], total
 
     async def next_investigation_code_sequence(self) -> int:
         result = await self._db.execute(select(Investigation.investigation_code))
@@ -1159,18 +1147,6 @@ class ExperimentRepository:
             .order_by(Experiment.created_at.asc())
         )
         return result.scalars().all()
-
-    async def count_experiments_for_investigation(
-        self, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
-    ) -> int:
-        """Count a study's member experiments (real ones only, unless asked)."""
-        stmt = select(func.count(Experiment.id)).where(
-            Experiment.investigation_db_id == investigation_db_id
-        )
-        if not include_sandbox:
-            stmt = stmt.where(Experiment.is_sandbox.is_(False))
-        result = await self._db.execute(stmt)
-        return int(result.scalar_one())
 
     async def list_lesson_period_ids_with_experiments(
         self, *, teacher_workspace_id: uuid.UUID

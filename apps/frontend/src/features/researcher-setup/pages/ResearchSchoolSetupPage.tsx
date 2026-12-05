@@ -1,63 +1,46 @@
-import { Link } from "@/shared/router";
-import { useSearchParams } from "@/shared/router";
+import { PAGE_SIZE } from "@/shared/api/page";
+import { DataTable } from "@/shared/components/data-table/DataTable";
+import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
+import { ListPage } from "@/shared/components/data-table/ListPage";
+import { tableView } from "@/shared/components/data-table/tableView";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { Link, useSearchParams } from "@/shared/router";
 
-import { SchoolDirectoryTable } from "../components/SchoolDirectoryTable";
+import { SCHOOL_COLUMNS } from "../components/schoolColumns";
 import { useResearchSchools } from "../hooks/useSchoolSetup";
 
-/** Researcher school directory — a table of schools, with the create form moved to its
- *  own `/research/setup/school/new` page. A just-created school (`?created=`) is
- *  highlighted at the top. */
+/** ``/admin/schools``: the real schools, newest first, so one just created (``?created=``) leads the first page. */
 export function ResearchSchoolSetupPage() {
-  const searchParams = useSearchParams();
-  const createdId = searchParams.get("created");
-  const schoolsQuery = useResearchSchools();
-  const schools = schoolsQuery.data ?? [];
+  const createdId = useSearchParams().get("created");
+  const { query, page, setPage } = useResearchSchools();
+  const total = query.data?.total ?? 0;
+  const view = tableView(
+    { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
+    { empty: "No schools yet.", error: "The schools did not load. Refresh to try again." },
+  );
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-3xl space-y-3">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-            School setup
-          </div>
-          <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-            Manage research schools before running experiments.
-          </h1>
-          <p className="text-base leading-relaxed text-[color:var(--muted)]">
-            Create a school, then open it to set up its classes, teachers, and learners.
-          </p>
-        </div>
-        <Link
-          href="/research/setup/school/new"
-          className="inline-flex shrink-0 rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
-        >
-          New school
-        </Link>
-      </header>
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-(--ink)">Current schools</h2>
-          <span className="text-sm text-(--muted)">{schools.length} schools</span>
-        </div>
-        {schoolsQuery.isLoading ? (
-          <p className="text-sm text-(--muted)">Loading schools…</p>
-        ) : schools.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
-            <h3 className="text-lg font-semibold text-(--ink)">No schools yet.</h3>
-            <p className="mt-2 text-sm text-(--muted)">
-              <Link
-                href="/research/setup/school/new"
-                className="font-semibold text-(--accent-deep) hover:underline"
-              >
-                Create the first school →
-              </Link>
-            </p>
-          </div>
-        ) : (
-          <SchoolDirectoryTable schools={schools} highlightId={createdId} />
-        )}
-      </section>
-    </main>
+    <ListPage
+      header={
+        <PageHeader
+          action={
+            <Link className={buttonVariants()} href="/admin/schools/new">
+              New school
+            </Link>
+          }
+          title="Schools"
+        />
+      }
+    >
+      <DataTable
+        columns={SCHOOL_COLUMNS}
+        getRowId={(school) => school.id}
+        highlightRowId={createdId}
+        label="Schools"
+        view={view}
+      />
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+    </ListPage>
   );
 }

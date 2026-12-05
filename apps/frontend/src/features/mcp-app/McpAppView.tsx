@@ -1,6 +1,10 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { McpAppFrame } from "./McpAppFrame";
+import { mcpAppMode } from "./mcpAppMode";
+import { FallbackView, LoadingView } from "./McpAppParts";
 import { useMcpView } from "./useMcpView";
 
 /**
@@ -15,29 +19,24 @@ export function McpAppView({
   revision,
   fallback,
 }: {
-  tool: string;
+  fallback: ReactNode;
   input: Record<string, unknown>;
   revision: string;
-  fallback: ReactNode;
-}) {
-  const state = useMcpView(tool, input);
-
-  if (state.status === "ready") return <McpAppFrame view={state.view} revision={revision} />;
-  if (state.status === "loading") {
-    return (
-      <p data-mcp-view="loading" className="text-sm text-(--muted)">
-        Loading…
-      </p>
-    );
+  tool: string;
+}): ReactElement {
+  const mode = mcpAppMode(useMcpView(tool, input));
+  switch (mode.kind) {
+    case "fallback":
+      return (
+        <FallbackView explained={mode.explained} marker={mode.marker}>
+          {fallback}
+        </FallbackView>
+      );
+    case "frame":
+      return <McpAppFrame revision={revision} view={mode.view} />;
+    case "loading":
+      return <LoadingView />;
+    default:
+      return assertNever(mode);
   }
-  return (
-    <div data-mcp-view={state.status === "none" ? "none" : "failed"}>
-      {state.status === "error" ? (
-        <p className="mb-3 text-xs text-(--muted)">
-          The server&apos;s view could not be shown, so this is the app&apos;s own.
-        </p>
-      ) : null}
-      {fallback}
-    </div>
-  );
 }

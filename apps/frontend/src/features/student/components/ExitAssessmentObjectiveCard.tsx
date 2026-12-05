@@ -1,11 +1,12 @@
 import type { UseFormReturn } from "react-hook-form";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
-import {
-  SurveyScaleSelect,
-  type SurveyScaleOption,
-} from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
+
+import { type SurveyScaleOption, SurveyScaleSelect } from "@/features/student/components/SurveyScaleSelect";
+import { objectiveTitle } from "@/features/student/lib/exitAssessmentRows";
+
+import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
 
 /** 1-5 answer options per the learner-model survey spec. */
 const CONFIDENCE_OPTIONS: readonly SurveyScaleOption[] = [
@@ -35,33 +36,31 @@ export function ExitAssessmentObjectiveCard({
   surveyIndex,
   form,
 }: {
+  form: UseFormReturn<AssessmentFormValues>;
   objective: ExitAssessmentObjective;
   objectiveNumber: number;
   surveyIndex: number;
-  form: UseFormReturn<AssessmentFormValues>;
 }) {
+  const title = objectiveTitle(objective);
   return (
-    <article className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <h3 className="mb-3 font-semibold text-(--ink)">
-        About Objective {objectiveNumber}:{" "}
-        {objective.objective_text ?? objective.lesson_objective_id}
-      </h3>
-      {/* One survey question per row — side-by-side selects read as one combined
-          question and cramp on small screens. */}
-      <div className="flex flex-col gap-4">
+    <Panel as="article">
+      <SurveyHeading>
+        About Objective {objectiveNumber}: {title}
+      </SurveyHeading>
+      <SurveyStack>
         <SurveyScaleSelect
           form={form}
           name={`survey.${surveyIndex}.confidence`}
-          question="How sure are you that you can do this by yourself?"
           options={CONFIDENCE_OPTIONS}
+          question="How sure are you that you can do this by yourself?"
         />
         <SurveyScaleSelect
           form={form}
           name={`survey.${surveyIndex}.perceived_difficulty`}
-          question="How difficult was this for you?"
           options={DIFFICULTY_OPTIONS}
+          question="How difficult was this for you?"
         />
-      </div>
-    </article>
+      </SurveyStack>
+    </Panel>
   );
 }

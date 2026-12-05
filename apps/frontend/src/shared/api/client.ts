@@ -1,12 +1,13 @@
-const DEFAULT_API_BASE = "http://localhost:8000";
 import { authHeaders } from "@/shared/lib/auth";
 
-// Baked in at build time by Vite (.env.production / the deploy pipeline).
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE;
+const DEFAULT_API_BASE = "http://localhost:8000";
 
-function buildApiHeaders(options?: RequestInit): Headers {
+// Baked in at build time by Vite (.env.production / the deploy pipeline).
+const configuredBase: unknown = import.meta.env.VITE_API_BASE_URL;
+export const API_BASE_URL = typeof configuredBase === "string" ? configuredBase : DEFAULT_API_BASE;
+
+function applyContentType(headers: Headers, options?: RequestInit): void {
   const method = options?.method ?? "GET";
-  const headers = new Headers(options?.headers);
   const hasBody = options?.body != null;
 
   if (hasBody && !headers.has("Content-Type")) {
@@ -15,9 +16,12 @@ function buildApiHeaders(options?: RequestInit): Headers {
   if (!hasBody && (method === "GET" || method === "HEAD")) {
     headers.delete("Content-Type");
   }
+}
 
-  for (const [name, value] of Object.entries(authHeaders())) headers.set(name, value);
-
+function buildApiHeaders(options?: RequestInit): Headers {
+  const headers = new Headers(options?.headers);
+  applyContentType(headers, options);
+  Object.entries(authHeaders()).forEach(([name, value]) => headers.set(name, value));
   return headers;
 }
 
@@ -39,21 +43,17 @@ async function apiRequest(path: string, options?: RequestInit): Promise<Response
   return response;
 }
 
-export async function apiFetch<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
+export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await apiRequest(path, options);
   // A 204 has no body to parse: the request did what it asked, and answers nothing.
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
 }
 
 /** Fetches a binary API payload while keeping the original response headers. */
-export async function apiFetchBlob(
-  path: string,
-  options?: RequestInit
-): Promise<{ blob: Blob; response: Response }> {
+export async function apiFetchBlob(path: string, options?: RequestInit): Promise<{ blob: Blob; response: Response }> {
   const response = await apiRequest(path, options);
   return {
     blob: await response.blob(),

@@ -6,56 +6,52 @@
  * the Python `workflow_service.py` — this file only types the wire payload.
  */
 
-export type WorkflowStatusKind =
-  | "done"
-  | "in_progress"
-  | "ready"
-  | "pending"
-  | "failed"
-  | "not_applicable";
+export type WorkflowStatusKind = "done" | "failed" | "in_progress" | "not_applicable" | "pending" | "ready";
 
 /** One row inside a phase. */
 export type WorkflowItem = {
+  /**
+   * Verb-specific button label (e.g. "Preview C0 pack", "Review decisions").
+   *  Wire field name is snake_case to match the rest of the API surface.
+   */
+  action_label?: null | string;
+  count?: null | string;
+  /** Drill-through target relative to the experiment base path. */
+  href?: null | string;
   id: string;
   label: string;
+  reason?: null | string;
   status: WorkflowStatusKind;
-  count?: string | null;
   /** ISO datetime string of last activity for this row. */
-  timestamp?: string | null;
-  /** Drill-through target relative to the experiment base path. */
-  href?: string | null;
-  /** Verb-specific button label (e.g. "Preview C0 pack", "Review decisions").
-   *  Wire field name is snake_case to match the rest of the API surface. */
-  action_label?: string | null;
-  reason?: string | null;
+  timestamp?: null | string;
 };
 
 /** One phase of the protocol — typically grouped 1–5 items. */
 export type WorkflowPhase = {
+  description?: null | string;
   id: string;
-  title: string;
-  description?: string | null;
   items: WorkflowItem[];
+  title: string;
 };
 
 /** Backend-computed "what should the researcher do next" suggestion. */
-export type WorkflowNextAction = {
+type WorkflowNextAction = {
+  href?: null | string;
   label: string;
-  href?: string | null;
 };
 
 /** Top-level rollup feeding the progress bar above the accordion. */
 export type WorkflowSummary = {
   done: number;
-  total: number;
   pct: number;
+  total: number;
 };
 
 /** The complete workflow view, one HTTP round-trip. */
 export type WorkflowSnapshot = {
+  attention: WorkflowItem[];
   experiment_id: string;
+  next_action?: null | WorkflowNextAction;
   phases: WorkflowPhase[];
   summary: WorkflowSummary;
-  next_action?: WorkflowNextAction | null;
-  attention: WorkflowItem[];
 };

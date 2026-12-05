@@ -41,6 +41,7 @@ from app.domains.experiments.application.investigation_store import Investigatio
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 
 if TYPE_CHECKING:
     # Used only in type annotations on the route's private DTO converters
@@ -119,14 +120,17 @@ async def create_investigation(
     return _detail(investigation, detail)
 
 
-@router.get("", response_model=list[InvestigationSummaryResponse])
+@router.get("", response_model=Page[InvestigationSummaryResponse])
 async def list_investigations(
+    request: PageRequest = Depends(page_request),
     repository: InvestigationQueryReader = Depends(investigation_query_reader),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
-) -> list[InvestigationSummaryResponse]:
+) -> Page[InvestigationSummaryResponse]:
     service = InvestigationApplicationService(repository)
-    rows = await service.list_investigations()
-    return [_summary(investigation, count) for investigation, count in rows]
+    rows, total = await service.list_investigations(request)
+    return Page.of(
+        [_summary(investigation, count) for investigation, count in rows], total, request
+    )
 
 
 @router.get("/published-study", response_model=PublishedStudyResponse)

@@ -1,70 +1,40 @@
-import { Link } from "@/shared/router";
+import { ListPage } from "@/shared/components/data-table/ListPage";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 
-import { Card } from "@/shared/components/ui/card";
+import type { EvaluationHypothesis } from "../types";
 
-import { RaterQueueTable } from "../components/RaterQueueTable";
-import { useEvaluationQueue } from "../hooks/useEvaluation";
+import { NextItemLink } from "../components/NextItemLink";
+import { RaterQueueBody } from "../components/RaterQueueBody";
+import { useWorkQueuePage } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
-import { EvaluationHypothesis } from "../types";
+import { queueLede } from "../services/queueLede";
+import { workKindOf } from "../services/workItems";
 
-type RaterQueuePageProps = {
-  hypothesis: EvaluationHypothesis;
-};
+const TITLE: Record<EvaluationHypothesis, string> = { H1: "Revision-note reviews", H2: "Learner comparisons" };
 
-/** Renders one rater queue at a time so H1 and H2 stay operationally separate. */
-export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
+/** One kind of rating work at a time, so the two queues stay operationally separate. */
+export function RaterQueuePage({ hypothesis }: { hypothesis: EvaluationHypothesis }) {
   const { session, isHydrated } = useRaterSession();
-  const queueQuery = useEvaluationQueue(hypothesis, session?.rater_id);
-  const nextPacket = queueQuery.data?.find((packet) => !packet.rating);
+  const queue = useWorkQueuePage(session?.rater_id, workKindOf(hypothesis));
+  const { data } = queue.query;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          {hypothesis === "H1" ? "Revision-note queue" : "Comparison queue"}
-        </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          {hypothesis === "H1" ? "Revision-note reviews" : "Learner comparisons"}
-        </h1>
-      </header>
-
-      {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Loading your queue…</p>
-      ) : !session ? (
-        <p className="text-sm text-[color:var(--muted)]">
-          Sign in with your rater account to view this queue.
-        </p>
-      ) : (
-        <Card size="lg" className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                Queue
-              </p>
-              <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-                {queueQuery.data?.length ?? 0} revision notes available
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              {nextPacket ? (
-                <Link
-                  className="inline-flex items-center rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-                  href={`/research/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`}
-                >
-                  Continue next revision note
-                </Link>
-              ) : null}
-              <Link
-                className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-                href="/research/rater"
-              >
-                Back to rater home
-              </Link>
-            </div>
-          </div>
-          <RaterQueueTable hypothesis={hypothesis} packets={queueQuery.data ?? []} />
-        </Card>
-      )}
-    </main>
+    <ListPage
+      header={
+        <PageHeader
+          action={<NextItemLink label="Continue next" queue={data} />}
+          lede={queueLede(data)}
+          title={TITLE[hypothesis]}
+        />
+      }
+    >
+      <RaterQueueBody
+        empty="No revision notes are ready for review yet."
+        isHydrated={isHydrated}
+        queue={queue}
+        session={session}
+        signedOut="Sign in with your rater account to view this queue."
+      />
+    </ListPage>
   );
 }

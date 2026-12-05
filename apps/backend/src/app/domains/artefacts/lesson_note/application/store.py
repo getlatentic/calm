@@ -9,6 +9,7 @@ from calm.json_types import JsonObject
 from calm.lesson_note.domain.note import LessonNote
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.types import ArtefactReviewStatus
+from calm.versions import VersionHistory
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -40,6 +41,26 @@ class LessonNotes(Protocol):
 
     async def get(self, db: AsyncSession, artefact_id: str) -> StoredLessonNote | None: ...
 
-    async def get_for_update(
-        self, db: AsyncSession, artefact_id: str
-    ) -> StoredLessonNote | None: ...
+    async def history(self, db: AsyncSession, artefact_id: str) -> VersionHistory | None:
+        """The note's versions and the approved one; none when there is no such note."""
+        ...
+
+    async def version_body(
+        self, db: AsyncSession, artefact_id: str, number: int
+    ) -> JsonObject | None: ...
+
+    async def revise(  # noqa: PLR0913  (a version, and where it was made from)
+        self,
+        db: AsyncSession,
+        artefact_id: str,
+        manifest: JsonObject,
+        *,
+        summary: str | None,
+        based_on: int | None = None,
+        chat_id: str | None = None,
+    ) -> int:
+        """Add a version of the note made from ``based_on``; answers its number.
+
+        The caller commits.
+        """
+        ...

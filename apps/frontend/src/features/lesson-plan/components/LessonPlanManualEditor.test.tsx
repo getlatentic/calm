@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import type { EditableSessionPlan } from "../api/manualEdit";
+
 import { LessonPlanManualEditor } from "./LessonPlanManualEditor";
 
-afterEach(cleanup);
-
 const plan = {
-  lesson_plan_objectives: [
-    { lesson_objective_id: "O1", objective_text: "Simplify." },
-  ],
+  lesson_plan_objectives: [{ lesson_objective_id: "O1", objective_text: "Simplify." }],
   entry_behaviour: [],
   instructional_materials: [],
   references: [],
@@ -29,14 +26,7 @@ const plan = {
 } as unknown as EditableSessionPlan;
 
 const open = (onSave = vi.fn()) => {
-  render(
-    <LessonPlanManualEditor
-      sessionPlan={plan}
-      onSave={onSave}
-      onCancel={vi.fn()}
-      isSaving={false}
-    />,
-  );
+  render(<LessonPlanManualEditor isSaving={false} sessionPlan={plan} onCancel={vi.fn()} onSave={onSave} />);
   return onSave;
 };
 
@@ -44,10 +34,7 @@ it("cannot save until something is changed", () => {
   open();
 
   expect(screen.getByText("No changes")).toBeTruthy();
-  expect(
-    (screen.getByRole("button", { name: "Save edits" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect((screen.getByRole("button", { name: "Save edits" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("marks an edited step and counts the change", () => {
@@ -74,8 +61,8 @@ it("saves the edited minutes and activity text, keeping what was not touched", (
 
   const saved = onSave.mock.calls[0][0] as unknown as {
     steps: {
+      activities: { sets_work?: boolean; what: string }[];
       estimated_minutes: number;
-      activities: { what: string; sets_work?: boolean }[];
     }[];
   };
   expect(saved.steps[0].estimated_minutes).toBe(8);

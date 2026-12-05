@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { ContentTypeInfo } from "@/features/content/types";
+
 import { CreateMaterial } from "./CreateMaterial";
 
 const generation = vi.hoisted(() => ({
@@ -10,9 +11,9 @@ const generation = vi.hoisted(() => ({
     create: vi.fn(),
     isPending: false,
     isError: false,
-    failure: null as string | null,
+    failure: null as null | string,
   },
-  lines: [] as { id: number; kind: string; data: Record<string, unknown> }[],
+  lines: [] as { data: Record<string, unknown>; id: number; kind: string }[],
 }));
 
 vi.mock("../hooks/useContent", () => ({
@@ -45,11 +46,10 @@ beforeEach(() => {
   };
   generation.lines = [];
 });
-afterEach(cleanup);
 
 const row = () => (
   <ul>
-    <CreateMaterial info={deck} planVersionId="LPV-1" noteApproved />
+    <CreateMaterial noteApproved info={deck} planVersionId="LPV-1" />
   </ul>
 );
 
@@ -77,8 +77,7 @@ it("opens the instructions box only when asked, and sends what was typed", () =>
 });
 
 it("keeps the agent's work and says why it stopped, with a way to try again", () => {
-  generation.state.failure =
-    "the writer left issues: ['step02: slide 2 has 5 points']";
+  generation.state.failure = "the writer left issues: ['step02: slide 2 has 5 points']";
   generation.lines = [{ id: 1, kind: "agent_text", data: { part_id: "t", text: "One check is open." } }];
 
   render(row());

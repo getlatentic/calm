@@ -4,19 +4,21 @@ export const MCP_APP_MIME = "text/html;profile=mcp-app";
 
 /** The origins a view asks to reach, as its resource declares them. */
 export type ViewCsp = {
-  connectDomains?: string[];
-  resourceDomains?: string[];
-  frameDomains?: string[];
   baseUriDomains?: string[];
+  connectDomains?: string[];
+  frameDomains?: string[];
+  resourceDomains?: string[];
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The `ui://` resource a tool draws its result in, from the tool's metadata. */
-export function viewUriOf(tool: { _meta?: Record<string, unknown> }): string | null {
-  const meta = tool._meta;
-  if (!meta) return null;
+export function viewUriOf(tool: { _meta?: Record<string, unknown> }): null | string {
+  const { _meta: meta } = tool;
+  if (!meta) {
+    return null;
+  }
   const nested = isRecord(meta.ui) ? meta.ui.resourceUri : undefined;
   const uri = typeof nested === "string" ? nested : meta["ui/resourceUri"];
   return typeof uri === "string" && uri.startsWith("ui://") ? uri : null;
@@ -70,7 +72,9 @@ export function contentSecurityPolicy(csp: ViewCsp): string {
 export function viewDocument(html: string, csp: ViewCsp): string {
   const meta = `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(csp)}">`;
   const head = /<head[^>]*>/i.exec(html);
-  if (!head) return `${meta}${html}`;
+  if (!head) {
+    return `${meta}${html}`;
+  }
   const end = head.index + head[0].length;
   return `${html.slice(0, end)}${meta}${html.slice(end)}`;
 }

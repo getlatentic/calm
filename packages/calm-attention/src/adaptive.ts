@@ -1,9 +1,10 @@
 import type { Decider, Verdict } from "./decider";
 import type { GazeFeatures } from "./events";
 import type { LearnerModel } from "./learner";
+
 import { featureVector, probability } from "./logistic";
 
-export const ADAPTIVE_VERSION = "adaptive-0.1";
+const ADAPTIVE_VERSION = "adaptive-0.1";
 
 /**
  * Proposes a check-in from a model that starts as a rule of thumb and is refitted to the learner's
@@ -21,7 +22,11 @@ export class AdaptiveDecider implements Decider {
   }
 
   verdict(_nowMs: number, features: GazeFeatures): Verdict {
-    const score = probability(this.learner.model(), featureVector(features), this.learner.profile.preferences.sensitivity);
+    const score = probability(
+      this.learner.model(),
+      featureVector(features),
+      this.learner.profile.preferences.sensitivity,
+    );
     return { propose: score >= this.proposeAbove, score };
   }
 }

@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from calm.engine.drafting.service import DraftingService
+from calm.engine.drafting.view import DraftView
 from calm.json_types import JsonObject
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -20,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
 from app.domains.content.application.catalogue import ContentCatalogue
-from app.domains.content_engine.mcp.caller import caller, permit, permit_planning
+from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload, as_payload
 from app.domains.curriculum.models.curriculum import CurriculumSubtopic
@@ -152,14 +153,25 @@ def add_discovery_tools(
         """
         async with sessions() as db:
             signed_in = await caller(db, ctx.headers)
-            view = await refusing(drafting(db).read(draft_id=draft_id, by=signed_in.by))
-            draft = view.draft
-            if draft.session_id is not None:
-                await refusing(permit_planning(db, signed_in, draft.session_id))
-                lesson = await refusing(drafting(db).lesson_period(draft.session_id))
-            elif draft.plan_version_id is not None:
-                await refusing(permit(db, signed_in, "read", plan_version_id=draft.plan_version_id))
-                lesson = await refusing(drafting(db).lesson(draft.plan_version_id))
-            else:
-                raise ToolError("the draft is not for a lesson")
+            _, lesson = await lesson_of_draft(db, drafting, signed_in, draft_id)
             return as_payload(lesson)
+
+
+async def lesson_of_draft(
+    db: AsyncSession,
+    drafting: Callable[[AsyncSession], DraftingService],
+    signed_in: Caller,
+    draft_id: str,
+) -> tuple[DraftView, JsonObject]:
+    """The draft, and what its caller may read about the lesson it is for."""
+    view = await refusing(drafting(db).read(draft_id=draft_id, by=signed_in.by))
+    draft = view.draft
+    if draft.session_id is not None:
+        await refusing(permit_planning(db, signed_in, draft.session_id))
+        lesson = await refusing(drafting(db).lesson_period(draft.session_id))
+    elif draft.plan_version_id is not None:
+        await refusing(permit(db, signed_in, "read", plan_version_id=draft.plan_version_id))
+        lesson = await refusing(drafting(db).lesson(draft.plan_version_id))
+    else:
+        raise ToolError("the draft is not for a lesson")
+    return view, lesson

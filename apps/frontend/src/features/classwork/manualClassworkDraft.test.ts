@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExistingClassworkItem } from "./api/manualClasswork";
+
 import {
   buildManualClassworkPayload,
+  type ClassworkDraft,
   draftFromExistingItems,
   emptyClassworkItem,
   manualClassworkIssues,
-  type ClassworkDraft,
 } from "./manualClassworkDraft";
 
 const OBJECTIVE_IDS = new Set(["lop01", "lop02"]);
@@ -38,9 +39,7 @@ describe("buildManualClassworkPayload", () => {
 
   it("emits option_misconceptions for wrong options only (FD-03)", () => {
     const draft: ClassworkDraft = {
-      items: [
-        { ...validItem(), distractorMisconceptions: { A: "off_by_one", B: "ignored_correct" } },
-      ],
+      items: [{ ...validItem(), distractorMisconceptions: { A: "off_by_one", B: "ignored_correct" } }],
     };
     // B is the correct option (dropped); A is the only filled wrong option.
     expect(buildManualClassworkPayload(draft).items[0].option_misconceptions).toEqual({
@@ -61,9 +60,17 @@ describe("manualClassworkIssues", () => {
 
   it("flags fewer than two filled options", () => {
     const draft: ClassworkDraft = {
-      items: [{ ...validItem(), options: [{ key: "A", text: "3" }, { key: "B", text: "" }] }],
+      items: [
+        {
+          ...validItem(),
+          options: [
+            { key: "A", text: "3" },
+            { key: "B", text: "" },
+          ],
+        },
+      ],
     };
-    expect(manualClassworkIssues(draft, OBJECTIVE_IDS).some((i) => /two options/.test(i))).toBe(true);
+    expect(manualClassworkIssues(draft, OBJECTIVE_IDS).some((i) => i.includes("two options"))).toBe(true);
   });
 
   it("flags a correct option that is blank or unset", () => {

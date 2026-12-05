@@ -2,13 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
-import {
-  DEFAULT_PANEL_WIDTH,
-  MAX_PANEL_WIDTH,
-  MIN_PANEL_WIDTH,
-  clampPanelWidth,
-  usePanelWidth,
-} from "./panelWidth";
+import { clampPanelWidth, DEFAULT_PANEL_WIDTH, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, usePanelWidth } from "./panelWidth";
 
 beforeEach(() => window.localStorage.clear());
 

@@ -54,7 +54,12 @@ class PlanDestination:
         try:
             if draft.saved_as is not None:
                 return await self._planning.revise(
-                    draft.saved_as, session_of(draft), plan.content, generator=generator
+                    draft.saved_as,
+                    session_of(draft),
+                    plan.content,
+                    generator=generator,
+                    based_on=draft.based_on,
+                    made_in=draft.made_in,
                 )
             return await self._planning.save(
                 session_of(draft),
@@ -62,6 +67,7 @@ class PlanDestination:
                 draft.author,
                 source_type=DOCUMENT_IMPORT if draft.source else GENERATED,
                 generator=generator,
+                made_in=draft.made_in,
             )
         except PlanRefusedError as error:
             lines = issue_lines(error.issues, plan.places)

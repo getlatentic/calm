@@ -36,6 +36,7 @@ from app.domains.evaluation.application.blinding_queries import (
     BlindingKeyProjector,
 )
 from app.domains.evaluation.application.dataset_queries import DatasetProjector
+from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.experiment_statistics import (
     ExperimentStatisticsDependencies,
 )
@@ -53,6 +54,7 @@ from app.domains.evaluation.application.peer_ports import (
     PackArtefactsPort,
     TextbookExcerptReader,
 )
+from app.domains.evaluation.application.rater_identity import rater_for_actor
 from app.domains.evaluation.application.rating_commands import RatingCommandDependencies
 from app.domains.evaluation.application.rating_import_service import (
     RatingImportApplicationService,
@@ -76,7 +78,8 @@ from app.domains.expert_content.infrastructure.textbook_excerpt_reader import (
 )
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.shared.auth import Actor, get_actor
-from app.shared.authz import enforce
+from app.shared.authz import enforce, requires
+from app.shared.roles import ROLE_RATER
 
 
 def experiment_repository(db: AsyncSession = Depends(get_db)) -> ExperimentRepository:
@@ -348,3 +351,20 @@ def blinding_reader(
 def study_ratings_reader() -> StudyRatingsReader:
     """The study's recorded ratings; they need no experiment repository."""
     return SqlAlchemyStudyRatings()
+
+
+async def rater_id_read(
+    rater_id: str,
+    actor: Actor = Depends(requires(obj="rating:*", act="read")),
+    identities: RaterIdentityReader = Depends(rater_identity_reader),
+) -> str:
+    """The rater whose work is read: a rater reads their own, a manager reads any rater's."""
+    if actor.role != ROLE_RATER:
+        return rater_id
+    try:
+        own = await rater_for_actor(identities, actor_user_id=actor.teacher_id)
+    except EvaluationApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    if own.rater_id != rater_id:
+        raise HTTPException(status_code=403, detail="a rater reads only their own work")
+    return rater_id

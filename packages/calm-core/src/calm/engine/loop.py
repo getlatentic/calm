@@ -7,6 +7,7 @@ those of the external servers its type lists, and no others.
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
@@ -170,6 +171,8 @@ class Request:
     student_id: str | None = None
     #: The generator to write with when it is not the type's default: its spec is the draft's.
     generator: str | None = None
+    #: The version of ``content_id`` to revise; without it the version rule picks.
+    base_version: int | None = None
 
     def opening(self) -> JsonObject:
         """The arguments that open the draft."""
@@ -181,8 +184,22 @@ class Request:
             "content_id": self.content_id,
             "student_id": self.student_id,
             "generator": self.generator,
+            "base_version": self.base_version,
         }
         return {name: value for name, value in fields.items() if value is not None}
+
+
+@dataclass(frozen=True)
+class Said:
+    """A teacher's message to a conversation, and what goes with it."""
+
+    text: str
+    #: What came before it, told only to a writer that does not already have it in its history.
+    earlier: str = ""
+    #: Text the teacher selected without saying where it is: the draft is searched for it.
+    pointed: str = ""
+    #: The version of the content to change; without it the version rule picks.
+    base_version: int | None = None
 
 
 class Writer(Protocol):
@@ -296,7 +313,7 @@ class Engine:
         """
         async with self._conversation(request, key, for_teacher) as conversation:
             try:
-                outcome: Built | Exception = await conversation.say(request.feedback)
+                outcome: Built | Exception = await conversation.say(Said(request.feedback))
             except Exception as error:
                 refusal = _refusal_in(error)
                 if refusal is None:
@@ -388,25 +405,55 @@ class Engine:
         """
         if self._checker is None or request.source:
             return ""
-        checker, parts, brief = self._checker(), state["parts"], state["brief"]
-        if not isinstance(parts, dict) or not isinstance(brief, dict):
-            return ""
-        found: list[str] = []
-        for unit in state["units"] if isinstance(state["units"], list) else []:
-            part = parts.get(str(unit.get("unit_id"))) if isinstance(unit, dict) else None
-            if before is not None and isinstance(unit, dict):
-                if part == before.get(str(unit.get("unit_id"))):
-                    continue
-            if isinstance(unit, dict) and isinstance(part, dict):
-                held = _fields_of(state.get("part_schemas"), unit)
-                errors = await checker.errors(brief, unit_context(lesson, unit, held), part)
-                found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
+        found = await second_reading(self._checker(), state, lesson, before)
         return (
             f"A second reader found these errors; correct each with revise_part: {found}. "
             f"{READ_FIRST}"
             if found
             else ""
         )
+
+
+#: Parts read at once: each reading can run an agent server of its own.
+_READING_SLOTS = 4
+
+
+async def _awaited(call: Awaitable[list[str]], slots: asyncio.Semaphore) -> list[str]:
+    async with slots:
+        return await call
+
+
+async def second_reading(
+    checker: Checker, state: JsonObject, lesson: JsonObject, before: JsonObject | None = None
+) -> list[str]:
+    """What the checker finds wrong in each finished part of a draft, one line to an error.
+
+    The parts are read together: each reading is a model call, and a draft of many parts read one
+    after another outlasts the time a tool call is given.
+
+    With ``before``, the parts a revision started from, a part that is unchanged is not read.
+    """
+    parts, brief = state["parts"], state["brief"]
+    if not isinstance(parts, dict) or not isinstance(brief, dict):
+        return []
+    reads: list[tuple[str, Awaitable[list[str]]]] = []
+    for unit in state["units"] if isinstance(state["units"], list) else []:
+        if not isinstance(unit, dict):
+            continue
+        unit_id = str(unit.get("unit_id"))
+        part = parts.get(unit_id)
+        if not isinstance(part, dict) or (before is not None and part == before.get(unit_id)):
+            continue
+        held = _fields_of(state.get("part_schemas"), unit)
+        reads.append((unit_id, checker.errors(brief, unit_context(lesson, unit, held), part)))
+    slots = asyncio.Semaphore(_READING_SLOTS)
+    try:
+        async with asyncio.TaskGroup() as group:
+            tasks = [(unit_id, group.create_task(_awaited(read, slots))) for unit_id, read in reads]
+    except ExceptionGroup as failed:
+        # The first failure as it was raised, so the caller sees a refusal and not a group.
+        raise failed.exceptions[0] from None
+    return [f"the {unit_id} part: {error}" for unit_id, task in tasks for error in task.result()]
 
 
 class Conversation:
@@ -439,15 +486,14 @@ class Conversation:
         if isinstance(self._kept, Stoppable):
             await self._kept.stop()
 
-    async def say(self, message: str, earlier: str = "", pointed: str = "") -> Built:
-        """Have the writer act on ``message`` and save the version it makes.
-
-        ``earlier`` is what came before the message, told only to a writer that does not already
-        have it in its history. ``pointed`` is text the teacher selected without saying where it
-        is: the draft is searched for it, and the writer is told the unit and field it is in.
-        """
+    async def say(self, said: Said) -> Built:
+        """Have the writer act on what the teacher said and save the version it makes."""
+        message, earlier, pointed = said.text, said.earlier, said.pointed
         before = await self._version()
-        draft = await tool_json(self._client, "start_draft", self._request.opening())
+        opening = self._request.opening()
+        if said.base_version is not None:
+            opening["base_version"] = said.base_version
+        draft = await tool_json(self._client, "start_draft", opening)
         if pointed:
             message = f"{message}\n\n{await self._where(draft, pointed)}"
         request = replace(self._request, feedback=message)
