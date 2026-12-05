@@ -8,6 +8,7 @@ import {
   HomeCrumb,
   MainColumn,
   Page,
+  ResearchPreviewBadge,
   ShellLayout,
   Sidebar,
   SidebarFootnote,
@@ -59,6 +60,7 @@ export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }
           <SidebarToggle open={open} onToggle={toggleSidebar} />
           <HomeCrumb hasTitle={hasTitle} />
           {hasTitle && <TitleCrumb>{title}</TitleCrumb>}
+          <ResearchPreviewBadge />
         </TopBar>
         <Page>{children}</Page>
       </MainColumn>

@@ -53,7 +53,7 @@ export function TourCard({ offer, onPick, onSkip }: Props) {
   return (
     <TourBackdrop>
       <TourDialog>
-        <TourEyebrow>Guided tour · 2 minutes</TourEyebrow>
+        <TourEyebrow>Research preview · Guided tour · 2 minutes</TourEyebrow>
         <TourTitle>CALM is a personalised learning tool which also tracks your focus.</TourTitle>
         <TourIntro>
           It uses your live camera to track where on the lesson you’re looking. So when you gaze elsewhere for some
