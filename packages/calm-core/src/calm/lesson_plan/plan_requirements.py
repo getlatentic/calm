@@ -8,6 +8,7 @@ grammar.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -77,11 +78,58 @@ def _untaught(plan: Mapping[str, Any]) -> list[str]:
     ]
 
 
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _numbers(text: object) -> tuple[str, ...]:
+    """The numbers a question is about, in order: two questions about the same numbers repeat."""
+    return tuple(_NUMBER.findall(str(text)))
+
+
+def _taught_items(plan: Mapping[str, Any]) -> dict[tuple[str, ...], str]:
+    """The problems the core steps work or set, by their numbers, each with where it is."""
+    items: dict[tuple[str, ...], str] = {}
+    for step in _steps(plan):
+        if step.get("step_kind") != "core":
+            continue
+        for block in step.get("blocks") or []:
+            text = block.get("problem") or block.get("question")
+            if len(numbers := _numbers(text)) >= 2:
+                items.setdefault(numbers, f"{block.get('type')} in {step.get('step_id')}")
+    return items
+
+
+def _checks(plan: Mapping[str, Any]) -> list[tuple[str, object]]:
+    """What the plan asks to see whether students learned it: each with where it is."""
+    asked = [
+        (f"{step.get('step_id')} {block.get('id')}", block.get("question"))
+        for step in _steps(plan)
+        if step.get("step_kind") == "evaluation"
+        for block in step.get("blocks") or []
+    ]
+    asked += [
+        (f"assessment {position}", item.get("question"))
+        for position, item in enumerate(plan.get("assessments") or [], start=1)
+    ]
+    return asked
+
+
+def _repeated_items(plan: Mapping[str, Any]) -> list[str]:
+    taught = _taught_items(plan)
+    return [
+        f"{where}: asks {str(question)[:60]!r}, the {taught[numbers]} on the same numbers; "
+        "ask about new numbers, so the check shows more than that the answer was remembered"
+        for where, question in _checks(plan)
+        if (numbers := _numbers(question)) in taught
+    ]
+
+
 def unmet(plan: Mapping[str, Any], *, duration_minutes: int | None) -> list[str]:
     """What the plan leaves of the spec's requirements; empty when it meets them all."""
     return [
         *_order(plan),
         *_untaught(plan),
         *_undeclared_work(plan),
+        *_repeated_items(plan),
         *_timing(plan, duration_minutes),
     ]

@@ -1,17 +1,17 @@
-import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import { syntheticProgressWsUrl } from "../lib/api";
 import { SyntheticProgressEvent } from "../lib/experiments";
 
 /** Latest progress event per synthetic flow, keyed by flow name. */
 export type SyntheticProgressState = {
-  generation: SyntheticProgressEvent | null;
-  students: SyntheticProgressEvent | null;
-  teacher_review: SyntheticProgressEvent | null;
-  loop: SyntheticProgressEvent | null;
-  ratings: SyntheticProgressEvent | null;
   connected: boolean;
+  generation: null | SyntheticProgressEvent;
+  loop: null | SyntheticProgressEvent;
+  ratings: null | SyntheticProgressEvent;
+  students: null | SyntheticProgressEvent;
+  teacher_review: null | SyntheticProgressEvent;
 };
 
 const EMPTY: SyntheticProgressState = {
@@ -23,7 +23,7 @@ const EMPTY: SyntheticProgressState = {
   connected: false,
 };
 
-const parse = (raw: string): SyntheticProgressEvent | null => {
+const parse = (raw: string): null | SyntheticProgressEvent => {
   try {
     return JSON.parse(raw) as SyntheticProgressEvent;
   } catch {
@@ -37,12 +37,14 @@ const parse = (raw: string): SyntheticProgressEvent | null => {
  * refreshes the dependent result caches (ratings + statistics) so the dashboard updates
  * without a manual reload. Replaces the old fire-and-refresh pattern.
  */
-export const useSyntheticProgress = (experimentId: string | null) => {
+export const useSyntheticProgress = (experimentId: null | string) => {
   const [state, setState] = useState<SyntheticProgressState>(EMPTY);
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!experimentId) return;
+    if (!experimentId) {
+      return undefined;
+    }
     const socket = new WebSocket(syntheticProgressWsUrl(experimentId));
 
     socket.onopen = () => setState((prev) => ({ ...prev, connected: true }));
@@ -50,8 +52,13 @@ export const useSyntheticProgress = (experimentId: string | null) => {
     socket.onerror = () => setState((prev) => ({ ...prev, connected: false }));
 
     socket.onmessage = (event) => {
+      if (typeof event.data !== "string") {
+        return;
+      }
       const payload = parse(event.data);
-      if (!payload?.flow) return;
+      if (!payload?.flow) {
+        return;
+      }
       setState((prev) => ({ ...prev, [payload.flow]: payload }));
       // A flow ends in exactly one terminal event: "done" when it succeeded, "error"
       // when it did not. A partially failed generation still wrote packs, so both

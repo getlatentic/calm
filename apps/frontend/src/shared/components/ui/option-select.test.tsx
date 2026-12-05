@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
 
 import { Picker } from "./Picker";
-
-afterEach(cleanup);
 
 const OPTIONS = [
   { value: "c0", label: "Plain prompt" },

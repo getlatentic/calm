@@ -1,39 +1,31 @@
-import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { PAGE_SIZE } from "@/shared/api/page";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
 import {
   getResearchLearnerExperimentContext,
   listResearchLearnerClasses,
-  listResearchLearnerSchools,
   listResearchLearners,
+  listResearchLearnerSchools,
   listResearchLearnerWorkspaces,
 } from "../api";
+import { chooseWorkspace, type DirectoryChoices, NO_CHOICES, resolveDirectoryFilters } from "../lib/directoryDefaults";
 
-type UseResearchLearnerDirectoryOptions = {
-  experimentId?: string | null;
-  workspaceId?: string | null;
-};
+function useDirectoryChoices() {
+  const [choices, setChoices] = useState<DirectoryChoices>(NO_CHOICES);
+  return {
+    choices,
+    chooseSchool: (school: string) => setChoices((current) => ({ ...current, school })),
+    chooseWorkspace: (workspace: string) => setChoices((current) => chooseWorkspace(current, workspace)),
+    chooseClass: (next: string) => setChoices((current) => ({ ...current, class: next })),
+    chooseGrade: (grade: string) => setChoices((current) => ({ ...current, grade })),
+  };
+}
 
-/** Coordinates filter state for the researcher-facing learner directory. */
-export function useResearchLearnerDirectory({
-  experimentId,
-  workspaceId,
-}: UseResearchLearnerDirectoryOptions) {
-  const [schoolId, setSchoolId] = useState("");
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState("");
-  const [classId, setClassId] = useState("");
-  const [grade, setGrade] = useState("");
-  const [track, setTrack] = useState("");
-
-  const schoolsQuery = useQuery({
-    queryKey: ["researchLearnerSchools"],
-    queryFn: listResearchLearnerSchools,
-  });
-  const experimentContextQuery = useQuery({
-    queryKey: ["researchLearnerExperimentContext", experimentId ?? "empty"],
-    queryFn: () => getResearchLearnerExperimentContext(experimentId ?? ""),
-    enabled: Boolean(experimentId),
-  });
+function useFilterLists(schoolId: string) {
+  const schoolsQuery = useQuery({ queryKey: ["researchLearnerSchools"], queryFn: listResearchLearnerSchools });
   const workspacesQuery = useQuery({
     queryKey: ["researchLearnerWorkspaces", schoolId || "all"],
     queryFn: () => listResearchLearnerWorkspaces(schoolId || undefined),
@@ -42,62 +34,60 @@ export function useResearchLearnerDirectory({
     queryKey: ["researchLearnerClasses", schoolId || "all"],
     queryFn: () => listResearchLearnerClasses(schoolId || undefined),
   });
-  const learnersQuery = useQuery({
-    queryKey: ["researchLearnerList", grade, track, classId],
-    queryFn: () => listResearchLearners({ grade, track, classId }),
+  return { schoolsQuery, workspaces: workspacesQuery.data ?? [], classes: classesQuery.data ?? [] };
+}
+
+/**
+ * The admin's learner directory: its filters and one page of learners.
+ *
+ * Each filter shows what the admin chose or, until they choose, a default: the experiment's
+ * school, workspace and class when one is named, and the class and year of the chosen workspace.
+ * Choosing a workspace hands its class and year back to that default.
+ */
+export function useResearchLearnerDirectory({
+  experimentId,
+  workspaceId,
+}: {
+  experimentId?: null | string;
+  workspaceId?: null | string;
+}) {
+  const { choices, ...choose } = useDirectoryChoices();
+  const experimentContextQuery = useQuery({
+    queryKey: ["researchLearnerExperimentContext", experimentId],
+    queryFn: () => getResearchLearnerExperimentContext(experimentId ?? ""),
+    enabled: Boolean(experimentId),
   });
+  const context = experimentContextQuery.data;
+  const { schoolId } = resolveDirectoryFilters({ choices, context, workspaces: [], workspaceParam: workspaceId });
+  const lists = useFilterLists(schoolId);
+  const filters = resolveDirectoryFilters({
+    choices,
+    context,
+    workspaces: lists.workspaces,
+    workspaceParam: workspaceId,
+  });
+  const { workspaceId: selectedWorkspaceId, grade, classId } = filters;
 
-  const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
-  const classes = useMemo(() => classesQuery.data ?? [], [classesQuery.data]);
-  const selectedWorkspace = workspaces.find(
-    (workspace) => workspace.teacher_workspace_id === selectedWorkspaceId
-  );
-
-  useEffect(() => {
-    if (experimentContextQuery.data?.school_id && !schoolId) {
-      setSchoolId(experimentContextQuery.data.school_id);
-    }
-  }, [experimentContextQuery.data?.school_id, schoolId]);
-
-  useEffect(() => {
-    const preferredWorkspaceId =
-      workspaceId || experimentContextQuery.data?.teacher_workspace_id;
-    if (preferredWorkspaceId && !selectedWorkspaceId) {
-      setSelectedWorkspaceId(preferredWorkspaceId);
-    }
-  }, [experimentContextQuery.data?.teacher_workspace_id, selectedWorkspaceId, workspaceId]);
-
-  useEffect(() => {
-    if (selectedWorkspace?.class_id && classId !== selectedWorkspace.class_id) {
-      setClassId(selectedWorkspace.class_id);
-      setGrade(selectedWorkspace.grade_level);
-    }
-  }, [classId, selectedWorkspace?.class_id, selectedWorkspace?.grade_level]);
-
-  useEffect(() => {
-    if (!selectedWorkspaceId && experimentContextQuery.data?.class_id && !classId) {
-      setClassId(experimentContextQuery.data.class_id);
-    }
-  }, [classId, experimentContextQuery.data?.class_id, selectedWorkspaceId]);
+  const {
+    query: learnersQuery,
+    page,
+    setPage,
+  } = usePagedQuery({
+    queryKey: ["researchLearnerList"],
+    filters: [grade, classId],
+    fetchPage: (next) => listResearchLearners({ grade, classId, page: next, pageSize: PAGE_SIZE }),
+  });
 
   return {
     schoolId,
-    setSchoolId,
     selectedWorkspaceId,
-    setSelectedWorkspaceId,
     classId,
-    setClassId,
     grade,
-    setGrade,
-    track,
-    setTrack,
-    schoolsQuery,
-    workspacesQuery,
-    classesQuery,
-    learnersQuery,
+    ...choose,
+    ...lists,
     experimentContextQuery,
-    workspaces,
-    classes,
-    selectedWorkspace,
+    learnersQuery,
+    page,
+    setPage,
   };
 }

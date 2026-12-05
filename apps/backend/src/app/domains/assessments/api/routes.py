@@ -40,14 +40,9 @@ from app.domains.assessments.schemas import (
     ExitTicketSubmissionResponse,
 )
 from app.domains.learners.application.identity import student_id_of
-from app.shared.auth import (
-    ROLE_RESEARCH_MANAGER,
-    ROLE_TEACHER,
-    Actor,
-    get_actor,
-    require_teacher_or_manager,
-)
+from app.shared.auth import Actor, get_actor, require_teacher_or_manager
 from app.shared.authz import requires
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 
@@ -250,7 +245,7 @@ async def get_exit_assessment_questions(
     study lesson's; everyone else (students) only once the teacher has released it.
     """
     service = AssessmentApplicationService()
-    is_previewer = actor.role in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER)
+    is_previewer = actor.role in (ROLE_TEACHER, ROLE_ADMIN, ROLE_RESEARCH_MANAGER)
     try:
         if (
             not is_previewer

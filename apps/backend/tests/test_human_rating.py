@@ -693,6 +693,13 @@ def test_a_specification_fits_its_own_components_and_reports_its_covariates():
     generator = random.Random(20260923)
     rater_effect = {rater: generator.gauss(0, 0.6) for rater in range(4)}
     lesson_effect = {lesson: generator.gauss(0, 0.4) for lesson in range(6)}
+    objective_effect = {
+        (lesson, o): generator.gauss(0, 0.4) for lesson in range(6) for o in range(3)
+    }
+    packet_effect = {(lesson, c): generator.gauss(0, 0.3) for lesson in range(6) for c in range(4)}
+    # Every fitted component carries a real effect, and a lesson has three objectives: with one,
+    # the objective effect is the lesson effect, the fit has no unique solution, and whether it
+    # converges depends on the platform's floating point.
     frame = pd.DataFrame(
         [
             {
@@ -700,12 +707,14 @@ def test_a_specification_fits_its_own_components_and_reports_its_covariates():
                 + 0.2 * condition
                 + rater_effect[rater]
                 + lesson_effect[lesson]
+                + objective_effect[lesson, objective]
+                + packet_effect[lesson, condition]
                 + generator.gauss(0, 0.7),
                 "condition": f"C{condition}",
                 "criterion": mixed_model.LESSON_CONTEXT_CRITERION,
                 "rater": f"rater-{rater}",
                 "lesson": f"lesson-{lesson}",
-                "objective": f"lesson-{lesson}/objective-1",
+                "objective": f"lesson-{lesson}/objective-{objective}",
                 "packet": f"pack-{lesson}-{condition}",
                 "rater_condition": f"rater-{rater}:C{condition}",
                 mixed_model.LENGTH_TERM: generator.uniform(5, 10),
@@ -714,7 +723,7 @@ def test_a_specification_fits_its_own_components_and_reports_its_covariates():
             for lesson in range(6)
             for condition in range(4)
             for rater in range(4)
-            for _ in range(3)
+            for objective in range(3)
         ]
     )
 

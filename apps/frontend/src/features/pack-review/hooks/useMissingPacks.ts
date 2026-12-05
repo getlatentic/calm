@@ -8,7 +8,7 @@ import { listMissingPacks, regenerateStudentPack } from "../api/packReview";
  * same per-student worker. While a regeneration is in flight the list polls so a
  * student drops off as soon as their pack lands.
  */
-export const useMissingPacks = (planVersionId: string | null) => {
+export const useMissingPacks = (planVersionId: null | string) => {
   const queryClient = useQueryClient();
   const key = ["missingPacks", planVersionId ?? "none"];
 
@@ -19,8 +19,7 @@ export const useMissingPacks = (planVersionId: string | null) => {
   });
 
   const regenerate = useMutation({
-    mutationFn: (studentId?: string) =>
-      regenerateStudentPack(planVersionId ?? "", studentId),
+    mutationFn: (studentId?: string) => regenerateStudentPack(planVersionId ?? "", studentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: ["pendingPacks"] });

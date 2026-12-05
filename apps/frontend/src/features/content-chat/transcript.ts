@@ -1,47 +1,57 @@
 import type { ServerEvent } from "./sse";
 
+/** A material attached to a message, at one version. */
+type Attached = { contentId: string; version: number };
+
 /** One line of a chat as it is drawn. */
 export type Line =
-  | { id: string; from: "teacher"; text: string; pointed?: string }
-  | { id: string; from: "agent"; text: string; minor?: boolean }
   | {
+      /** The materials she attached, each at the version she meant. */
+      attached?: Attached[];
+      from: "teacher";
       id: string;
-      from: "tool";
-      tool: string;
-      unit?: string;
+      pointed?: string;
+      text: string;
+    }
+  | {
       detail?: string;
+      failed: boolean;
+      from: "tool";
+      id: string;
       /** What the call found, in a line. */
       observed?: string;
       /** What the agent thought just before the call: why it made it. */
       said?: string;
-      failed: boolean;
-    }
-  | { id: string; from: "thinking"; text: string }
-  | { id: string; from: "note"; text: string }
-  | { id: string; from: "error"; text: string }
-  | {
-      id: string;
-      from: "view";
       tool: string;
+      unit?: string;
+    }
+  | { from: "agent"; id: string; minor?: boolean; text: string }
+  | { from: "error"; id: string; text: string }
+  | { from: "note"; id: string; text: string }
+  | { from: "thinking"; id: string; text: string }
+  | {
+      from: "view";
+      id: string;
       input: Record<string, unknown>;
-      version: number | null;
+      tool: string;
+      version: null | number;
     };
 
 /** A chat as the events so far make it. */
 export type Transcript = {
-  lines: Line[];
   /** The last kept event seen: where to resume from after a lost connection. */
   lastSeq: number;
+  lines: Line[];
   /** The agent's text so far, before it is a line. */
-  partial: { partId: string; text: string } | null;
+  partial: null | { partId: string; text: string };
+  /** The version the content last reached in this chat. */
+  version: null | number;
   /** The agent is busy with a message. */
   working: boolean;
   /** The tool the agent has just started, while it runs. */
-  workingOn: string | null;
+  workingOn: null | string;
   /** The agent has spoken since its last tool call, so the turn's summary adds nothing. */
   wrote: boolean;
-  /** The version the content last reached in this chat. */
-  version: number | null;
 };
 
 export const empty: Transcript = {
@@ -54,145 +64,59 @@ export const empty: Transcript = {
   version: null,
 };
 
-const text = (value: unknown): string =>
-  typeof value === "string" ? value : "";
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+
 const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 /** The agent's own way of returning a structured answer: not something a person reads. */
 const HIDDEN_TOOLS = new Set(["StructuredOutput"]);
 
-/** The transcript after one more event; a kept event already seen is ignored. */
-export function reduce(state: Transcript, event: ServerEvent): Transcript {
-  if (event.seq !== null && event.seq <= state.lastSeq) return state;
-  const next = event.seq !== null ? { ...state, lastSeq: event.seq } : state;
-  const id = event.seq !== null ? `e${event.seq}` : `l${state.lines.length}`;
-  const { data } = event;
-  if (
-    (event.kind === "tool" || event.kind === "working_on") &&
-    HIDDEN_TOOLS.has(text(data.tool))
-  ) {
-    return next;
-  }
-  switch (event.kind) {
-    case "user_message": {
-      const pointed = text(record(data.highlight).selected_text) || undefined;
-      const line: Line = {
-        id,
-        from: "teacher",
-        text: text(data.text),
-        pointed,
-      };
-      return {
-        ...next,
-        lines: [...next.lines, line],
-        working: true,
-        wrote: false,
-      };
-    }
-    case "partial":
-      return {
-        ...next,
-        working: true,
-        partial: { partId: text(data.part_id), text: text(data.text) },
-      };
-    case "agent_text": {
-      const same = next.partial?.partId === text(data.part_id);
-      const line: Line = { id, from: "agent", text: text(data.text) };
-      return {
-        ...next,
-        lines: [...next.lines, line],
-        partial: same ? null : next.partial,
-        wrote: true,
-      };
-    }
-    case "thinking": {
-      const line: Line = { id, from: "thinking", text: text(data.text) };
-      return { ...next, lines: [...next.lines, line], working: true };
-    }
-    case "working_on":
-      return { ...next, working: true, workingOn: text(data.tool) };
-    case "tool": {
-      const { kept, said } = takeSaid(next.lines);
-      const line: Line = {
-        id,
-        from: "tool",
-        tool: text(data.tool),
-        unit: text(data.unit_id) || undefined,
-        detail: text(data.detail) || undefined,
-        observed: text(data.observed) || undefined,
-        said: said || undefined,
-        failed: data.status === "error",
-      };
-      return { ...next, lines: [...kept, line], workingOn: null, wrote: false };
-    }
-    case "status":
-      return data.working === true
-        ? { ...next, working: true }
-        : { ...next, working: false, workingOn: null };
-    case "turn_done":
-      return finished(next, id, data);
-    case "turn_stopped": {
-      const line: Line = {
-        id,
-        from: "note",
-        text: "Stopped. Nothing was saved.",
-      };
-      return {
-        ...next,
-        lines: [...mutedBeforeTheLast(next.lines), line],
-        wrote: false,
-        ...idle,
-      };
-    }
-    case "turn_failed": {
-      const line: Line = {
-        id,
-        from: "error",
-        text: text(data.error) || "The turn failed.",
-      };
-      return { ...next, lines: [...next.lines, line], ...idle };
-    }
-    case "view": {
-      const line: Line = {
-        id,
-        from: "view",
-        tool: text(data.tool),
-        input: record(data.input),
-        version: next.version,
-      };
-      return { ...next, lines: [...next.lines, line] };
-    }
-    default:
-      return next;
-  }
+type Handler = (state: Transcript, id: string, data: Record<string, unknown>) => Transcript;
+
+const whole = (value: unknown): null | number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
+
+/** The materials a message attached, from the `attached` of its highlight. */
+function attachedIn(value: unknown): Attached[] {
+  return (Array.isArray(value) ? value : []).flatMap((item) => {
+    const given = record(item);
+    const version = whole(given.version);
+    return text(given.content_id) && version !== null ? [{ contentId: text(given.content_id), version }] : [];
+  });
 }
 
-const idle = { working: false, workingOn: null, partial: null } as const;
+const onUserMessage: Handler = (state, id, data) => {
+  const pointed = text(record(data.highlight).selected_text) || undefined;
+  const attached = attachedIn(record(data.highlight).attached);
+  const line: Line = {
+    id,
+    from: "teacher",
+    text: text(data.text),
+    pointed,
+    ...(attached.length > 0 ? { attached } : {}),
+  };
+  return { ...state, lines: [...state.lines, line], working: true, wrote: false };
+};
 
-function finished(
-  state: Transcript,
-  id: string,
-  data: Record<string, unknown>,
-): Transcript {
-  const spoken = [...state.lines];
-  if (!state.wrote && text(data.summary)) {
-    spoken.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
-  }
-  const lines = mutedBeforeTheLast(spoken);
-  const version =
-    typeof data.version === "number" ? data.version : state.version;
-  const note =
-    data.changed === false
-      ? "No change was made."
-      : version !== null
-        ? `Saved as version ${version}.`
-        : "Saved.";
-  lines.push({ id, from: "note", text: note });
-  return { ...state, lines, version, wrote: false, ...idle };
-}
+const onPartial: Handler = (state, _id, data) => ({
+  ...state,
+  working: true,
+  partial: { partId: text(data.part_id), text: text(data.text) },
+});
+
+const onAgentText: Handler = (state, id, data) => {
+  const same = state.partial?.partId === text(data.part_id);
+  const line: Line = { id, from: "agent", text: text(data.text) };
+  return { ...state, lines: [...state.lines, line], partial: same ? null : state.partial, wrote: true };
+};
+
+const onThinking: Handler = (state, id, data) => {
+  const line: Line = { id, from: "thinking", text: text(data.text) };
+  return { ...state, lines: [...state.lines, line], working: true };
+};
+
+const onWorkingOn: Handler = (state, _id, data) => ({ ...state, working: true, workingOn: text(data.tool) });
 
 /**
  * The lines without the thoughts the agent had just before a tool call, and what they said: they
@@ -201,7 +125,9 @@ function finished(
  */
 function takeSaid(lines: readonly Line[]): { kept: Line[]; said: string } {
   let start = lines.length;
-  while (start > 0 && lines[start - 1].from === "thinking") start -= 1;
+  while (start > 0 && lines[start - 1].from === "thinking") {
+    start -= 1;
+  }
   const said = lines
     .slice(start)
     .map((line) => ("text" in line ? line.text : ""))
@@ -209,6 +135,26 @@ function takeSaid(lines: readonly Line[]): { kept: Line[]; said: string } {
     .join("\n\n");
   return { kept: lines.slice(0, start), said };
 }
+
+const onTool: Handler = (state, id, data) => {
+  const { kept, said } = takeSaid(state.lines);
+  const line: Line = {
+    id,
+    from: "tool",
+    tool: text(data.tool),
+    unit: text(data.unit_id) || undefined,
+    detail: text(data.detail) || undefined,
+    observed: text(data.observed) || undefined,
+    said: said || undefined,
+    failed: data.status === "error",
+  };
+  return { ...state, lines: [...kept, line], workingOn: null, wrote: false };
+};
+
+const onStatus: Handler = (state, _id, data) =>
+  data.working === true ? { ...state, working: true } : { ...state, working: false, workingOn: null };
+
+const idle = { working: false, workingOn: null, partial: null } as const;
 
 /**
  * The lines with the agent's text in the turn just ended muted but for its last: the rest is the
@@ -218,12 +164,81 @@ function mutedBeforeTheLast(lines: readonly Line[]): Line[] {
   const turn = lines.map((line) => line.from).lastIndexOf("teacher") + 1;
   const last = lines.map((line) => line.from).lastIndexOf("agent");
   return lines.map((line, index) =>
-    index >= turn && index < last && line.from === "agent"
-      ? { ...line, minor: true }
-      : line,
+    index >= turn && index < last && line.from === "agent" ? { ...line, minor: true } : line,
   );
 }
 
+const onTurnStopped: Handler = (state, id) => {
+  const line: Line = { id, from: "note", text: "Stopped. Nothing was saved." };
+  return { ...state, lines: [...mutedBeforeTheLast(state.lines), line], wrote: false, ...idle };
+};
+
+const onTurnFailed: Handler = (state, id, data) => {
+  const line: Line = { id, from: "error", text: text(data.error) || "The turn failed." };
+  return { ...state, lines: [...state.lines, line], ...idle };
+};
+
+const onView: Handler = (state, id, data) => {
+  const line: Line = {
+    id,
+    from: "view",
+    tool: text(data.tool),
+    input: record(data.input),
+    // A view of a version the chat made says which; otherwise the one the content reached.
+    version: whole(record(data.input).version) ?? state.version,
+  };
+  return { ...state, lines: [...state.lines, line] };
+};
+
+function savedNote(changed: boolean, version: null | number): string {
+  if (!changed) {
+    return "No change was made.";
+  }
+  return version === null ? "Saved." : `Saved as version ${version}.`;
+}
+
+function finished(state: Transcript, id: string, data: Record<string, unknown>): Transcript {
+  const spoken = [...state.lines];
+  if (!state.wrote && text(data.summary)) {
+    spoken.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
+  }
+  const lines = mutedBeforeTheLast(spoken);
+  const version = typeof data.version === "number" ? data.version : state.version;
+  lines.push({ id, from: "note", text: savedNote(data.changed !== false, version) });
+  return { ...state, lines, version, wrote: false, ...idle };
+}
+
+/** How each kind of event changes the transcript; a kind not here changes nothing. */
+const HANDLERS = new Map<string, Handler>([
+  ["user_message", onUserMessage],
+  ["partial", onPartial],
+  ["agent_text", onAgentText],
+  ["thinking", onThinking],
+  ["working_on", onWorkingOn],
+  ["tool", onTool],
+  ["status", onStatus],
+  ["turn_done", (state, id, data) => finished(state, id, data)],
+  ["turn_stopped", onTurnStopped],
+  ["turn_failed", onTurnFailed],
+  ["view", onView],
+]);
+
+const isHiddenCall = (event: ServerEvent): boolean =>
+  (event.kind === "tool" || event.kind === "working_on") && HIDDEN_TOOLS.has(text(event.data.tool));
+
+/** The transcript after one more event; a kept event already seen is ignored. */
+export function reduce(state: Transcript, event: ServerEvent): Transcript {
+  if (event.seq !== null && event.seq <= state.lastSeq) {
+    return state;
+  }
+  const next = event.seq === null ? state : { ...state, lastSeq: event.seq };
+  const id = event.seq === null ? `l${state.lines.length}` : `e${event.seq}`;
+  if (isHiddenCall(event)) {
+    return next;
+  }
+  const handler = HANDLERS.get(event.kind);
+  return handler ? handler(next, id, event.data) : next;
+}
+
 /** The transcript of a chat made of these events, in order. */
-export const transcriptOf = (events: readonly ServerEvent[]): Transcript =>
-  events.reduce(reduce, empty);
+export const transcriptOf = (events: readonly ServerEvent[]): Transcript => events.reduce(reduce, empty);

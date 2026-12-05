@@ -30,6 +30,8 @@ class CreateThreadRequest(StrictRequest):
 class SubmitTurnRequest(StrictRequest):
     instruction: str = Field(..., min_length=1)
     highlight: RevisionHighlight | None = None
+    #: The version to change, as the teacher chose it.
+    base_version: int | None = Field(None, ge=1)
 
 
 class RevisionTurnResponse(BaseModel):

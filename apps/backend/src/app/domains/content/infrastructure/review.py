@@ -112,6 +112,7 @@ class RevisionConversation:
         requested_by: str | None,
         highlight: JsonObject | None = None,
         chat_id: str | None = None,
+        base_version: int | None = None,
     ) -> RevisionRecord:
         service = self._service()
         try:
@@ -136,6 +137,7 @@ class RevisionConversation:
                 thread_id=thread_id,
                 instruction=feedback,
                 highlight=highlight,
+                base_version=base_version,
             )
         except ArtefactRevisionError as error:
             raise ContentError(error.status_code, error.detail) from error

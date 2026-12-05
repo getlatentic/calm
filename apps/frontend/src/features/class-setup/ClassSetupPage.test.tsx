@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
 
@@ -25,7 +26,12 @@ vi.mock("@/features/workspaces/useWorkspaces", () => ({
 vi.mock("./api", () => api);
 
 const JSS1 = "g-jss1";
-const MATHS = { course_id: "c-maths", name: "JSS1 Mathematics", terms: ["First Term", "Second Term"], grade_level_id: JSS1 };
+const MATHS = {
+  course_id: "c-maths",
+  name: "JSS1 Mathematics",
+  terms: ["First Term", "Second Term"],
+  grade_level_id: JSS1,
+};
 const SCIENCE = { course_id: "c-science", name: "JSS1 Basic Science", terms: ["First Term"], grade_level_id: JSS1 };
 const JSS2 = { course_id: "c-jss2", name: "JSS2 Mathematics", terms: ["First Term"], grade_level_id: "g-jss2" };
 const GOLD = {
@@ -48,7 +54,6 @@ beforeEach(() => {
   api.getCurricula.mockResolvedValue([MATHS, SCIENCE]);
   teaching.classes = [];
 });
-afterEach(cleanup);
 
 it("sets up the class in the owned workspace and opens it on the term taught now", async () => {
   api.addClass.mockResolvedValue({ teaching_workspace_id: "tw-1" });
@@ -58,7 +63,7 @@ it("sets up the class in the owned workspace and opens it on the term taught now
   fireEvent.click(screen.getByRole("button", { name: "Second Term" }));
   fireEvent.click(screen.getByRole("button", { name: "Set up class" }));
 
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/research/teacher/lessons"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/home"));
   expect(api.addClass).toHaveBeenCalledWith("ws-own", {
     course_id: "c-maths",
     name: "JSS1 Gold",
@@ -84,7 +89,9 @@ it("says why a class was not set up", async () => {
   fireEvent.change(await screen.findByLabelText("Class name"), { target: { value: "JSS1 Gold" } });
   fireEvent.click(screen.getByRole("button", { name: "Set up class" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("this workspace already has a class JSS1 Gold");
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe("this workspace already has a class JSS1 Gold");
   expect(router.replace).not.toHaveBeenCalled();
 });
 
@@ -103,13 +110,14 @@ it("adds a subject to an existing class from the curricula of its grade it is no
 
   await pickOption(await screen.findByRole("combobox", { name: "Class" }), "JSS1 Gold");
   fireEvent.click(screen.getByRole("combobox", { name: "Curriculum" }));
-  const offered = (await screen.findAllByRole("option")).map((option) => option.textContent);
-  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  const options = await screen.findAllByRole("option");
+  const offered = options.map((option) => option.textContent);
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
 
   expect(offered).toEqual(["JSS1 Basic Science"]);
   expect(screen.queryByLabelText("Class name")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add subject" }));
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/research/teacher/lessons"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/home"));
   expect(api.addSubject).toHaveBeenCalledWith("ws-own", "cl-gold", { course_id: "c-science", term: "First Term" });
   expect(setWorkspace).toHaveBeenCalledWith({ id: "tw-2" });
 });

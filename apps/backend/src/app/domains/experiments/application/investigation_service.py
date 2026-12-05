@@ -21,6 +21,7 @@ from app.domains.experiments.application.investigation_store import Investigatio
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.paging import PageRequest
 from app.shared.time import utc_now
 
 if TYPE_CHECKING:
@@ -37,11 +38,9 @@ class InvestigationExperimentsResult(BaseModel):
 class InvestigationQueryReader(Protocol):
     async def get_investigation(self, investigation_id: str) -> Investigation | None: ...
 
-    async def list_investigations(self) -> Sequence[Investigation]: ...
-
-    async def count_experiments_for_investigation(
-        self, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
-    ) -> int: ...
+    async def page_of_investigations(
+        self, request: PageRequest
+    ) -> tuple[list[tuple[Investigation, int]], int]: ...
 
     async def list_experiments_for_investigation(
         self, investigation_db_id: uuid.UUID
@@ -71,13 +70,11 @@ class InvestigationApplicationService:
         """Whether the seed imported the published study; it does only with the experiment data."""
         return await self.repository.get_investigation(STUDY_INVESTIGATION_ID) is not None
 
-    async def list_investigations(self) -> list[tuple[Investigation, int]]:
-        investigations = await self.repository.list_investigations()
-        out: list[tuple[Investigation, int]] = []
-        for investigation in investigations:
-            count = await self.repository.count_experiments_for_investigation(investigation.id)
-            out.append((investigation, count))
-        return out
+    async def list_investigations(
+        self, request: PageRequest
+    ) -> tuple[list[tuple[Investigation, int]], int]:
+        """One page of studies, running ones first, each with how many real experiments it holds."""
+        return await self.repository.page_of_investigations(request)
 
     async def build_detail(
         self,

@@ -1,30 +1,37 @@
-import { VisualBlock as VisualBlockType } from "./lesson-schema";
-import { stripSourceCitations } from "../text/strip-source-citations";
+import type { ReactElement } from "react";
 
-import { RichText } from "../text/RichText";
 import { TextbookImage } from "../figures/TextbookImage";
 import { TikzFigure } from "../figures/TikzFigure";
+import { assertNever } from "../lib/assertNever";
+import { RichText } from "../text/RichText";
+import { stripSourceCitations } from "../text/strip-source-citations";
+import { MissingImage, VisualCaption, VisualCard } from "./BlockParts";
+import { VisualBlock as VisualBlockType } from "./lesson-schema";
+import { visualFigure, type VisualFigure } from "./visualFigure";
+
+function Figure({ figure, caption }: { caption?: string; figure: VisualFigure }): null | ReactElement {
+  switch (figure.kind) {
+    case "image":
+      return <TextbookImage alt={figure.alt} className="max-h-64 rounded" src={figure.url} />;
+    case "missingImage":
+      return <MissingImage>No image available</MissingImage>;
+    case "none":
+      return null;
+    case "tikz":
+      return <TikzFigure caption={caption} source={figure.source} />;
+    default:
+      return assertNever(figure);
+  }
+}
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
+  const caption = block.caption ?? "";
   return (
-    <div className="my-6 flex flex-col items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-sunken)] p-6">
-      {block.variant === "image" && block.url ? (
-        <TextbookImage
-          src={block.url}
-          alt={block.caption || "Lesson visual"}
-          className="max-h-64 rounded"
-        />
-      ) : block.variant === "diagram_tikz" && block.source_tikz ? (
-        <TikzFigure source={block.source_tikz} caption={block.caption} />
-      ) : block.variant === "image" ? (
-        <div className="flex h-32 w-full items-center justify-center rounded bg-(--sunken) text-(--faint)">
-          No image available
-        </div>
-      ) : null}
-      {/* TODO: Implement Clock/NumberLine diagrams */}
-      <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
-        <RichText text={block.caption || ""} prepare={stripSourceCitations} />
-      </div>
-    </div>
+    <VisualCard>
+      <Figure caption={block.caption} figure={visualFigure(block)} />
+      <VisualCaption>
+        <RichText prepare={stripSourceCitations} text={caption} />
+      </VisualCaption>
+    </VisualCard>
   );
 }

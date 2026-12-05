@@ -14,10 +14,11 @@ from app.domains.learners.schemas import (
     LearnerCreateRequest,
     LearnerResponse,
     LearnerUpdateRequest,
-    PaginatedLearnerResponse,
 )
-from app.shared.auth import ROLE_STUDENT, Actor, get_actor
+from app.shared.auth import Actor, get_actor, reading_scope
 from app.shared.authz import enforce, requires
+from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import ROLE_STUDENT
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -34,6 +35,7 @@ def _learner_response(
     learner: LearnerProfile,
     *,
     class_name: str | None = None,
+    sign_in_id: str | None = None,
 ) -> LearnerResponse:
     return LearnerResponse(
         student_id=learner.student_id,
@@ -43,6 +45,7 @@ def _learner_response(
         track=learner.track,
         class_id=learner.class_id,
         class_name=class_name,
+        sign_in_id=sign_in_id,
         field_of_study=learner.field_of_study,
         trade_subject=learner.trade_subject,
         field_core_subjects=learner.field_core_subjects,
@@ -67,17 +70,17 @@ async def create_learner(
     return _learner_response(learner)
 
 
-@router.get("/learners", response_model=PaginatedLearnerResponse)
+@router.get("/learners", response_model=Page[LearnerResponse])
 async def list_learners(
     grade: str | None = None,
     track: str | None = None,
     class_id: str | None = None,
     field_of_study: str | None = None,
-    page: int = 1,
-    page_size: int = 10,
-    _actor: Actor = Depends(requires(obj="learner:*", act="read")),
+    request: PageRequest = Depends(page_request),
+    actor: Actor = Depends(requires(obj="learner:*", act="read")),
     db: AsyncSession = Depends(get_db),
-) -> PaginatedLearnerResponse:
+) -> Page[LearnerResponse]:
+    """A page of learners: a teacher's are those of the workspaces they belong to."""
     service = LearnerApplicationService()
     try:
         rows, total = await service.list_learners(
@@ -86,18 +89,17 @@ async def list_learners(
             track=track,
             class_id=class_id,
             field_of_study=field_of_study,
-            page=page,
-            page_size=page_size,
+            member_of=reading_scope(actor),
+            request=request,
         )
     except LearnerApplicationError as error:
         # e.g. a malformed ?class_id= → 422 (was an unhandled 500 before).
         _raise_http_error(error)
-    return PaginatedLearnerResponse(
-        data=[_learner_response(learner, class_name=class_name) for learner, class_name in rows],
-        total=total,
-        page=page,
-        page_size=page_size,
-    )
+    items = [
+        _learner_response(learner, class_name=class_name, sign_in_id=sign_in_id)
+        for learner, class_name, sign_in_id in rows
+    ]
+    return Page.of(items, total, request)
 
 
 @router.get("/learners/{learner_id}", response_model=LearnerResponse)
@@ -110,11 +112,15 @@ async def get_learner(
     if actor.role == ROLE_STUDENT:
         if learner_id != await student_id_of(actor, db):
             raise HTTPException(status_code=403, detail="You can only see your own profile.")
+        member_of = None
     else:
         await enforce(actor, obj="learner:*", act="read", db=db)
+        member_of = reading_scope(actor)
     service = LearnerApplicationService()
     try:
-        learner, class_name = await service.get_learner(db=db, learner_id=learner_id)
+        learner, class_name = await service.get_learner(
+            db=db, learner_id=learner_id, member_of=member_of
+        )
     except LearnerApplicationError as error:
         _raise_http_error(error)
     return _learner_response(learner, class_name=class_name)

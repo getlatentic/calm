@@ -30,9 +30,7 @@ describe("RevisionSummary with blocks", () => {
     "- Slide 2 was restored to the note's wording.",
     "- Slide 5 was restored to the note's wording.",
   ].join("\n");
-  const html = renderToStaticMarkup(
-    createElement(RevisionSummary, { text: message, blocks: true }),
-  );
+  const html = renderToStaticMarkup(createElement(RevisionSummary, { text: message, blocks: true }));
 
   it("draws a heading as a heading, not as hash signs in the sentence", () => {
     expect(html).toContain("<h2>");

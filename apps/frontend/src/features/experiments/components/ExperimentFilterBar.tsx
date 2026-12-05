@@ -1,25 +1,89 @@
+import type { ReactNode } from "react";
+
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
-import {
-  EXPERIMENT_HYPOTHESES,
-  ExperimentFilters,
-  ExperimentWorkspaceOption,
-  Hypothesis,
-} from "../lib/experiments";
+import { experimentFilterFields, fromOption } from "../lib/experimentFilterOptions";
+import { ExperimentFilters, ExperimentWorkspaceOption, Hypothesis } from "../lib/experiments";
+import { Stack } from "./ExperimentLayout";
 
 type ExperimentFilterBarProps = {
   filters: ExperimentFilters;
+  lockedHypothesis?: Hypothesis;
   onChange: (next: ExperimentFilters) => void;
   onReset: () => void;
   workspaces: ExperimentWorkspaceOption[];
-  lockedHypothesis?: Hypothesis;
 };
 
-/** A Select cannot hold an empty value, so "no filter" is this option and maps back to "". */
-const ALL = "all";
-const fromOption = (value: string) => (value === ALL ? "" : value);
+function ResetRow({ onReset }: { onReset: () => void }) {
+  return (
+    <div className="flex items-center justify-end">
+      <Button size="sm" variant="ghost" onClick={onReset}>
+        Reset
+      </Button>
+    </div>
+  );
+}
+
+function FilterGrid({ children }: { children: ReactNode }) {
+  return <div className="grid gap-3 sm:grid-cols-2">{children}</div>;
+}
+
+type FilterFields = ReturnType<typeof experimentFilterFields>;
+
+type FilterSelectProps = {
+  fields: FilterFields;
+  filters: ExperimentFilters;
+  onChange: (next: ExperimentFilters) => void;
+};
+
+function TextFilter({
+  placeholder,
+  value,
+  onValue,
+}: {
+  onValue: (text: string) => void;
+  placeholder: string;
+  value: string;
+}) {
+  return <Input placeholder={placeholder} value={value} onChange={(event) => onValue(event.target.value)} />;
+}
+
+function SchoolSelect({ filters, fields, onChange }: FilterSelectProps) {
+  return (
+    <OptionSelect
+      aria-label="School"
+      options={fields.schoolOptions}
+      value={fields.schoolValue}
+      onValueChange={(value) => onChange({ ...filters, schoolId: fromOption(value), teacherWorkspaceId: "" })}
+    />
+  );
+}
+
+function WorkspaceSelect({ filters, fields, onChange }: FilterSelectProps) {
+  return (
+    <OptionSelect
+      aria-label="Workspace"
+      options={fields.workspaceOptions}
+      value={fields.workspaceValue}
+      onValueChange={(value) => onChange({ ...filters, teacherWorkspaceId: fromOption(value) })}
+    />
+  );
+}
+
+function HypothesisSelect({ filters, fields, onChange }: FilterSelectProps) {
+  return (
+    <OptionSelect
+      aria-label="Hypothesis"
+      options={fields.hypothesisOptions}
+      value={fields.hypothesisValue}
+      onValueChange={(value) =>
+        onChange({ ...filters, hypothesis: fromOption(value) as ExperimentFilters["hypothesis"] })
+      }
+    />
+  );
+}
 
 /** Renders the researcher-facing experiment filters with label-driven fields. */
 export function ExperimentFilterBar({
@@ -29,92 +93,29 @@ export function ExperimentFilterBar({
   workspaces,
   lockedHypothesis,
 }: ExperimentFilterBarProps) {
-  const schools = Array.from(
-    new Map(
-      workspaces.map((workspace) => [
-        workspace.school_id,
-        {
-          id: workspace.school_id,
-          label: `${workspace.school_name} (${workspace.school_code})`,
-        },
-      ])
-    ).values()
-  );
-  const filteredWorkspaces = filters.schoolId
-    ? workspaces.filter((workspace) => workspace.school_id === filters.schoolId)
-    : workspaces;
+  const fields = experimentFilterFields(filters, workspaces);
+  const showHypothesis = !lockedHypothesis;
+  const selectProps = { filters, fields, onChange };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-end">
-        <Button variant="ghost" size="sm" onClick={onReset}>
-          Reset
-        </Button>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
+    <Stack gap={3}>
+      <ResetRow onReset={onReset} />
+      <FilterGrid>
+        <TextFilter
           placeholder="Experiment code"
-          value={filters.experimentCode ?? ""}
-          onChange={(event) =>
-            onChange({ ...filters, experimentCode: event.target.value })
-          }
+          value={fields.experimentCode}
+          onValue={(experimentCode) => onChange({ ...filters, experimentCode })}
         />
-        <Input
+        <TextFilter
           placeholder="Search lesson, school, teacher"
-          value={filters.query ?? ""}
-          onChange={(event) => onChange({ ...filters, query: event.target.value })}
+          value={fields.query}
+          onValue={(query) => onChange({ ...filters, query })}
         />
-        <OptionSelect
-          aria-label="School"
-          options={[
-            { value: ALL, label: "All schools" },
-            ...schools.map((school) => ({ value: school.id, label: school.label })),
-          ]}
-          value={filters.schoolId || ALL}
-          onValueChange={(value) =>
-            onChange({
-              ...filters,
-              schoolId: fromOption(value),
-              teacherWorkspaceId: "",
-            })
-          }
-        />
-        <OptionSelect
-          aria-label="Workspace"
-          options={[
-            { value: ALL, label: "All workspaces" },
-            ...filteredWorkspaces.map((workspace) => ({
-              value: workspace.teacher_workspace_id,
-              label: workspace.workspace_name,
-            })),
-          ]}
-          value={filters.teacherWorkspaceId || ALL}
-          onValueChange={(value) =>
-            onChange({ ...filters, teacherWorkspaceId: fromOption(value) })
-          }
-        />
-        {!lockedHypothesis && (
-          <OptionSelect
-            aria-label="Hypothesis"
-            options={[
-              { value: ALL, label: "All hypotheses" },
-              ...EXPERIMENT_HYPOTHESES.map((value) => ({ value, label: value })),
-            ]}
-            value={filters.hypothesis || ALL}
-            onValueChange={(value) =>
-              onChange({
-                ...filters,
-                hypothesis: fromOption(value) as ExperimentFilters["hypothesis"],
-              })
-            }
-          />
-        )}
-        <Input
-          placeholder="Status"
-          value={filters.status ?? ""}
-          onChange={(event) => onChange({ ...filters, status: event.target.value })}
-        />
-      </div>
-    </div>
+        <SchoolSelect {...selectProps} />
+        <WorkspaceSelect {...selectProps} />
+        {showHypothesis && <HypothesisSelect {...selectProps} />}
+        <TextFilter placeholder="Status" value={fields.status} onValue={(status) => onChange({ ...filters, status })} />
+      </FilterGrid>
+    </Stack>
   );
 }

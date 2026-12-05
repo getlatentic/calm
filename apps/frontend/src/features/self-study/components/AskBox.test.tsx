@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { AskBox } from "./AskBox";
-
-afterEach(cleanup);
 
 it("sends on Enter, then clears the box for the next message", async () => {
   const onSend = vi.fn();
@@ -27,6 +25,8 @@ it("does not send a blank message", async () => {
   render(<AskBox placeholder="Ask" onSend={onSend} />);
   fireEvent.change(screen.getByPlaceholderText("Ask"), { target: { value: "   " } });
   fireEvent.keyDown(screen.getByPlaceholderText("Ask"), { key: "Enter" });
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
   expect(onSend).not.toHaveBeenCalled();
 });

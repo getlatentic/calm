@@ -106,17 +106,17 @@ class ArtefactApplicationService:
         # concurrent in-place revise: otherwise approve mutated a (possibly stale) snapshot and
         # could clobber a just-revised manifest or stamp APPROVED on content it never saw.
         target = await self.repository.get_artefact_for_update(db, artefact.artefact_id) or artefact
-        # Optimistic concurrency: if the caller says which version it reviewed and the row has
-        # moved on (a revise landed since they loaded it), refuse — the lock alone only stops a
-        # torn write, not a blind approve of content the teacher never saw.
-        if expected_version is not None and target.version != expected_version:
+        # The teacher approves the version she read. Another stored version becomes what learners
+        # see; a version that was never stored is refused, so nothing unseen is approved. An
+        # approval changes no content, so it mints no version.
+        wanted = target.version if expected_version is None else expected_version
+        if wanted == target.version:
+            if target.review_status == ArtefactReviewStatus.APPROVED:
+                await db.rollback()
+                raise ArtefactApplicationError(409, "artefact_already_approved")
+        elif not await self.repository.publish_version(db, target, wanted):
             await db.rollback()
             raise ArtefactApplicationError(409, "artefact_changed")
-        # An approval changes no content, so it mints no version: the approved version is the
-        # one the teacher read. Under the lock, a second approval of it is refused instead.
-        if target.review_status == ArtefactReviewStatus.APPROVED:
-            await db.rollback()
-            raise ArtefactApplicationError(409, "artefact_already_approved")
         self.approvals.record_approval(
             db,
             artefact_id=target.artefact_id,

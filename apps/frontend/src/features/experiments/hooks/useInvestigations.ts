@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
+
 import {
   createInvestigation,
   endInvestigation,
@@ -13,26 +15,32 @@ import { InvestigationCreateRequest } from "../lib/experiments";
 const investigationKey = (id: string) => ["investigation", id] as const;
 
 /** Fetches the rolled-up rater results across an investigation's experiments. */
-export const useInvestigationResults = (investigationId: string | null) =>
+export const useInvestigationResults = (investigationId: null | string) =>
   useQuery({
     queryKey: ["investigationResults", investigationId ?? "empty"],
     queryFn: () => getInvestigationResults(investigationId ?? ""),
     enabled: Boolean(investigationId),
   });
 
-/** Lists all investigations (studies). */
+/** The first 100 studies, running ones first: for choosing a study to add an experiment to. */
 export const useInvestigations = () =>
   useQuery({
-    queryKey: ["investigations"],
-    queryFn: () => listInvestigations(),
+    queryKey: ["investigations", "first"],
+    queryFn: async () => {
+      const page = await listInvestigations(1, 100);
+      return page.items;
+    },
   });
 
+/** The studies, a page at a time, for the Studies list. */
+export const useInvestigationPage = () =>
+  usePagedQuery({ queryKey: ["investigations", "page"], filters: [], fetchPage: (page) => listInvestigations(page) });
+
 /** Whether the study from the published datasets is imported on this server. */
-export const usePublishedStudy = () =>
-  useQuery({ queryKey: ["publishedStudy"], queryFn: () => getPublishedStudy() });
+export const usePublishedStudy = () => useQuery({ queryKey: ["publishedStudy"], queryFn: () => getPublishedStudy() });
 
 /** Fetches one investigation with its member experiments. */
-export const useInvestigation = (investigationId: string | null) =>
+export const useInvestigation = (investigationId: null | string) =>
   useQuery({
     queryKey: investigationId ? investigationKey(investigationId) : ["investigation", "empty"],
     queryFn: () => getInvestigation(investigationId ?? ""),
@@ -52,7 +60,7 @@ export const useCreateInvestigation = () => {
 };
 
 /** Ends an investigation and refreshes its detail cache. */
-export const useEndInvestigation = (investigationId: string | null) => {
+export const useEndInvestigation = (investigationId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => {

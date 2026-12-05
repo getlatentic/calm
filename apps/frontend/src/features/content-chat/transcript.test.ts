@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { ServerEvent } from "./sse";
+
 import { reduce, transcriptOf } from "./transcript";
 
-const kept = (
-  seq: number,
-  kind: string,
-  data: Record<string, unknown>,
-): ServerEvent => ({
+const kept = (seq: number, kind: string, data: Record<string, unknown>): ServerEvent => ({
   seq,
   kind,
   data,
@@ -27,9 +24,7 @@ describe("transcript", () => {
     ]);
 
     expect(state.workingOn).toBeNull();
-    expect(
-      state.lines.map((line) => line.from === "tool" && line.tool),
-    ).toEqual(["read_draft"]);
+    expect(state.lines.map((line) => line.from === "tool" && line.tool)).toEqual(["read_draft"]);
     expect(state.lastSeq).toBe(3);
   });
 
@@ -52,12 +47,7 @@ describe("transcript", () => {
       }),
     ]);
 
-    expect(state.lines.map((l) => l.from)).toEqual([
-      "teacher",
-      "tool",
-      "agent",
-      "note",
-    ]);
+    expect(state.lines.map((l) => l.from)).toEqual(["teacher", "tool", "agent", "note"]);
     expect(state.lines[0]).toMatchObject({ pointed: "3/4" });
     expect(state.lines[1]).toMatchObject({
       tool: "revise_part",
@@ -72,18 +62,12 @@ describe("transcript", () => {
   it("shows the agent's text as it grows, and replaces it with the finished line", () => {
     let state = transcriptOf([kept(1, "user_message", { text: "Go." })]);
     state = reduce(state, live("partial", { part_id: "p1", text: "Simpl" }));
-    state = reduce(
-      state,
-      live("partial", { part_id: "p1", text: "Simplified" }),
-    );
+    state = reduce(state, live("partial", { part_id: "p1", text: "Simplified" }));
 
     expect(state.partial).toEqual({ partId: "p1", text: "Simplified" });
     expect(state.working).toBe(true);
 
-    state = reduce(
-      state,
-      kept(2, "agent_text", { part_id: "p1", text: "Simplified it." }),
-    );
+    state = reduce(state, kept(2, "agent_text", { part_id: "p1", text: "Simplified it." }));
 
     expect(state.partial).toBeNull();
     expect(state.lines.at(-1)).toMatchObject({
@@ -106,12 +90,8 @@ describe("transcript", () => {
       kept(6, "agent_text", { part_id: "c", text: "Thinking." }),
     ]);
 
-    const agents = state.lines.filter((line) => line.from === "agent");
-    expect(agents.map((line) => line.from === "agent" && line.minor)).toEqual([
-      true,
-      undefined,
-      undefined,
-    ]);
+    const agents = state.lines.flatMap((line) => (line.from === "agent" ? [line.minor] : []));
+    expect(agents).toEqual([true, undefined, undefined]);
   });
 
   it("holds what the agent thought before a tool call in that call's step, and leaves what it said on screen", () => {
@@ -137,11 +117,7 @@ describe("transcript", () => {
       kept(3, "agent_text", { part_id: "b", text: "All written." }),
     ]);
 
-    expect(state.lines.map((line) => line.from)).toEqual([
-      "agent",
-      "tool",
-      "agent",
-    ]);
+    expect(state.lines.map((line) => line.from)).toEqual(["agent", "tool", "agent"]);
     expect(state.lines[0]).toMatchObject({
       text: "Steps 1 and 2 are written.",
     });
@@ -254,15 +230,39 @@ describe("transcript", () => {
 
     expect(state.workingOn).toBe("revise_part");
 
-    state = reduce(
-      state,
-      kept(2, "turn_failed", { error: "the agent stopped" }),
-    );
+    state = reduce(state, kept(2, "turn_failed", { error: "the agent stopped" }));
 
     expect(state.lines.at(-1)).toMatchObject({
       from: "error",
       text: "the agent stopped",
     });
     expect(state).toMatchObject({ working: false, workingOn: null });
+  });
+
+  it("keeps the materials a message attached, each at its version", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", {
+        text: "Shorter.",
+        highlight: {
+          attached: [{ content_id: "AT-1", version: 3 }, { content_id: "AT-2", version: 0 }, { version: 1 }],
+        },
+      }),
+      kept(2, "user_message", { text: "Thanks." }),
+    ]);
+
+    expect(state.lines.map((line) => line.from === "teacher" && line.attached)).toEqual([
+      [{ contentId: "AT-1", version: 3 }],
+      undefined,
+    ]);
+  });
+
+  it("shows a view at the version it names, else at the version the content reached", () => {
+    const state = transcriptOf([
+      kept(1, "turn_done", { summary: "Done.", changed: true, version: 4 }),
+      kept(2, "view", { tool: "show_content", input: { content_id: "AT-1", version: 2 } }),
+      kept(3, "view", { tool: "show_content", input: { content_id: "AT-1" } }),
+    ]);
+
+    expect(state.lines.flatMap((line) => (line.from === "view" ? [line.version] : []))).toEqual([2, 4]);
   });
 });

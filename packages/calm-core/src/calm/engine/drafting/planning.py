@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from calm.json_types import JsonObject
+from calm.versions import VersionHistory
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,14 @@ class Planning(Protocol):
         """The plan as it stands, to reopen it as a draft."""
         ...
 
+    async def at_version(self, plan_id: str, number: int) -> PlanRecord | None:
+        """The plan as it was at one version; none when it has no such version."""
+        ...
+
+    async def history(self, plan_id: str) -> VersionHistory | None:
+        """Every version of the plan and the approved one; none when there is no plan."""
+        ...
+
     async def issues(self, session_id: str, content: JsonObject, *, strict: bool) -> JsonObject:
         """What stops ``content`` being saved as the lesson's plan; empty when nothing does.
 
@@ -70,10 +79,11 @@ class Planning(Protocol):
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         """Save ``content`` as a new draft plan version of ``source_type``, made by ``generator``.
 
-        Returns its ID.
+        ``made_in`` is the chat it was made in, if one. Returns its ID.
         """
         ...
 
@@ -84,6 +94,11 @@ class Planning(Protocol):
         content: JsonObject,
         *,
         generator: JsonObject,
+        based_on: int | None = None,
+        made_in: str | None = None,
     ) -> str:
-        """Save ``content`` as the next draft version of the plan. Returns its ID."""
+        """Save ``content`` as a draft version of the plan made from version ``based_on``.
+
+        ``made_in`` is the chat whose message made it. Returns its ID.
+        """
         ...

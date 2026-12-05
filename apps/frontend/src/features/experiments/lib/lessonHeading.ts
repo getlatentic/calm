@@ -1,10 +1,10 @@
-import { experimentTitle, type ExperimentSummary } from "./experiments";
+import { type ExperimentSummary, experimentTitle } from "./experiments";
 
 /** A lesson's own name, and where it sits: what to show as its heading and the line under it. */
 export type LessonHeading = { name: string; where: string };
 
 /** `JSS1 Mathematics Week 9 Session 4: Prime numbers`: the slot, then the lesson's name. */
-const TITLE = /^.*?\bWeek\s+(\d+)\s+Session\s+(\d+):\s*(.+)$/;
+const TITLE = /\bWeek\s{1,3}(\d{1,3})\s{1,3}Session\s{1,3}(\d{1,3}):\s{0,3}(\S.*)$/;
 
 /**
  * The stored title joins the class, the subject, the week, the session and the lesson's name in
@@ -14,17 +14,13 @@ const TITLE = /^.*?\bWeek\s+(\d+)\s+Session\s+(\d+):\s*(.+)$/;
 export const lessonHeading = (experiment: ExperimentSummary): LessonHeading => {
   const title = experimentTitle(experiment);
   const found = TITLE.exec(title);
-  const place = [
-    experiment.subject_name,
-    experiment.grade_level,
-    experiment.term,
-  ];
-  if (!found) return { name: title, where: place.filter(Boolean).join(" · ") };
+  const place = [experiment.subject_name, experiment.grade_level, experiment.term];
+  if (!found) {
+    return { name: title, where: place.filter(Boolean).join(" · ") };
+  }
   const [, week, session, name] = found;
   return {
     name,
-    where: [...place, `Week ${week}`, `Session ${session}`]
-      .filter(Boolean)
-      .join(" · "),
+    where: [...place, `Week ${week}`, `Session ${session}`].filter(Boolean).join(" · "),
   };
 };

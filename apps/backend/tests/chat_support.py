@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
+from tests.content_engine_support import one_at_a_time
 
 
 def feed_over(db: AsyncSession) -> ChatFeed:
-    @asynccontextmanager
-    async def same_session() -> AsyncIterator[AsyncSession]:
-        yield db
-
-    return ChatFeed(same_session)
+    return ChatFeed(lambda: one_at_a_time(db))

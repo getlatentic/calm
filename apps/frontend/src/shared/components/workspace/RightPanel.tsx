@@ -1,47 +1,67 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
-import { Button } from "@/shared/components/ui/button";
+import {
+  EmptyNeeds,
+  NeedsActions,
+  NeedsHeading,
+  NeedsLayout,
+  PanelLayout,
+  PanelTab,
+  TabBar,
+  TabPanel,
+} from "./PanelParts";
+import { panelTabs } from "./panelTabs";
+import { OPEN_AGENT_EVENT, type PanelTabName, useRightPanelTab } from "./useRightPanelTab";
 
-/** Dispatch on `window` to bring the Agent tab forward, for example to start a message. */
-export const OPEN_AGENT_EVENT = "open-agent-panel";
+export { OPEN_AGENT_EVENT };
 
 export type NeedsItem = {
-  id: string;
-  title: string;
-  detail?: string;
+  /** The buttons. At most one is primary. A function gets to send the teacher to the agent. */
+  actions?: ((panel: { openAgent: () => void }) => ReactNode) | ReactNode;
   /** Anything the decision needs the teacher to see first: checks, a before and after. */
   body?: ReactNode;
-  /** The buttons. At most one is primary. A function gets to send the teacher to the agent. */
-  actions?: ReactNode | ((panel: { openAgent: () => void }) => ReactNode);
+  detail?: string;
+  id: string;
+  title: string;
 };
 
-type TabName = "needs" | "agent";
+function NeedsCard({ item, openAgent }: { item: NeedsItem; openAgent: () => void }) {
+  const hasActions = Boolean(item.actions);
+  const actions = typeof item.actions === "function" ? item.actions({ openAgent }) : item.actions;
+  return (
+    <NeedsLayout>
+      <NeedsHeading detail={item.detail} title={item.title} />
+      {item.body}
+      {hasActions && <NeedsActions>{actions}</NeedsActions>}
+    </NeedsLayout>
+  );
+}
 
-function NeedsCard({
-  item,
+function NeedsList({ needs, openAgent }: { needs: NeedsItem[]; openAgent: () => void }) {
+  if (needs.length === 0) {
+    return <EmptyNeeds>Nothing is waiting for you here.</EmptyNeeds>;
+  }
+  return (
+    <>
+      {needs.map((item) => (
+        <NeedsCard key={item.id} item={item} openAgent={openAgent} />
+      ))}
+    </>
+  );
+}
+
+function TabContent({
+  name,
+  agent,
+  needs,
   openAgent,
 }: {
-  item: NeedsItem;
+  agent: ReactNode;
+  name: PanelTabName;
+  needs: NeedsItem[];
   openAgent: () => void;
 }) {
-  return (
-    <section className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold text-(--ink)">{item.title}</h3>
-        {item.detail ? (
-          <p className="text-xs text-(--ink-2)">{item.detail}</p>
-        ) : null}
-      </div>
-      {item.body}
-      {item.actions ? (
-        <div className="flex flex-wrap gap-2">
-          {typeof item.actions === "function"
-            ? item.actions({ openAgent })
-            : item.actions}
-        </div>
-      ) : null}
-    </section>
-  );
+  return name === "agent" ? agent : <NeedsList needs={needs} openAgent={openAgent} />;
 }
 
 /**
@@ -54,78 +74,35 @@ export function RightPanel({
   agent,
   defaultTab = "agent",
 }: {
-  needs: NeedsItem[];
   agent: ReactNode;
-  defaultTab?: TabName;
+  defaultTab?: PanelTabName;
+  needs: NeedsItem[];
 }) {
-  const [tab, setTab] = useState<TabName>(defaultTab);
+  const { tab, setTab } = useRightPanelTab(defaultTab);
   const id = useId();
-  useEffect(() => {
-    const open = () => setTab("agent");
-    window.addEventListener(OPEN_AGENT_EVENT, open);
-    return () => window.removeEventListener(OPEN_AGENT_EVENT, open);
-  }, []);
-  const tabs: { name: TabName; label: string }[] = [
-    { name: "agent", label: "Agent" },
-    {
-      name: "needs",
-      label: needs.length > 0 ? `Needs you · ${needs.length}` : "Needs you",
-    },
-  ];
+  const tabs = panelTabs({ needsCount: needs.length, tab, idPrefix: id });
+  const openAgent = () => setTab("agent");
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div
-        role="tablist"
-        aria-label="Panel"
-        className="flex gap-6 border-b border-(--line) px-6"
-      >
-        {tabs.map(({ name, label }) => (
-          <Button
-            key={name}
-            variant="ghost"
-            id={`${id}-${name}-tab`}
-            role="tab"
-            aria-selected={tab === name}
-            aria-controls={`${id}-${name}-panel`}
-            onClick={() => setTab(name)}
-            className={`-mb-px h-auto rounded-none border-0 border-b-2 px-0 py-3.5 text-sm hover:bg-transparent ${
-              tab === name
-                ? "border-(--ink) font-semibold text-(--ink)"
-                : "border-transparent font-normal text-(--ink-2) hover:text-(--ink)"
-            }`}
+    <PanelLayout>
+      <TabBar>
+        {tabs.map((item) => (
+          <PanelTab
+            key={item.name}
+            controls={item.panelId}
+            id={item.tabId}
+            selected={item.selected}
+            onSelect={() => setTab(item.name)}
           >
-            {label}
-          </Button>
+            {item.label}
+          </PanelTab>
         ))}
-      </div>
-      {tabs.map(({ name }) => (
-        <div
-          key={name}
-          id={`${id}-${name}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${name}-tab`}
-          hidden={tab !== name}
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 data-[hidden]:hidden"
-          data-hidden={tab !== name ? "" : undefined}
-        >
-          {name === "agent" ? (
-            agent
-          ) : needs.length === 0 ? (
-            <p className="text-xs text-(--faint)">
-              Nothing is waiting for you here.
-            </p>
-          ) : (
-            needs.map((item) => (
-              <NeedsCard
-                key={item.id}
-                item={item}
-                openAgent={() => setTab("agent")}
-              />
-            ))
-          )}
-        </div>
+      </TabBar>
+      {tabs.map((item) => (
+        <TabPanel key={item.name} hidden={item.hidden} id={item.panelId} labelledBy={item.tabId}>
+          <TabContent agent={agent} name={item.name} needs={needs} openAgent={openAgent} />
+        </TabPanel>
       ))}
-    </div>
+    </PanelLayout>
   );
 }

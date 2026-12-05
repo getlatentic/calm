@@ -1,0 +1,269 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a lesson with nothing to compare 1`] = `
+<div>
+  <div
+    class="py-6 space-y-6"
+  >
+    <div
+      class="space-y-10"
+    >
+      <section
+        class="space-y-3"
+      >
+        <header
+          class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+        >
+          <h2
+            class="font-semibold text-base text-foreground"
+          >
+            Class revision notes
+          </h2>
+        </header>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          None for this lesson.
+        </p>
+      </section>
+      <section
+        class="space-y-3"
+      >
+        <header
+          class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+        >
+          <h2
+            class="font-semibold text-base text-foreground"
+          >
+            Learner revision notes
+          </h2>
+          <div
+            class="text-muted-foreground text-sm"
+          >
+            Each learner's P0 against their P1
+          </div>
+        </header>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          None for this lesson.
+        </p>
+      </section>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws loading and error > error 1`] = `
+<div>
+  <div
+    class="py-6 space-y-6"
+  >
+    <p
+      class="mb-4 text-destructive text-sm"
+    >
+      Couldn't load the comparison.
+    </p>
+  </div>
+</div>
+`;
+
+exports[`draws loading and error > loading 1`] = `
+<div>
+  <div
+    class="py-6 space-y-6"
+  >
+    <div
+      aria-label="Loading packs"
+      class="flex flex-col gap-2.5 py-1 w-full"
+      role="status"
+    >
+      <div
+        aria-hidden="true"
+        class="animate-pulse bg-muted h-4 rounded-md w-full"
+        data-slot="skeleton"
+      />
+      <div
+        aria-hidden="true"
+        class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+        data-slot="skeleton"
+      />
+      <div
+        aria-hidden="true"
+        class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+        data-slot="skeleton"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws the conditions and learners to compare 1`] = `
+<div>
+  <div
+    class="py-6 space-y-6"
+  >
+    <div
+      class="space-y-10"
+    >
+      <section
+        class="space-y-3"
+      >
+        <header
+          class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+        >
+          <h2
+            class="font-semibold text-base text-foreground"
+          >
+            Class revision notes
+          </h2>
+        </header>
+        <div
+          class="flex flex-wrap gap-3 items-center"
+        >
+          <div
+            aria-label="Left"
+            class="data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch flex flex-row gap-[--spacing(var(--gap))] group/toggle-group items-center rounded-lg w-fit"
+            data-orientation="horizontal"
+            data-size="sm"
+            data-slot="toggle-group"
+            data-spacing="1"
+            role="group"
+            style="--gap: 1;"
+          >
+            <button
+              aria-disabled="false"
+              aria-pressed="true"
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted bg-transparent dark:aria-invalid:ring-destructive/40 data-[state=on]:bg-muted disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:z-10 focus:z-10 font-medium gap-1 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group/toggle h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-muted hover:text-foreground inline-flex items-center justify-center min-w-7 outline-none px-2.5 rounded-[min(var(--radius-md),12px)] shrink-0 text-[0.8rem] transition-all whitespace-nowrap"
+              data-pressed=""
+              data-size="sm"
+              data-slot="toggle-group-item"
+              data-spacing="1"
+              data-variant="default"
+              tabindex="0"
+              type="button"
+            >
+              C0
+            </button>
+            <button
+              aria-disabled="false"
+              aria-pressed="false"
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted bg-transparent dark:aria-invalid:ring-destructive/40 data-[state=on]:bg-muted disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:z-10 focus:z-10 font-medium gap-1 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group/toggle h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-muted hover:text-foreground inline-flex items-center justify-center min-w-7 outline-none px-2.5 rounded-[min(var(--radius-md),12px)] shrink-0 text-[0.8rem] transition-all whitespace-nowrap"
+              data-size="sm"
+              data-slot="toggle-group-item"
+              data-spacing="1"
+              data-variant="default"
+              tabindex="-1"
+              type="button"
+            >
+              C1
+            </button>
+            <button
+              aria-disabled="false"
+              aria-pressed="false"
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted bg-transparent dark:aria-invalid:ring-destructive/40 data-[state=on]:bg-muted disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:z-10 focus:z-10 font-medium gap-1 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group/toggle h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-muted hover:text-foreground inline-flex items-center justify-center min-w-7 outline-none px-2.5 rounded-[min(var(--radius-md),12px)] shrink-0 text-[0.8rem] transition-all whitespace-nowrap"
+              data-size="sm"
+              data-slot="toggle-group-item"
+              data-spacing="1"
+              data-variant="default"
+              tabindex="-1"
+              type="button"
+            >
+              C3
+            </button>
+          </div>
+          <span
+            class="text-muted-foreground text-sm"
+          >
+            vs
+          </span>
+          <div
+            aria-label="Right"
+            class="data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch flex flex-row gap-[--spacing(var(--gap))] group/toggle-group items-center rounded-lg w-fit"
+            data-orientation="horizontal"
+            data-size="sm"
+            data-slot="toggle-group"
+            data-spacing="1"
+            role="group"
+            style="--gap: 1;"
+          >
+            <button
+              aria-disabled="false"
+              aria-pressed="false"
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted bg-transparent dark:aria-invalid:ring-destructive/40 data-[state=on]:bg-muted disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:z-10 focus:z-10 font-medium gap-1 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group/toggle h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-muted hover:text-foreground inline-flex items-center justify-center min-w-7 outline-none px-2.5 rounded-[min(var(--radius-md),12px)] shrink-0 text-[0.8rem] transition-all whitespace-nowrap"
+              data-size="sm"
+              data-slot="toggle-group-item"
+              data-spacing="1"
+              data-variant="default"
+              tabindex="0"
+              type="button"
+            >
+              C0
+            </button>
+            <button
+              aria-disabled="false"
+              aria-pressed="false"
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted bg-transparent dark:aria-invalid:ring-destructive/40 data-[state=on]:bg-muted disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:z-10 focus:z-10 font-medium gap-1 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group/toggle h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-muted hover:text-foreground inline-flex items-center justify-center min-w-7 outline-none px-2.5 rounded-[min(var(--radius-md),12px)] shrink-0 text-[0.8rem] transition-all whitespace-nowrap"
+              data-size="sm"
+              data-slot="toggle-group-item"
+              data-spacing="1"
+              data-variant="default"
+              tabindex="-1"
+              type="button"
+            >
+              C1
+            </button>
+            <button
+              aria-disabled="false"
+              aria-pressed="true"
+              class="[&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted bg-transparent dark:aria-invalid:ring-destructive/40 data-[state=on]:bg-muted disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:z-10 focus:z-10 font-medium gap-1 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group/toggle h-7 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 hover:bg-muted hover:text-foreground inline-flex items-center justify-center min-w-7 outline-none px-2.5 rounded-[min(var(--radius-md),12px)] shrink-0 text-[0.8rem] transition-all whitespace-nowrap"
+              data-pressed=""
+              data-size="sm"
+              data-slot="toggle-group-item"
+              data-spacing="1"
+              data-variant="default"
+              tabindex="-1"
+              type="button"
+            >
+              C3
+            </button>
+          </div>
+        </div>
+        <div
+          data-stub="compare"
+        >
+          C0 · objective only | C3 · grounded base
+        </div>
+      </section>
+      <section
+        class="space-y-3"
+      >
+        <header
+          class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+        >
+          <h2
+            class="font-semibold text-base text-foreground"
+          >
+            Learner revision notes
+          </h2>
+          <div
+            class="text-muted-foreground text-sm"
+          >
+            Each learner's P0 against their P1
+          </div>
+        </header>
+        <div
+          data-stub="picker"
+        >
+          L1 · odd|L2 · Extend
+        </div>
+        <div
+          data-stub="compare"
+        >
+          Base (P0) | Personalised (P1)
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+`;

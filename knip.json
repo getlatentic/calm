@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["tooling/*.mjs"],
+      "project": ["tooling/*.mjs"]
+    },
+    "apps/frontend": {
+      "entry": ["tests/visual/**/*.ts", "cypress/**/*.ts", "src/shared/lib/gaze/mediapipe-shim.ts"],
+      "project": ["src/**/*.{ts,tsx}", "tests/**/*.ts", "cypress/**/*.ts"]
+    }
+  },
+  "ignoreIssues": {
+    "apps/frontend/src/shared/components/ui/**": ["exports", "types"]
+  },
+  "ignoreDependencies": [
+    "@eslint/js",
+    "eslint-plugin-react-hooks",
+    "globals",
+    "typescript-eslint",
+    "tw-animate-css",
+    "tailwindcss",
+    "shadcn"
+  ],
+  "ignore": ["apps/backend/**"]
+}

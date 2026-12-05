@@ -50,6 +50,10 @@ class Draft:
     author: str | None = None
     #: The learner a draft adapts the lesson's content to; none for class content.
     student_id: str | None = None
+    #: The version of the content it revises that it was opened from.
+    based_on: int | None = None
+    #: The chat whose message opened it, recorded on the version it saves.
+    made_in: str | None = None
 
     def put(
         self,

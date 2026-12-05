@@ -1,15 +1,15 @@
-import { Card } from "@/shared/components/ui/card";
 import type { LessonStepStructured } from "@calm/react";
+import type { ReactElement } from "react";
 
-import { useLessonNote } from "../hooks/useLessonNote";
-import { Origin } from "@/features/content/types";
 import { LessonNoteView } from "@calm/react";
 
-const FROM: Record<Origin, string> = {
-  teacher: "written by the teacher",
-  study_record: "from the study's record",
-  generated: "drafted by the app",
-};
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import { useLessonNote } from "../hooks/useLessonNote";
+import { lessonNoteView, noteSummaryLine } from "../lessonNoteView";
+import { NoteHeader, NoteLabel, NoteSectionLayout, NoteSummary } from "./LessonNoteParts";
 
 /** The lesson's note, read only, under its plan: the subject content each step teaches. */
 export function LessonNoteSection({
@@ -19,35 +19,34 @@ export function LessonNoteSection({
   planVersionId: string;
   /** The plan's steps, to show the note as the teacher prepares it. */
   steps?: LessonStepStructured[];
-}) {
+}): ReactElement {
   const { summary, manifest, isLoading } = useLessonNote(planVersionId);
-
-  if (isLoading) {
-    return <p className="text-sm text-(--muted)">Loading the lesson note…</p>;
+  const view = lessonNoteView(summary, manifest, isLoading);
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading the lesson note" />;
+    case "missing":
+      return (
+        <Card>
+          <CardContent>
+            <NoteSummary>This lesson has no lesson note.</NoteSummary>
+          </CardContent>
+        </Card>
+      );
+    case "ready": {
+      const approved = view.summary.review_status === "approved";
+      const summaryLine = noteSummaryLine(view.summary.provenance.origin, approved);
+      return (
+        <NoteSectionLayout>
+          <NoteHeader>
+            <NoteLabel>Lesson note · read only</NoteLabel>
+            <NoteSummary>{summaryLine}</NoteSummary>
+          </NoteHeader>
+          <LessonNoteView manifest={view.manifest} steps={steps} />
+        </NoteSectionLayout>
+      );
+    }
+    default:
+      return assertNever(view);
   }
-  if (!summary || !manifest) {
-    return (
-      <Card size="lg">
-        <p className="text-sm text-(--muted)">
-          This lesson has no lesson note.
-        </p>
-      </Card>
-    );
-  }
-  const origin = summary.provenance.origin;
-  return (
-    <section className="space-y-3">
-      <div className="border-b border-(--line) pb-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-          Lesson note · read only
-        </p>
-        <p className="text-sm text-(--muted)">
-          The subject content each step teaches
-          {origin ? `, ${FROM[origin]}` : ""}
-          {summary.review_status === "approved" ? "" : " (not yet approved)"}.
-        </p>
-      </div>
-      <LessonNoteView manifest={manifest} steps={steps} />
-    </section>
-  );
 }

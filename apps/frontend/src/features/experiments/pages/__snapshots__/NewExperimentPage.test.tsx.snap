@@ -1,0 +1,1164 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a workspace with a lesson picked and one without lessons > lesson picked 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-6 max-w-4xl mx-auto px-6 py-10 w-full"
+  >
+    <header
+      class="space-y-3"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        New experiment
+      </p>
+      <h1
+        class="font-semibold text-4xl text-foreground tracking-tight"
+      >
+        Create a lesson-scoped experiment container.
+      </h1>
+      <p
+        class="leading-relaxed text-base text-muted-foreground"
+      >
+        Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes the experiment's own plan next; hypothesis choice (H1 / H2) happens later in the lab.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-5"
+        data-slot="card-content"
+      >
+        <ol
+          class="gap-3 grid md:grid-cols-5"
+        >
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 1
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose study
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 2
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose school
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 3
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose workspace
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 4
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose lesson
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 5
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Create experiment
+                </p>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <form
+          class="gap-4 grid md:grid-cols-2"
+        >
+          <div
+            class="flex flex-col gap-2 md:col-span-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-study"
+            >
+              Step 1 · Study
+            </label>
+            <select
+              id="new-experiment-study"
+            >
+              <option
+                value=""
+              >
+                Select study
+              </option>
+              <option
+                value="I1"
+              >
+                Study One (ST1)
+              </option>
+            </select>
+            <span
+              class="text-muted-foreground text-xs"
+            >
+              Every experiment belongs to a study. 
+              <a
+                class="font-semibold underline"
+                href="/research/investigations/new"
+              >
+                New study
+              </a>
+            </span>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-school"
+            >
+              Step 2 · School
+            </label>
+            <select
+              id="new-experiment-school"
+            >
+              <option
+                value=""
+              >
+                Select school
+              </option>
+              <option
+                value="S1"
+              >
+                School One
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-workspace"
+            >
+              Step 3 · Workspace
+            </label>
+            <select
+              id="new-experiment-workspace"
+            >
+              <option
+                value=""
+              >
+                Select workspace
+              </option>
+              <option
+                value="W1"
+              >
+                1A · Maths · T1 · Ada
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-lesson"
+            >
+              Step 4 · Lesson
+            </label>
+            <select
+              id="new-experiment-lesson"
+            >
+              <option
+                value=""
+              >
+                Select lesson
+              </option>
+              <option
+                value="L1"
+              >
+                Week 2 · Fractions
+              </option>
+            </select>
+          </div>
+          <p
+            class="md:col-span-2 text-muted-foreground text-xs"
+          >
+            The experiment is created against this lesson. The assigned teacher then authors and freezes the experiment's own plan — that freeze triggers C0–C3.
+          </p>
+          <div
+            class="flex flex-wrap gap-3 items-center md:col-span-2"
+          >
+            <button
+              class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+              data-slot="button"
+              tabindex="0"
+              type="submit"
+            >
+              Create experiment
+            </button>
+            <a
+              class="font-semibold hover:underline text-primary text-sm"
+              href="/research"
+            >
+              Back to research
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws a workspace with a lesson picked and one without lessons > no lessons 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-6 max-w-4xl mx-auto px-6 py-10 w-full"
+  >
+    <header
+      class="space-y-3"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        New experiment
+      </p>
+      <h1
+        class="font-semibold text-4xl text-foreground tracking-tight"
+      >
+        Create a lesson-scoped experiment container.
+      </h1>
+      <p
+        class="leading-relaxed text-base text-muted-foreground"
+      >
+        Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes the experiment's own plan next; hypothesis choice (H1 / H2) happens later in the lab.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-5"
+        data-slot="card-content"
+      >
+        <ol
+          class="gap-3 grid md:grid-cols-5"
+        >
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 1
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose study
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 2
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose school
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 3
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose workspace
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 4
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose lesson
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 5
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Create experiment
+                </p>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <form
+          class="gap-4 grid md:grid-cols-2"
+        >
+          <div
+            class="flex flex-col gap-2 md:col-span-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-study"
+            >
+              Step 1 · Study
+            </label>
+            <select
+              id="new-experiment-study"
+            >
+              <option
+                value=""
+              >
+                Select study
+              </option>
+              <option
+                value="I1"
+              >
+                Study One (ST1)
+              </option>
+            </select>
+            <span
+              class="text-muted-foreground text-xs"
+            >
+              Every experiment belongs to a study. 
+              <a
+                class="font-semibold underline"
+                href="/research/investigations/new"
+              >
+                New study
+              </a>
+            </span>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-school"
+            >
+              Step 2 · School
+            </label>
+            <select
+              id="new-experiment-school"
+            >
+              <option
+                value=""
+              >
+                Select school
+              </option>
+              <option
+                value="S1"
+              >
+                School One
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-workspace"
+            >
+              Step 3 · Workspace
+            </label>
+            <select
+              id="new-experiment-workspace"
+            >
+              <option
+                value=""
+              >
+                Select workspace
+              </option>
+              <option
+                value="W1"
+              >
+                1A · Maths · T1 · Ada
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-lesson"
+            >
+              Step 4 · Lesson
+            </label>
+            <select
+              disabled=""
+              id="new-experiment-lesson"
+            >
+              <option
+                value=""
+              >
+                No topic-bearing lessons
+              </option>
+            </select>
+          </div>
+          <p
+            class="md:col-span-2 text-destructive text-sm"
+          >
+            This workspace's scheme of work has no lessons with a topic yet — nothing to study. Pick a workspace with a mapped curriculum (e.g. a JSS1 Mathematics research class), or map subtopics to its scheme of work in 
+            <a
+              class="font-semibold underline"
+              href="/admin/schools"
+            >
+              Setup
+            </a>
+            .
+          </p>
+          <div
+            class="flex flex-wrap gap-3 items-center md:col-span-2"
+          >
+            <button
+              class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+              data-slot="button"
+              tabindex="0"
+              type="submit"
+            >
+              Create experiment
+            </button>
+            <a
+              class="font-semibold hover:underline text-primary text-sm"
+              href="/research"
+            >
+              Back to research
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the form for a study chosen beforehand, with a failed create 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-6 max-w-4xl mx-auto px-6 py-10 w-full"
+  >
+    <header
+      class="space-y-3"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        New experiment
+      </p>
+      <h1
+        class="font-semibold text-4xl text-foreground tracking-tight"
+      >
+        Create a lesson-scoped experiment container.
+      </h1>
+      <p
+        class="leading-relaxed text-base text-muted-foreground"
+      >
+        Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes the experiment's own plan next; hypothesis choice (H1 / H2) happens later in the lab.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-5"
+        data-slot="card-content"
+      >
+        <ol
+          class="gap-3 grid md:grid-cols-4"
+        >
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 1
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose school
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 2
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose workspace
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 3
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose lesson
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 4
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Create experiment
+                </p>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <form
+          class="gap-4 grid md:grid-cols-2"
+        >
+          <div
+            class="bg-accent border-l-2 border-primary flex flex-wrap gap-2 items-baseline md:col-span-2 px-3 py-2 text-sm"
+          >
+            <span
+              class="font-semibold text-[11px] text-primary tracking-[0.14em] uppercase"
+            >
+              Study
+            </span>
+            <span
+              class="font-medium text-foreground"
+            >
+              Study One
+            </span>
+            <span
+              class="font-mono text-muted-foreground text-xs"
+            >
+              · ST1
+            </span>
+            <input
+              name="investigation_id"
+              type="hidden"
+              value="I1"
+            />
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-school"
+            >
+              Step 1 · School
+            </label>
+            <select
+              id="new-experiment-school"
+            >
+              <option
+                value=""
+              >
+                Select school
+              </option>
+              <option
+                value="S1"
+              >
+                School One
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-workspace"
+            >
+              Step 2 · Workspace
+            </label>
+            <select
+              id="new-experiment-workspace"
+            >
+              <option
+                value=""
+              >
+                Select workspace
+              </option>
+              <option
+                value="W1"
+              >
+                1A · Maths · T1 · Ada
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-lesson"
+            >
+              Step 3 · Lesson
+            </label>
+            <select
+              disabled=""
+              id="new-experiment-lesson"
+            >
+              <option
+                value=""
+              >
+                Select lesson
+              </option>
+              <option
+                value="L1"
+              >
+                Week 2 · Fractions
+              </option>
+            </select>
+          </div>
+          <p
+            class="md:col-span-2 text-muted-foreground text-xs"
+          >
+            The experiment is created against this lesson. The assigned teacher then authors and freezes the experiment's own plan — that freeze triggers C0–C3.
+          </p>
+          <p
+            class="md:col-span-2 text-destructive text-sm"
+          >
+            Nope
+          </p>
+          <div
+            class="flex flex-wrap gap-3 items-center md:col-span-2"
+          >
+            <button
+              class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+              data-disabled=""
+              data-slot="button"
+              disabled=""
+              tabindex="0"
+              type="submit"
+            >
+              Create experiment
+            </button>
+            <a
+              class="font-semibold hover:underline text-primary text-sm"
+              href="/research"
+            >
+              Back to research
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the form without a study chosen 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-6 max-w-4xl mx-auto px-6 py-10 w-full"
+  >
+    <header
+      class="space-y-3"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        New experiment
+      </p>
+      <h1
+        class="font-semibold text-4xl text-foreground tracking-tight"
+      >
+        Create a lesson-scoped experiment container.
+      </h1>
+      <p
+        class="leading-relaxed text-base text-muted-foreground"
+      >
+        Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes the experiment's own plan next; hypothesis choice (H1 / H2) happens later in the lab.
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-5"
+        data-slot="card-content"
+      >
+        <ol
+          class="gap-3 grid md:grid-cols-5"
+        >
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 1
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose study
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 2
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose school
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 3
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose workspace
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 4
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Choose lesson
+                </p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div
+              class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+              data-size="sm"
+              data-slot="card"
+            >
+              <div
+                class="px-(--card-spacing)"
+                data-slot="card-content"
+              >
+                <p
+                  class="font-semibold text-muted-foreground text-xs tracking-[0.18em] uppercase"
+                >
+                  Step 5
+                </p>
+                <p
+                  class="font-semibold mt-2 text-foreground text-sm"
+                >
+                  Create experiment
+                </p>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <form
+          class="gap-4 grid md:grid-cols-2"
+        >
+          <div
+            class="flex flex-col gap-2 md:col-span-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-study"
+            >
+              Step 1 · Study
+            </label>
+            <select
+              id="new-experiment-study"
+            >
+              <option
+                value=""
+              >
+                Select study
+              </option>
+              <option
+                value="I1"
+              >
+                Study One (ST1)
+              </option>
+            </select>
+            <span
+              class="text-muted-foreground text-xs"
+            >
+              Every experiment belongs to a study. 
+              <a
+                class="font-semibold underline"
+                href="/research/investigations/new"
+              >
+                New study
+              </a>
+            </span>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-school"
+            >
+              Step 2 · School
+            </label>
+            <select
+              id="new-experiment-school"
+            >
+              <option
+                value=""
+              >
+                Select school
+              </option>
+              <option
+                value="S1"
+              >
+                School One
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-workspace"
+            >
+              Step 3 · Workspace
+            </label>
+            <select
+              id="new-experiment-workspace"
+            >
+              <option
+                value=""
+              >
+                Select workspace
+              </option>
+              <option
+                value="W1"
+              >
+                1A · Maths · T1 · Ada
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex flex-col gap-2 min-w-0"
+          >
+            <label
+              class="flex font-semibold gap-2 group-data-[disabled=true]:opacity-50 group-data-[disabled=true]:pointer-events-none items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-50 select-none text-muted-foreground text-xs tracking-[0.16em] uppercase"
+              data-slot="label"
+              for="new-experiment-lesson"
+            >
+              Step 4 · Lesson
+            </label>
+            <select
+              disabled=""
+              id="new-experiment-lesson"
+            >
+              <option
+                value=""
+              >
+                Select lesson
+              </option>
+              <option
+                value="L1"
+              >
+                Week 2 · Fractions
+              </option>
+            </select>
+          </div>
+          <p
+            class="md:col-span-2 text-muted-foreground text-xs"
+          >
+            The experiment is created against this lesson. The assigned teacher then authors and freezes the experiment's own plan — that freeze triggers C0–C3.
+          </p>
+          <div
+            class="flex flex-wrap gap-3 items-center md:col-span-2"
+          >
+            <button
+              class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding bg-primary border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-medium gap-1.5 group/button h-8 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:bg-primary/80 inline-flex items-center justify-center outline-none px-2.5 rounded-lg select-none shrink-0 text-primary-foreground text-sm transition-all whitespace-nowrap"
+              data-disabled=""
+              data-slot="button"
+              disabled=""
+              tabindex="0"
+              type="submit"
+            >
+              Create experiment
+            </button>
+            <a
+              class="font-semibold hover:underline text-primary text-sm"
+              href="/research"
+            >
+              Back to research
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+`;

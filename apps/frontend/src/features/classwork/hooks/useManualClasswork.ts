@@ -1,12 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
+  type ClassworkItemPayload,
   createExperimentManualClasswork,
   deriveMisconceptions,
-  fetchClassworkContext,
-  fetchClassworkCoverage,
-  type ClassworkItemPayload,
   type DeriveMisconceptionsItem,
+  fetchClassworkContext,
 } from "../api/manualClasswork";
 
 /** The objectives + knowledge components + already-entered items the form needs. */
@@ -15,14 +14,6 @@ export function useClassworkContext(planVersionId: string) {
     queryKey: ["classworkContext", planVersionId],
     queryFn: () => fetchClassworkContext(planVersionId),
     enabled: Boolean(planVersionId),
-  });
-}
-
-export function useClassworkCoverage(planVersionId: string, enabled = true) {
-  return useQuery({
-    queryKey: ["classworkCoverage", planVersionId],
-    queryFn: () => fetchClassworkCoverage(planVersionId),
-    enabled: enabled && Boolean(planVersionId),
   });
 }
 
@@ -35,7 +26,7 @@ export function useCreateExperimentManualClasswork() {
 
 export function useDeriveMisconceptions() {
   return useMutation({
-    mutationFn: (input: { planVersionId: string; items: DeriveMisconceptionsItem[] }) =>
+    mutationFn: (input: { items: DeriveMisconceptionsItem[]; planVersionId: string }) =>
       deriveMisconceptions(input.planVersionId, input.items),
   });
 }

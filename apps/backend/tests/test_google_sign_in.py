@@ -7,9 +7,11 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.structure import Class, School
 from app.domains.teaching.models import TeacherWorkspace
@@ -20,10 +22,14 @@ from app.domains.users.application.google_sign_in import (
     open_handed_off_session,
     sign_out,
 )
-from app.domains.users.application.sign_in_accounts import GoogleIdentity
+from app.domains.users.application.sign_in_accounts import (
+    EmailInUseError,
+    GoogleIdentity,
+)
 from app.domains.users.infrastructure.sign_in_store import SqlAlchemySignInAccounts
 from app.domains.users.models import SignInHandoff, SignInSession, User
-from app.shared.auth import ROLE_ANONYMOUS, actor_for_session
+from app.shared.auth import actor_for_session
+from app.shared.roles import ROLE_ANONYMOUS
 from app.shared.time import utc_now
 
 ADA = GoogleIdentity(uid="google-ada", email="ada@example.org", name="Ada Obi")
@@ -31,7 +37,7 @@ ADA = GoogleIdentity(uid="google-ada", email="ada@example.org", name="Ada Obi")
 
 async def _sign_in(db: AsyncSession, identity: GoogleIdentity = ADA) -> SignedIn:
     accounts = SqlAlchemySignInAccounts(db)
-    code = await hand_off_google_sign_in(db, accounts, identity)
+    code = await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), identity)
     signed_in = await open_handed_off_session(db, accounts, code)
     assert signed_in is not None
     return signed_in
@@ -49,28 +55,30 @@ def grants(monkeypatch: pytest.MonkeyPatch) -> list[tuple[uuid.UUID, str]]:
 
 
 @pytest.mark.asyncio
-async def test_a_new_person_becomes_a_teacher_who_owns_an_empty_workspace(
+async def test_a_new_person_becomes_a_teacher_who_owns_a_workspace_with_no_class_to_choose(
     db: AsyncSession, grants: list
 ) -> None:
     signed_in = await _sign_in(db)
 
     user = await db.get(User, signed_in.user_id)
+    assert user is not None
     assert user.role == "teacher" and user.auth_id == "google|google-ada"
     assert grants == [(user.id, "teacher")]
     [membership] = list(
         await db.scalars(select(SchoolMember).where(SchoolMember.user_id == user.id))
     )
     own_school = await db.get(School, membership.school_id)
+    assert own_school is not None
     assert membership.role is WorkspaceRole.OWNER
-    assert own_school.name.startswith("Ada Obi's classes")
-    assert own_school.code.startswith("T-")
+    assert own_school.name == "Ada Obi's classes"
+    assert (own_school.kind, own_school.code[:2]) == ("personal", "T-")
     assert list(await db.scalars(select(Class).where(Class.school_id == own_school.id))) == []
     assert (
         list(
             await db.scalars(select(TeacherWorkspace).where(TeacherWorkspace.teacher_id == user.id))
         )
         == []
-    ), "classes are set up by the teacher, not given at sign-in"
+    ), "with no curriculum to set a class up from, the teacher sets one up later"
     actor = await actor_for_session(db, signed_in.session_token)
     assert (actor.role, actor.teacher_id) == ("teacher", user.id)
 
@@ -169,9 +177,11 @@ async def test_a_session_ends_when_signed_out_or_expired(db: AsyncSession) -> No
 @pytest.mark.asyncio
 async def test_a_handoff_code_opens_one_session_and_only_while_fresh(db: AsyncSession) -> None:
     accounts = SqlAlchemySignInAccounts(db)
-    stale = [await hand_off_google_sign_in(db, accounts, ADA) for _ in range(2)]
+    stale = [
+        await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), ADA) for _ in range(2)
+    ]
     await db.execute(update(SignInHandoff).values(expires_at=utc_now() - timedelta(seconds=1)))
-    fresh = await hand_off_google_sign_in(db, accounts, ADA)
+    fresh = await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), ADA)
 
     first = await open_handed_off_session(db, accounts, fresh)
     replayed = await open_handed_off_session(db, accounts, fresh)
@@ -180,3 +190,102 @@ async def test_a_handoff_code_opens_one_session_and_only_while_fresh(db: AsyncSe
     for code in stale:
         assert await open_handed_off_session(db, accounts, code) is None
     assert list(await db.scalars(select(SignInHandoff))) == [], "expired codes are swept"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", ["admin", "teacher"])
+async def test_an_admin_or_teacher_added_before_workspaces_gets_one_at_their_next_sign_in(
+    db: AsyncSession, role: str
+) -> None:
+    added = User(
+        auth_id="email|ada@example.org", email="ada@example.org", full_name="Ada Obi", role=role
+    )
+    db.add(added)
+    await db.commit()
+
+    await _sign_in(db)
+    await _sign_in(db)
+
+    owned = list(
+        await db.scalars(
+            select(SchoolMember).where(
+                SchoolMember.user_id == added.id, SchoolMember.role == WorkspaceRole.OWNER
+            )
+        )
+    )
+    assert len(owned) == 1, "one workspace of their own, made once"
+    promoted = await db.get(User, added.id)
+    assert promoted is not None and promoted.role == role
+
+
+@pytest.mark.asyncio
+async def test_a_researcher_gets_no_workspace_at_sign_in(db: AsyncSession) -> None:
+    added = User(
+        auth_id="email|ada@example.org",
+        email="ada@example.org",
+        full_name="Ada",
+        role="research_manager",
+    )
+    db.add(added)
+    await db.commit()
+
+    await _sign_in(db)
+
+    assert (
+        list(await db.scalars(select(SchoolMember).where(SchoolMember.user_id == added.id))) == []
+    )
+
+
+@pytest.mark.asyncio
+async def test_an_email_that_moved_to_another_google_account_does_not_open_the_old_account(
+    db: AsyncSession,
+) -> None:
+    previous = User(auth_id="google|1111", email="ada@example.org", role="teacher")
+    db.add(previous)
+    await db.commit()
+    newcomer = GoogleIdentity(uid="2222", email="ada@example.org", name="Someone Else")
+
+    with pytest.raises(EmailInUseError):
+        await _sign_in(db, newcomer)
+
+    await db.refresh(previous)
+    assert previous.auth_id == "google|1111", "the account stays with its Google account"
+    owner = GoogleIdentity(uid="1111", email="changed@example.org", name=None)
+    assert (await _sign_in(db, owner)).user_id == previous.id
+
+
+@pytest.mark.asyncio
+async def test_signing_in_again_makes_the_teacher_role_grant_a_failed_first_sign_in_left(
+    db: AsyncSession, grants: list
+) -> None:
+    teacher = User(auth_id="google|1111", email="ada@example.org", role="teacher")
+    db.add(teacher)
+    await db.commit()
+
+    await _sign_in(db, GoogleIdentity(uid="1111", email="ada@example.org", name=None))
+
+    assert grants == [(teacher.id, "teacher")]
+
+
+@pytest.mark.asyncio
+async def test_two_sign_ins_at_once_make_one_workspace_and_neither_fails(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    teacher = User(auth_id="google|1111", email="ada@example.org", role="teacher")
+    db.add(teacher)
+    await db.commit()
+    teacher_id = teacher.id
+    owns = iter([False, True])
+
+    async def _owns_after_the_other_sign_in(*_args: object) -> bool:
+        return next(owns)
+
+    async def _workspace_code_taken(*_args: object, **_kwargs: object) -> uuid.UUID:
+        raise IntegrityError("insert", {}, Exception("duplicate code"))
+
+    monkeypatch.setattr(google_sign_in, "owns_a_workspace", _owns_after_the_other_sign_in)
+    monkeypatch.setattr(google_sign_in, "create_personal_workspace", _workspace_code_taken)
+
+    signed_in = await _sign_in(db, GoogleIdentity(uid="1111", email="ada@example.org", name=None))
+
+    assert signed_in.user_id == teacher_id

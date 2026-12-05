@@ -6,10 +6,10 @@ import { loadView } from "./useMcpView";
 vi.mock("./mcpClient", () => ({ connectMcp: vi.fn() }));
 
 type FakeClient = {
-  listTools: ReturnType<typeof vi.fn>;
-  readResource: ReturnType<typeof vi.fn>;
   callTool: ReturnType<typeof vi.fn>;
   close: ReturnType<typeof vi.fn>;
+  listTools: ReturnType<typeof vi.fn>;
+  readResource: ReturnType<typeof vi.fn>;
 };
 
 const URI = "ui://content/viewer.html";
@@ -47,7 +47,9 @@ describe("loadView", () => {
     const state = await loadView("show_content", { content_id: "c1" });
 
     expect(state.status).toBe("ready");
-    if (state.status !== "ready") return;
+    if (state.status !== "ready") {
+      return;
+    }
     expect(state.view.html).toBe("<html></html>");
     expect(state.view.csp.resourceDomains).toEqual(["https://cdn.jsdelivr.net"]);
     expect(state.view.input).toEqual({ content_id: "c1" });
@@ -60,13 +62,15 @@ describe("loadView", () => {
 
   it("is none, and closes, when the server has no tool of that name or the tool has no page", async () => {
     const missing = server({ listTools: vi.fn().mockResolvedValue({ tools: [] }) });
-    expect((await loadView("show_content", {})).status).toBe("none");
+    const missingState = await loadView("show_content", {});
+    expect(missingState.status).toBe("none");
     expect(missing.close).toHaveBeenCalled();
 
     const unbound = server({
       listTools: vi.fn().mockResolvedValue({ tools: [{ name: "show_content" }] }),
     });
-    expect((await loadView("show_content", {})).status).toBe("none");
+    const unboundState = await loadView("show_content", {});
+    expect(unboundState.status).toBe("none");
     expect(unbound.close).toHaveBeenCalled();
   });
 
@@ -77,7 +81,8 @@ describe("loadView", () => {
       }),
     });
 
-    expect((await loadView("show_content", {})).status).toBe("none");
+    const state = await loadView("show_content", {});
+    expect(state.status).toBe("none");
     expect(client.close).toHaveBeenCalled();
     expect(client.callTool).not.toHaveBeenCalled();
   });

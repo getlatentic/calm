@@ -4,19 +4,36 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.teaching.api.sequence_routes import router as sequence_router
 from app.domains.teaching.application import (
     TeachingSequenceApplicationError,
     TeachingWorkspaceApplicationService,
 )
+from app.domains.teaching.application.class_chats import class_chats
 from app.domains.teaching.application.learner_answers import LearnerAnswers
 from app.domains.teaching.application.lesson_start_over import LessonStartOver
 from app.domains.teaching.application.study_results_service import StudyResultsService
+from app.domains.teaching.domain.class_order import (
+    LearnerOrder,
+    Standing,
+    arranged,
+    by_standing,
+    kept,
+)
+from app.domains.teaching.infrastructure.class_chat_repository import (
+    LESSON_KIND,
+    SqlAlchemyClassChats,
+)
 from app.domains.teaching.schemas import (
+    ChatAboutResponse,
+    ClassChatResponse,
+    ClassChatsResponse,
+    ClassLearnerPage,
     ClassLearnersResponse,
     LearnerAnswersResponse,
     LearnerResultsResponse,
@@ -31,6 +48,7 @@ from app.domains.teaching.schemas import (
 )
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import enforce, requires
+from app.shared.paging import PageRequest, page_request
 
 router = APIRouter(prefix="/teaching", tags=["teaching"])
 router.include_router(sequence_router)
@@ -61,6 +79,43 @@ async def class_learners(
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
+@router.get("/workspaces/{workspace_id}/learners/page", response_model=ClassLearnerPage)
+async def class_learner_page(
+    workspace_id: uuid.UUID,
+    search: str = Query(default="", max_length=128),
+    order: LearnerOrder = LearnerOrder.ATTENTION,
+    standing: Standing | None = None,
+    to_review: bool = False,
+    request: PageRequest = Depends(page_request),
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> ClassLearnerPage:
+    """One page of the class: those needing the most help first, or by name.
+
+    Searched by name, and kept to one standing or to the learners with notes waiting. Cut from
+    the whole class: the order rests on each learner's latest band, worked out from their test
+    results, and a class is a roster of tens.
+    """
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        everyone = await TeachingWorkspaceApplicationService().class_learners(
+            db=db, workspace_id=workspace_id
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    chosen = kept(everyone.learners, only=standing, to_review=to_review)
+    found = arranged(chosen, search=search, order=order)
+    return ClassLearnerPage(
+        items=found[request.offset : request.offset + request.page_size],
+        total=len(found),
+        page=request.page,
+        page_size=request.page_size,
+        class_size=len(everyone.learners),
+        notes_to_review=sum(learner.notes_to_review for learner in everyone.learners),
+        band_counts=by_standing(everyone.learners),
+    )
+
+
 @router.get("/workspaces/{workspace_id}/lesson-reviews", response_model=LessonReviewsResponse)
 async def lesson_reviews(
     workspace_id: uuid.UUID,
@@ -71,6 +126,36 @@ async def lesson_reviews(
     await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
     return await TeachingWorkspaceApplicationService().lesson_reviews(
         db=db, workspace_id=workspace_id
+    )
+
+
+@router.get("/workspaces/{workspace_id}/chats", response_model=ClassChatsResponse)
+async def class_chat_list(
+    workspace_id: uuid.UUID,
+    limit: int = Query(default=20, ge=1, le=50),
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> ClassChatsResponse:
+    """The class's lessons she talked to the agent about, the latest first."""
+    await enforce(actor, obj="lesson_plan:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    chats = await class_chats(SqlAlchemyClassChats(db), workspace_id, limit)
+    # A chat is keyed by the kind content is stored as; a page names it by its type.
+    types = {
+        definition.kind: ChatAboutResponse(type=definition.slug, label=definition.label)
+        for definition, _ in await build_content_catalogue().types(db)
+    }
+    types[LESSON_KIND] = ChatAboutResponse(type=LESSON_KIND, label="Lesson chat")
+    return ClassChatsResponse(
+        chats=[
+            ClassChatResponse(
+                lesson_period_id=chat.lesson,
+                title=chat.title,
+                week=chat.week,
+                about=[types[kind] for kind in chat.about if kind in types],
+                last_at=chat.last_at,
+            )
+            for chat in chats
+        ]
     )
 
 

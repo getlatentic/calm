@@ -134,12 +134,10 @@ from app.infra.jobs.kinds import (
     SYNTHETIC_TEACHER,
 )
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import (
-    ROLE_ADMIN,
-    Actor,
-    get_actor,
-)
+from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import ROLE_ADMIN
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
 
@@ -427,7 +425,7 @@ async def author_experiment_classwork_manual(
         _raise_http_error(error)
 
 
-@router.get("", response_model=list[ExperimentResponse])
+@router.get("", response_model=Page[ExperimentResponse])
 async def list_experiments(
     school_id: str | None = None,
     teacher_id: str | None = None,
@@ -438,11 +436,11 @@ async def list_experiments(
     query: str | None = None,
     hypothesis: Hypothesis | None = None,
     status: str | None = None,
-    limit: int = Query(50, ge=1, le=200),
+    request: PageRequest = Depends(page_request),
     query_service: ExperimentListQuery = Depends(experiment_list_query),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
-) -> list[ExperimentResponse]:
-    """List experiments matching the filters + optional free-text query.
+) -> Page[ExperimentResponse]:
+    """One page of the experiments matching the filters and the optional free-text query.
 
     Researcher (wildcard) sees all and may pass any teacher_id / workspace_id
     filter. A teacher's view is scope-locked: ``teacher_id`` is forced to the
@@ -472,9 +470,8 @@ async def list_experiments(
         hypothesis=hypothesis,
         status=status,
         query=query,
-        limit=limit,
     )
-    return await query_service.list_experiments(filters=filters)
+    return await query_service.list_experiments(filters=filters, request=request)
 
 
 @router.put(

@@ -7,28 +7,36 @@ type SchoolSetupTabsProps = {
   schoolId: string;
 };
 
-const tabs: Array<{ id: SchoolSetupTab; label: string }> = [
+const tabs: { id: SchoolSetupTab; label: string }[] = [
   { id: "details", label: "Details" },
   { id: "classes", label: "Classes" },
   { id: "learners", label: "Learners" },
 ];
 
+function TabLink({ href, active, children }: { active: boolean; children: string; href: string }) {
+  const state = active
+    ? "border-primary text-foreground"
+    : "border-transparent text-muted-foreground hover:text-foreground";
+  return (
+    <Link className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${state}`} href={href}>
+      {children}
+    </Link>
+  );
+}
+
 /** Path-segment sub-navigation for a school's setup sections (underline-active). */
 export function SchoolSetupTabs({ activeTab, schoolId }: SchoolSetupTabsProps) {
+  const links = tabs.map((tab) => ({
+    ...tab,
+    href: `/admin/schools/${schoolId}/${tab.id}`,
+    active: activeTab === tab.id,
+  }));
   return (
-    <nav className="flex flex-wrap gap-6 border-b border-(--line) text-sm">
-      {tabs.map((tab) => (
-        <Link
-          key={tab.id}
-          href={`/research/setup/${schoolId}/${tab.id}`}
-          className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${
-            activeTab === tab.id
-              ? "border-(--accent) text-(--ink)"
-              : "border-transparent text-(--ink-2) hover:text-(--ink)"
-          }`}
-        >
+    <nav className="flex flex-wrap gap-6 border-b border-border text-sm">
+      {links.map((tab) => (
+        <TabLink key={tab.id} active={tab.active} href={tab.href}>
           {tab.label}
-        </Link>
+        </TabLink>
       ))}
     </nav>
   );

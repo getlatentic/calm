@@ -15,6 +15,7 @@ from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content_engine.mcp.caller import as_the_app
+from app.shared.paging import PageRequest
 from tests.content_engine_support import PLAN, seed_lesson, server_over
 from tests.plugin_folder import read_plugin, rewrite, rewrite_artefact, write_plugin
 
@@ -228,8 +229,10 @@ async def test_installed_lists_each_plugin_once_at_its_latest_revision(
     await _update(db, folder)
 
     listed = await _installer().installed(db)
+    page, total = await _installer().installed_page(db, PageRequest(page=1, page_size=10))
 
     assert [(p.name, p.revision) for p in listed] == [("lesson-tools", 2)]
+    assert ([(p.name, p.revision) for p in page], total) == ([("lesson-tools", 2)], 1)
 
 
 async def test_the_files_a_revision_was_installed_with_are_kept_for_its_spec_revision(

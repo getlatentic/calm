@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 
 from calm.json_types import JsonObject
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
 from app.domains.self_study.application.types import (
     OverviewRow,
     SessionRecord,
@@ -19,6 +23,7 @@ from app.domains.self_study.infrastructure.lessons import PublishedLessons
 from app.domains.self_study.models import SelfStudyGuest, SelfStudyQuestion, SelfStudySession
 from app.infra.jobs.kinds import WRITE_SELF_STUDY_NOTE
 from app.infra.jobs.queue import JobQueue
+from app.shared.teaching_access import lessons_taught_by
 
 
 def _title(session_plan: dict | None) -> str:
@@ -196,18 +201,26 @@ class SqlAlchemySelfStudyStore:
 
     # ---- teacher overview ----
 
-    async def overview(self, limit: int) -> list[OverviewRow]:
+    async def overview(self, limit: int, taught_by: uuid.UUID | None) -> list[OverviewRow]:
+        """The newest sessions; a teacher's are those of lessons they still teach."""
         asked = (
             select(SelfStudyQuestion.session_id, func.count().label("asked"))
             .group_by(SelfStudyQuestion.session_id)
             .subquery()
         )
-        rows = await self._db.execute(
+        stmt = (
             select(SelfStudySession, PlanVersion.session_plan, asked.c.asked)
             .join(PlanVersion, PlanVersion.version_id == SelfStudySession.plan_version_id)
             .outerjoin(asked, asked.c.session_id == SelfStudySession.session_id)
-            .order_by(SelfStudySession.created_at.desc())
-            .limit(limit)
+        )
+        if taught_by is not None:
+            stmt = stmt.join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id).where(
+                LessonPlan.lesson_period_id.in_(lessons_taught_by(taught_by))
+            )
+        rows = await self._db.execute(
+            stmt.order_by(SelfStudySession.created_at.desc(), SelfStudySession.session_id).limit(
+                limit
+            )
         )
         return [
             OverviewRow(

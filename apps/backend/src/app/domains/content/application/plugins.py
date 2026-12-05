@@ -20,6 +20,7 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugin_store import PluginStore
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
+from app.shared.paging import PageRequest
 
 
 def _same(a: Skill, b: Skill) -> bool:
@@ -38,6 +39,11 @@ class PluginInstaller:
 
     async def installed(self, db: AsyncSession) -> list[PluginRevision]:
         return await self._store.all_latest(db)
+
+    async def installed_page(
+        self, db: AsyncSession, request: PageRequest
+    ) -> tuple[list[PluginRevision], int]:
+        return await self._store.page_of_latest(db, request)
 
     async def install(
         self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None

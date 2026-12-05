@@ -24,6 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.cors import allowed_origin
 from app.db.deps import get_db
+from app.domains.school.application.class_setup_ports import ClassSetupStore
+from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.users.application.google_redirect import (
     SignInAttempt,
     from_cookie,
@@ -36,7 +38,11 @@ from app.domains.users.application.google_sign_in import (
     open_handed_off_session,
     sign_out,
 )
-from app.domains.users.application.sign_in_accounts import GoogleIdentity, SignInAccounts
+from app.domains.users.application.sign_in_accounts import (
+    EmailInUseError,
+    GoogleIdentity,
+    SignInAccounts,
+)
 from app.domains.users.infrastructure.google_oidc import (
     GoogleSignInError,
     GoogleSignInNotSetUpError,
@@ -56,6 +62,10 @@ _ATTEMPT_COOKIE = "calm_google_sign_in"
 
 def sign_in_accounts(db: AsyncSession = Depends(get_db)) -> SignInAccounts:
     return SqlAlchemySignInAccounts(db)
+
+
+def class_setup(db: AsyncSession = Depends(get_db)) -> ClassSetupStore:
+    return SqlAlchemyClassSetup(db)
 
 
 def _redirect_uri(request: Request) -> str:
@@ -131,6 +141,7 @@ async def finish_google_sign_in(
     error: str | None = Query(default=None, max_length=256),
     db: AsyncSession = Depends(get_db),
     accounts: SignInAccounts = Depends(sign_in_accounts),
+    classes: ClassSetupStore = Depends(class_setup),
 ) -> RedirectResponse:
     """Check Google's reply, then send the browser to the frontend with a one-time code."""
     redirect_uri = _redirect_uri(request)
@@ -148,7 +159,11 @@ async def finish_google_sign_in(
     identity = await _identity(attempt, code, redirect_uri)
     if identity is None:
         return _back_to_frontend(f"{frontend}/sign-in?error=failed", secure)
-    handoff = await hand_off_google_sign_in(db, accounts, identity)
+    try:
+        handoff = await hand_off_google_sign_in(db, accounts, classes, identity)
+    except EmailInUseError:
+        log.warning("Google sign-in refused: the email belongs to another Google account")
+        return _back_to_frontend(f"{frontend}/sign-in?error=email_in_use", secure)
     next_path = quote(safe_next(attempt.next_path), safe="/?=&")
     return _back_to_frontend(f"{frontend}/sign-in/done?next={next_path}#code={handoff}", secure)
 

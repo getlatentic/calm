@@ -148,6 +148,18 @@
   register: workspace_members
   changed_when: "workspace_members.stdout is not search('owners = 0, teachers = 0')"
 
+# A personal workspace is named "<teacher>'s classes"; one made before school names stopped
+# being unique carried part of the teacher's id, which this drops. Idempotent.
+- name: Personal workspaces (every deploy)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run python -m scripts.seed_personal_workspaces
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  register: personal_workspaces
+  changed_when: "personal_workspaces.stdout is not search('marked = 0, renamed = 0')"
+
 # Each plugin is a folder in packages/calm-materials/src/calm_materials/plugins/. sync installs it the first time and
 # updates it after, and an unchanged folder updates to nothing. Idempotent.
 - name: Content plugins (every deploy)

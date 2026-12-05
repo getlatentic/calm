@@ -1,6 +1,5 @@
-import { ReviewNoteSection } from "./review-note";
-
 import { Pager } from "../controls/Pager";
+import { ReviewNoteSection } from "./review-note";
 import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
 
 /** A revision note for the teacher, one section at a time, with Previous and Next. */
@@ -11,35 +10,19 @@ export function ReviewNotePager({
   section,
   onSectionChange,
 }: {
-  sections: ReviewNoteSection[];
-  showBand?: boolean;
   capped?: boolean;
+  onSectionChange?: (index: number) => void;
   /** The section shown, when the page keeps it; else the pager keeps its own. */
   section?: number;
-  onSectionChange?: (index: number) => void;
+  sections: ReviewNoteSection[];
+  showBand?: boolean;
 }) {
   if (sections.length === 0) {
-    return (
-      <p className="text-sm text-(--muted)">
-        This revision note has no sections yet.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">This revision note has no sections yet.</p>;
   }
   return (
-    <Pager
-      count={sections.length}
-      label="Section"
-      index={section}
-      onIndexChange={onSectionChange}
-    >
-      {(index) => (
-        <ReviewNoteSectionCard
-          section={sections[index]}
-          index={index}
-          showBand={showBand}
-          capped={capped}
-        />
-      )}
+    <Pager count={sections.length} index={section} label="Section" onIndexChange={onSectionChange}>
+      {(index) => <ReviewNoteSectionCard capped={capped} index={index} section={sections[index]} showBand={showBand} />}
     </Pager>
   );
 }

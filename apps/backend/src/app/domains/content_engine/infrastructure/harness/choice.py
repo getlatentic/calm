@@ -32,6 +32,7 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
     OpenCodeChecker,
     OpenCodeWriter,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_lesson import OpenCodeLessonAgent
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
@@ -107,6 +108,14 @@ def _opencode(skills: SkillsMode) -> Loop:
         lambda: OpenCodeWriter(model(), log, temperature=heat, native_skills=native),
         lambda: OpenCodeChecker(model(), log, temperature=heat),
     )
+
+
+def lesson_agent() -> OpenCodeLessonAgent:
+    """The agent of a lesson chat. It runs on OpenCode, whichever loop writes a draft."""
+    log = database_generation_log() if CONFIG.log_model_calls else None
+    temperature = sampling_settings().get("temperature")
+    heat = float(temperature) if isinstance(temperature, (int, float)) else None
+    return OpenCodeLessonAgent(Model(*generator_route()), log, temperature=heat)
 
 
 def _dsh(skills: SkillsMode) -> Loop:

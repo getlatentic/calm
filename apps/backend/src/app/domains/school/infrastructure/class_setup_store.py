@@ -10,7 +10,17 @@ from sqlalchemy.orm import selectinload
 
 from app.domains.school.application.class_setup_ports import ClassRecord, Curriculum
 from app.domains.school.domain.membership import WorkspaceRole
-from app.domains.school.models import Class, Course, School, SchoolMember, TermClassSubject
+from app.domains.school.domain.term_of_year import TermDates
+from app.domains.school.models import (
+    Class,
+    Course,
+    GradeLevel,
+    School,
+    SchoolMember,
+    Subject,
+    Term,
+    TermClassSubject,
+)
 from app.domains.teaching.domain import CANONICAL_SCHOOL_CODE
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
@@ -71,13 +81,23 @@ class SqlAlchemyClassSetup:
         if not whole_year:
             return []
         courses = await self._db.execute(
-            select(Course.id, Course.name, Course.grade_level_id).where(Course.id.in_(whole_year))
+            select(Course.id, Course.name, Course.grade_level_id, GradeLevel.name, Subject.name)
+            .join(GradeLevel, GradeLevel.id == Course.grade_level_id)
+            .join(Subject, Subject.id == Course.subject_id)
+            .where(Course.id.in_(whole_year))
         )
         ordered = tuple(sorted(taught, key=_term_key))
         return sorted(
-            (Curriculum(course, name, ordered, grade) for course, name, grade in courses.tuples()),
+            (
+                Curriculum(course, name, ordered, grade_id, grade, subject)
+                for course, name, grade_id, grade, subject in courses.tuples()
+            ),
             key=lambda curriculum: curriculum.name,
         )
+
+    async def terms(self) -> list[TermDates]:
+        rows = await self._db.execute(select(Term.name, Term.start_date, Term.end_date))
+        return [TermDates(name, starts, ends) for name, starts, ends in rows.tuples()]
 
     async def role_of(self, school_id: uuid.UUID, user_id: uuid.UUID) -> WorkspaceRole | None:
         role: WorkspaceRole | None = await self._db.scalar(
@@ -148,6 +168,9 @@ class SqlAlchemyClassSetup:
         if opened is None:
             raise LookupError(f"{curriculum.name} has no {current_term} to open")
         return opened
+
+    async def rename_class(self, class_id: uuid.UUID, name: str) -> None:
+        await self._db.execute(update(Class).where(Class.id == class_id).values(name=name))
 
     async def set_current_term(self, school_id: uuid.UUID, term: str) -> None:
         school = await self._db.get(School, school_id)

@@ -28,7 +28,7 @@
       when: deploy_env == 'production'
   roles:
     - common # base packages, app user, uv, WeasyPrint libs
-    - opencode # the engine's harness, pinned (npm, in {{ opencode_prefix }})
+    - opencode # the engine's harness, pinned (OpenCode 2's release binary, in {{ opencode_prefix }})
     - mysql # MySQL 9 (MySQL APT repo) + app database/user (utf8mb4_0900_as_cs)
     - backend # FastAPI, running the background jobs too, under systemd
     - nginx # public listener on api_public_port: /api/ -> backend (API only)

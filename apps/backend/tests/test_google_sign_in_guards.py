@@ -63,7 +63,7 @@ def test_a_deployed_server_is_never_given_a_test_provider() -> None:
     ("asked", "lands"),
     [
         ("/invites/tok-1", "/invites/tok-1"),
-        ("/research?tab=plans", "/research?tab=plans"),
+        ("/app?tab=plans", "/app?tab=plans"),
         (None, DEFAULT_NEXT),
         ("", DEFAULT_NEXT),
         ("https://evil.example", DEFAULT_NEXT),
@@ -80,7 +80,7 @@ def test_after_sign_in_the_visitor_lands_only_on_a_page_of_the_frontend(
 
 
 def test_the_attempt_survives_the_cookie_and_anything_else_is_not_an_attempt() -> None:
-    attempt = new_attempt("http://localhost:3000", "/research")
+    attempt = new_attempt("http://localhost:3000", "/app")
 
     assert from_cookie(to_cookie(attempt)) == attempt
     assert len({attempt.state, attempt.nonce, attempt.verifier}) == 3

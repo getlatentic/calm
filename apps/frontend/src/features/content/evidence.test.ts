@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  checkLabel,
-  passageFor,
-  sectionCitations,
-  specRevisionOf,
-} from "./evidence";
 import { ContentItem, ReviewRecord } from "@/features/content/types";
+
+import { checkLabel, passageFor, sectionCitations, specRevisionOf } from "./evidence";
 
 const item = (content: Record<string, unknown>): ContentItem => ({
   id: "AT-1",
@@ -27,9 +23,7 @@ const item = (content: Record<string, unknown>): ContentItem => ({
 
 describe("checkLabel", () => {
   it("says a known check in words and an unknown one by its own name", () => {
-    expect(checkLabel("explanation_present")).toBe(
-      "Every section explains the idea in full",
-    );
+    expect(checkLabel("explanation_present")).toBe("Every section explains the idea in full");
     expect(checkLabel("some_new_check")).toBe("some new check");
   });
 });
@@ -41,10 +35,7 @@ describe("sectionCitations", () => {
         steps: [
           {
             title: "Place value",
-            blocks: [
-              { source_refs: ["REF-1", "REF-2"] },
-              { source_refs: ["REF-1"] },
-            ],
+            blocks: [{ source_refs: ["REF-1", "REF-2"] }, { source_refs: ["REF-1"] }],
           },
           { title: "No sources", blocks: [{}] },
           { blocks: [{ source_refs: ["REF-3"] }] },
@@ -74,9 +65,7 @@ describe("passageFor", () => {
       ],
     };
 
-    expect(passageFor(record, "REF-1")?.excerpt).toBe(
-      "A million is 1,000,000.",
-    );
+    expect(passageFor(record, "REF-1")?.excerpt).toBe("A million is 1,000,000.");
     expect(passageFor(record, "REF-9")).toBeUndefined();
   });
 });

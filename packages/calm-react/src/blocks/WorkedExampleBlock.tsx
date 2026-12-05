@@ -1,41 +1,28 @@
-import { WorkedExampleBlock as WorkedExampleBlockType } from "./lesson-schema";
-import { stripSourceCitations } from "../text/strip-source-citations";
-
+import { humanNumber } from "../lib/humanNumber";
 import { RichText } from "../text/RichText";
+import { stripSourceCitations } from "../text/strip-source-citations";
+import { BlockTitle, ExampleStep, ExampleSteps, FinalAnswer, ProblemText, WorkedExampleCard } from "./BlockParts";
+import { WorkedExampleBlock as WorkedExampleBlockType } from "./lesson-schema";
 
-export function WorkedExampleBlock({
-  block,
-}: {
-  block: WorkedExampleBlockType;
-}) {
+export function WorkedExampleBlock({ block }: { block: WorkedExampleBlockType }) {
   return (
-    <div className="my-6 rounded-lg border-l-4 border-accent-solid bg-surface-sunken p-5">
-      <div className="mb-3 font-bold uppercase tracking-wider text-accent-solid text-xs">
-        Worked Example
-      </div>
-      <div className="prose prose-sm mb-4 font-medium text-ink">
-        <RichText text={block.problem} prepare={stripSourceCitations} />
-      </div>
+    <WorkedExampleCard>
+      <BlockTitle tone="primary">Worked Example</BlockTitle>
+      <ProblemText>
+        <RichText prepare={stripSourceCitations} text={block.problem} />
+      </ProblemText>
 
-      <div className="space-y-3">
+      <ExampleSteps>
         {block.steps.map((step, idx) => (
-          <div key={idx} className="flex gap-3">
-            <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-none bg-accent-soft text-xs font-bold text-accent-deep">
-              {idx + 1}
-            </div>
-            <div className="prose prose-sm text-muted-ink">
-              <RichText text={step.content} prepare={stripSourceCitations} />
-            </div>
-          </div>
+          <ExampleStep key={idx} number={humanNumber(idx)}>
+            <RichText prepare={stripSourceCitations} text={step.content} />
+          </ExampleStep>
         ))}
-      </div>
+      </ExampleSteps>
 
-      <div className="mt-4 border-t border-line pt-3">
-        <span className="font-bold text-ink">Answer: </span>
-        <div className="inline-block font-mono text-accent-deep align-middle prose prose-sm max-w-none">
-          <RichText text={block.final_answer} prepare={stripSourceCitations} />
-        </div>
-      </div>
-    </div>
+      <FinalAnswer>
+        <RichText prepare={stripSourceCitations} text={block.final_answer} />
+      </FinalAnswer>
+    </WorkedExampleCard>
   );
 }

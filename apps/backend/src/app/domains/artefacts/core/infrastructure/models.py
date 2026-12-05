@@ -206,3 +206,36 @@ class ContentApproval(Base):
     approved_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )
+
+
+class ContentVersion(Base):
+    """One version of a content item's body, as it was made. Versions are added, never edited.
+
+    The artefact row holds the version learners see: the approved one, or the latest while none
+    is approved. Drafts made after an approval live only here until one is approved.
+    """
+
+    __tablename__ = "content_versions"
+    __table_args__ = (
+        UniqueConstraint("artefact_id", "number", name="uq_content_versions_artefact_number"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    artefact_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("artefacts.artefact_id", name="fk_content_versions_artefact_id"),
+        index=True,
+    )
+    number: Mapped[int] = mapped_column(Integer)
+    manifest: Mapped[dict] = mapped_column(JSON)
+    #: The version it was made from; none for the first.
+    based_on: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: The chat (revision thread) whose message made it.
+    chat_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    summary: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    #: The checks it passed, recorded when it was written.
+    review: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )

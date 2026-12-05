@@ -1,45 +1,63 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { AgentNote } from "@/shared/lib/attention/noteLesson";
+
 import { noteToManifest } from "@/shared/lib/attention/noteLesson";
 
 import { AttentionAgent } from "./AttentionAgent";
 
 const camera = vi.hoisted(() => ({ started: 0 }));
 vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
-  CameraError: class extends Error {},
-  WebGazerSensor: class {
-    constructor() {
-      camera.started += 1;
-    }
+  CameraError: function CameraError() {},
+  WebGazerSensor: function WebGazerSensor() {
+    camera.started += 1;
   },
 }));
+
+function FakeResizeObserver() {
+  return { observe: () => undefined, disconnect: () => undefined };
+}
 
 const note: AgentNote = {
   artefact_id: "art-1",
   plan_version_id: "plan-1",
   subtopic: "Fractions",
   steps: [
-    { step_id: "a", title: "Review", blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }] },
-    { step_id: "b", title: "Try it", blocks: [{ type: "practice", id: "p1", question: "What is 1/2 of 8?", answer: "4" }] },
+    {
+      step_id: "a",
+      title: "Review",
+      blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }],
+    },
+    {
+      step_id: "b",
+      title: "Try it",
+      blocks: [{ type: "practice", id: "p1", question: "What is 1/2 of 8?", answer: "4" }],
+    },
   ],
 };
 
 beforeEach(() => {
   localStorage.clear();
   camera.started = 0;
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 });
 afterEach(() => {
-  cleanup();
   vi.unstubAllGlobals();
 });
 
-function renderAgent(onGoToSection = vi.fn()) {
+function showAgent(onGoToSection = vi.fn()) {
   const content = { current: document.createElement("div") };
-  render(<AttentionAgent manifest={noteToManifest(note)} learnerKey="ada" content={content} currentSectionId="a" onGoToSection={onGoToSection} />);
+  render(
+    <AttentionAgent
+      content={content}
+      currentSectionId="a"
+      learnerKey="ada"
+      manifest={noteToManifest(note)}
+      onGoToSection={onGoToSection}
+    />,
+  );
   return onGoToSection;
 }
 
@@ -51,14 +69,14 @@ async function startWithoutCamera() {
 }
 
 it("is off until the learner sets it up, and the camera is not touched without their choice", () => {
-  renderAgent();
+  showAgent();
   expect(screen.getByText("Optional. Helps you notice when your attention drifts.")).toBeTruthy();
   expect(screen.queryByTestId("self-caught")).toBeNull();
   expect(camera.started).toBe(0);
 });
 
 it("will not turn the camera on until the learner says they are an adult", async () => {
-  renderAgent();
+  showAgent();
   fireEvent.click(screen.getByRole("button", { name: "Set up" }));
   fireEvent.click(await screen.findByRole("button", { name: "Use my camera" }));
   expect(camera.started).toBe(0);
@@ -66,7 +84,7 @@ it("will not turn the camera on until the learner says they are an adult", async
 });
 
 it("runs without a camera: a reported drift offers support from the note, and a reread sends the learner back", async () => {
-  const onGoToSection = renderAgent();
+  const onGoToSection = showAgent();
   await startWithoutCamera();
 
   fireEvent.click(screen.getByTestId("self-caught"));
@@ -82,16 +100,18 @@ it("runs without a camera: a reported drift offers support from the note, and a 
 });
 
 it("keeps what it learned on this device under the learner's own key", async () => {
-  renderAgent();
+  showAgent();
   await startWithoutCamera();
   fireEvent.click(screen.getByTestId("self-caught"));
   await screen.findByRole("heading", { name: "What would you like to do next?" });
-  await waitFor(() => expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}").selfCaught).toBe(1));
+  await waitFor(() =>
+    expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}")).toMatchObject({ selfCaught: 1 }),
+  );
   expect(localStorage.getItem("calm:attention:profile:bo")).toBeNull();
 });
 
 it("ends with a summary the learner can read, and offers nothing it has no history for", async () => {
-  renderAgent();
+  showAgent();
   await startWithoutCamera();
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   const review = await screen.findByTestId("session-review");
@@ -101,7 +121,7 @@ it("ends with a summary the learner can read, and offers nothing it has no histo
 });
 
 it("plays recorded gaze without touching the camera, and says it is a recording", async () => {
-  renderAgent();
+  showAgent();
   fireEvent.click(screen.getByRole("button", { name: "Set up" }));
   fireEvent.click(await screen.findByTestId("recorded-gaze"));
   expect(await screen.findByText(/plays a recording, not your camera/)).toBeTruthy();
