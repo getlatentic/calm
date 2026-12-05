@@ -26,7 +26,7 @@ No script or research harness calls an experiments use case. These files import
 
 - `experiments/p1_evidence_prompt/runner.py`
 - `experiments/p1_prompt_eval/dataset.py`
-- `scripts/seed_jss1_curriculum.py`
+- `scripts/seeds/seed_jss1_curriculum.py`
 - `experiments/study_import/`: `importer.py`, `runs.py`, `transcript_rows.py`, `withdraw.py`. They write the rows of the concluded study.
 
 ## The census

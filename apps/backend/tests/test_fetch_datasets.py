@@ -8,7 +8,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.fetch_datasets import main
+from scripts.seeds.fetch_datasets import main
 
 REPO = "owner/ng-jss1-math-curriculum"
 REVISION = "0" * 40

@@ -24,10 +24,10 @@ SQL
 cp apps/backend/.env.example apps/backend/.env   # set BEDROCK_MANTLE_API_KEY and DEEPSEEK_API_KEY. The engine writes on DeepSeek.
 npm install
 export HF_TOKEN=...   # a Hugging Face read token with access to the gated tosinamuda/ng-jss1-math-* datasets
-cd apps/backend && PYTHONPATH=. uv run python scripts/seed_all.py   # the schema, the corpus, then the seed data
+cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/seed_all.py   # the schema, the corpus, then the seed data
 ```
 
-The setup downloads the seed corpus into `apps/backend/dataset/processed/` at the versions `apps/backend/dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git. The study's experiment data, such as the lesson plans, the eval sets and the raters' documents, is optional: `scripts/seed_all.py --experiments` also fetches it and imports the MSc study into the app. Without it the app runs and says the study is not loaded. [`apps/backend/dataset/README.md`](apps/backend/dataset/README.md) lists what the fetch downloads, where it goes, and what is never fetched.
+The setup downloads the seed corpus into `apps/backend/dataset/processed/` at the versions `apps/backend/dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git. The study's experiment data, such as the lesson plans, the eval sets and the raters' documents, is optional: `scripts/seeds/seed_all.py --experiments` also fetches it and imports the MSc study into the app. Without it the app runs and says the study is not loaded. [`apps/backend/dataset/README.md`](apps/backend/dataset/README.md) lists what the fetch downloads, where it goes, and what is never fetched.
 The last line of the setup is `✓ Database setup complete (migrate + seed).`
 
 ## Run

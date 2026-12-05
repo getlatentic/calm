@@ -15,7 +15,7 @@ and updates are guarded by ``investigation_db_id IS NULL``. Safe to re-run after
 is gone).
 
 Run AFTER ``20260608_study_parent_a`` and BEFORE ``20260608_study_parent_b``.
-Invocation: see ``scripts/seed_experiment_investigation.py``.
+Invocation: see ``scripts/seeds/seed_experiment_investigation.py``.
 """
 
 from __future__ import annotations

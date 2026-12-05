@@ -27,10 +27,10 @@ The lesson plans, the teacher's notes, the coding inputs, the frozen eval sets, 
 
 ```bash
 export HF_TOKEN=...   # a read token with access to the dataset
-cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments
+cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments
 ```
 
-The command keeps each dataset in `dataset/hub/<name>/` as the Hub lays it out, and downloads only the files missing there or unlike their recorded SHA-256. The study import (`scripts/seed_msc_study.py`) reads that copy. The command then copies `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/delivered/*.docx`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`, except where an identical copy is already there. Git ignores them. The tests that read them skip when they are absent.
+The command keeps each dataset in `dataset/hub/<name>/` as the Hub lays it out, and downloads only the files missing there or unlike their recorded SHA-256. The study import (`scripts/seeds/seed_msc_study.py`) reads that copy. The command then copies `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/delivered/*.docx`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`, except where an identical copy is already there. Git ignores them. The tests that read them skip when they are absent.
 
 ## The thesis folder
 

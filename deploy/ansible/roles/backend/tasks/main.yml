@@ -97,12 +97,12 @@
 # with the Hugging Face token below, and checks every file. With seed_experiments it also
 # downloads the study's experiment data and imports the MSc study from it.
 
-# The seed chain (scripts + order) lives in scripts/seed_all.py; migrations
+# The seed chain (scripts + order) lives in scripts/seeds/seed_all.py; migrations
 # already ran above, so seed only.
 - name: Seed chain (run_seeds = true)
   ansible.builtin.command:
     cmd: >-
-      /usr/local/bin/uv run python scripts/seed_all.py --no-migrate
+      /usr/local/bin/uv run python scripts/seeds/seed_all.py --no-migrate
       {{ '--experiments' if seed_experiments | bool else '' }}
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
@@ -116,7 +116,7 @@
 # it, so every deploy adds whatever revision is missing. Idempotent: stored ones are kept.
 - name: Content specifications (every deploy)
   ansible.builtin.command:
-    cmd: /usr/local/bin/uv run python -m scripts.seed_content_specifications
+    cmd: /usr/local/bin/uv run python -m scripts.seeds.seed_content_specifications
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
   environment:
@@ -128,7 +128,7 @@
 # every deploy adds whatever row is missing. Idempotent: stored rows are kept.
 - name: Authorisation policies (every deploy)
   ansible.builtin.command:
-    cmd: /usr/local/bin/uv run python -m scripts.seed_casbin_policies
+    cmd: /usr/local/bin/uv run python -m scripts.seeds.seed_casbin_policies
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
   environment:
@@ -140,7 +140,7 @@
 # or teachers some other way is caught up here. Idempotent: existing members are kept.
 - name: Workspace members (every deploy)
   ansible.builtin.command:
-    cmd: /usr/local/bin/uv run python -m scripts.seed_workspace_members
+    cmd: /usr/local/bin/uv run python -m scripts.seeds.seed_workspace_members
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
   environment:
@@ -152,7 +152,7 @@
 # being unique carried part of the teacher's id, which this drops. Idempotent.
 - name: Personal workspaces (every deploy)
   ansible.builtin.command:
-    cmd: /usr/local/bin/uv run python -m scripts.seed_personal_workspaces
+    cmd: /usr/local/bin/uv run python -m scripts.seeds.seed_personal_workspaces
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
   environment:

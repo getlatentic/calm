@@ -103,7 +103,7 @@ The drafter picks a grounding mode for each subtopic:
 | --------------------------------- | --------------------------------------------------------------------------------------- |
 | Linkage models                    | `apps/backend/src/app/domains/expert_content/models/ao_textbook_linkage.py`             |
 | Textbook models                   | `apps/backend/src/app/domains/expert_content/models/textbook.py`                        |
-| Linkage seed                      | `apps/backend/scripts/seed_ao_textbook_linkage.py`                                      |
+| Linkage seed                      | `apps/backend/scripts/seeds/seed_ao_textbook_linkage.py`                                |
 | Linkage source files              | `apps/backend/dataset/processed/ao_textbook_linkage/manual/`                            |
 | Grounding mode and linked records | `apps/backend/src/app/domains/artefacts/types/lesson_plan/infrastructure/repository.py` |
 | Curated planning                  | `packages/calm-core/src/calm/lesson_plan/precompute/curated_planning.py`                |
