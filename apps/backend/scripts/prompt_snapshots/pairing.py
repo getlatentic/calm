@@ -45,7 +45,7 @@ from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from scripts.prompt_snapshots.arms import _UncallableLM
 
 #: Lesson versions a recorded run was built against that ``eval_set.json`` has
-#: since moved past. See ``experiments/h1_condition_eval/frozen/README.md``.
+#: since moved past. See ``research/h1_condition_eval/frozen/README.md``.
 FROZEN_DIR = RUNS_DIR.parent / "frozen"
 
 COMPOSING_ARMS = {"compose", "compose-v2", "compose-reader"}

@@ -1,7 +1,7 @@
 # Generation call stack
 
 This document traces a revision pack from the HTTP request to the DSPy call.
-To run an evaluation, see [`experiments/README.md`](../experiments/README.md).
+To run an evaluation, see [`research/README.md`](../research/README.md).
 
 - Every generation runs as a job, in a process of its own.
 - C0–C3 take one code path, and no branch tests a condition label.

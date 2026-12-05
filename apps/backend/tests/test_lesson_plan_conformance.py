@@ -11,7 +11,7 @@ from calm.lesson_plan.plan_requirements import unmet
 from calm_study.h1_condition_eval.lesson_document import load
 from calm_study.h1_condition_eval.lesson_plan_projection import plan
 
-LESSONS = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons"
+LESSONS = Path(__file__).parent.parent / "research/h1_condition_eval/lessons"
 #: Every lesson the study observed ran for one 40-minute period.
 STUDY_LESSON_MINUTES = 40
 

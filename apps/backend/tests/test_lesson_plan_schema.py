@@ -16,7 +16,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-EVAL_SET = Path("experiments/h1_condition_eval/eval_set.json")
+EVAL_SET = Path("research/h1_condition_eval/eval_set.json")
 #: A step's lesson note: the teacher's content for teaching it, a record of its own. The
 #: study's frozen plans carry it inline because that is how the generator read it.
 LESSON_NOTE_FIELDS = ("note", "note_file")
@@ -91,7 +91,7 @@ def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block()
     from app.domains.artefacts.types.lesson_plan.application.service import (
         normalize_session_plan_payload,
     )
-    from experiments.study_import.dataset import LESSON_NOTE_FIELDS
+    from app.domains.experiments.study_import.dataset import LESSON_NOTE_FIELDS
 
     [plan] = [
         case["plan"]

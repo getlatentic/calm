@@ -19,9 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
-from experiments.study_import.dataset import ReleasedStudy
-from experiments.study_import.importer import ImportReport, import_study
-from experiments.study_import.release import (
+from app.domains.experiments.study_import.dataset import ReleasedStudy
+from app.domains.experiments.study_import.importer import ImportReport, import_study
+from app.domains.experiments.study_import.release import (
     fetched_release,
     importer_digest,
     release,

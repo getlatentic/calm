@@ -21,7 +21,7 @@ from calm.specification.types import ArtefactScope, ArtefactType
 
 from tests.fetched_data import requires_fetched_inputs
 
-STUDY_FINGERPRINT = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/fingerprint.json")
+STUDY_FINGERPRINT = Path("research/h1_condition_eval/runs/c0c3-prism-objective/fingerprint.json")
 CLASS = frozenset({ArtefactScope.CLASS_LEVEL})
 BOTH = frozenset({ArtefactScope.CLASS_LEVEL, ArtefactScope.LEARNER_LEVEL})
 

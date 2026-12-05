@@ -108,11 +108,9 @@ async def test_concurrent_unique_code_retry_allocates_distinct(count_rows, sessi
                 session.add(school)
                 return school
 
-            # conflict_token="code" → only the code's unique index counts as a
+            # unique_key="code" → only the code's unique index counts as a
             # retryable collision; anything else is a real anomaly and propagates.
-            school = await commit_with_unique_retry(
-                session, build, conflict_token="code", base_delay=0
-            )
+            school = await commit_with_unique_retry(session, build, unique_key="code", base_delay=0)
             return school.code
 
     results = await asyncio.gather(*(alloc(i) for i in range(n)), return_exceptions=True)

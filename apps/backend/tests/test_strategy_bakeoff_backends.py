@@ -25,14 +25,14 @@ from calm.lesson_plan.textbook import (
     normalize_textbook_records,
 )
 
-from experiments.strategy_bakeoff.backends import (
+from research.strategy_bakeoff.backends import (
     COLD_START_RECORD_ID,
     MonolithicScoredService,
     StagedScoredService,
     build_scored_service,
     synthetic_curriculum_record,
 )
-from experiments.strategy_bakeoff.monolithic_signature import (
+from research.strategy_bakeoff.monolithic_signature import (
     MonolithicArtifacts,
     adapt_prediction,
 )

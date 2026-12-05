@@ -5,9 +5,11 @@ description = "The CALM study: its design, its rater worksheets, and the H1 and 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "cairosvg>=2.9.0",
     "calm-core",
     "calm-dspy",
     "dspy==3.3.0",
+    "huggingface-hub>=1.8,<2",
     "jinja2>=3.1.6",
     "krippendorff>=0.8.2",
     "litellm>=1.82.6",
@@ -17,11 +19,15 @@ dependencies = [
     "matplotlib>=3.10.9",
     "numpy>=2.0",
     "openpyxl>=3.1.5",
+    "pandas>=2.2",
     "pydantic>=2.12",
     "pymdown-extensions>=10.0",
+    "python-docx>=1.2.0",
     "python-dotenv>=1.1.1",
+    "pyyaml>=6.0.3",
     "reportlab>=4.4.10",
     "scipy>=1.15.3",
+    "statsmodels>=0.15.0",
     "weasyprint>=69.0",
 ]
 
@@ -107,7 +113,7 @@ mypy_path = "src"
 disallow_subclassing_any = false
 
 [[tool.mypy.overrides]]
-module = ["dspy.*", "litellm.*", "weasyprint.*", "deepseek_harness.*"]
+module = ["dspy.*", "litellm.*", "weasyprint.*", "deepseek_harness.*", "pandas.*", "statsmodels.*", "cairosvg.*"]
 ignore_missing_imports = true
 
 [tool.importlinter]

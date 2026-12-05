@@ -168,7 +168,7 @@ The application layer has two shapes. Keep one shape per file.
 - In review-pack generation, `infrastructure/dspy/` is the model boundary. Inside it,
   `contracts/` holds what the model must return and `tools/` holds what an agent may do.
 
-- `src/app/domains/experiments/` is production code. The top-level `experiments/` directory is a
+- `src/app/domains/experiments/` is production code. The top-level `research/` directory is a
   research harness. The harness may import production code. Production never imports the harness.
 
 **Check.** Can you explain the siblings at each directory level as one coherent set?

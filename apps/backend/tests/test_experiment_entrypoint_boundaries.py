@@ -104,14 +104,9 @@ RECOGNIZED_OPERATIONS = {"LaunchExecution"}
 
 # Scripts and harnesses reaching into experiments persistence for want of an operation to call.
 PERSISTENCE_READING_HARNESSES = {
-    Path("experiments/p1_evidence_prompt/runner.py"),
-    Path("experiments/p1_prompt_eval/dataset.py"),
+    Path("research/p1_evidence_prompt/runner.py"),
+    Path("research/p1_prompt_eval/dataset.py"),
     Path("scripts/seeds/seed_jss1_curriculum.py"),
-    #: The study import writes the concluded study's rows, as the seed writes the curriculum.
-    Path("experiments/study_import/importer.py"),
-    Path("experiments/study_import/runs.py"),
-    Path("experiments/study_import/transcript_rows.py"),
-    Path("experiments/study_import/withdraw.py"),
 }
 
 LAUNCH_OPERATIONS = {
@@ -208,7 +203,7 @@ def test_transports_do_not_assemble_multi_role_workflows() -> None:
 def test_scripts_and_harnesses_do_not_read_experiments_persistence() -> None:
     offenders = {
         path
-        for root in (Path("scripts"), Path("experiments"))
+        for root in (Path("scripts"), Path("research"))
         for path in root.rglob("*.py")
         if "app.domains.experiments.infrastructure" in path.read_text()
     }

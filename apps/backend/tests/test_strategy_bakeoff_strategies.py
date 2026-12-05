@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from experiments.strategy_bakeoff.generation import ScoredGeneration
-from experiments.strategy_bakeoff.strategies import (
+from research.strategy_bakeoff.generation import ScoredGeneration
+from research.strategy_bakeoff.strategies import (
     run_baseline,
     run_best_of_n,
     run_refine,

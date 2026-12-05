@@ -19,7 +19,7 @@ from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.note_editorial import clean_plan
 
 from app.config import BACKEND_DIR
-from experiments.dataset_lock import MIRROR
+from app.infra.datasets import MIRROR
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 # Importing this module reads Part 1's run, so a test module that imports it skips with it.
@@ -28,7 +28,7 @@ skip_module_without_fetched_inputs()
 #: Where the fetch keeps the published datasets.
 RELEASE = BACKEND_DIR / MIRROR
 
-PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective")
+PART_1 = Path("research/h1_condition_eval/runs/c0c3-prism-objective")
 RUN = json.loads((PART_1 / "run.json").read_text())["arm"]
 CONDITIONS = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
 

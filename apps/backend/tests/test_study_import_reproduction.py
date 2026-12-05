@@ -21,7 +21,7 @@ from calm.revision_note.request.lesson_note_input import (  # noqa: E501
 from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.note_editorial import CLEAN_DIR
 
-from experiments.study_import.dataset import (
+from app.domains.experiments.study_import.dataset import (
     LESSON_PLANS,
     RATINGS,
     DatasetMismatchError,

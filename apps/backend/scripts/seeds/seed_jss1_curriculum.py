@@ -31,8 +31,8 @@ sys.path.append(str(BACKEND_DIR))
 from app.db.default_school import ensure_default_school
 from app.db.metadata import target_metadata  # noqa: F401
 from app.domains.school.application.membership_rows import ensure_member_of_offering
+from app.infra.datasets import PROCESSED
 from app.shared.ids import PublicIdPrefix, new_public_id
-from experiments.dataset_lock import PROCESSED
 
 if TYPE_CHECKING:
     from app.domains.curriculum.models.curriculum import (
