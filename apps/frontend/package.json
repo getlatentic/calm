@@ -51,7 +51,6 @@
     "react-router": "^7.9.0",
     "recharts": "^3.8.1",
     "rehype-katex": "^7.0.1",
-    "rehype-mathjax": "^7.1.0",
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
