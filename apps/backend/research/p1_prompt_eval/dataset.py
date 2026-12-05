@@ -148,6 +148,8 @@ async def build() -> Path:
                 )
             ).scalar_one()
             snapshot = focal_case.learner_state_snapshot or {}
+            if experiment.plan_version_id is None:
+                raise ValueError(f"{experiment.experiment_id} has no plan version")
             learner_state = await _learner_state_for_case(
                 db,
                 student_id=focal_case.student_id,
@@ -158,6 +160,8 @@ async def build() -> Path:
                 continue
             session_plan = SessionPlanView.model_validate(plan_version.session_plan)
             sources = await resolve_lesson_sources(db, session_plan)
+            if p0_run.generated_pack is None:
+                raise TypeError(f"{p0_run.experiment_condition_run_id} has no generated pack")
             cases.append(
                 {
                     "case_id": focal_case.experiment_focal_case_id,

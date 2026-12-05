@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from typing import SupportsIndex, SupportsInt
 
 import dspy
 from calm.json_types import JsonObject
@@ -94,6 +95,8 @@ class JudgeScore:
 
 
 def _clamp(value: object) -> int:
+    if not isinstance(value, (str, bytes, bytearray, SupportsInt, SupportsIndex)):
+        return SCALE_MIN  # int() refuses anything else with a TypeError
     try:
         score = int(value)
     except (TypeError, ValueError):

@@ -137,7 +137,7 @@ def main() -> None:
     print("=" * 84)
     print("ARM B — TRANSCLUDE (verbatim source table + figures, no LLM)")
     blocks_b = source_blocks(record, step_id="stepB")
-    arm_b: JsonObject = {"step_id": "stepB", "blocks": blocks_b}
+    arm_b: JsonObject = {"step_id": "stepB", "blocks": list(blocks_b)}
     math_blocks = [b for b in blocks_b if b["type"] == "explanation"]
     fig_blocks = [b for b in blocks_b if b["type"] == "visual"]
     print(

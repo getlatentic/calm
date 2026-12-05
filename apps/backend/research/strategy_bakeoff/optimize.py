@@ -30,6 +30,7 @@ from pathlib import Path
 from statistics import mean
 
 import dspy
+from calm.lesson_plan.generation_inputs import PreparedGenerationInputs
 from calm_dspy.lesson_plan.generation.assembly import (
     SessionPlanAssembler,
 )
@@ -53,7 +54,7 @@ _VALIDATOR = SemanticPlanValidator(logger=_LOGGER)
 _ASSEMBLER = SessionPlanAssembler()
 
 
-def _signature_inputs(request) -> dict:
+def _signature_inputs(request: PreparedGenerationInputs) -> dict[str, object]:
     """The DraftWholeLessonPlanSignature input fields for one prepared request."""
     return {
         "scope_context": request.scope_payload(),
@@ -64,7 +65,9 @@ def _signature_inputs(request) -> dict:
     }
 
 
-def _score_prediction(pred: dspy.Prediction, request) -> tuple[float, list[str]]:
+def _score_prediction(
+    pred: dspy.Prediction, request: PreparedGenerationInputs
+) -> tuple[float, list[str]]:
     """Adapt a signature prediction and score it on the OPT-set checks.
 
     Returns (opt_reward, opt_violations). Any structural failure -> reward 0.0.
@@ -82,7 +85,13 @@ def _score_prediction(pred: dspy.Prediction, request) -> tuple[float, list[str]]
     return opt_reward(violations), split_violations(violations).opt
 
 
-def _gepa_metric(gold, pred, trace=None, pred_name=None, pred_trace=None):
+def _gepa_metric(
+    gold: dspy.Example,
+    pred: dspy.Prediction,
+    trace: object = None,
+    pred_name: str | None = None,
+    pred_trace: object = None,
+) -> dspy.Prediction:
     """Reflective GEPA metric: OPT reward + textual feedback from the violations."""
     try:
         reward, opt_violations = _score_prediction(pred, gold.request)

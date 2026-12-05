@@ -104,7 +104,15 @@ def _cell_block_list(step: JsonObject) -> list[JsonObject]:
     raw = step.get("blocks")
     if not isinstance(raw, list):
         return []
-    return [cast(JsonObject, b) for b in raw if isinstance(b, dict)]
+    return [b for b in raw if isinstance(b, dict)]
+
+
+def _seed(cell: JsonObject) -> int:
+    """The cell's draw seed, which the bake-off writes as an int."""
+    seed = cell.get("seed", 0)
+    if not isinstance(seed, int):
+        raise TypeError(f"a cell's seed is an int, not {type(seed).__name__}")
+    return seed
 
 
 def _meta_line(cell: JsonObject) -> str:
@@ -149,7 +157,7 @@ def main() -> None:
         for variant in _VARIANT_ORDER:
             vcells = sorted(
                 (c for c in cells if c.get("variant") == variant),
-                key=lambda c: c.get("seed", 0),
+                key=_seed,
             )
             for cell in vcells:
                 if cell.get("error"):

@@ -83,14 +83,16 @@ async def _current(
     written = earlier / f"{plan_version_id}.json" if earlier is not None else None
     if written is None or not written.exists():
         return {**await current_notes(plan, plan_version_id, lm)}
-    return json.loads(written.read_text(encoding="utf-8"))["notes"]["current"]
+    kept: JsonObject = json.loads(written.read_text(encoding="utf-8"))["notes"]["current"]
+    return kept
 
 
 async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> JsonObject:
     """Both arms' notes for one lesson, kept in the run folder so a resumed run skips it."""
     done = folder / f"{plan_version_id}.json"
     if done.exists():
-        return json.loads(done.read_text(encoding="utf-8"))
+        kept: JsonObject = json.loads(done.read_text(encoding="utf-8"))
+        return kept
     full = await _plan(plan_version_id)
     plan = full if condition.blocks else without_blocks(full)
     lm = build_dspy_lm()

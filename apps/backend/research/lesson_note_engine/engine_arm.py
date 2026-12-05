@@ -59,6 +59,7 @@ from app.domains.content_engine.infrastructure.harness.choice import (
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.mcp.server import build_content_mcp
+from research.json_shape import json_object
 
 #: The plugin the engine writes lesson notes with when a run names no other, and the generator
 #: of it a run uses. A plugin folder may hold several, so a run names which.
@@ -207,7 +208,7 @@ async def _register(db: AsyncSession, chosen: JsonObject) -> None:
         label=str(chosen["label"]),
         audience=Audience(str(chosen["audience"])),
         made_from_a_plan_version=True,
-        spec_fields=chosen["spec"],
+        spec_fields=json_object(chosen["spec"]),
         created_by="lesson-note-comparison",
     )
 

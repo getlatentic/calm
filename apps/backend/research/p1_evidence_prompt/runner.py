@@ -48,6 +48,7 @@ from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.enums import Hypothesis
 from calm_study.design.types import ConditionCode
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
@@ -78,7 +79,15 @@ def _last_prompt(lm: dspy.LM) -> str:
     return "\n\n".join(f"[{m.get('role')}]\n{m.get('content')}" for m in messages)
 
 
-async def _load_case(db, focal_case_id: str):
+async def _load_case(
+    db: AsyncSession, focal_case_id: str
+) -> tuple[
+    ExperimentFocalCase,
+    Experiment,
+    SessionPlanView,
+    list[ReviewPackSection],
+    ExperimentConditionRun,
+]:
     """Focal case + execution + experiment + session plan + P0 base sections."""
     focal_case = (
         await db.execute(
@@ -127,6 +136,8 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
             db, focal_case_id
         )
         learner_state = LearnerState.model_validate(focal_case.learner_state_snapshot)
+        if experiment.plan_version_id is None:
+            raise ValueError(f"{experiment.experiment_id} has no plan version")
         answer_evidence = await load_answer_evidence(
             db,
             student_id=focal_case.student_id,

@@ -27,6 +27,7 @@ import argparse
 import asyncio
 import json
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 
 from sqlalchemy import select
@@ -46,7 +47,11 @@ STRATUM_TARGETS = {"S1_grounded": 4, "S2_partial": 3, "S3_no_records": 2}
 EVAL_SET_PATH = Path(__file__).resolve().parent / "eval_set.json"
 
 
-def _classify(linkage, aos, links_by_ao) -> str:
+def _classify(
+    linkage: AoTextbookLinkage,
+    aos: list[AoTextbookObjectiveLink],
+    links_by_ao: dict[tuple[str, str], list[AoTextbookRecordLink]],
+) -> str:
     subtopic_id = linkage.subtopic_id
     if linkage.status == "no_records":
         return "S3_no_records"
@@ -87,7 +92,12 @@ def _classify(linkage, aos, links_by_ao) -> str:
     return "S2_partial"
 
 
-async def _load() -> tuple[list, dict, dict, dict]:
+async def _load() -> tuple[
+    Sequence[AoTextbookLinkage],
+    dict[str, list[AoTextbookObjectiveLink]],
+    dict[tuple[str, str], list[AoTextbookRecordLink]],
+    dict[str, str],
+]:
     async with AsyncSessionLocal() as db:
         linkages = (
             (await db.execute(select(AoTextbookLinkage).order_by(AoTextbookLinkage.subtopic_id)))
@@ -102,10 +112,10 @@ async def _load() -> tuple[list, dict, dict, dict]:
             )
         ).all()
 
-    aos_by_subtopic: dict[str, list] = {}
+    aos_by_subtopic: dict[str, list[AoTextbookObjectiveLink]] = {}
     for ao in objectives:
         aos_by_subtopic.setdefault(ao.subtopic_id, []).append(ao)
-    links_by_ao: dict[tuple[str, str], list] = {}
+    links_by_ao: dict[tuple[str, str], list[AoTextbookRecordLink]] = {}
     for link in record_links:
         links_by_ao.setdefault((link.subtopic_id, link.ao_id), []).append(link)
     # First (lowest-id) period per subtopic, deterministic.
