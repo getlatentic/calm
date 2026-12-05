@@ -5,8 +5,8 @@ Invocation::
     uv run python -m scripts.seeds.seed_msc_study [--from <folder>] [--dry-run]
 
 Reads the two experiment datasets from ``dataset/hub/``, where
-``scripts/seeds/fetch_datasets.py --experiments`` puts them, or a local copy with ``--from``. Either is
-refused unless it is the release the lock pins; a missing one is reported, not imported.
+``scripts/seeds/fetch_datasets.py --experiments`` puts them, or a local copy with ``--from``.
+Either is refused unless it is the release the lock pins; a missing one is reported, not imported.
 Idempotent: a database already holding the pinned study, imported by this code, is left alone.
 ``--dry-run`` does everything and rolls it back.
 """
