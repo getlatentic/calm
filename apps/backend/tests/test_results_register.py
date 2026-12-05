@@ -11,6 +11,7 @@ import openpyxl
 import pytest
 
 from experiments.human_rating.register import comments, xlsx
+from experiments.human_rating.register.agreement import ac1, ac2_linear, bootstrap_by_note
 from experiments.human_rating.register.exact import (
     cluster_sign_flip,
     sign_flip,
@@ -312,3 +313,26 @@ def test_only_the_error_codes_take_a_side_on_personalisation():
     assert sided.pop(comments.OWN_ERROR) == comments.FOR
     assert sided.pop(comments.ERROR_TYPE) == comments.AGAINST
     assert set(sided.values()) == {comments.EITHER}
+
+
+def test_ac1_takes_chance_from_how_the_scores_spread_across_the_categories():
+    pairs = [(1, 1), (1, 2), (2, 2), (2, 2)]
+    # observed .75; shares 3/8 and 5/8, so chance is 2 * 3/8 * 5/8 = .46875
+    assert ac1(pairs, (1, 2)) == pytest.approx((0.75 - 0.46875) / (1 - 0.46875))
+    assert ac1([(5, 5), (4, 4)], (1, 2, 3, 4, 5)) == 1
+
+
+def test_linear_ac2_credits_adjacent_scores_that_ac1_counts_as_disagreement():
+    adjacent = [(4, 5), (5, 4), (5, 5), (4, 4)]
+    assert ac2_linear(adjacent, (1, 2, 3, 4, 5)) > ac1(adjacent, (1, 2, 3, 4, 5))
+    two_point = [(1, 1), (1, 2), (2, 2), (2, 2)]
+    assert ac2_linear(two_point, (1, 2)) == pytest.approx(ac1(two_point, (1, 2)))
+
+
+def test_the_note_bootstrap_is_seeded_and_brackets_the_point_estimate():
+    by_note = {f"n{i}": [(5, 5), (4, 5), (5, 4), (i % 5 + 1, 5)] for i in range(12)}
+    pairs = [p for note in by_note.values() for p in note]
+    first = bootstrap_by_note(by_note, (1, 2, 3, 4, 5))
+    assert first == bootstrap_by_note(by_note, (1, 2, 3, 4, 5))
+    (low, high), _ = first
+    assert low <= ac1(pairs, (1, 2, 3, 4, 5)) <= high

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import appendix, archive, instrument, part1, part2
+from . import agreement, appendix, archive, instrument, part1, part2
 from .record import Result
 from .sources import Sources
 
@@ -50,6 +50,7 @@ def results(sources: Sources) -> list[Result]:
         *part1.results(sources),
         *part2.results(sources),
         *appendix.results(sources),
+        *agreement.results(sources),
     ]
     reported = [
         replace(r, location=f"{r.location}; abstract") if r.id in IN_ABSTRACT else r
