@@ -5,8 +5,13 @@ import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { a11yPreset, unicornPreset } from "./eslint-a11y.mjs";
+import { boundariesPreset } from "./eslint-boundaries.mjs";
+import { docsPreset } from "./eslint-docs.mjs";
 import { jsxLogicRules, propCountRules } from "./eslint-jsx-logic.mjs";
 import { unitLimits } from "./eslint-limits.mjs";
+import { orderingPreset } from "./eslint-ordering.mjs";
+import { testingLibraryPreset, vitestPreset } from "./eslint-tests.mjs";
 
 const airbnb = [
   plugins.stylistic,
@@ -51,12 +56,19 @@ export const strictPreset = [
   { rules: { ...formattingAndResolutionOff, ...projectChoices } },
   { files: [SOURCE], ignores: [TESTS], rules: unitLimits },
   { files: DEV_DEPENDENCY_FILES, rules: { "import-x/no-extraneous-dependencies": ["error", { devDependencies: true }] } },
+  ...orderingPreset,
+  ...docsPreset,
+  ...unicornPreset,
+  ...boundariesPreset,
+  ...vitestPreset,
 ];
 
 /** React packages add the hooks rules and the rules that keep logic out of JSX. */
 export const reactPreset = [
   ...strictPreset,
   reactHooks.configs.flat.recommended,
+  ...a11yPreset,
+  ...testingLibraryPreset,
   { rules: { "react-hooks/set-state-in-effect": "off" } },
   {
     files: ["src/**/*.tsx"],
