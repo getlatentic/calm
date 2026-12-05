@@ -3,7 +3,7 @@ import katex from "katex";
 const known = new Map<string, boolean>();
 
 /** Whether KaTeX has a command of this name: it names the ones it lacks as undefined. */
-export function isKatexCommand(name: string): boolean {
+function isKatexCommand(name: string): boolean {
   const cached = known.get(name);
   if (cached !== undefined) return cached;
   let found = true;

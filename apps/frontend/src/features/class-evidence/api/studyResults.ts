@@ -15,7 +15,7 @@ export type StudySource = {
   plan_version_id: string;
 };
 
-export type StudyObjectiveResult = {
+type StudyObjectiveResult = {
   band: ClassBand;
   correct: number;
   lesson_objective_id: string;

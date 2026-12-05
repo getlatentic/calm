@@ -1,6 +1,6 @@
 import type { GeneratorRow, PluginRevision } from "../types";
 
-export const LOCKED_GENERATOR = "One DSPy pipeline from the study is never made the default in place of another.";
+const LOCKED_GENERATOR = "One DSPy pipeline from the study is never made the default in place of another.";
 export const SHIPS_WITH_APP = "Ships with the app: a deploy installs and updates it.";
 
 const GENERATOR_STATUS_LABEL = { default: "Default", available: "Available", retired: "Retired" } as const;

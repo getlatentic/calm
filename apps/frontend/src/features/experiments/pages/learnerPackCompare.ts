@@ -4,14 +4,14 @@ import type {
   ExperimentFocalCase,
 } from "../lib/experiments";
 
-export type LearnerNotes = {
+type LearnerNotes = {
   focalCase: ExperimentFocalCase;
   p0: ExperimentConditionRun | undefined;
   p1: ExperimentConditionRun | undefined;
 };
 
 /** A focal learner's case and their two notes (P0 and P1) in the latest H2 run, or null if the learner is not focal. */
-export function learnerNotesOf(
+function learnerNotesOf(
   experiment: ExperimentDetail | undefined,
   learnerId: string,
 ): LearnerNotes | null {

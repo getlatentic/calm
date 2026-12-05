@@ -8,14 +8,14 @@ import { AnswerActions, ChoiceOption } from "./AttentionParts";
 import { DockCard } from "./DockCard";
 
 /** One answer the learner can pick. */
-export type Choice<T extends string> = {
+type Choice<T extends string> = {
   detail?: string;
   label: string;
   value: T;
 }
 
 /** What a choice card asks, and how its answer is labelled. */
-export type ChoiceQuestion<T extends string> = {
+type ChoiceQuestion<T extends string> = {
   choices: readonly Choice<T>[];
   description: string;
   submitLabel: string;

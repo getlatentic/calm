@@ -3,7 +3,7 @@ import type { ChatPhase } from "./chatPhase";
 const isEnded = (phase: ChatPhase): boolean => phase === "stopped" || phase === "failed";
 
 /** What the pane says while there is nothing to read in it. */
-export type EmptyPane = { description: string; kind: "empty"; title: string; };
+type EmptyPane = { description: string; kind: "empty"; title: string; };
 
 export type MaterialPaneView<Item, Made> = EmptyPane | { item: Item; kind: "made"; made: Made };
 

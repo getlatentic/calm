@@ -10,7 +10,7 @@ import type { SessionPlanData } from "../components/SessionPlanView";
 /** One thing that differs between two versions, as the words each version has. */
 export type FieldChange = { after: string; before: string; label: string; };
 
-export type StepChange = {
+type StepChange = {
   changes: FieldChange[];
   kind: "added" | "changed" | "removed";
   stepId: string;

@@ -8,9 +8,9 @@ const ROLE_LABEL: Record<string, string> = {
   evaluation: "Evaluation",
 };
 
-export type CompareBlock = { block: ContentBlock; key: string; };
+type CompareBlock = { block: ContentBlock; key: string; };
 
-export type CompareStep = {
+type CompareStep = {
   blocks: CompareBlock[];
   hasBlocks: boolean;
   key: number;

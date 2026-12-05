@@ -7,7 +7,7 @@ import { approveContent, findContent } from "@/features/content/api/content";
 import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
 import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
-import { buildExperimentQuery, DiagnosticQuestions, EvaluationPacket, ExperimentApprovedVersion, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFilters, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults } from "./experiments";
+import { buildExperimentQuery, DiagnosticQuestions, EvaluationPacket, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFilters, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults } from "./experiments";
 
 type ExperimentConditionRunPayload = {
   artefact_build_job_id?: null | string;
@@ -207,14 +207,6 @@ export const launchExperimentExecution = async (
     body: JSON.stringify(payload),
   });
 
-/** Fetches a single execution detail payload. */
-export const getExperimentExecution = async (executionId: string) => {
-  const response = await apiFetch<ExperimentExecutionPayload>(
-    `/experiments/executions/${executionId}`
-  );
-  return normalizeExecution(response);
-};
-
 /** Exports evaluation packets for an execution. */
 export const exportExperimentPackets = async (
   executionId: string
@@ -245,15 +237,6 @@ export const listExperimentWorkspaces = async (schoolId?: string) =>
 export const listExperimentWorkspaceLessons = async (workspaceId: string) =>
   apiFetch<ExperimentLessonOption[]>(
     `/experiments/workspaces/${workspaceId}/lessons`
-  );
-
-/** Lists approved baseline versions for a selected workspace lesson. */
-export const listExperimentApprovedVersions = async (
-  workspaceId: string,
-  lessonPeriodId: string
-) =>
-  apiFetch<ExperimentApprovedVersion[]>(
-    `/experiments/workspaces/${workspaceId}/lessons/${lessonPeriodId}/approved-versions`
   );
 
 /** Persists focal learners for H2 generation. */

@@ -1,18 +1,5 @@
 import type { SubjectSyllabus, SyllabusLesson } from "./syllabus";
 
-export type StudentSummary = {
-  class_id?: null | string;
-  class_name?: null | string;
-  field_of_study?: null | string;
-  full_name: string;
-  grade: string;
-  language_level?: null | string;
-  pace_preference?: null | string;
-  student_id: string;
-  time_budget_minutes?: null | number;
-  track: string;
-};
-
 export type ArtefactSummary = {
   artefact_id: string;
   created_at?: null | string;
@@ -62,30 +49,6 @@ export const artefactResponseToSummary = (pack: StudentPackResponse): ArtefactSu
     subtopic: orNull(manifest.subtopic),
     created_at: orNull(pack.created_at),
   };
-};
-
-export const buildStudentLabel = (student: StudentSummary) => {
-  const parts = [student.full_name, student.grade].filter(Boolean);
-  const track = student.track ? `(${student.track})` : "";
-  return `${parts.join(" · ")} ${track}`.trim();
-};
-
-export const formatSubject = (subject?: null | string) => subject || "General studies";
-
-export const formatArtefactTitle = (artefact: ArtefactSummary) =>
-  artefact.topic || artefact.subtopic || "Lesson preview";
-
-export const formatArtefactSubtitle = (artefact: ArtefactSummary) => {
-  if (artefact.subtopic && artefact.topic && artefact.subtopic !== artefact.topic) {
-    return artefact.subtopic;
-  }
-  return artefact.term ? artefact.term : "";
-};
-
-export const formatTermWeek = (artefact: ArtefactSummary) => {
-  const term = artefact.term ? artefact.term : "Term";
-  const week = artefact.week ? `Week ${artefact.week}` : "Week";
-  return `${term} · ${week}`;
 };
 
 export const sortArtefactsByCreatedAt = (artefacts: ArtefactSummary[]) =>

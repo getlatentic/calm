@@ -1,4 +1,4 @@
-export type ContentBlockType =
+type ContentBlockType =
   | "explanation"
   | "practice"
   | "visual"
@@ -12,7 +12,7 @@ export type StepActivity = {
   who: "student" | "teacher";
 }
 
-export type BaseContentBlock = {
+type BaseContentBlock = {
   // Generated UUID for keying
   id: string;
   type: ContentBlockType;

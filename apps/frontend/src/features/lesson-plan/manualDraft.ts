@@ -80,7 +80,7 @@ export function emptyManualPlanDraft(): ManualPlanDraft {
 
 type Block = Record<string, unknown>;
 
-export function lessonObjectiveId(index: number): string {
+function lessonObjectiveId(index: number): string {
   return `lop${String(index).padStart(2, "0")}`;
 }
 

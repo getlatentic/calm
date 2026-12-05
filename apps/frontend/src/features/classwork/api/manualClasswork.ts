@@ -79,11 +79,6 @@ export const fetchClassworkContext = (planVersionId: string): Promise<ManualClas
     `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/classwork/context`
   );
 
-export const fetchClassworkCoverage = (planVersionId: string): Promise<ClassworkCoverage> =>
-  apiFetch<ClassworkCoverage>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/classwork/coverage`
-  );
-
 /**
  * Persist the experiment lesson's hand-entered classwork (replaces the set).
  *  Returns the items-per-objective coverage report.

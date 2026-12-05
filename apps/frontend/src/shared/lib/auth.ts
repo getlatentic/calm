@@ -7,7 +7,7 @@ const CODE_KEY = "access_code";
 /** Where browsers kept the access code before it was named for every role. */
 const OLD_CODE_KEY = "teacher_code";
 const SESSION_KEY = "calm_session";
-export const AUTH_CHANGED_EVENT = "auth-changed";
+const AUTH_CHANGED_EVENT = "auth-changed";
 
 const notifyAuthChanged = () => {
   if (typeof window === "undefined") return;
@@ -32,9 +32,6 @@ export const getAccessCode = (): null | string => {
 };
 
 export const getSessionToken = (): null | string => read(SESSION_KEY);
-
-/** Whichever credential is held: it changes whenever the signed-in person does. */
-export const getCredential = (): null | string => getSessionToken() ?? getAccessCode();
 
 export const setSessionToken = (token: string) => {
   localStorage.removeItem(CODE_KEY);

@@ -1,7 +1,7 @@
 import type { ServerEvent } from "./sse";
 
 /** A material attached to a message, at one version. */
-export type Attached = { contentId: string; version: number };
+type Attached = { contentId: string; version: number };
 
 /** One line of a chat as it is drawn. */
 export type Line =

@@ -15,7 +15,7 @@ export type QueueHealth = {
 const STUCK_AFTER_SECONDS = 30;
 
 /** Coarse, because the distinction that matters is seconds versus hours. */
-export function formatAge(seconds: number): string {
+function formatAge(seconds: number): string {
   const whole = Math.max(Math.round(seconds), 0);
   if (whole < 90) return `${whole}s`;
   const minutes = Math.round(whole / 60);

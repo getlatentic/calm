@@ -14,7 +14,7 @@ import {
 import { PacketBriefButton } from "./PacketActions";
 
 /** The words the header shows for the section in view. */
-export type H2HeaderCopy = {
+type H2HeaderCopy = {
   activeObjectiveText: string;
   activeSectionTitle?: null | string;
   learnerSummary: string;

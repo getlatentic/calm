@@ -1,7 +1,7 @@
 import { ContentBlock } from "@calm/react";
 
 /** One learner-facing section of a personalised study pack. */
-export type PackStep = {
+type PackStep = {
   blocks: ContentBlock[];
   estimated_minutes?: null | number;
   lesson_objective_id?: null | string;

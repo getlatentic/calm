@@ -26,7 +26,7 @@ type PlanChat = ReturnType<typeof usePlanChat>;
 const SUGGESTIONS = ["Make it shorter", "Add a group activity", "Use simpler words for the class"];
 
 /** What the plan chat makes, in the words its messages use. */
-export const PLAN: Making = { noun: "plan", verb: "write", doing: "writing" };
+const PLAN: Making = { noun: "plan", verb: "write", doing: "writing" };
 
 /**
  * The plan, once written: what it holds, and what she might change. It is read and approved where

@@ -18,24 +18,6 @@ export type AuthMe = {
   teacher_id?: null | string;
 };
 
-/** Tags every UI place that branches on role, so the union stays one source of truth. */
-export type ResearchRole =
-  | "admin"
-  | "anonymous"
-  | "rater"
-  | "research_manager"
-  | "student"
-  | "teacher";
-
-export const KNOWN_ROLES: readonly ResearchRole[] = [
-  "research_manager",
-  "admin",
-  "teacher",
-  "rater",
-  "student",
-  "anonymous",
-] as const;
-
 /** Fetches the caller's resolved identity + role (driven by the stored access code). */
 export async function fetchAuthMe(): Promise<AuthMe> {
   return apiFetch<AuthMe>("/auth/me");

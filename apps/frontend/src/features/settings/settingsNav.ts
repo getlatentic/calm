@@ -1,11 +1,11 @@
 import type { WorkspaceSummary } from "@/features/workspaces/api";
 
-export type SettingsLink = { href: string; label: string };
+type SettingsLink = { href: string; label: string };
 export type SettingsGroup = { heading?: string; links: SettingsLink[] };
 
-export const SETTINGS = "/app/settings";
-export const ACCOUNT = `${SETTINGS}/account`;
-export const PREFERENCES = `${SETTINGS}/preferences`;
+const SETTINGS = "/app/settings";
+const ACCOUNT = `${SETTINGS}/account`;
+const PREFERENCES = `${SETTINGS}/preferences`;
 export const workspaceSettings = (id: string) => `${SETTINGS}/workspaces/${id}`;
 
 /** The settings pages: the person's own, then one for each workspace they belong to. */

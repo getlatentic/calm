@@ -4,7 +4,7 @@ import { clock } from "@/features/self-study/services/sessionStory";
 
 import { HELPED_CHOICES, noticedLine, START_LABEL, triedLine, underwayLine } from "./copy";
 
-export type OutcomeRows = [string, string][];
+type OutcomeRows = [string, string][];
 
 export type OutcomeView =
   | { closing: null | string; kind: "done"; label: string; meta: string; rows: OutcomeRows; }

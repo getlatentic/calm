@@ -1,6 +1,6 @@
 import type { Level, Spec } from "@calm/react";
 
-export type Engine = "builtin" | "mcp";
+type Engine = "builtin" | "mcp";
 
 export type Audience = "learner" | "teacher";
 
@@ -65,13 +65,13 @@ export type ContentSummary = {
   version: number;
 };
 
-export type ReviewedCheck = {
+type ReviewedCheck = {
   check: string;
   message: null | string;
   passed: boolean;
 };
 
-export type CitedPassage = {
+type CitedPassage = {
   excerpt: string;
   source_ref: string;
   title: null | string;

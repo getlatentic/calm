@@ -13,7 +13,7 @@ import { planChecks } from "../lib/planChecks";
 import { makePlanPath, writePlanPath } from "../lib/planPaths";
 import { dayOf, type PlanStanding } from "../lib/planStanding";
 
-export type PlanClosing = {
+type PlanClosing = {
   error: null | string;
   isPending: boolean;
   run: (reason: string) => void;

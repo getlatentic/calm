@@ -22,13 +22,13 @@ export type OnBehalfContext = {
   topic?: null | string;
 };
 
-export type ManualObjectiveScore = {
+type ManualObjectiveScore = {
   lesson_objective_id: string;
   max_score: number;
   score: number;
 };
 
-export type OnBehalfAnswer = { item_id: string; selected_option: string };
+type OnBehalfAnswer = { item_id: string; selected_option: string };
 
 export type Mark = "correct" | "incorrect" | "unmarked";
 

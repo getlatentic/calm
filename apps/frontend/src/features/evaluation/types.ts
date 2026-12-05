@@ -58,7 +58,7 @@ export type EvaluationH2StoredSectionScore = {
  * anonymous `candidate_id` (never by pack role) — the backend re-keys the stored
  * rating so the form can prefill without learning which candidate is which.
  */
-export type EvaluationH2BlindedSectionScores = Record<string, EvaluationH2StoredSectionScore>;
+type EvaluationH2BlindedSectionScores = Record<string, EvaluationH2StoredSectionScore>;
 
 export type EvaluationRating = {
   created_at?: null | string;
@@ -142,7 +142,7 @@ export type EvaluationReviewPackManifest = {
   week?: null | number;
 };
 
-export type EvaluationReviewPack = {
+type EvaluationReviewPack = {
   manifest: EvaluationReviewPackManifest;
   scope: string;
 };
@@ -241,7 +241,7 @@ export type H2PacketDetail = {
 
 export type EvaluationPacketDetail = H1PacketDetail | H2PacketDetail;
 
-export type H1RatingSaveRequest = {
+type H1RatingSaveRequest = {
   notes?: EvaluationNoteFields | null;
   rubric_scores: Record<string, number>;
 };
@@ -261,7 +261,7 @@ export type H2CandidateScoresSaveRequest = {
   section_scores: H2SectionRatingSaveRequest[];
 };
 
-export type H2RatingSaveRequest = {
+type H2RatingSaveRequest = {
   /**
    * Scores keyed by anonymous `candidate_id` — must cover every candidate in the
    * packet (422 `h2_candidate_scores_incomplete` otherwise). The backend
@@ -330,7 +330,7 @@ export type SourceAuditRatingSaveRequest = {
 };
 
 /** One line in the rater's queue (Phase H — actor-derived assignments). */
-export type MyQueueLine = {
+type MyQueueLine = {
   assignment_id: string;
   hypothesis: string;
   is_adjudicator: boolean;

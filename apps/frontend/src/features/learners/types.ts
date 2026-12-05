@@ -151,7 +151,7 @@ export type LearnerResults = {
   tests: LearnerTest[];
 };
 
-export type RevisionNoteStatus = "approved" | "not_made" | "to_review" | "waiting_for_test";
+type RevisionNoteStatus = "approved" | "not_made" | "to_review" | "waiting_for_test";
 
 export type LearnerLesson = {
   band: ClassBand | null;

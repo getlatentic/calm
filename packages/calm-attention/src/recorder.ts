@@ -1,4 +1,4 @@
-import { type AnySessionEvent, EVENT_KINDS, type EventKind, type EventPayloads, type ProbeOrigin, type SessionEvent } from "./events";
+import { type AnySessionEvent, type EventKind, type EventPayloads, type ProbeOrigin, type SessionEvent } from "./events";
 
 /** Where events are kept. The browser keeps them in extension storage; tests keep them in memory. */
 export type EventStore = {
@@ -75,4 +75,3 @@ export class Recorder {
   }
 }
 
-export { EVENT_KINDS };

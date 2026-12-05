@@ -8,7 +8,7 @@ import { AnswerButton, CheckinFrame } from "./CheckinFrame";
 import { AnswerList, BodyText, ButtonRow, OfferText, Question, SkipButton } from "./CheckinParts";
 import { followsAwareness, HELPED_CHOICES, probeMeta, supportChoices, supportMeta, supportQuestion, THOUGHT_CHOICES } from "./copy";
 
-export type CheckinContext = {
+type CheckinContext = {
   /** The check-in's heading, such as "Check-in 1". */
   label: string;
   /** The answers given so far in this check-in. */

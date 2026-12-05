@@ -10,7 +10,7 @@ import { ResetSignIn } from "./ResetSignIn";
 import { StudentForm } from "./StudentForm";
 
 /** What is on a learner's record, as label and value; an empty value is left out. */
-export function recordRows(learner: LearnerProfile): [string, string][] {
+function recordRows(learner: LearnerProfile): [string, string][] {
   const rows: [string, null | string | undefined][] = [
     ["Student ID", learner.sign_in_id ?? "No sign-in"],
     ["Class", learner.class_name],

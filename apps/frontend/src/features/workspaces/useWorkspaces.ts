@@ -54,7 +54,7 @@ export function useWorkspacePlugins(id: string) {
   return { plugins: query.data, isError: query.isError, change };
 }
 
-export const teachingKey = (id: string) => ["workspace", id, "teaching"] as const;
+const teachingKey = (id: string) => ["workspace", id, "teaching"] as const;
 
 /** A workspace's classes and who teaches each subject, with the owner's way to change it. */
 export function useWorkspaceTeaching(id: string) {

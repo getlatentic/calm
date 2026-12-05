@@ -21,9 +21,7 @@ import {
 import { isSurveyComplete } from "@/features/student/lib/surveyCompletion";
 
 export type {
-  AssessmentAnswerField,
   AssessmentFormValues,
-  AssessmentSurveyField,
   ExitAssessmentPhase,
   ExitAssessmentStep,
 } from "@/features/student/lib/exitAssessmentForm";

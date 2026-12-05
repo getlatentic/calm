@@ -90,7 +90,7 @@ export const H2_FIELD_COPY = {
 } as const;
 
 /** Single-word gloss for each score value, used in dense status summaries. */
-export const SCORE_WORD = {
+const SCORE_WORD = {
   1: "Poor",
   2: "Weak",
   3: "Adequate",
@@ -100,11 +100,11 @@ export const SCORE_WORD = {
 } as const;
 
 /** Type guard: is `value` a valid 1-5 score? */
-export const isValidScore = (value: unknown): value is H2ScaleValue =>
+const isValidScore = (value: unknown): value is H2ScaleValue =>
   value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
 
 /** Type guard: is `value` a valid misconception score (1-5 or "na")? */
-export const isValidMisconceptionScore = (value: unknown): value is H2MisconceptionValue =>
+const isValidMisconceptionScore = (value: unknown): value is H2MisconceptionValue =>
   value === "na" || isValidScore(value);
 
 /** Has the rater entered at least one dimension on this draft? */

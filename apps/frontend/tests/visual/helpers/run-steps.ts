@@ -10,7 +10,7 @@ const locate = (page: Page, target: Target): Locator =>
     .filter({ visible: true })
     .first();
 
-export async function runStep(page: Page, step: Step, capture: Capture): Promise<void> {
+async function runStep(page: Page, step: Step, capture: Capture): Promise<void> {
   if ("click" in step) return clickReadOnly(locate(page, step.click));
   if ("hover" in step) return locate(page, step.hover).hover();
   if ("press" in step) return page.keyboard.press(step.press);

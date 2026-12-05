@@ -49,7 +49,7 @@ export type ClassifiedSample = {
  */
 export const HEAD_AWAY_YAW = 0.25;
 
-export function contains(rect: Rect, point: Point): boolean {
+function contains(rect: Rect, point: Point): boolean {
   return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
 }
 

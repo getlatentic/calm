@@ -124,23 +124,3 @@ export function ChatComposer({ value, onChange, onSend, placeholder, label = "Me
     </form>
   );
 }
-
-/** The message box at rest, before there is anything to talk about: it says when there will be. */
-export function RestingComposer({ hint }: { hint: string }) {
-  return (
-    <InputGroup className="rounded-2xl bg-card">
-      <InputGroupTextarea readOnly aria-label="Message the agent" placeholder={hint} tabIndex={-1} />
-      <InputGroupAddon align="block-end">
-        <InputGroupButton
-          aria-disabled="true"
-          aria-label="Send"
-          className="ml-auto cursor-default rounded-full text-muted-foreground"
-          size="icon-sm"
-          variant="secondary"
-        >
-          <ArrowUpIcon />
-        </InputGroupButton>
-      </InputGroupAddon>
-    </InputGroup>
-  );
-}

@@ -16,13 +16,13 @@ export type ResearchSchool = {
 export type SchoolSetupTab = "classes" | "details" | "learners";
 
 /** Grade option for setup forms. */
-export type GradeLevelOption = {
+type GradeLevelOption = {
   id: string;
   name: string;
 };
 
 /** Subject option for setup forms. */
-export type SubjectOption = {
+type SubjectOption = {
   code: string;
   id: string;
   name: string;
@@ -113,11 +113,3 @@ export type ResearchLearner = {
 
 /** Paginated learner response used by the researcher setup learner tab. */
 export type ResearchLearnerList = Page<ResearchLearner>;
-
-/** Normalizes the active selected-school tab from the URL query string. */
-export const resolveSchoolSetupTab = (value: null | string | undefined): SchoolSetupTab => {
-  if (value === "classes" || value === "learners") {
-    return value;
-  }
-  return "details";
-};

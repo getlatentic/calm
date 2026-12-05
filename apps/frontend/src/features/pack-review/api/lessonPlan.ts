@@ -3,13 +3,13 @@ import { ContentBlock } from "@calm/react";
 import { apiFetch } from "@/shared/api/client";
 
 /** One objective the lesson plan set for the lesson. */
-export type ReviewLessonObjective = {
+type ReviewLessonObjective = {
   lesson_objective_id?: null | string;
   objective_text?: null | string;
 };
 
 /** One authored teaching step (intro / core / evaluation) with its content blocks. */
-export type ReviewLessonStep = {
+type ReviewLessonStep = {
   blocks: ContentBlock[];
   lesson_objective_id?: null | string;
   step_kind?: null | string;

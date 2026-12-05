@@ -2,7 +2,7 @@ import { type GazeSlot, type SessionState, TRAIL_SPAN_MS } from "@calm/attention
 
 export type GazeLook = { dot: string; label: string; };
 
-export type PauseControl = { camera: boolean; label: string; paused: boolean; };
+type PauseControl = { camera: boolean; label: string; paused: boolean; };
 
 export type GazeControls = { canStop: boolean; dataLabel: string; pause: null | PauseControl; };
 

@@ -1,6 +1,6 @@
 import { openLink, type SettingsGroup } from "./settingsNav";
 
-export type NavLinkView = { href: string; label: string; open: boolean };
+type NavLinkView = { href: string; label: string; open: boolean };
 export type NavGroupView = { heading: string | undefined; key: string; links: NavLinkView[] };
 
 /** The settings navigation as drawn: each group keyed, each link marked open when it is the page shown. */

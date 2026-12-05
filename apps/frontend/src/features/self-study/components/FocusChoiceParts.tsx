@@ -16,7 +16,7 @@ export function SourceOptions({ children }: { children: ReactNode }) {
   );
 }
 
-export type SourceChoice = {
+type SourceChoice = {
   body: string;
   isDefault: boolean;
   selected: boolean;

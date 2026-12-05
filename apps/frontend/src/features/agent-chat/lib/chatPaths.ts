@@ -1,5 +1,5 @@
 /** The content type a lesson's own chat is about: its plan. */
-export const PLAN_TYPE = "lesson-plan";
+const PLAN_TYPE = "lesson-plan";
 
 /**
  * A lesson's chat with the agent about one thing to make: its plan, or a material made from the
@@ -24,7 +24,7 @@ export const lessonChatAsking = (lessonPeriodId: string, request: string): strin
   `${lessonChatsPath(lessonPeriodId)}?${ASK}=${encodeURIComponent(request)}`;
 
 /** What a lesson's chat is about when it is about the whole lesson, not one thing to make. */
-export const LESSON_ABOUT = "lesson";
+const LESSON_ABOUT = "lesson";
 
 /** Where a lesson's row in the list of chats opens: the chat about what was talked of last. */
 export const classChatPath = (lessonPeriodId: string, about?: string): string =>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ChatHighlight } from "@/features/content-chat/chatApi";
 
 /** Container id the plan content is rendered under; selections outside it are ignored. */
-export const PLAN_CONTENT_ID = "lesson-plan-content";
+const PLAN_CONTENT_ID = "lesson-plan-content";
 
 /** The element a node is, or the one holding it. */
 const elementOf = (node: Node | null): Element | null =>

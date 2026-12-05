@@ -3,7 +3,7 @@ import type { SubjectOfferingCatalog } from "../types";
 type Catalog = Pick<SubjectOfferingCatalog, "core_compulsory_subjects" | "fields_of_study"> | undefined;
 
 /** How many field core subjects a learner takes. */
-export const CORE_SUBJECT_COUNT = 3;
+const CORE_SUBJECT_COUNT = 3;
 
 /** The core subjects a field of study offers; none until a field is chosen. */
 export function coreSubjectsOf(catalog: Catalog, field: string): string[] {

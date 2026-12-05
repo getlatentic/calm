@@ -12,7 +12,7 @@ import {
 const STAGE_ENDED = 4;
 const STAGE_RUNNING = 1;
 
-export type ShellTab = { active: boolean; gapBefore: boolean; hint: string; href: string; label: string; };
+type ShellTab = { active: boolean; gapBefore: boolean; hint: string; href: string; label: string; };
 
 export type ExperimentShellModel = {
   base: string;

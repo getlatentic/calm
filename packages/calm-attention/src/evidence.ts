@@ -27,7 +27,7 @@ export type ItemEvidence = {
   tsMs: number;
 }
 
-export type SelectedStrategy = {
+type SelectedStrategy = {
   actionId: null | string;
   eventId: string;
   recommended: boolean;
@@ -36,7 +36,7 @@ export type SelectedStrategy = {
   tsMs: number;
 }
 
-export type EnactedStrategy = {
+type EnactedStrategy = {
   actionId: null | string;
   eventId: string;
   sectionId: string | undefined;
@@ -53,7 +53,7 @@ export type StrategyEvidence = {
   selected: SelectedStrategy[];
 }
 
-export type ThoughtReportEvidence = {
+type ThoughtReportEvidence = {
   eventId: string;
   origin: ProbeOrigin;
   /** Set only when the learner answered the follow-up question. */
@@ -63,7 +63,7 @@ export type ThoughtReportEvidence = {
   tsMs: number;
 }
 
-export type SelfCaughtEvidence = {
+type SelfCaughtEvidence = {
   eventId: string;
   /** True when a strategy chosen after this report was also enacted. */
   followedByEnactedStrategy: boolean;
@@ -71,7 +71,7 @@ export type SelfCaughtEvidence = {
   tsMs: number;
 }
 
-export type CheckInEvidence = {
+type CheckInEvidence = {
   eventId: string;
   outcome: "accepted" | "dismissed" | "shown" | "suppressed";
   sectionId: string | undefined;

@@ -3,7 +3,7 @@ import type { View } from "./view";
 
 import { type ActionKind, type ApprovedCatalog, findAction } from "./catalog";
 
-export type RecommendationKind =
+type RecommendationKind =
   | "acknowledge_refocus"
   | "extend"
   | "offer_alternative_practice"
@@ -40,7 +40,7 @@ export function masteryBand(accuracy: number): "extend" | "reinforce" | "remedia
 }
 
 /** The number of random-probe reports of unnoticed drift after which noticing support is offered. */
-export const REPEATED_UNAWARE_REPORTS = 2;
+const REPEATED_UNAWARE_REPORTS = 2;
 
 const KINDS_FOR_BAND = {
   remediate: ["recap", "reread"],

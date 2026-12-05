@@ -5,7 +5,7 @@ import type { Hypothesis } from "../../lib/experiments";
 import { RegenerateControl } from "./RegenerateControl";
 
 /** The packet export of a generated run: whether it is running, what it produced, and the action. */
-export type PacketExport = {
+type PacketExport = {
   exportedPackets: null | number;
   exportFailed: boolean;
   isExporting: boolean;

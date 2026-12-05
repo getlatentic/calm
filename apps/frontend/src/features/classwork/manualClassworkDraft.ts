@@ -27,7 +27,7 @@ export function nextOptionKey(options: OptionDraft[]): string {
   return OPTION_KEYS.find((key) => !options.some((option) => option.key === key)) ?? "";
 }
 
-export const emptyOptions = (): OptionDraft[] => [
+const emptyOptions = (): OptionDraft[] => [
   { key: "A", text: "" },
   { key: "B", text: "" },
   { key: "C", text: "" },

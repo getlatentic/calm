@@ -6,7 +6,6 @@ import {
   deriveMisconceptions,
   type DeriveMisconceptionsItem,
   fetchClassworkContext,
-  fetchClassworkCoverage,
 } from "../api/manualClasswork";
 
 /** The objectives + knowledge components + already-entered items the form needs. */
@@ -15,14 +14,6 @@ export function useClassworkContext(planVersionId: string) {
     queryKey: ["classworkContext", planVersionId],
     queryFn: () => fetchClassworkContext(planVersionId),
     enabled: Boolean(planVersionId),
-  });
-}
-
-export function useClassworkCoverage(planVersionId: string, enabled = true) {
-  return useQuery({
-    queryKey: ["classworkCoverage", planVersionId],
-    queryFn: () => fetchClassworkCoverage(planVersionId),
-    enabled: enabled && Boolean(planVersionId),
   });
 }
 

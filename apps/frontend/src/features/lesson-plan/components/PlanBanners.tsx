@@ -42,7 +42,7 @@ function LessonLink({
   );
 }
 
-export function ApprovedBanner({ plan }: { plan: PlanGenerationResponse }) {
+function ApprovedBanner({ plan }: { plan: PlanGenerationResponse }) {
   return (
     <Notice>
       <StatusMark kind="complete" />
@@ -54,7 +54,7 @@ export function ApprovedBanner({ plan }: { plan: PlanGenerationResponse }) {
   );
 }
 
-export function ClosedBanner({
+function ClosedBanner({
   plan,
   standing,
 }: {
@@ -70,7 +70,7 @@ export function ClosedBanner({
   );
 }
 
-export function ImportedNote() {
+function ImportedNote() {
   return (
     <BodyText className="bg-muted px-4 py-3">Imported from your document.</BodyText>
   );

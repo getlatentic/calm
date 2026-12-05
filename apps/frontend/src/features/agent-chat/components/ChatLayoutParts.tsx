@@ -15,7 +15,7 @@ export function ChatScroll({ children }: { children: ReactNode }) {
 }
 
 /** Before anything is said: the intro and the composer, in the middle. */
-export function ChatIntro({ children }: { children: ReactNode }) {
+function ChatIntro({ children }: { children: ReactNode }) {
   return (
     <div className="my-auto flex flex-col gap-6 pb-10" data-testid="chat-intro">
       {children}
@@ -23,7 +23,7 @@ export function ChatIntro({ children }: { children: ReactNode }) {
   );
 }
 
-export function StickyComposer({ children }: { children: ReactNode }) {
+function StickyComposer({ children }: { children: ReactNode }) {
   return <div className="sticky bottom-0 mt-auto bg-background pt-2">{children}</div>;
 }
 

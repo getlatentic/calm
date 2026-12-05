@@ -67,7 +67,7 @@ export function triedLine(support: SupportKind, where: null | string): string {
 }
 
 /** A support option as a learner picks it: what it is, and what happens when chosen. */
-export function optionCopy(option: SupportOption, where: null | string): { detail: string; title: string; } {
+function optionCopy(option: SupportOption, where: null | string): { detail: string; title: string; } {
   const at = where ?? "the lesson";
   switch (option.support) {
     case "continue":

@@ -1,7 +1,7 @@
 import type { AnySessionEvent, LessonManifest, SupportKind, ThoughtState } from "@calm/attention";
 
 /** Who a line of the story comes from: the gaze sensor, a rule or model, or the learner. */
-export type Source = "learner" | "rule" | "sensor";
+type Source = "learner" | "rule" | "sensor";
 
 /** One timed line of a step. `estimate` marks what replayed or estimated gaze says, not the learner. */
 export type StoryLine = {
