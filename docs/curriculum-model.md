@@ -12,14 +12,14 @@ Subject ─< Topic (one week) ─< Subtopic (the content of a lesson) ─< Sessi
                                          └─< Knowledge component (KC)
 ```
 
-| Level | NERDC column | Model (table) | Key | Example |
-|---|---|---|---|---|
-| Subject | — | `CurriculumSubject` (`curriculum_subjects`) | `name` | `Mathematics` |
-| Topic | TOPIC | `CurriculumTopic` (`curriculum_topics`) | `topic_key` | `jss1-math-estimation` |
-| Subtopic | CONTENT | `CurriculumSubtopic` (`curriculum_subtopics`) | `subtopic_id` | "Graphical presentation of data" |
-| Session | — | `ClassSession` (`class_sessions`) | `session_id` | `session-jss1-math-whole-numbers-quantitative-reasoning` |
-| Performance objective | PERFORMANCE OBJECTIVES | `CurriculumPerformanceObjective` (`curriculum_performance_objectives`) | `curriculum_objective_id` | `…-place-values-po01` |
-| Knowledge component | EVALUATION GUIDE | `KnowledgeComponent` (`knowledge_components`) | `kc_code` | `JSS1-GMATH-ASF-004` |
+| Level                 | NERDC column           | Model (table)                                                          | Key                       | Example                                                  |
+| --------------------- | ---------------------- | ---------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------- |
+| Subject               | —                      | `CurriculumSubject` (`curriculum_subjects`)                            | `name`                    | `Mathematics`                                            |
+| Topic                 | TOPIC                  | `CurriculumTopic` (`curriculum_topics`)                                | `topic_key`               | `jss1-math-estimation`                                   |
+| Subtopic              | CONTENT                | `CurriculumSubtopic` (`curriculum_subtopics`)                          | `subtopic_id`             | "Graphical presentation of data"                         |
+| Session               | —                      | `ClassSession` (`class_sessions`)                                      | `session_id`              | `session-jss1-math-whole-numbers-quantitative-reasoning` |
+| Performance objective | PERFORMANCE OBJECTIVES | `CurriculumPerformanceObjective` (`curriculum_performance_objectives`) | `curriculum_objective_id` | `…-place-values-po01`                                    |
+| Knowledge component   | EVALUATION GUIDE       | `KnowledgeComponent` (`knowledge_components`)                          | `kc_code`                 | `JSS1-GMATH-ASF-004`                                     |
 
 - A topic carries `subject`, `track`, `grade`, `term` and `week`. `subject`, `track`, `grade` and `term` are foreign keys to catalogue tables (`curriculum_subjects`, `curriculum_tracks`, `curriculum_grades`, `curriculum_terms`). `week` is a number.
 - A topic can belong to a theme (`CurriculumTheme`, through `theme_id`).
@@ -35,10 +35,10 @@ Performance objective  →  Atomic objective (AO)  →  Lesson-plan objective
 (NERDC, per subtopic)     (one teachable unit)      (in the plan, lop01, lop02, …)
 ```
 
-| Objective | Where it lives | Key |
-|---|---|---|
-| Performance objective | `curriculum_performance_objectives`, one row per objective | `curriculum_objective_id` |
-| Atomic objective | `ao_textbook_objective_links` (`expert_content`) | `ao_id`, with its `curriculum_objective_id` |
+| Objective             | Where it lives                                                     | Key                                                       |
+| --------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| Performance objective | `curriculum_performance_objectives`, one row per objective         | `curriculum_objective_id`                                 |
+| Atomic objective      | `ao_textbook_objective_links` (`expert_content`)                   | `ao_id`, with its `curriculum_objective_id`               |
 | Lesson-plan objective | the plan's `lesson_plan_objectives`, and `plan_version_objectives` | `lesson_objective_id`, with its `curriculum_objective_id` |
 
 - Each lesson-plan objective names the curriculum objective it teaches.
@@ -62,12 +62,12 @@ TermClassSubject ─< SchemeOfWork (one week) ─< LessonPeriod ─▶ Curriculu
                                                     └─< LessonDelivery ─▶ PlanVersion
 ```
 
-| Model | Table | Domain |
-|---|---|---|
-| `TermClassSubject` | `term_class_subjects` | `school` |
-| `SchemeOfWork` | `scheme_of_work` | `teaching` |
-| `LessonPeriod` | `lesson_periods` | `teaching` |
-| `LessonDelivery` | `lesson_deliveries` | `teaching` |
+| Model              | Table                 | Domain     |
+| ------------------ | --------------------- | ---------- |
+| `TermClassSubject` | `term_class_subjects` | `school`   |
+| `SchemeOfWork`     | `scheme_of_work`      | `teaching` |
+| `LessonPeriod`     | `lesson_periods`      | `teaching` |
+| `LessonDelivery`   | `lesson_deliveries`   | `teaching` |
 
 A lesson delivery joins a teacher workspace, a lesson period and the plan version taught in it.
 
@@ -79,9 +79,9 @@ A lesson delivery joins a teacher workspace, a lesson period and the plan versio
 
 ## Code
 
-| Concern | Path |
-|---|---|
-| Curriculum models | `apps/backend/src/app/domains/curriculum/models/` |
-| Teaching schedule models | `apps/backend/src/app/domains/teaching/models/syllabus.py` |
-| Subject offerings | `apps/backend/src/app/domains/school/models/subject_offerings.py` |
-| Plan objective schema | `packages/calm-core/src/calm/lesson_plan/session_plan.py` |
+| Concern                  | Path                                                              |
+| ------------------------ | ----------------------------------------------------------------- |
+| Curriculum models        | `apps/backend/src/app/domains/curriculum/models/`                 |
+| Teaching schedule models | `apps/backend/src/app/domains/teaching/models/syllabus.py`        |
+| Subject offerings        | `apps/backend/src/app/domains/school/models/subject_offerings.py` |
+| Plan objective schema    | `packages/calm-core/src/calm/lesson_plan/session_plan.py`         |

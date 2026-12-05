@@ -18,12 +18,12 @@ worked-examples/
     └── worked-examples.json       # one artefact file for each thing the plugin makes
 ```
 
-| File | Holds |
-| --- | --- |
-| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.getlatentic.calm.artefacts`, the paths of the artefact files, each as `./path` inside the plugin. |
-| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by single hyphens, at most 64 letters, with neither "anthropic" nor "claude" in it. A harness lists the name and the description in the model's prompt, so the name is an activity and its object, such as `showing-worked-solutions`. `description` says what the skill does and when to use it, in the imperative ("Use when …") and with the words a task would carry, in at most 1024 letters. Markdown files under `references/` are its reference files. |
-| `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
-| `com.getlatentic.calm/<name>.json` | One artefact: a type (`type`, `label`, `audience`, `spec`) or a generator for a type that exists (`implements`, `spec`), and the names of the skills and the tools it uses. Its schema is `packages/calm-core/src/calm/plugins/artefact.schema.json`. |
+| File                               | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugin.json`                      | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.getlatentic.calm.artefacts`, the paths of the artefact files, each as `./path` inside the plugin.                                                                                                                                                                    |
+| `skills/<name>/SKILL.md`           | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by single hyphens, at most 64 letters, with neither "anthropic" nor "claude" in it. A harness lists the name and the description in the model's prompt, so the name is an activity and its object, such as `showing-worked-solutions`. `description` says what the skill does and when to use it, in the imperative ("Use when …") and with the words a task would carry, in at most 1024 letters. Markdown files under `references/` are its reference files. |
+| `mcp.json`                         | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `com.getlatentic.calm/<name>.json` | One artefact: a type (`type`, `label`, `audience`, `spec`) or a generator for a type that exists (`implements`, `spec`), and the names of the skills and the tools it uses. Its schema is `packages/calm-core/src/calm/plugins/artefact.schema.json`.                                                                                                                                                                                                                                                                                                                                        |
 
 ## Artefact files
 
@@ -53,12 +53,10 @@ The file holds the type:
     "levels": ["class_level"],
     "requirements": ["Show every step of the working."],
     "unit": "plan_step",
-    "parts": [
-      {"name": "title", "description": "A heading for the learner", "type": "text"}
-    ]
+    "parts": [{ "name": "title", "description": "A heading for the learner", "type": "text" }]
   },
   "skills": ["show-worked-solutions"],
-  "servers": {"maths": ["solve"]}
+  "servers": { "maths": ["solve"] }
 }
 ```
 
@@ -75,11 +73,11 @@ The file holds the type:
 A rule that a program can check belongs to a tool of an MCP server. The plugin names the server in `mcp.json` and lists the tool in `checks`; it holds no code. This holds for every type: the lesson plan, the lesson note, the revision note, the class test and the slide deck are each checked by a tool.
 
 ```json
-{"mcpServers": {"lpcg": {"type": "streamable-http", "url": "/mcp"}}}
+{ "mcpServers": { "lpcg": { "type": "streamable-http", "url": "/mcp" } } }
 ```
 
 ```json
-{"checks": {"lpcg": ["check_slide_deck"]}}
+{ "checks": { "lpcg": ["check_slide_deck"] } }
 ```
 
 When every part of a draft is written, and again when the writer submits, the app calls each listed check tool with `{"draft_id": "…", "draft": {"type", "sections"}, "source": {"note", "objectives", "objectives_by_step"} | null}`: the draft's ID, the draft as it is stored, and what its lesson holds that the draft must agree with. The app's own server reads the draft by its ID; a server elsewhere checks the draft it is given, as the `calm-materials` server does. The tool answers `{"faults": ["…"]}`, one string for each fault, each naming its step. An empty list means the draft passes. The faults go back to the writer, and a draft that has any is not saved. The writer never sees a check tool, and a tool that fails, runs longer than 180 seconds, or answers anything else stops the draft with an error.
@@ -96,7 +94,7 @@ The app calls the check tools in the order listed and stops at the first that fi
 Some content holds fields the writer does not write, because the app knows them from the lesson. A slide deck's cover is one: its title, subject line and objectives come from the lesson plan. The plugin lists a tool in `adds`, and the app calls it with `{"draft_id": "…", "plan": {...} | null}`, the draft's ID and its lesson's plan, when it saves the draft.
 
 ```json
-{"adds": {"lpcg": ["slide_deck_cover"]}}
+{ "adds": { "lpcg": ["slide_deck_cover"] } }
 ```
 
 The tool answers `{"additions": {...}}`. The app saves those fields beside the writer's sections, and the fields of a later tool replace those of an earlier one with the same name. The tool of the app's own server is `slide_deck_cover`. The same rules as for check tools hold for the link, the time limit and who may read a draft.
@@ -106,18 +104,18 @@ The tool answers `{"additions": {...}}`. The app saves those fields beside the w
 A finished draft is stored as content, with its sections and what the adding tools answer. The lesson plan, the lesson note, the revision note, a learner's revision note and the class test are kept where the rest of the app reads them instead: plan versions, lesson notes, the revision-note pack and the class-test items. Their plugins name the tool that stores them in `saves`.
 
 ```json
-{"saves": {"lpcg": ["save_class_test"]}}
+{ "saves": { "lpcg": ["save_class_test"] } }
 ```
 
 A spec names at most one saving tool, and only on the app's own server. The app calls it after the draft's checks pass, with `{"draft_id": "…", "generator": {...}}`, and the tool answers `{"saved_as": "…"}`. With `{"draft_id": "…", "preview": true}` it answers `{"preview": {...}}`, what the draft would store, without storing it. What the tool refuses goes back to the writer. A signed-in caller cannot call it: a draft is stored only through `submit_draft`, which checks it first.
 
-| Tool | Stores |
-| --- | --- |
-| `save_lesson_plan` | a draft plan version, for the teacher to approve |
-| `save_lesson_note` | the lesson note, one markdown section for each step |
-| `save_revision_note` | the class revision note |
+| Tool                         | Stores                                                    |
+| ---------------------------- | --------------------------------------------------------- |
+| `save_lesson_plan`           | a draft plan version, for the teacher to approve          |
+| `save_lesson_note`           | the lesson note, one markdown section for each step       |
+| `save_revision_note`         | the class revision note                                   |
 | `save_learner_revision_note` | one learner's revision note, pending the teacher's review |
-| `save_class_test` | the class-test items grading reads |
+| `save_class_test`            | the class-test items grading reads                        |
 
 Two checks of the app's own server read what the app holds about the lesson: `check_revision_note_pack` holds a revision note to the pack's structure, and `check_learner_revision_note` holds a learner's note to what adaptation may change.
 
@@ -126,7 +124,7 @@ Two checks of the app's own server read what the app holds about the lesson: `ch
 Content that is taken as a file, such as a slide deck as a PowerPoint file, is made by a tool. The plugin lists it in `files`, and the app calls it with the ID of the saved content when someone downloads the file.
 
 ```json
-{"files": {"lpcg": ["build_slide_deck_file"]}}
+{ "files": { "lpcg": ["build_slide_deck_file"] } }
 ```
 
 The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<base64>"}}`. The app names no type: `GET /content/{id}/file` answers the file of any content whose plugin lists a file tool, with the media type and the extension the tool gave, and `has_file` on the content says whether its type has one. An MCP client reads the resource `content://{id}/file` or calls `get_content_file_link`; `submit_draft` hands back the download of content that has a file. Content made before its plugin listed a file tool is made into a file by the tool of the plugin the type has now. A type whose plugin lists no file tool answers `409 file_unavailable`. The app's own tool is `build_slide_deck_file`: its builder and its layout, the sizes and colours in `powerpoint.json`, are in `apps/backend/src/app/domains/content_engine/files/slide_deck/`.
@@ -155,14 +153,14 @@ The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<
 
 The `packages/calm-materials/src/calm_materials/plugins/` folder holds the plugins the app ships. A plugin is one folder for one kind of material: it has the skills for every artefact it makes, and `mcp.json` links the app's own server. Every deploy installs or updates each folder listed in `content_plugins` in `deploy/ansible/group_vars/all.yml`, and each artefact in it becomes its own row.
 
-| Folder | Artefact | Makes | Unit |
-| --- | --- | --- | --- |
-| `lesson-plan` | `lesson-plan-writer` | A generator for the built-in lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
-| `lesson-note` | `lesson-note-writer` | A generator for the built-in lesson note: the teacher's note for one lesson step. | `plan_step` |
-| `class-test` | `class-test-writer` | A generator for the built-in class test: multiple-choice questions with a key and a misconception code on each wrong option. | `lesson_objective` |
-| `revision-note` | `revision-note-writer` | A generator for the built-in class revision note: explanation, worked examples and practice with answers. | `lesson_objective` |
-| | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only. | `lesson_objective` |
-| `slide-deck` | `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
+| Folder          | Artefact                       | Makes                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Unit                   |
+| --------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `lesson-plan`   | `lesson-plan-writer`           | A generator for the built-in lesson plan: the lesson's own part, then one section for each curriculum objective.                                                                                                                                                                                                                                                                                                                                                          | `curriculum_objective` |
+| `lesson-note`   | `lesson-note-writer`           | A generator for the built-in lesson note: the teacher's note for one lesson step.                                                                                                                                                                                                                                                                                                                                                                                         | `plan_step`            |
+| `class-test`    | `class-test-writer`            | A generator for the built-in class test: multiple-choice questions with a key and a misconception code on each wrong option.                                                                                                                                                                                                                                                                                                                                              | `lesson_objective`     |
+| `revision-note` | `revision-note-writer`         | A generator for the built-in class revision note: explanation, worked examples and practice with answers.                                                                                                                                                                                                                                                                                                                                                                 | `lesson_objective`     |
+|                 | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only.                                                                                                                                                                                                                                                                                                                              | `lesson_objective`     |
+| `slide-deck`    | `slide-deck`                   | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step`            |
 
 The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. In `packages/calm-materials/src/calm_materials/plugins/`, the slide deck is the one plugin that adds a type. In `packages/calm-materials/src/calm_materials/library/`, `flashcards` adds a type.
 
@@ -235,15 +233,15 @@ uv run python -m app.domains.content.plugins list
 
 The API has the same operations. A body carries the plugin folder as `files`, a map of each path to its text.
 
-| Route | Does |
-| --- | --- |
-| `GET /content/plugins` | Lists each plugin at its latest revision. |
-| `POST /content/plugins` | Installs a plugin. |
-| `PUT /content/plugins/{name}` | Updates it. |
-| `DELETE /content/plugins/{name}` | Removes it. |
-| `GET /workspaces/{id}/plugins` | Lists the library plugins, each saying if the workspace added it. Members only. |
-| `PUT /workspaces/{id}/plugins/{folder}` | Adds a library plugin to the workspace. Owner only. |
-| `DELETE /workspaces/{id}/plugins/{folder}` | Removes it from the workspace. Owner only. |
+| Route                                      | Does                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `GET /content/plugins`                     | Lists each plugin at its latest revision.                                       |
+| `POST /content/plugins`                    | Installs a plugin.                                                              |
+| `PUT /content/plugins/{name}`              | Updates it.                                                                     |
+| `DELETE /content/plugins/{name}`           | Removes it.                                                                     |
+| `GET /workspaces/{id}/plugins`             | Lists the library plugins, each saying if the workspace added it. Members only. |
+| `PUT /workspaces/{id}/plugins/{folder}`    | Adds a library plugin to the workspace. Owner only.                             |
+| `DELETE /workspaces/{id}/plugins/{folder}` | Removes it from the workspace. Owner only.                                      |
 
 - Install and update need the permission to revise content types.
 - Install refuses a plugin name or a type slug that is in use, and writes nothing then.

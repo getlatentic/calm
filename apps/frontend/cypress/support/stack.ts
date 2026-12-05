@@ -15,8 +15,7 @@ export const api = (): string => env("API_URL", "http://localhost:8010");
 export const teacher = (): Code => env("TEACHER_CODE", "teacher-1");
 export const researcher = (): Code => env("RESEARCHER_CODE", "researcher");
 export const rater = (): Code => env("RATER_CODE", "rater-1");
-export const students = (): Code[] =>
-  env("STUDENT_CODES", "student-1,student-2,student-3").split(",");
+export const students = (): Code[] => env("STUDENT_CODES", "student-1,student-2,student-3").split(",");
 
 /** Signs a page in as `code` before it loads. */
 export const as = (code: Code) => ({
@@ -24,9 +23,7 @@ export const as = (code: Code) => ({
 });
 
 export const get = <T extends object = object>(path: string, code: Code): Cypress.Chainable<T> =>
-  cy
-    .request<T>({ url: `${api()}${path}`, headers: { "x-teacher-code": code } })
-    .its("body");
+  cy.request<T>({ url: `${api()}${path}`, headers: { "x-teacher-code": code } }).its("body");
 
 export const post = <T extends object = object>(path: string, code: Code, body?: unknown): Cypress.Chainable<T> =>
   cy

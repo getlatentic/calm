@@ -9,28 +9,28 @@ The core never imports the app. A product rule never moves into the core; a gene
 
 ## 1. The packages
 
-| Package | Holds | Depends on |
-|---|---|---|
-| `calm-core` | specifications and parts, drafts, the lesson-plan schema and grammar, rules any material can use, text, learner state, the generation log, the plugin format and loader, the engine loop | pydantic, lxml, jsonschema |
-| `calm-dspy` | the DSPy programs the study evaluated (lesson plan, revision note, lesson note), the engine's DSPy writer, the DSPy log recorder | `calm-core`, dspy |
-| `calm-materials` | the shipped plugins, and the MCP server for their checks that need no product data | `calm-core` |
-| `calm-study` | the experiment harness: conditions C0 to C4, the rubrics, the judge, runs and analysis, read from the published dataset files | `calm-dspy` |
-| `@calm/react` | the renderers for each material | React |
+| Package          | Holds                                                                                                                                                                                    | Depends on                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `calm-core`      | specifications and parts, drafts, the lesson-plan schema and grammar, rules any material can use, text, learner state, the generation log, the plugin format and loader, the engine loop | pydantic, lxml, jsonschema |
+| `calm-dspy`      | the DSPy programs the study evaluated (lesson plan, revision note, lesson note), the engine's DSPy writer, the DSPy log recorder                                                         | `calm-core`, dspy          |
+| `calm-materials` | the shipped plugins, and the MCP server for their checks that need no product data                                                                                                       | `calm-core`                |
+| `calm-study`     | the experiment harness: conditions C0 to C4, the rubrics, the judge, runs and analysis, read from the published dataset files                                                            | `calm-dspy`                |
+| `@calm/react`    | the renderers for each material                                                                                                                                                          | React                      |
 
 A researcher who uses plugins installs `calm-core` and `calm-materials`. A researcher who replicates the study installs `calm-study`. The app depends on all of them.
 
 ## 2. What the core holds
 
-| Area | Holds | Comes from |
-|---|---|---|
-| Concepts | content specification and registry, parts and units, drafts, lesson units, approval and review status, provenance | `artefacts/core/domain`, `content_engine/domain` |
-| Lesson plan | the session-plan schema and view, objective sections, plan requirements | `artefacts/types/lesson_plan/domain`, `drafting/schemas`, `shared/session_plan_view.py` |
-| Class materials | lesson note, revision-note schemas and sections, generation policy | `artefacts/lesson_note/domain`, `post_class_review_pack/{schemas,domain}` |
-| Learners | learner state, bands per objective, building state from answers | `learner_state` |
-| Checks | the rules per material kind, item checks, structural pack checks | `content_engine/rules`, `assessments/domain/item_checks.py`, `post_class_review_pack/application/validation` |
+| Area                        | Holds                                                                                                                                   | Comes from                                                                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Concepts                    | content specification and registry, parts and units, drafts, lesson units, approval and review status, provenance                       | `artefacts/core/domain`, `content_engine/domain`                                                                                                                   |
+| Lesson plan                 | the session-plan schema and view, objective sections, plan requirements                                                                 | `artefacts/types/lesson_plan/domain`, `drafting/schemas`, `shared/session_plan_view.py`                                                                            |
+| Class materials             | lesson note, revision-note schemas and sections, generation policy                                                                      | `artefacts/lesson_note/domain`, `post_class_review_pack/{schemas,domain}`                                                                                          |
+| Learners                    | learner state, bands per objective, building state from answers                                                                         | `learner_state`                                                                                                                                                    |
+| Checks                      | the rules per material kind, item checks, structural pack checks                                                                        | `content_engine/rules`, `assessments/domain/item_checks.py`, `post_class_review_pack/application/validation`                                                       |
 | Generation (in `calm-dspy`) | the DSPy pipelines the study evaluated: generate a class note, personalise it, finalise it, draft a lesson note, generate a lesson plan | `post_class_review_pack/infrastructure/dspy`, `generate_base.py`, `personalise.py`, `finalise_pack.py`, `lesson_note/application/draft.py`, `lesson_plan/drafting` |
-| Text | markup, rounding, LaTeX, TikZ to SVG | the product-free half of `app/shared` |
-| Plugins | the plugin format and its loader, and the engine that fills a draft from a plugin | `content/plugins`, `content_engine` |
+| Text                        | markup, rounding, LaTeX, TikZ to SVG                                                                                                    | the product-free half of `app/shared`                                                                                                                              |
+| Plugins                     | the plugin format and its loader, and the engine that fills a draft from a plugin                                                       | `content/plugins`, `content_engine`                                                                                                                                |
 
 ## 3. Two ways to make a material
 
@@ -39,32 +39,32 @@ The core makes material in two ways.
 - **DSPy pipelines.** The lesson plan, the revision note and the lesson note are each a DSPy program, written as code. These are what the study evaluated, and they are in the core.
 - **The engine and a plugin.** The engine is one agent loop that fills a draft part by part. A plugin is data: `plugin.json`, a specification, skills, and `mcp.json`, which names the MCP servers the plugin uses. Everything that is particular to a material runs as a tool on one of those servers. So the core does not know a plugin by name, in the same way WordPress does not know its plugins.
 
-| WordPress | CALM |
-|---|---|
-| WordPress core | `calm-core`: the engine, the plugin format and loader, specifications and parts, the lesson plan, the MCP client |
-| A plugin folder | `plugin.json`, specification, skills, `mcp.json`; installed and turned on per workspace |
-| A plugin's PHP | the plugin's MCP server. It runs outside the process, so a plugin can bring its own logic without running its code in ours |
-| Bundled plugins | `calm-materials`: the class test, slide deck, lesson note, revision note and lesson plan |
+| WordPress       | CALM                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| WordPress core  | `calm-core`: the engine, the plugin format and loader, specifications and parts, the lesson plan, the MCP client           |
+| A plugin folder | `plugin.json`, specification, skills, `mcp.json`; installed and turned on per workspace                                    |
+| A plugin's PHP  | the plugin's MCP server. It runs outside the process, so a plugin can bring its own logic without running its code in ours |
+| Bundled plugins | `calm-materials`: the class test, slide deck, lesson note, revision note and lesson plan                                   |
 
 A plugin uses its server for three things:
 
-| What | The spec names | Example |
-|---|---|---|
-| Checks | `checks: {server: [tool, ...]}` | `{"lpcg": ["check_class_test", "class_test_second_reading"]}` |
-| Fields added when the draft is saved | the plugin's additions tool | the slide deck's cover |
-| Where the finished draft is stored, when not as content | `saves: {server: [tool]}` | `save_class_test` writes the items grading reads |
+| What                                                    | The spec names                  | Example                                                       |
+| ------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------- |
+| Checks                                                  | `checks: {server: [tool, ...]}` | `{"lpcg": ["check_class_test", "class_test_second_reading"]}` |
+| Fields added when the draft is saved                    | the plugin's additions tool     | the slide deck's cover                                        |
+| Where the finished draft is stored, when not as content | `saves: {server: [tool]}`       | `save_class_test` writes the items grading reads              |
 
 A finished draft is stored as content unless its plugin names a saving tool. The lesson-plan schema is in the core because every other material is made from a plan; the lesson-plan plugin is how the engine drafts one.
 
 A tool that only reads the draft and the plan runs on the `calm-materials` server. A tool that reads or writes the product's data is served by the app's own `/mcp`, and a plugin names both servers in its `mcp.json`:
 
-| Tool | Server | Why |
-|---|---|---|
-| `check_class_test`, `check_lesson_note`, `check_revision_note`, `check_slide_deck` | `calm-materials` | read only the draft |
-| `class_test_second_reading` | `calm-materials`, with a model key | asks a model to answer each item |
-| `check_lesson_plan` | the app | reads the lesson's planning data |
-| `check_revision_note_pack`, `check_learner_revision_note` | the app | read the revision-note pack and the learner's marked work |
-| `save_lesson_plan`, `save_lesson_note`, `save_revision_note`, `save_learner_revision_note`, `save_class_test` | the app | write plan versions, `lesson_notes`, the revision-note pack and the class-test items |
+| Tool                                                                                                          | Server                             | Why                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `check_class_test`, `check_lesson_note`, `check_revision_note`, `check_slide_deck`                            | `calm-materials`                   | read only the draft                                                                  |
+| `class_test_second_reading`                                                                                   | `calm-materials`, with a model key | asks a model to answer each item                                                     |
+| `check_lesson_plan`                                                                                           | the app                            | reads the lesson's planning data                                                     |
+| `check_revision_note_pack`, `check_learner_revision_note`                                                     | the app                            | read the revision-note pack and the learner's marked work                            |
+| `save_lesson_plan`, `save_lesson_note`, `save_revision_note`, `save_learner_revision_note`, `save_class_test` | the app                            | write plan versions, `lesson_notes`, the revision-note pack and the class-test items |
 
 The app draws the bundled kinds with their own React components. Any other plugin is drawn by its server's MCP App (`show_content`), or from its specification's parts when the server has no page for it.
 
@@ -72,13 +72,13 @@ The app draws the bundled kinds with their own React components. Any other plugi
 
 The core declares an interface for each thing it cannot do alone. None takes a database session.
 
-| Interface | Does | Core default | App implementation |
-|---|---|---|---|
-| `LanguageModel` | the model each module calls; passed in, never read from global settings | a `dspy.LM` from a model id and key | the role map in `calm_dspy/models/records.py` |
-| `Sources` | textbook excerpts and figures for an objective | read from a folder of files | `expert_content` tables |
-| `Drawings` | render a TikZ figure | local TeX | the `figures` table and cache |
-| `Drafts` | keep a draft while it is written | in memory | `content_drafts` |
-| `GenerationSink` | write each model call the log records | `JsonLinesSink` | `GenerationEventSink` (`generation_events`) |
+| Interface        | Does                                                                    | Core default                        | App implementation                            |
+| ---------------- | ----------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------- |
+| `LanguageModel`  | the model each module calls; passed in, never read from global settings | a `dspy.LM` from a model id and key | the role map in `calm_dspy/models/records.py` |
+| `Sources`        | textbook excerpts and figures for an objective                          | read from a folder of files         | `expert_content` tables                       |
+| `Drawings`       | render a TikZ figure                                                    | local TeX                           | the `figures` table and cache                 |
+| `Drafts`         | keep a draft while it is written                                        | in memory                           | `content_drafts`                              |
+| `GenerationSink` | write each model call the log records                                   | `JsonLinesSink`                     | `GenerationEventSink` (`generation_events`)   |
 
 ## 5. How a researcher uses it
 

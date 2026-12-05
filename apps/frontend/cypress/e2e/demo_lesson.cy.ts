@@ -24,16 +24,7 @@
  * cypress/fixtures/demo-lesson-run.json.
  */
 
-import {
-  api,
-  as,
-  env,
-  GENERATION_MS,
-  get,
-  students,
-  teacher,
-  until,
-} from "../support/stack";
+import { api, as, env, GENERATION_MS, get, students, teacher, until } from "../support/stack";
 
 type Summary = { plan_version_id: string | null };
 type Plan = {
@@ -66,30 +57,20 @@ const RUN_FILE = "cypress/fixtures/demo-lesson-run.json";
 const run: { experimentId: string; planVersionId?: string; deckId?: string } = {
   experimentId: env("EXPERIMENT_ID"),
 };
-const lessonPage = () =>
-  `/app/experiment-plans/${run.experimentId}`;
+const lessonPage = () => `/app/experiment-plans/${run.experimentId}`;
 
 /** Opens the lesson page and waits until its checklist has been drawn. */
 const openLesson = (): void => {
   cy.visit(lessonPage(), as(teacher()));
-  cy.contains("Set up the lesson plan", { timeout: 60000 }).should(
-    "be.visible",
-  );
+  cy.contains("Set up the lesson plan", { timeout: 60000 }).should("be.visible");
 };
 
 /** Whether the page has a button or link with this text now. */
-const has = (
-  selector: "button" | "a",
-  text: string,
-): Cypress.Chainable<boolean> =>
+const has = (selector: "button" | "a", text: string): Cypress.Chainable<boolean> =>
   cy
     .get("body")
     .then(
-      ($body) =>
-        $body
-          .find(selector)
-          .filter((_, element) => element.textContent?.includes(text) ?? false)
-          .length > 0,
+      ($body) => $body.find(selector).filter((_, element) => element.textContent?.includes(text) ?? false).length > 0,
     );
 
 /** Sends the feedback, and sends it again when the revision fails, up to three times. */
@@ -97,14 +78,10 @@ const reviseWithFeedback = (attempt = 1): void => {
   cy.contains("button", "Send revision").click();
   cy.get("body", { timeout: GENERATION_MS }).should(($body) => {
     const text = $body.text();
-    expect(
-      text.includes("Version 2") || text.includes("The revision failed"),
-      "the revision ended",
-    ).to.eq(true);
+    expect(text.includes("Version 2") || text.includes("The revision failed"), "the revision ended").to.eq(true);
   });
   cy.get("body").then(($body) => {
-    if (!$body.text().includes("Version 2") && attempt < 3)
-      reviseWithFeedback(attempt + 1);
+    if (!$body.text().includes("Version 2") && attempt < 3) reviseWithFeedback(attempt + 1);
   });
 };
 
@@ -113,28 +90,21 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
     cy.visit(`${lessonPage()}/plan`, as(teacher()));
     has("button", "Accept the plan").then((open) => {
       if (!open) return;
-      cy.contains("Lesson plan objectives", { matchCase: false }).should(
-        "be.visible",
-      );
+      cy.contains("Lesson plan objectives", { matchCase: false }).should("be.visible");
       cy.contains("button", "Accept the plan").click();
       cy.location("pathname").should("eq", lessonPage());
     });
-    get<Summary>(`/experiments/${run.experimentId}/summary`, teacher()).then(
-      (summary) => {
-        expect(summary.plan_version_id).to.be.a("string");
-        run.planVersionId = summary.plan_version_id as string;
-      },
-    );
+    get<Summary>(`/experiments/${run.experimentId}/summary`, teacher()).then((summary) => {
+      expect(summary.plan_version_id).to.be.a("string");
+      run.planVersionId = summary.plan_version_id as string;
+    });
   });
 
   it("the teacher creates the lesson note, revises it with feedback, and approves it", () => {
     openLesson();
     cy.contains("li", "Lesson note").then(($row) => {
       if ($row.text().includes("Approved")) return;
-      if (
-        $row.find("button").filter((_, b) => b.textContent === "Create it")
-          .length > 0
-      ) {
+      if ($row.find("button").filter((_, b) => b.textContent === "Create it").length > 0) {
         cy.wrap($row).contains("button", "Create it").click();
       }
       cy.contains("a", "Review the lesson note", {
@@ -144,9 +114,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
       cy.get("body").then(($body) => {
         if ($body.text().includes("Version 2")) return;
         cy.contains("button", "Revise with feedback").click();
-        cy.get("#content-feedback")
-          .clear()
-          .type("Add one more short worked example to the first step.");
+        cy.get("#content-feedback").clear().type("Add one more short worked example to the first step.");
         reviseWithFeedback();
       });
       cy.contains("button", /^Approve$/).click();
@@ -166,9 +134,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
         }).click();
       }
     });
-    cy.contains("Sent to students", { timeout: GENERATION_MS }).should(
-      "be.visible",
-    );
+    cy.contains("Sent to students", { timeout: GENERATION_MS }).should("be.visible");
   });
 
   it("the teacher builds the class revision note", () => {
@@ -182,40 +148,35 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
   });
 
   it("each learner's real classwork result is recorded on their behalf", () => {
-    get<Plan>(`/artefacts/lesson-plans/${run.planVersionId}`, teacher()).then(
-      ({ session_plan }) => {
-        const objective =
-          session_plan.lesson_plan_objectives[0].lesson_objective_id;
-        students()
-          .slice(0, LEARNERS.length)
-          .forEach((code, index) => {
-            const learner = LEARNERS[index];
-            get<Me>("/auth/me", code).then(({ student_id }) => {
-              cy.request({
-                method: "POST",
-                url: `${api()}/assessments/exit-assessment/${run.planVersionId}/responses/manual`,
-                headers: { "x-teacher-code": teacher() },
-                failOnStatusCode: false,
-                body: {
-                  student_id,
-                  objective_scores: [
-                    {
-                      lesson_objective_id: objective,
-                      score: learner.score,
-                      max_score: learner.outOf,
-                    },
-                  ],
-                },
-              }).then(({ status }) => {
-                // 409 is a result already recorded by an earlier run.
-                expect([200, 201, 409], "the result was recorded").to.include(
-                  status,
-                );
-              });
+    get<Plan>(`/artefacts/lesson-plans/${run.planVersionId}`, teacher()).then(({ session_plan }) => {
+      const objective = session_plan.lesson_plan_objectives[0].lesson_objective_id;
+      students()
+        .slice(0, LEARNERS.length)
+        .forEach((code, index) => {
+          const learner = LEARNERS[index];
+          get<Me>("/auth/me", code).then(({ student_id }) => {
+            cy.request({
+              method: "POST",
+              url: `${api()}/assessments/exit-assessment/${run.planVersionId}/responses/manual`,
+              headers: { "x-teacher-code": teacher() },
+              failOnStatusCode: false,
+              body: {
+                student_id,
+                objective_scores: [
+                  {
+                    lesson_objective_id: objective,
+                    score: learner.score,
+                    max_score: learner.outOf,
+                  },
+                ],
+              },
+            }).then(({ status }) => {
+              // 409 is a result already recorded by an earlier run.
+              expect([200, 201, 409], "the result was recorded").to.include(status);
             });
           });
-      },
-    );
+        });
+    });
   });
 
   it("the teacher approves the class note; each learner's note is written and approved", () => {
@@ -225,9 +186,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
       timeout: GENERATION_MS,
     }).click();
     cy.get("body", { timeout: 60000 }).should(($body) => {
-      expect($body.text(), "the review page has loaded").to.match(
-        /Approve|Approved/,
-      );
+      expect($body.text(), "the review page has loaded").to.match(/Approve|Approved/);
     });
     has("button", "Approve").then((open) => {
       if (open) cy.contains("button", /^Approve$/).click();
@@ -240,29 +199,17 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
         ),
       (rows) => {
         const failed = rows.find((row) => row.status === "failed");
-        if (failed)
-          throw new Error(`A learner's note failed: ${failed.student_id}`);
-        return (
-          rows.length === taken &&
-          rows.every((row) => row.status === "succeeded")
-        );
+        if (failed) throw new Error(`A learner's note failed: ${failed.student_id}`);
+        return rows.length === taken && rows.every((row) => row.status === "succeeded");
       },
       GENERATION_MS * 2,
       "every learner's note",
     );
-    get<PendingPack[]>(
-      "/artefacts/post-class-review-packs/pending",
-      teacher(),
-    ).then((packs) => {
-      const ours = packs.filter(
-        (pack) => pack.plan_version_id === run.planVersionId,
-      );
+    get<PendingPack[]>("/artefacts/post-class-review-packs/pending", teacher()).then((packs) => {
+      const ours = packs.filter((pack) => pack.plan_version_id === run.planVersionId);
       expect(ours).to.have.length(taken);
       ours.forEach((pack) => {
-        cy.visit(
-          `/app/pack-reviews/${pack.artefact_id}`,
-          as(teacher()),
-        );
+        cy.visit(`/app/pack-reviews/${pack.artefact_id}`, as(teacher()));
         cy.contains("button", /^Approve$/).click();
         cy.contains("Approved").should("be.visible");
       });
@@ -272,16 +219,11 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
   it("the teacher makes the slide deck, sends feedback on it, and leaves it for review", () => {
     openLesson();
     cy.contains("li", "Slides").then(($row) => {
-      if (
-        $row.find("button").filter((_, b) => b.textContent === "Create it")
-          .length > 0
-      ) {
+      if ($row.find("button").filter((_, b) => b.textContent === "Create it").length > 0) {
         cy.wrap($row).contains("button", "Create it").click();
       }
     });
-    cy.contains("li", "Slides")
-      .contains("a", "Review it", { timeout: GENERATION_MS })
-      .click();
+    cy.contains("li", "Slides").contains("a", "Review it", { timeout: GENERATION_MS }).click();
     cy.contains("Your decision", { timeout: 60000 }).should("be.visible");
     cy.location("pathname").then((path) => {
       run.deckId = path.split("/").pop();
@@ -289,11 +231,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
     cy.get("body").then(($body) => {
       if ($body.text().includes("Version 2")) return;
       cy.contains("button", "Revise with feedback").click();
-      cy.get("#content-feedback")
-        .clear()
-        .type(
-          "Shorten the speaker notes on the second slide to two sentences.",
-        );
+      cy.get("#content-feedback").clear().type("Shorten the speaker notes on the second slide to two sentences.");
       reviseWithFeedback();
     });
     cy.writeFile(RUN_FILE, run);

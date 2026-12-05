@@ -10,7 +10,7 @@ import { FigureSourcesProvider, SlideDeckView } from "@calm/react";
 <FigureSourcesProvider
   sources={{
     tikz: (id) => `${api}/figures/${id}.svg`, // id is the SHA-256 of the drawing's source
-    textbookImage: (url) => url,              // where a textbook image is loaded from
+    textbookImage: (url) => url, // where a textbook image is loaded from
   }}
 >
   <SlideDeckView manifest={deck} />

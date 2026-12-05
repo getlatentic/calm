@@ -10,17 +10,7 @@
  * CYPRESS_EXPERIMENT_ID names another experiment whose class note is approved.
  */
 
-import {
-  as,
-  env,
-  GENERATION_MS,
-  get,
-  rater,
-  researcher,
-  Run,
-  RUN_FILE,
-  until,
-} from "../support/stack";
+import { as, env, GENERATION_MS, get, rater, researcher, Run, RUN_FILE, until } from "../support/stack";
 
 type Summary = {
   h2_summary: { latest_execution_status: string | null };
@@ -95,7 +85,9 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
     cy.contains("button", "Start review").should("be.visible");
     cy.get("body").invoke("text").should("not.match", CONDITION_CODE);
     cy.contains("button", "Start review").click();
-    cy.get("button").filter((_, el) => el.innerText.trim() === "4").click({ multiple: true });
+    cy.get("button")
+      .filter((_, el) => el.innerText.trim() === "4")
+      .click({ multiple: true });
     cy.location("pathname").then((packetPath) => {
       cy.contains("button", "Save & open next revision note").click();
       cy.location("pathname").should("not.eq", packetPath);
