@@ -1,13 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { AdaptiveDecider } from "./adaptive";
+
 import type { GazeFeatures } from "./events";
+
+import { AdaptiveDecider } from "./adaptive";
 import { LearnerModel } from "./learner";
-import { PRIOR, featureVector, fitLogistic, probability, type LabelledWindow } from "./logistic";
+import { featureVector, fitLogistic, type LabelledWindow, PRIOR, probability } from "./logistic";
+import { must } from "./must";
 import { emptyProfile, parseProfile } from "./profile";
 import { seeded } from "./random";
 
-const face = (over: Partial<NonNullable<GazeFeatures["face"]>> = {}) => ({ faceProportion: 1, headTurn: 0.05, headPitch: 0, eyeOpenness: 0.28, blinksPerMin: 15, gazeSpreadPx: 150, ...over });
-const window = (over: Partial<GazeFeatures> = {}, f: Partial<NonNullable<GazeFeatures["face"]>> = {}): GazeFeatures => ({
+const face = (over: Partial<NonNullable<GazeFeatures["face"]>> = {}) => ({
+  faceProportion: 1,
+  headTurn: 0.05,
+  headPitch: 0,
+  eyeOpenness: 0.28,
+  blinksPerMin: 15,
+  gazeSpreadPx: 150,
+  ...over,
+});
+const window = (
+  over: Partial<GazeFeatures> = {},
+  f: Partial<NonNullable<GazeFeatures["face"]>> = {},
+): GazeFeatures => ({
   windowMs: 20_000,
   sampleCount: 400,
   validProportion: 0.95,
@@ -19,13 +33,16 @@ const window = (over: Partial<GazeFeatures> = {}, f: Partial<NonNullable<GazeFea
 
 const reading = window();
 const lookingAway = window({ outsideProportion: 0.97 }, { headTurn: 0.2 });
-const faceGone = window({ validProportion: 0.1, outsideProportion: 0, quality: "poor" }, { faceProportion: 0.05, headTurn: 0.4 });
+const faceGone = window(
+  { validProportion: 0.1, outsideProportion: 0, quality: "poor" },
+  { faceProportion: 0.05, headTurn: 0.4 },
+);
 /** Gaze stays on the lesson but the head is turned: a pattern the prior does not know. */
 const headTurnedOnly = window({ outsideProportion: 0.15 }, { headTurn: 0.42, faceProportion: 0.85 });
 
-function learnerWith(labels: [GazeFeatures, "task_unrelated" | "task_related"][]): LearnerModel {
+function learnerWith(labels: [GazeFeatures, "task_related" | "task_unrelated"][]): LearnerModel {
   const learner = new LearnerModel();
-  for (const [f, thought] of labels) learner.observeThought(f, thought, "random");
+  labels.forEach(([f, thought]) => learner.observeThought(f, thought, "random"));
   return learner;
 }
 
@@ -42,17 +59,31 @@ describe("the prior, before anything is learned", () => {
   });
 
   it("does not propose for a replay window with tracking lost and no face data", () => {
-    const lost: GazeFeatures = { windowMs: 20_000, sampleCount: 0, validProportion: 0, outsideProportion: 0, quality: "poor" };
+    const lost: GazeFeatures = {
+      windowMs: 20_000,
+      sampleCount: 0,
+      validProportion: 0,
+      outsideProportion: 0,
+      quality: "poor",
+    };
     expect(decider.verdict(0, lost).propose).toBe(false);
   });
 
   it("reads an empty window from a running sensor as nothing seen", () => {
-    expect(featureVector({ windowMs: 20_000, sampleCount: 0, validProportion: 0, outsideProportion: 0, quality: "missing" })[2]).toBe(1);
+    expect(
+      featureVector({
+        windowMs: 20_000,
+        sampleCount: 0,
+        validProportion: 0,
+        outsideProportion: 0,
+        quality: "missing",
+      })[2],
+    ).toBe(1);
   });
 });
 
 describe("learning from a learner's own probe answers", () => {
-  const labels: [GazeFeatures, "task_unrelated" | "task_related"][] = [
+  const labels: [GazeFeatures, "task_related" | "task_unrelated"][] = [
     [headTurnedOnly, "task_unrelated"],
     [window({ outsideProportion: 0.12 }, { headTurn: 0.4 }), "task_unrelated"],
     [window({ outsideProportion: 0.2 }, { headTurn: 0.45 }), "task_unrelated"],
@@ -68,7 +99,7 @@ describe("learning from a learner's own probe answers", () => {
     const after = new AdaptiveDecider(learnerWith(labels)).verdict(0, headTurnedOnly);
     expect(before.propose).toBe(false);
     expect(after.propose).toBe(true);
-    expect(after.score!).toBeGreaterThan(before.score!);
+    expect(must(after.score, "after score")).toBeGreaterThan(must(before.score, "before score"));
   });
 
   it("keeps reading quiet and still catches looking away after learning", () => {
@@ -80,13 +111,16 @@ describe("learning from a learner's own probe answers", () => {
   it("does not depend on the order the answers arrived in", () => {
     const a = learnerWith(labels).model();
     const b = learnerWith([...labels].reverse()).model();
-    a.weights.forEach((w, i) => expect(w).toBeCloseTo(b.weights[i]!, 6));
+    a.weights.forEach((w, i) => expect(w).toBeCloseTo(must(b.weights[i], "weight"), 6));
     expect(a.bias).toBeCloseTo(b.bias, 6);
   });
 
   it("is held near the prior by two contradicting answers", () => {
-    const model = learnerWith([[lookingAway, "task_related"], [lookingAway, "task_unrelated"]]).model();
-    model.weights.forEach((w, i) => expect(Math.abs(w - PRIOR.weights[i]!)).toBeLessThan(1.5));
+    const model = learnerWith([
+      [lookingAway, "task_related"],
+      [lookingAway, "task_unrelated"],
+    ]).model();
+    model.weights.forEach((w, i) => expect(Math.abs(w - must(PRIOR.weights[i], "prior weight"))).toBeLessThan(1.5));
   });
 
   it("does not learn from an unsure answer, and weighs a detector-triggered answer less", () => {
@@ -104,7 +138,7 @@ describe("learning from a learner's own probe answers", () => {
       const turned = rand() < 0.5;
       const f = window({ outsideProportion: rand() * 0.3 }, { headTurn: turned ? 0.35 + rand() * 0.15 : rand() * 0.1 });
       const flipped = rand() < 0.1;
-      examples.push({ x: featureVector(f), y: (turned !== flipped ? 1 : 0), weight: 1 });
+      examples.push({ x: featureVector(f), y: turned === flipped ? 0 : 1, weight: 1 });
     }
     const model = fitLogistic(examples);
     const turnedP = probability(model, featureVector(window({ outsideProportion: 0.1 }, { headTurn: 0.45 })));
@@ -118,7 +152,7 @@ describe("sensitivity and the profile", () => {
   it("asking less often raises the bar and asking more often lowers it", () => {
     const base = new LearnerModel();
     const borderline = window({ outsideProportion: 0.8 });
-    const score = (l: LearnerModel) => new AdaptiveDecider(l).verdict(0, borderline).score!;
+    const score = (l: LearnerModel) => must(new AdaptiveDecider(l).verdict(0, borderline).score, "score");
     const less = new LearnerModel();
     less.applyChange({ preferences: { sensitivity: -1.4 } });
     const more = new LearnerModel();
@@ -139,10 +173,13 @@ describe("sensitivity and the profile", () => {
     l.observeSupport("reread_section", 1);
     l.observeCheckin();
     expect(parseProfile(JSON.parse(JSON.stringify(l.profile)))).toEqual(l.profile);
-    for (const junk of [null, 3, "x", {}, { version: 2 }, { version: 1, examples: [{ x: [9], y: 1, weight: 1 }] }]) {
+    [null, 3, "x", {}, { version: 2 }, { version: 1, examples: [{ x: [9], y: 1, weight: 1 }] }].forEach((junk) => {
       expect(parseProfile(junk).examples).toEqual([]);
-    }
-    expect(parseProfile({ version: 1, preferences: { preferredSupport: "continue", breakAfterMs: 5, sensitivity: 99 } }).preferences).toEqual({ preferredSupport: null, breakAfterMs: null, sensitivity: 2 });
+    });
+    expect(
+      parseProfile({ version: 1, preferences: { preferredSupport: "continue", breakAfterMs: 5, sensitivity: 99 } })
+        .preferences,
+    ).toEqual({ preferredSupport: null, breakAfterMs: null, sensitivity: 2 });
     expect(emptyProfile().examples).toEqual([]);
   });
 

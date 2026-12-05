@@ -16,24 +16,28 @@ const FIXED: Record<string, string> = {
 
 /** A part of a lesson plan, said as a person would: the lesson's own, or an objective's. */
 function partOf(unit: string | undefined): string {
-  if (!unit) return "a part";
-  if (unit === "lesson") return "the lesson's own part";
+  if (!unit) {
+    return "a part";
+  }
+  if (unit === "lesson") {
+    return "the lesson's own part";
+  }
   const objective = /-po(\d+)$/.exec(unit);
-  return objective
-    ? `objective ${Number(objective[1])}'s part`
-    : `part ${unit}`;
+  return objective ? `objective ${Number(objective[1])}'s part` : `part ${unit}`;
 }
 
 /** What a tool call says to a person: what the agent did, and to what. */
 export function toolLine(line: Tool): string {
   const verb = VERBS[line.tool];
-  if (verb) return `${verb} ${partOf(line.unit)}`;
-  if (line.tool === "skill")
-    return line.detail
-      ? `Loaded the skill \u201c${line.detail}\u201d`
-      : "Loaded a skill";
-  if (line.tool === "read")
+  if (verb) {
+    return `${verb} ${partOf(line.unit)}`;
+  }
+  if (line.tool === "skill") {
+    return line.detail ? `Loaded the skill \u201c${line.detail}\u201d` : "Loaded a skill";
+  }
+  if (line.tool === "read") {
     return line.detail ? `Read ${line.detail}` : "Read a file";
+  }
   return FIXED[line.tool] ?? line.tool;
 }
 

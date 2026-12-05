@@ -23,7 +23,8 @@ from app.domains.experiments.application.errors import ExperimentApplicationErro
 from app.domains.experiments.application.experiment_views.readiness import readiness_response
 from app.domains.experiments.application.service import ExperimentApplicationService
 from app.domains.experiments.review_pack_study.condition_runs.records import recorded_grounding
-from app.shared.auth import ROLE_RESEARCH_MANAGER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_RESEARCH_MANAGER
 
 PLAN = {
     "plan_id": "LP-1",

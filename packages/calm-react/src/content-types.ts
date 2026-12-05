@@ -1,20 +1,15 @@
-/** A content type, as the API names it: a built-in type, or any type registered since. */
-
-export type ContentTypeSlug = string;
-
 /** How content of a type is built: its own generator, or the content engine over MCP. */
 
 /** What one part of drafted content covers. */
 
-export type Unit =
-  "lesson" | "curriculum_objective" | "lesson_objective" | "plan_step";
+type Unit = "curriculum_objective" | "lesson" | "lesson_objective" | "plan_step";
 
 /** One shape an item of a mixed list may take, named by the item's `kind`. */
 
 export type PartKind = {
-  name: string;
   description: string;
   fields: PartField[];
+  name: string;
 };
 
 /**
@@ -23,23 +18,14 @@ export type PartKind = {
  */
 
 export type PartField = {
-  name: string;
   description: string;
-  type:
-    | "text"
-    | "markdown"
-    | "tikz"
-    | "maths"
-    | "whole_number"
-    | "yes_no"
-    | "list"
-    | "group"
-    | "items";
-  required: boolean;
   fields?: PartField[];
   kinds?: PartKind[];
-  options?: string[];
   min_items?: number;
+  name: string;
+  options?: string[];
+  required: boolean;
+  type: "group" | "items" | "list" | "markdown" | "maths" | "text" | "tikz" | "whole_number" | "yes_no";
 };
 
 export type Level = "class" | "learner";
@@ -47,20 +33,20 @@ export type Level = "class" | "learner";
 /** One revision of a type's spec: what content of the type is and must do. */
 
 export type Spec = {
-  revision: number;
-  material: string;
-  audience: string;
-  levels: Level[];
-  structure: string[];
-  requirements: string[];
   adaptable: string[];
-  /** Set for a type drafted part by part: what one part covers, and the fields of a part. */
-  unit: Unit | null;
-  parts: PartField[] | null;
+  audience: string;
   /** The fields of the part written once for the whole lesson, when there is one. */
-  lesson_parts: PartField[] | null;
+  lesson_parts: null | PartField[];
+  levels: Level[];
+  material: string;
+  parts: null | PartField[];
+  requirements: string[];
+  revision: number;
   /** The skills its content is written with, each pinned at a revision. */
-  skills: { skill: string; revision: number }[];
+  skills: { revision: number; skill: string }[];
+  structure: string[];
+  /** Set for a type drafted part by part: what one part covers, and the fields of a part. */
+  unit: null | Unit;
 };
 
 /** Teaching content is for the teacher; learning material is for learners. */
@@ -77,7 +63,7 @@ export type Spec = {
 
 /** The note for one plan step, as markdown. */
 
-export type NoteSection = { step_id: string; body: string };
+export type NoteSection = { body: string; step_id: string };
 
 export type LessonNoteManifest = {
   artefact_type: "lesson_note";
@@ -88,18 +74,19 @@ export type LessonNoteManifest = {
 /** Engine-built content: one checked part per unit, in the lesson's order. */
 
 export type EngineManifest = {
-  content_type: ContentTypeSlug;
-  plan_version_id: string;
-  unit: Unit;
-  sections: EngineSection[];
+  /** The content type, as the API names it: a built-in type, or any type registered since. */
+  content_type: string;
   /** A slide deck's cover, set by the app when it saved the deck; older decks have none. */
-  cover?: { title: string; subtitle: string; objectives: string[] };
+  cover?: { objectives: string[]; subtitle: string; title: string };
+  plan_version_id: string;
+  sections: EngineSection[];
+  unit: Unit;
 };
 
 export type EngineSection = {
-  unit_id: string;
-  /** Which kind of unit the section is for; content stored before it was recorded has none. */
-  unit?: Unit;
   label: string;
   part: Record<string, unknown>;
+  /** Which kind of unit the section is for; content stored before it was recorded has none. */
+  unit?: Unit;
+  unit_id: string;
 };

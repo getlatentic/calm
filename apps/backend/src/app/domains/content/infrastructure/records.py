@@ -15,7 +15,11 @@ from app.db.concluded_record import is_concluded
 from app.domains.artefact_revision.application.diagnostic_executor import (
     build_diagnostic_payload,
 )
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.models import Artefact, ContentVersion
+from app.domains.artefacts.core.infrastructure.versions import (
+    drafts_after_approval,
+    record_version,
+)
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
@@ -49,8 +53,35 @@ def _review_of(refs: JsonObject) -> JsonObject | None:
     return review if isinstance(review, dict) else None
 
 
-def _record(artefact: Artefact, concluded_at: datetime | None, slug: str) -> ContentRecord:
+def _record(
+    artefact: Artefact,
+    concluded_at: datetime | None,
+    slug: str,
+    draft: ContentVersion | None = None,
+) -> ContentRecord:
+    """The item as its teacher reviews it: its newest version.
+
+    That may be a draft beside the approved version learners see.
+    """
     refs = artefact.artefact_refs or {}
+    approved = artefact.version if artefact.review_status == ArtefactReviewStatus.APPROVED else None
+    if draft is not None:
+        return ContentRecord(
+            content_id=artefact.artefact_id,
+            type=slug,
+            kind=artefact.artefact_type,
+            level=Level.of(artefact.scope),
+            plan_version_id=artefact.plan_version_id,
+            student_id=artefact.student_id,
+            version=draft.number,
+            review_status=ArtefactReviewStatus.PENDING.value,
+            created_at=artefact.created_at,
+            provenance={key: refs[key] for key in _PROVENANCE_KEYS if key in refs},
+            manifest=draft.manifest,
+            read_only=concluded_at is not None,
+            review=draft.review,
+            approved_version=approved,
+        )
     return ContentRecord(
         content_id=artefact.artefact_id,
         type=slug,
@@ -66,6 +97,7 @@ def _record(artefact: Artefact, concluded_at: datetime | None, slug: str) -> Con
         read_only=concluded_at is not None,
         review_reason=artefact.review_reason,
         review=_review_of(refs),
+        approved_version=approved,
     )
 
 
@@ -87,7 +119,11 @@ class _ArtefactRecords:
         row = (
             await db.execute(_content_rows().where(Artefact.artefact_id == content_id))
         ).one_or_none()
-        return _record(*row) if row is not None else None
+        if row is None:
+            return None
+        artefact, concluded_at, slug = row
+        drafts = await drafts_after_approval(db, [artefact])
+        return _record(artefact, concluded_at, slug, drafts.get(content_id))
 
     async def find(
         self,
@@ -107,8 +143,14 @@ class _ArtefactRecords:
             query = query.where(Artefact.scope == level.stored_as.value)
         if student_id is not None:
             query = query.where(Artefact.student_id == student_id)
-        rows = await db.execute(query.order_by(Artefact.created_at.desc(), Artefact.id.desc()))
-        return [_record(*row) for row in rows.all()]
+        rows = (
+            await db.execute(query.order_by(Artefact.created_at.desc(), Artefact.id.desc()))
+        ).all()
+        drafts = await drafts_after_approval(db, [row[0] for row in rows])
+        return [
+            _record(artefact, concluded_at, slug, drafts.get(artefact.artefact_id))
+            for artefact, concluded_at, slug in rows
+        ]
 
     async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
         artefact = (
@@ -116,8 +158,8 @@ class _ArtefactRecords:
                 select(Artefact).where(Artefact.artefact_id == content_id).with_for_update()
             )
         ).scalar_one()
-        artefact.version = artefact.version + 1
-        artefact.review_status = ArtefactReviewStatus.PENDING
+        # Its body lives outside the row (a class test's questions), so the row takes the version.
+        await record_version(db, artefact, artefact.manifest or {}, publish=True)
         await db.commit()
 
     async def record_generator(

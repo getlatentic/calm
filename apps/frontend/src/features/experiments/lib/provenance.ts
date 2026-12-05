@@ -1,21 +1,21 @@
 import { apiFetch } from "@/shared/api/client";
 
 /** One published dataset, at the Hub commit the study was imported from. */
-export type DatasetRelease = { repo: string; revision: string; provenance_sha256: string };
+export type DatasetRelease = { provenance_sha256: string; repo: string; revision: string };
 
 /** The model and prompt version that wrote some of a hypothesis's notes. */
 export type GenerationRecord = {
   hypothesis: string;
-  model_name: string | null;
-  prompt_version: string | null;
+  model_name: null | string;
   notes: number;
+  prompt_version: null | string;
 };
 
 /** Where an experiment's notes came from and what wrote them. */
 export type Provenance = {
-  /** Set for an experiment imported from the published study. */
-  source: { datasets: DatasetRelease[]; importer_sha256: string; imported_at: string } | null;
   generation: GenerationRecord[];
+  /** Set for an experiment imported from the published study. */
+  source: null | { datasets: DatasetRelease[]; imported_at: string; importer_sha256: string };
 };
 
 export const getExperimentProvenance = (experimentId: string): Promise<Provenance> =>

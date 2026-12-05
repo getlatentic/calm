@@ -10,7 +10,7 @@ can act on it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from calm.drafts.draft import Draft, DraftError, parts_of
 from calm.drafts.lesson import (
@@ -39,6 +39,7 @@ from calm.plugins.content_types import ContentTypeDefinition, Engine, Level
 from calm.specification.mcp_refs import McpServerRef
 from calm.specification.specification import ContentSpecification
 from calm.text.readers import reader_for
+from calm.versions import MustChoose, NoSuchVersion, VersionHistory, base_for_turn
 
 #: Where a draft goes when its spec names a saving tool: that tool of that server.
 SavedBy = Callable[[McpServerRef, str], Destination]
@@ -56,10 +57,33 @@ class LessonRef:
 
 @dataclass(frozen=True)
 class Revising:
-    """Content a draft revises: the spec revision it was written with, and its parts."""
+    """Content a draft revises: its spec revision, its parts, and the version they are."""
 
     spec_revision: int | None
     parts: dict[str, JsonObject]
+    based_on: int | None = None
+
+
+def _base(
+    history: VersionHistory | None, asked: int | None, made_in: str | None, content_id: str
+) -> int | None:
+    """The version a revision builds on, by ``base_for_turn``; none for content with no versions.
+
+    When an approved version has newer drafts and nothing says which, the teacher chooses.
+    """
+    if history is None or not history.versions:
+        return asked
+    choice = base_for_turn(history, asked=asked, chat_id=made_in)
+    if isinstance(choice, NoSuchVersion):
+        raise DraftError(f"{content_id} has no version {choice.number}")
+    if isinstance(choice, MustChoose):
+        drafts = ", ".join(str(number) for number in choice.drafts)
+        raise DraftError(
+            f"{content_id} has approved version {choice.approved} and newer drafts {drafts}: "
+            "the teacher chooses which to change. Call choose_version with this content_id, "
+            "and start the draft again with the base_version she picks."
+        )
+    return choice.number
 
 
 @dataclass(frozen=True)
@@ -119,16 +143,22 @@ class DraftingService:
         source: str = "",
         content_id: str | None = None,
         generator: str | None = None,
+        base_version: int | None = None,
+        made_in: str | None = None,
     ) -> DraftView:
         """Open a draft of ``type`` for the lesson, or of existing content to revise it.
 
         ``generator`` names the generator to write with when it is not the type's default.
+        ``base_version`` is the version of ``content_id`` to revise; without it the approved
+        version is revised, or the latest while none is approved, and an approved version with
+        newer drafts is refused so the teacher chooses. ``made_in`` is the chat it is opened in.
         """
         definition = await self._draftable(type)
+        lesson = await self._with_approved_plan(definition, lesson)
         self._refuse_wrong_lesson(definition, lesson)
         self._refuse_wrong_learner(definition, lesson, content_id)
         frame = await self._open_frame(lesson)
-        revising = await self._revising(definition, lesson, content_id)
+        revising = await self._revising(definition, lesson, content_id, base_version, made_in)
         spec = await self._spec(
             definition,
             revising.spec_revision if revising else None,
@@ -158,6 +188,8 @@ class DraftingService:
             created_by=created_by,
             author=author,
             student_id=lesson.student_id,
+            based_on=revising.based_on if revising else None,
+            made_in=made_in,
         )
         if revising is not None:
             known = set(draft.unit_ids())
@@ -344,6 +376,23 @@ class DraftingService:
         spec = await self._draft_spec(draft)
         return await self._destination(definition, spec, _level_of(_ref(draft)))
 
+    async def _with_approved_plan(
+        self, definition: ContentTypeDefinition, lesson: LessonRef
+    ) -> LessonRef:
+        """A lesson named by its period gets its approved plan for a type made from a plan."""
+        if (
+            not definition.made_from_a_plan_version
+            or lesson.plan_version_id is not None
+            or lesson.session_id is None
+        ):
+            return lesson
+        approved = await self._lessons.approved_plan_version(lesson.session_id)
+        if approved is None:
+            raise DraftError(
+                f"{definition.slug} is made from the lesson's approved plan: this lesson has none"
+            )
+        return replace(lesson, plan_version_id=approved, session_id=None)
+
     @staticmethod
     def _refuse_wrong_lesson(definition: ContentTypeDefinition, lesson: LessonRef) -> None:
         if definition.made_from_a_plan_version and lesson.plan_version_id is None:
@@ -400,32 +449,49 @@ class DraftingService:
         definition: ContentTypeDefinition,
         lesson: LessonRef,
         content_id: str | None,
+        base_version: int | None,
+        made_in: str | None,
     ) -> Revising | None:
         if content_id is None:
             return None
         if not definition.made_from_a_plan_version:
-            return await self._revising_plan(definition, lesson, content_id)
+            return await self._revising_plan(definition, lesson, content_id, base_version, made_in)
         if lesson.plan_version_id is None:
             raise DraftError(f"a {definition.slug} draft does not revise saved content")
-        stored = await self._content.get(content_id)
+        base = _base(await self._content.history(content_id), base_version, made_in, content_id)
+        stored = (
+            await self._content.get(content_id)
+            if base is None
+            else await self._content.at_version(content_id, base)
+        )
         if stored is None or stored.kind != definition.kind:
             raise DraftError(f"there is no {definition.slug} {content_id!r} to revise")
         if stored.plan_version_id != lesson.plan_version_id:
             raise DraftError(f"{content_id} belongs to plan version {stored.plan_version_id}")
-        return Revising(stored.spec_revision, parts_of(stored.manifest))
+        return Revising(stored.spec_revision, parts_of(stored.manifest), base)
 
     async def _revising_plan(
-        self, definition: ContentTypeDefinition, lesson: LessonRef, plan_id: str
+        self,
+        definition: ContentTypeDefinition,
+        lesson: LessonRef,
+        plan_id: str,
+        base_version: int | None,
+        made_in: str | None,
     ) -> Revising:
-        """A lesson's plan as it stands, split into the parts it is written in."""
-        record = await self._planning.current(plan_id)
+        """A lesson's plan at the version revised, split into the parts it is written in."""
+        base = _base(await self._planning.history(plan_id), base_version, made_in, plan_id)
+        record = (
+            await self._planning.current(plan_id)
+            if base is None
+            else await self._planning.at_version(plan_id, base)
+        )
         if record is None:
             raise DraftError(f"there is no {definition.slug} {plan_id!r} to revise")
         if _bare(record.session_id) != _bare(lesson.session_id):
             raise DraftError(f"{plan_id} is the plan of lesson {record.session_id}")
         if record.concluded:
             raise DraftError("the lesson's study has concluded, so its content cannot change")
-        return Revising(None, {LESSON_UNIT_ID: record.lesson, **record.sections})
+        return Revising(None, {LESSON_UNIT_ID: record.lesson, **record.sections}, base)
 
     async def _frame(self, lesson: LessonRef) -> LessonFrame:
         if lesson.plan_version_id is not None:

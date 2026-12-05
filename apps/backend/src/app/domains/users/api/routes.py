@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,17 +21,18 @@ from app.domains.users.application.onboarding import (
     UserOnboardingStore,
     onboard_user,
 )
-from app.domains.users.application.service import UserApplicationService
-from app.shared.auth import (
+from app.domains.users.application.sign_in_method import SignInMethod, sign_in_method
+from app.domains.users.infrastructure.repository import UserRepository
+from app.shared.auth import Actor, get_actor
+from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import (
     ROLE_ADMIN,
     ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_STUDENT,
     ROLE_TEACHER,
-    Actor,
-    get_actor,
 )
-from app.shared.authz import requires
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -45,6 +47,9 @@ class AuthMeResponse(BaseModel):
 
     role: str
     auth_id: str
+    #: How the caller signs in, as the user list tells it; ``sign_in_id`` is a learner's student ID.
+    sign_in_method: SignInMethod
+    sign_in_id: str | None = None
     email: str | None = None
     full_name: str | None = None
     # The user's UUID — kept named ``teacher_id`` for frontend compat. It is
@@ -73,9 +78,12 @@ async def get_me(
         elif actor.role == ROLE_STUDENT:
             learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
             student_id = learner.student_id if learner is not None else None
+    method, sign_in_id = sign_in_method(actor.auth_id)
     return AuthMeResponse(
         role=actor.role,
         auth_id=actor.auth_id,
+        sign_in_method=method,
+        sign_in_id=sign_in_id,
         email=actor.email,
         full_name=actor.full_name,
         teacher_id=str(actor.teacher_id) if actor.teacher_id is not None else None,
@@ -99,7 +107,9 @@ class UserSummaryResponse(BaseModel):
     """One row in the user list — base fields + the role-linked public id when present."""
 
     id: str
-    auth_id: str
+    # How they sign in, never the credential: ``sign_in_id`` is a learner's student ID only.
+    sign_in_method: SignInMethod
+    sign_in_id: str | None = None
     email: str | None
     full_name: str | None
     role: str
@@ -127,62 +137,57 @@ class UserCreateRequest(StrictRequest):
     student_id: str | None = Field(default=None, max_length=64)
 
 
-@router.get("/users", response_model=list[UserSummaryResponse])
+def user_summary(
+    user_id: object,
+    auth_id: str,
+    email: str | None,
+    full_name: str | None,
+    role: str,
+    created_at: datetime | None,
+    *,
+    rater_id: str | None = None,
+    student_id: str | None = None,
+) -> UserSummaryResponse:
+    """A user as the user list shows them: how they sign in, never their credential."""
+    method, sign_in_id = sign_in_method(auth_id)
+    return UserSummaryResponse(
+        id=str(user_id),
+        sign_in_method=method,
+        sign_in_id=sign_in_id,
+        email=email,
+        full_name=full_name,
+        role=role,
+        created_at=created_at,
+        rater_id=rater_id,
+        student_id=student_id,
+    )
+
+
+@router.get("/users", response_model=Page[UserSummaryResponse])
 async def list_users(
     role: str | None = None,
     experiment_id: str | None = None,
+    request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="read")),
-) -> list[UserSummaryResponse]:
-    """List every user, optionally filtered by role and/or experiment.
+) -> Page[UserSummaryResponse]:
+    """One page of users, by name, optionally narrowed to a role and to one experiment's students.
 
-    Admin-only via ``auth/user:*, read`` (researcher gets it via the global
-    wildcard). The role-linked public ids (rater_id / student_id) are joined
-    in so a single round-trip drives the management list.
-
-    ``experiment_id`` narrows to logins paired with a student profile that
-    appears in any focal case or condition run of that experiment — used by
-    the admin "students in experiment X" filter. Non-student users always
-    drop out when this filter is set.
+    ``experiment_id`` keeps the logins bound to a student profile that appears in any focal case
+    or condition run of that experiment; other users drop out.
     """
-    service = UserApplicationService()
-    users = await service.list_users(db=db)
-    # Optional filter; done in Python because the table is small.
-    if role:
-        users = [u for u in users if u.role == role]
+    user_ids = None
     if experiment_id:
         student_ids = await ExperimentRepository(db).list_student_ids_for_experiment(experiment_id)
-        allowed_user_ids = await LearnerRepository().list_user_ids_for_student_ids(db, student_ids)
-        users = [u for u in users if u.id in allowed_user_ids]
-    # Batched lookups for the role-linked public ids — keeps it one trip per
-    # role family instead of N round trips through the user list.
-    eval_repo = EvaluationRepository(db)
-    learner_repo = LearnerRepository()
-    rater_id_by_user: dict[str, str] = {}
-    student_id_by_user: dict[str, str] = {}
-    for user in users:
-        if user.role == ROLE_RATER:
-            rater = await eval_repo.get_rater_by_user_id(user_id=user.id)
-            if rater is not None:
-                rater_id_by_user[str(user.id)] = rater.rater_id
-        elif user.role == ROLE_STUDENT:
-            learner = await learner_repo.get_learner_by_user_id(db, user.id)
-            if learner is not None:
-                student_id_by_user[str(user.id)] = learner.student_id
-
-    return [
-        UserSummaryResponse(
-            id=str(user.id),
-            auth_id=user.auth_id,
-            email=user.email,
-            full_name=user.full_name,
-            role=user.role,
-            created_at=user.created_at,
-            rater_id=rater_id_by_user.get(str(user.id)),
-            student_id=student_id_by_user.get(str(user.id)),
-        )
+        user_ids = set(await LearnerRepository().list_user_ids_for_student_ids(db, student_ids))
+    users, total = await UserRepository().page_of_users(
+        db, role=role, user_ids=user_ids, request=request
+    )
+    items = [
+        user_summary(user.id, user.auth_id, user.email, user.full_name, user.role, user.created_at)
         for user in users
     ]
+    return Page.of(items, total, request)
 
 
 @router.post("/users", response_model=UserSummaryResponse)
@@ -217,13 +222,13 @@ async def create_user(
     except UserOnboardingError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
-    return UserSummaryResponse(
-        id=str(user.id),
-        auth_id=user.auth_id,
-        email=user.email,
-        full_name=user.full_name,
-        role=user.role,
-        created_at=user.created_at,
+    return user_summary(
+        user.id,
+        user.auth_id,
+        user.email,
+        user.full_name,
+        user.role,
+        user.created_at,
         rater_id=user.rater_id,
         student_id=user.student_id,
     )

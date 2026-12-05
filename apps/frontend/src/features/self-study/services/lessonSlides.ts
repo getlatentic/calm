@@ -1,14 +1,14 @@
 import type { ReviewNoteSection } from "@calm/react";
 
 /** One slide of a lesson: a section's teaching, or one of its practice questions. */
-export interface LessonSlide {
+export type LessonSlide = {
   key: string;
-  sectionIndex: number;
   part: "learn" | "practice";
-  section: ReviewNoteSection;
   /** For a practice slide, which of the section's questions it is: 1 of 4, and so on. */
   question?: { number: number; total: number };
-}
+  section: ReviewNoteSection;
+  sectionIndex: number;
+};
 
 /**
  * The lesson as slides, one section after another. A section's practice questions follow its
@@ -20,7 +20,9 @@ export function lessonSlides(steps: readonly ReviewNoteSection[]): LessonSlide[]
     const learn = step.blocks.filter((block) => block.type !== "practice");
     const practice = step.blocks.filter((block) => block.type === "practice");
     const slides: LessonSlide[] = [];
-    if (learn.length > 0 || practice.length === 0) slides.push({ key: `${step.step_id}:learn`, sectionIndex, part: "learn", section: { ...step, blocks: learn } });
+    if (learn.length > 0 || practice.length === 0) {
+      slides.push({ key: `${step.step_id}:learn`, sectionIndex, part: "learn", section: { ...step, blocks: learn } });
+    }
     practice.forEach((block, index) =>
       slides.push({
         key: `${step.step_id}:practice:${block.id}`,
@@ -36,5 +38,8 @@ export function lessonSlides(steps: readonly ReviewNoteSection[]): LessonSlide[]
 
 /** The first slide of a section, where a check-in that sends the learner back to it lands. */
 export function firstSlideOf(slides: readonly LessonSlide[], sectionIndex: number): number {
-  return Math.max(0, slides.findIndex((slide) => slide.sectionIndex === sectionIndex));
+  return Math.max(
+    0,
+    slides.findIndex((slide) => slide.sectionIndex === sectionIndex),
+  );
 }

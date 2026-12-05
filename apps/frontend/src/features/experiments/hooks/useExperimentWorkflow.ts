@@ -9,7 +9,7 @@ import { getExperimentWorkflow } from "../lib/api";
  * directly and the `services/workflow.ts` file collapses to presentation
  * helpers (status icons, fallback labels).
  */
-export const useExperimentWorkflow = (experimentId: string | null) =>
+export const useExperimentWorkflow = (experimentId: null | string) =>
   useQuery({
     queryKey: ["experimentWorkflow", experimentId ?? "empty"],
     queryFn: () => getExperimentWorkflow(experimentId ?? ""),

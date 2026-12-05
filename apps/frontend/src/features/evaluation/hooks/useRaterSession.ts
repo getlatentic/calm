@@ -10,7 +10,7 @@ import { RaterSession } from "../types";
  */
 export function useRaterSession() {
   const { data: actor, isLoading } = useAuthMe();
-  const session: RaterSession | null = actor?.rater_id
+  const session: null | RaterSession = actor?.rater_id
     ? { rater_id: actor.rater_id, display_name: actor.full_name ?? "Rater" }
     : null;
   return { session, isHydrated: !isLoading };

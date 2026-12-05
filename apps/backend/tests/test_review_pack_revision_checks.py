@@ -41,7 +41,7 @@ from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
     ReviewPackRevisionResult,
 )
 from condition_leakage_support import SilentCritic
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
@@ -49,7 +49,7 @@ from app.domains.artefact_revision.application.executor import RevisionExecution
 from app.domains.artefact_revision.application.review_pack_executor import (
     ReviewPackRevisionExecutor,
 )
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.models import Artefact, ContentVersion
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -311,10 +311,23 @@ async def _revise(
     )
 
 
-def _practice_blocks(pack: Artefact) -> int:
+def _practice_blocks(manifest: JsonObject) -> int:
     return sum(
-        block["type"] == "practice" for step in pack.manifest["steps"] for block in step["blocks"]
+        block["type"] == "practice" for step in manifest["steps"] for block in step["blocks"]
     )
+
+
+async def _draft(db: AsyncSession, pack: Artefact) -> ContentVersion:
+    """The revised pack: a draft version beside the approved one learners still see."""
+    newest = await db.scalar(
+        select(ContentVersion)
+        .where(ContentVersion.artefact_id == pack.artefact_id)
+        .order_by(ContentVersion.number.desc())
+        .limit(1)
+    )
+    assert newest is not None
+    assert (pack.review_status, pack.version) == (ArtefactReviewStatus.APPROVED, 1)
+    return newest
 
 
 @pytest.mark.asyncio
@@ -329,11 +342,12 @@ async def test_a_revision_that_keeps_the_checks_passes_without_repair(db: AsyncS
     assert outcome.validation_passed is True
     assert outcome.change_summary == "Simplified the wording."
     assert repairer.rounds == []
-    assert "Length times width" in str(pack.manifest)
-    assert (pack.review_status, pack.version) == (ArtefactReviewStatus.PENDING, 2)
-    review = pack.artefact_refs["review"]
-    assert review["version"] == 2
-    assert {check["check"]: check["passed"] for check in review["checks"]}["explanation_present"]
+    draft = await _draft(db, pack)
+    assert (draft.number, draft.based_on) == (2, 1)
+    assert "Length times width" in str(draft.manifest)
+    assert "Length times width" not in str(pack.manifest)
+    assert draft.review is not None
+    assert {c["check"]: c["passed"] for c in draft.review["checks"]}["explanation_present"]
 
 
 @pytest.mark.asyncio
@@ -354,8 +368,8 @@ async def test_a_revision_that_fails_the_checks_is_repaired_and_reports_what_rem
     assert outcome.change_summary.startswith("Simplified the wording.")
     assert "Still flagged after repair:" in outcome.change_summary
     assert "practice_is_checkable" in outcome.change_summary
-    assert _practice_blocks(pack) == 0
-    assert (pack.review_status, pack.version) == (ArtefactReviewStatus.PENDING, 2)
+    draft = await _draft(db, pack)
+    assert (draft.number, _practice_blocks(draft.manifest)) == (2, 0)
 
 
 @pytest.mark.asyncio
@@ -370,8 +384,9 @@ async def test_a_revision_the_repair_round_fixes_passes(db: AsyncSession) -> Non
     assert outcome.validation_passed is True
     assert len(repairer.rounds) == 2
     assert outcome.change_summary == "Simplified the wording."
-    assert _practice_blocks(pack) == 2
-    assert "Area of 4 by 5?" in str(pack.manifest)
+    draft = await _draft(db, pack)
+    assert _practice_blocks(draft.manifest) == 2
+    assert "Area of 4 by 5?" in str(draft.manifest)
 
 
 @pytest.mark.asyncio
@@ -406,7 +421,7 @@ async def test_a_learner_revision_is_checked_under_the_learner_policy(db: AsyncS
     assert len(repairer.rounds) == 2
     assert "source_refs_valid" in outcome.change_summary
     assert "REF-99" in outcome.change_summary
-    assert pack.review_status == ArtefactReviewStatus.PENDING
+    assert (await _draft(db, pack)).number == 2
 
 
 @pytest.mark.asyncio

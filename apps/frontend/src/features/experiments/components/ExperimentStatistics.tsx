@@ -1,36 +1,135 @@
-import {
-  ExperimentStatistics as ExperimentStatisticsData,
-  GroupStat,
-  StatContrast,
-} from "../lib/experiments";
+import type { ReactNode } from "react";
 
-const fmt = (value: number | null | undefined, digits = 2) =>
-  value === null || value === undefined ? "—" : value.toFixed(digits);
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { assertNever } from "@/shared/lib/assertNever";
+import { cn } from "@/shared/lib/utils";
 
-/** A row of per-condition n / mean ± SD. */
-function ConditionRow({ code, stat }: { code: string; stat: GroupStat }) {
+import { ExperimentStatistics as ExperimentStatisticsData, GroupStat, StatContrast } from "../lib/experiments";
+import { resolveLoaded } from "../lib/loadedView";
+import { conditionStat, fmt, spreadSuffix } from "../lib/statisticsFormat";
+import { Emphasis, SmallNote } from "./ExperimentText";
+
+function StatsCard({ title, wide, children }: { children: ReactNode; title: string; wide?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-1 text-sm">
-      <span className="font-medium text-(--ink)">{code}</span>
-      <span className="text-(--muted)">
-        mean <span className="font-semibold text-(--ink)">{fmt(stat.mean)}</span>
-        {stat.std !== null ? ` ± ${fmt(stat.std)}` : ""} · n={stat.n}
-      </span>
-    </div>
+    <Card className={cn("[--card-spacing:--spacing(4)]", wide && "md:col-span-2")}>
+      <CardContent>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        {children}
+      </CardContent>
+    </Card>
   );
 }
 
-/** The mean-diff / significance / effect-size line for a two-group contrast. */
-function ContrastLine({ label, contrast }: { label: string; contrast: StatContrast | null }) {
+function StatsGrid({ children }: { children: ReactNode }) {
+  return <div className="grid gap-4 md:grid-cols-2">{children}</div>;
+}
+
+function StatsCaption({ children }: { children: ReactNode }) {
+  return <p className="mt-0.5 text-xs text-muted-foreground">{children}</p>;
+}
+
+function StatsSummary({ children }: { children: ReactNode }) {
+  return <p className="mt-1 text-sm text-muted-foreground">{children}</p>;
+}
+
+function ConditionList({ children }: { children: ReactNode }) {
+  return <ul className="mt-2 divide-y divide-border">{children}</ul>;
+}
+
+function ConditionRow({ code, stat }: { code: string; stat: GroupStat }) {
+  return (
+    <li className="flex items-center justify-between gap-2 py-1 text-sm">
+      <span className="font-medium text-foreground">{code}</span>
+      <span className="text-muted-foreground">
+        mean <Emphasis>{fmt(stat.mean)}</Emphasis>
+        {spreadSuffix(stat)} · n={stat.n}
+      </span>
+    </li>
+  );
+}
+
+function ContrastFooter({ children }: { children: ReactNode }) {
+  return <div className="mt-2 space-y-1 border-t border-border pt-2">{children}</div>;
+}
+
+function ContrastLine({ label, contrast }: { contrast: null | StatContrast; label: string }) {
   if (!contrast) {
-    return <p className="text-xs italic text-(--muted)">{label}: not enough data.</p>;
+    return <SmallNote italic>{label}: not enough data.</SmallNote>;
   }
   return (
-    <p className="text-xs text-(--muted)">
-      {label}: Δ <span className="font-semibold text-(--ink)">{fmt(contrast.mean_diff)}</span> · p{" "}
-      {fmt(contrast.mann_whitney_p)} · Cliff&apos;s δ {fmt(contrast.cliffs_delta)} · d{" "}
-      {fmt(contrast.cohens_d)}
-    </p>
+    <SmallNote>
+      {label}: Δ <Emphasis>{fmt(contrast.mean_diff)}</Emphasis> · p {fmt(contrast.mann_whitney_p)} · Cliff&apos;s δ{" "}
+      {fmt(contrast.cliffs_delta)} · d {fmt(contrast.cohens_d)}
+    </SmallNote>
+  );
+}
+
+function PairedLine({ paired }: { paired: ExperimentStatisticsData["h2"]["paired_p0_p1"] }) {
+  if (paired.n_pairs === 0) {
+    return <SmallNote italic>P1 vs P0 (paired): no ratings yet that scored both packs.</SmallNote>;
+  }
+  return (
+    <SmallNote>
+      P1 vs P0 (paired): Δ <Emphasis>{fmt(paired.mean_diff)}</Emphasis> · Wilcoxon p {fmt(paired.wilcoxon_p)} ·
+      Cliff&apos;s δ {fmt(paired.cliffs_delta)} · {paired.n_pairs} paired ratings
+    </SmallNote>
+  );
+}
+
+function ReliabilityNotes({ notes }: { notes: string[] }) {
+  if (notes.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="mt-2 space-y-0.5">
+      {notes.map((note) => (
+        <li key={note} className="text-xs text-muted-foreground italic">
+          • {note}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StatisticsGrid({ statistics }: { statistics: ExperimentStatisticsData }) {
+  const { h1, h2, inter_rater: interRater, notes } = statistics;
+
+  return (
+    <StatsGrid>
+      <StatsCard title="H1 · Curriculum grounding (C0→C3)">
+        <ConditionList>
+          {Object.keys(h1.conditions).map((code) => (
+            <ConditionRow key={code} code={code} stat={conditionStat(h1.conditions, code)} />
+          ))}
+        </ConditionList>
+        <ContrastFooter>
+          <SmallNote>Omnibus p: {fmt(h1.kruskal_p)}</SmallNote>
+          <ContrastLine contrast={h1.c0_vs_strongest} label="Strongest vs C0" />
+        </ContrastFooter>
+      </StatsCard>
+
+      <StatsCard title="H2 · Personalisation (P0→P1)">
+        <StatsCaption>
+          Paired: each rater scored the base (P0) and personalised (P1) pack for the same learner.
+        </StatsCaption>
+        <ConditionList>
+          <ConditionRow code="P0 · base/class" stat={h2.paired_p0_p1.p0} />
+          <ConditionRow code="P1 · personalised" stat={h2.paired_p0_p1.p1} />
+        </ConditionList>
+        <ContrastFooter>
+          <PairedLine paired={h2.paired_p0_p1} />
+        </ContrastFooter>
+      </StatsCard>
+
+      <StatsCard wide title="Inter-rater reliability">
+        <StatsSummary>
+          Krippendorff&apos;s α (ordinal): <Emphasis>{fmt(interRater.krippendorff_alpha)}</Emphasis> ·{" "}
+          {interRater.n_raters} raters · {interRater.n_items} items
+        </StatsSummary>
+        <ReliabilityNotes notes={notes} />
+      </StatsCard>
+    </StatsGrid>
   );
 }
 
@@ -43,71 +142,18 @@ export function ExperimentStatistics({
   statistics,
   isLoading,
 }: {
-  statistics: ExperimentStatisticsData | undefined;
   isLoading: boolean;
+  statistics: ExperimentStatisticsData | undefined;
 }) {
-  if (isLoading) return <p className="text-sm text-(--muted)">Computing statistics…</p>;
-  if (!statistics) return null;
-
-  const { h1, h2, inter_rater, notes } = statistics;
-
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
-        <h3 className="text-sm font-semibold text-(--ink)">H1 · Curriculum grounding (C0→C3)</h3>
-        <div className="mt-2 divide-y divide-(--line)">
-          {Object.keys(h1.conditions).map((code) => (
-            <ConditionRow key={code} code={code} stat={h1.conditions[code] ?? { n: 0, mean: null, std: null }} />
-          ))}
-        </div>
-        <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
-          <p className="text-xs text-(--muted)">Omnibus p: {fmt(h1.kruskal_p)}</p>
-          <ContrastLine label="Strongest vs C0" contrast={h1.c0_vs_strongest} />
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
-        <h3 className="text-sm font-semibold text-(--ink)">H2 · Personalisation (P0→P1)</h3>
-        <p className="mt-0.5 text-xs text-(--muted)">
-          Paired: each rater scored the base (P0) and personalised (P1) pack for the same learner.
-        </p>
-        <div className="mt-2 divide-y divide-(--line)">
-          <ConditionRow code="P0 · base/class" stat={h2.paired_p0_p1.p0} />
-          <ConditionRow code="P1 · personalised" stat={h2.paired_p0_p1.p1} />
-        </div>
-        <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
-          {h2.paired_p0_p1.n_pairs > 0 ? (
-            <p className="text-xs text-(--muted)">
-              P1 vs P0 (paired): Δ{" "}
-              <span className="font-semibold text-(--ink)">{fmt(h2.paired_p0_p1.mean_diff)}</span> ·
-              Wilcoxon p {fmt(h2.paired_p0_p1.wilcoxon_p)} · Cliff&apos;s δ{" "}
-              {fmt(h2.paired_p0_p1.cliffs_delta)} · {h2.paired_p0_p1.n_pairs} paired ratings
-            </p>
-          ) : (
-            <p className="text-xs italic text-(--muted)">
-              P1 vs P0 (paired): no ratings yet that scored both packs.
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4 md:col-span-2">
-        <h3 className="text-sm font-semibold text-(--ink)">Inter-rater reliability</h3>
-        <p className="mt-1 text-sm text-(--muted)">
-          Krippendorff&apos;s α (ordinal):{" "}
-          <span className="font-semibold text-(--ink)">{fmt(inter_rater.krippendorff_alpha)}</span> ·{" "}
-          {inter_rater.n_raters} raters · {inter_rater.n_items} items
-        </p>
-        {notes.length > 0 ? (
-          <ul className="mt-2 space-y-0.5">
-            {notes.map((note) => (
-              <li key={note} className="text-xs italic text-(--muted)">
-                • {note}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </div>
-  );
+  const view = resolveLoaded(isLoading, statistics);
+  switch (view.kind) {
+    case "loading":
+      return <TableSkeleton label="Computing statistics" />;
+    case "missing":
+      return null;
+    case "ready":
+      return <StatisticsGrid statistics={view.data} />;
+    default:
+      return assertNever(view);
+  }
 }

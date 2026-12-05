@@ -9,7 +9,7 @@ import { useCreateTeacher } from "../hooks/useSchoolSetup";
 
 const schema = z.object({
   full_name: z.string().min(1, "Name is required."),
-  email: z.string().email("A valid email is required."),
+  email: z.email("A valid email is required."),
   code: z.string().min(2, "A login code is required."),
 });
 
@@ -26,34 +26,29 @@ export function AddTeacherForm() {
     defaultValues: { full_name: "", email: "", code: "" },
   });
 
+  const submit = form.handleSubmit(async (values) => {
+    await create.mutateAsync(values);
+    form.reset();
+  });
+
   return (
     <form
       className="grid gap-3 md:grid-cols-[1fr_1fr_0.8fr_auto]"
-      onSubmit={form.handleSubmit(async (values) => {
-        await create.mutateAsync(values);
-        form.reset();
-      })}
+      onSubmit={(event) => {
+        void submit(event);
+      }}
     >
-      <Input
-        placeholder="Teacher full name"
-        {...form.register("full_name")}
-      />
-      <Input
-        placeholder="Email"
-        {...form.register("email")}
-      />
-      <Input
-        placeholder="Login code e.g. mrs-okoro"
-        {...form.register("code")}
-      />
+      <Input placeholder="Teacher full name" {...form.register("full_name")} />
+      <Input placeholder="Email" {...form.register("email")} />
+      <Input placeholder="Login code e.g. mrs-okoro" {...form.register("code")} />
       <Button isLoading={create.isPending} type="submit">
         Add teacher
       </Button>
-      {create.isError ? (
-        <p className="text-xs text-(--danger-ink) md:col-span-4">
+      {create.isError && (
+        <p className="text-xs text-destructive md:col-span-4">
           Couldn&apos;t add the teacher — the login code or email may already be taken.
         </p>
-      ) : null}
+      )}
     </form>
   );
 }

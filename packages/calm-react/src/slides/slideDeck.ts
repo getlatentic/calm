@@ -1,27 +1,22 @@
 import { EngineManifest } from "../content-types";
 
 export type Slide = {
-  title: string;
-  points: string[];
-  figure: string | null;
-  notes: string;
-  step: string;
   /** The cover is shown as a title slide: its points are the subject line, then the objectives. */
   cover: boolean;
+  figure: null | string;
+  notes: string;
   objectives: string[];
+  points: string[];
+  step: string;
+  title: string;
 };
 
 type Row = Record<string, unknown>;
 
 const rows = (value: unknown): Row[] =>
-  Array.isArray(value)
-    ? value.filter(
-        (item): item is Row => typeof item === "object" && item !== null,
-      )
-    : [];
+  Array.isArray(value) ? value.filter((item): item is Row => typeof item === "object" && item !== null) : [];
 
-const text = (value: unknown): string =>
-  typeof value === "string" ? value.trim() : "";
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 const coverSlide = (cover: EngineManifest["cover"]): Slide[] =>
   cover?.title
@@ -57,3 +52,7 @@ export function slidesOf(manifest: EngineManifest): Slide[] {
     ),
   ];
 }
+
+/** The line above a slide: its place in the deck and the step it belongs to. */
+export const slideHeading = (slides: readonly Slide[], index: number): string =>
+  `Slide ${index + 1} of ${slides.length} · ${slides[index].step}`;

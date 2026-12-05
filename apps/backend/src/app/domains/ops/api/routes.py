@@ -21,6 +21,7 @@ from app.domains.ops.api.schemas import (
 from app.domains.ops.application import execution_ops, job_ops
 from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 
@@ -33,15 +34,15 @@ async def ops_health(
     return OpsHealthResponse.model_validate(await job_ops.job_health(db))
 
 
-@router.get("/jobs", response_model=list[JobRow])
+@router.get("/jobs", response_model=Page[JobRow])
 async def ops_jobs(
     state: str | None = Query(default=None),
-    limit: int = Query(default=50, ge=1, le=200),
+    request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _: Actor = Depends(requires(obj="ops:*", act="read")),
-) -> list[JobRow]:
-    rows = await job_ops.recent_jobs(db, state=state, limit=limit)
-    return [JobRow.model_validate(row) for row in rows]
+) -> Page[JobRow]:
+    rows, total = await job_ops.recent_jobs(db, state=state, request=request)
+    return Page.of([JobRow.model_validate(row) for row in rows], total, request)
 
 
 @router.post("/jobs/{job_id}/cancel", response_model=OpsActionResponse)
@@ -53,15 +54,15 @@ async def ops_cancel_job(
     return OpsActionResponse.model_validate(await job_ops.cancel_job(db, job_id))
 
 
-@router.get("/executions", response_model=list[ExecutionRow])
+@router.get("/executions", response_model=Page[ExecutionRow])
 async def ops_executions(
     status: str | None = Query(default=None),
-    limit: int = Query(default=50, ge=1, le=200),
+    request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _: Actor = Depends(requires(obj="ops:*", act="read")),
-) -> list[ExecutionRow]:
-    rows = await execution_ops.recent_executions(db, limit=limit, status=status)
-    return [ExecutionRow.model_validate(r) for r in rows]
+) -> Page[ExecutionRow]:
+    rows, total = await execution_ops.recent_executions(db, status=status, request=request)
+    return Page.of([ExecutionRow.model_validate(row) for row in rows], total, request)
 
 
 @router.post("/executions/{execution_id}/redispatch", response_model=OpsActionResponse)

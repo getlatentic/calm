@@ -124,7 +124,9 @@ async def test_generation_goes_to_the_engine_when_a_plugin_is_the_default(
         records=records,
         kinds=content_kinds(records),
         generators={t.value: pipeline for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
-        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_kind=ArtefactContent(
+            LifecycleApprover(), ArtefactRepository(), ArtefactRepository()
+        ),
         engine_generator=engine,
         revisions=_Revisions(),
     )
@@ -217,7 +219,9 @@ async def test_the_original_generator_can_be_named_while_a_plugin_is_the_default
         records=records,
         kinds=content_kinds(records),
         generators={t.value: pipeline for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
-        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_kind=ArtefactContent(
+            LifecycleApprover(), ArtefactRepository(), ArtefactRepository()
+        ),
         engine_generator=engine,
         revisions=_Revisions(),
     )

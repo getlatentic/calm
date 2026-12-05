@@ -192,6 +192,9 @@ class ContentSummary(BaseModel):
     read_only: bool
     #: Why the teacher rejected it or withdrew it.
     review_reason: str | None = None
+    #: The version learners see; none until one is approved. ``version`` is the newest one, a
+    #: draft waiting for review when it is newer than this.
+    approved_version: int | None = None
 
 
 class ContentResponse(ContentSummary):
@@ -206,6 +209,8 @@ class RevisionRequest(StrictRequest):
     feedback: str = Field(..., min_length=1)
     #: Where the teacher pointed: a unit, the path of a field in its part, and the text selected.
     highlight: RevisionHighlight | None = None
+    #: The version to change, as the teacher chose it.
+    base_version: int | None = Field(None, ge=1)
 
 
 class RevisionResponse(BaseModel):

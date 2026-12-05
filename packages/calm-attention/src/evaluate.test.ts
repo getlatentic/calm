@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, observationsOf, MIN_PER_CLASS, type LabelledObservation } from "./evaluate";
+
 import type { AnySessionEvent, GazeFeatures } from "./events";
+
+import { evaluate, type LabelledObservation, MIN_PER_CLASS, observationsOf } from "./evaluate";
+import { must } from "./must";
 import { seeded } from "./random";
 
 const window = (outside: number, headTurn: number, faceProportion = 1): GazeFeatures => ({
@@ -17,7 +20,12 @@ function headTurner(n: number, seed: number): LabelledObservation[] {
   const rand = seeded(seed);
   return Array.from({ length: n }, (_, i) => {
     const unrelated = i % 2 === 0;
-    return { features: window(rand() * 0.3, unrelated ? 0.35 + rand() * 0.15 : rand() * 0.1), unrelated, origin: "random", session: `s${i % 3}` };
+    return {
+      features: window(rand() * 0.3, unrelated ? 0.35 + rand() * 0.15 : rand() * 0.1),
+      unrelated,
+      origin: "random",
+      session: `s${i % 3}`,
+    };
   });
 }
 
@@ -35,7 +43,12 @@ describe("evaluating the arms against a learner's own answers", () => {
 
   it("does not credit the learned arm when the answers carry no pattern in the window", () => {
     const rand = seeded(9);
-    const noise: LabelledObservation[] = Array.from({ length: 80 }, (_, i) => ({ features: window(rand() * 0.3, rand() * 0.2), unrelated: rand() < 0.5, origin: "random", session: `s${i % 4}` }));
+    const noise: LabelledObservation[] = Array.from({ length: 80 }, (_, i) => ({
+      features: window(rand() * 0.3, rand() * 0.2),
+      unrelated: rand() < 0.5,
+      origin: "random",
+      session: `s${i % 4}`,
+    }));
     const learned = evaluate(noise).arms[2];
     expect(learned?.auc).toBeGreaterThan(0.25);
     expect(learned?.auc).toBeLessThan(0.75);
@@ -54,14 +67,23 @@ describe("evaluating the arms against a learner's own answers", () => {
       { features: w, unrelated: true, origin: "random", session: "a" },
       { features: w, unrelated: false, origin: "random", session: "a" },
     ];
-    const learned = evaluate(obs).arms[2]!;
+    const learned = must(evaluate(obs).arms[2], "learned arm");
     expect(learned.tp + learned.fn).toBe(1);
     expect(learned.tp).toBe(0);
   });
 });
 
 describe("reading labelled windows from an export", () => {
-  const ev = (kind: string, tsMs: number, payload: unknown, origin?: string) => ({ eventId: `${kind}${tsMs}`, sessionId: "s", tsMs, objectiveId: "o", kind, payload, ...(origin ? { origin } : {}) }) as unknown as AnySessionEvent;
+  const ev = (kind: string, tsMs: number, payload: unknown, origin?: string) =>
+    ({
+      eventId: `${kind}${tsMs}`,
+      sessionId: "s",
+      tsMs,
+      objectiveId: "o",
+      kind,
+      payload,
+      ...(origin ? { origin } : {}),
+    }) as unknown as AnySessionEvent;
 
   it("takes attention_label events, skipping unsure answers and windows that did not exist", () => {
     const events = [

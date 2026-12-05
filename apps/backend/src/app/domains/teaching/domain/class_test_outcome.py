@@ -8,8 +8,7 @@ from calm.json_types import JsonObject
 from calm.learners.building import LearnerStateService
 from calm.learners.state import ObjectiveBand
 
-# Weakest first: a learner is placed by their greatest need, as a focal case is.
-_WEAKEST_FIRST: tuple[ObjectiveBand, ...] = ("remediate", "reinforce", "extend")
+from app.domains.teaching.domain.class_order import BAND_ORDER
 
 
 @dataclass(frozen=True)
@@ -29,7 +28,8 @@ def outcome_of(student_id: str, results: JsonObject) -> ClassTestOutcome | None:
     if not states:
         return None
     bands = {state.band for state in states}
-    band = next(band for band in _WEAKEST_FIRST if band in bands)
+    # A learner is placed by their greatest need, as a focal case is.
+    band = next(band for band in BAND_ORDER if band in bands)
     counted = all(
         state.questions_correct is not None and state.questions_total is not None
         for state in states
@@ -67,3 +67,20 @@ def objective_outcomes(student_id: str, results: JsonObject) -> list[ObjectiveOu
         )
         for state in states
     ]
+
+
+def _share(outcome: ObjectiveOutcome) -> float:
+    if outcome.correct is None or not outcome.out_of:
+        return 1.0
+    return outcome.correct / outcome.out_of
+
+
+def weakest(outcomes: list[ObjectiveOutcome]) -> ObjectiveOutcome | None:
+    """The objective the learner most needs help with; None when every one is a strength.
+
+    The greatest need first, then the lowest share of its questions right.
+    """
+    needing = [outcome for outcome in outcomes if outcome.band != "extend"]
+    if not needing:
+        return None
+    return min(needing, key=lambda outcome: (BAND_ORDER.index(outcome.band), _share(outcome)))

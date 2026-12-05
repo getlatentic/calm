@@ -25,6 +25,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.infrastructure.models import Experiment
 from migrations.data.content_registry_seed import (
@@ -56,7 +57,16 @@ class _Revisions:
         self.calls: list[tuple[str, str]] = []
 
     async def revise(
-        self, db, *, stored_type, subject_id, feedback, requested_by, highlight=None, chat_id=None
+        self,
+        db,
+        *,
+        stored_type,
+        subject_id,
+        feedback,
+        requested_by,
+        highlight=None,
+        chat_id=None,
+        base_version=None,
     ) -> RevisionRecord:  # type: ignore[no-untyped-def]
         self.calls.append((stored_type, subject_id))
         return RevisionRecord(1, feedback, "Changed it.", None, datetime.now(timezone.utc))
@@ -75,7 +85,9 @@ def _service(
         records=records,
         kinds=content_kinds(records),
         generators={t.value: generator for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
-        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_kind=ArtefactContent(
+            LifecycleApprover(), ArtefactRepository(), ArtefactRepository()
+        ),
         engine_generator=generator,
         revisions=revisions or _Revisions(),
     )
@@ -331,6 +343,27 @@ async def test_withdrawing_the_class_revision_note_withdraws_the_learner_notes_m
     learner = await service.record(db, "AT-learner")
     assert learner.review_status == "rejected"
     assert learner.review_reason == "The class revision note was withdrawn: Wrong rule."
+
+
+@pytest.mark.asyncio
+async def test_withdrawing_a_class_note_that_has_a_draft_still_withdraws_the_learner_notes(
+    db,
+) -> None:
+    await _seed(db)
+    service = _service()
+    await service.approve(db, content_id="AT-pack", expected_version=1, approved_by="Teacher One")
+    await SqlAlchemyEngineContent(db).replace("AT-pack", {"sections": [], "n": 2}, based_on=1)
+
+    await service.reject(
+        db,
+        content_id="AT-pack",
+        expected_version=1,
+        rejected_by="Teacher One",
+        reason="Wrong rule.",
+    )
+
+    learner = await service.record(db, "AT-learner")
+    assert learner.review_status == "rejected"
 
 
 @pytest.mark.asyncio

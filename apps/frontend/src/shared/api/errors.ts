@@ -5,11 +5,13 @@
  */
 export function errorDetail(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : "";
-  if (!message) return fallback;
+  if (!message) {
+    return fallback;
+  }
   try {
     const parsed: unknown = JSON.parse(message);
     if (parsed && typeof parsed === "object" && "detail" in parsed) {
-      const detail = (parsed as { detail: unknown }).detail;
+      const { detail } = parsed;
       return typeof detail === "string" ? detail : JSON.stringify(detail);
     }
   } catch {

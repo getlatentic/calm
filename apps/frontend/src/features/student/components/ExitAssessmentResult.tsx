@@ -1,54 +1,50 @@
-import { Link } from "@/shared/router";
-
-import { Button } from "@/shared/components/ui/button";
+import type { ReactNode } from "react";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 
+import { submittedView } from "@/features/student/lib/exitAssessmentRows";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
+
+import { Panel, PanelActions, PanelSpacedNote, PanelTitle } from "./ExitAssessmentParts";
+
 type Props = {
-  objectives: ExitAssessmentObjective[];
-  answeredByObjective: Record<string, { answered: number; total: number }>;
   /** The student took this assessment on an earlier visit. */
   alreadySubmitted?: boolean;
+  answeredByObjective: Record<string, { answered: number; total: number }>;
+  objectives: ExitAssessmentObjective[];
 };
+
+function TallyList({ hidden, children }: { children: ReactNode; hidden: boolean }) {
+  const layout = hidden ? "hidden" : "my-2 text-sm text-muted-foreground";
+  return <ul className={layout}>{children}</ul>;
+}
+
+function TallyItem({ children }: { children: ReactNode }) {
+  return <li>{children}</li>;
+}
 
 /**
  * Post-submit panel: per-objective recap + an "awaiting approval" notice. The
  * personalised revision note is generated automatically on submit and held for
  * teacher review — the student sees it later, only once a teacher approves it.
  */
-export function ExitAssessmentSubmittedPanel({
-  objectives,
-  answeredByObjective,
-  alreadySubmitted = false,
-}: Props) {
+export function ExitAssessmentSubmittedPanel({ objectives, answeredByObjective, alreadySubmitted = false }: Props) {
+  const view = submittedView(objectives, answeredByObjective, alreadySubmitted);
   return (
-    <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <p className="font-medium text-(--ink)">
-        {alreadySubmitted
-          ? "You have already taken this assessment."
-          : "Recorded ✓ — your answers were graded."}
-      </p>
-      <ul className={alreadySubmitted ? "hidden" : "my-2 text-sm text-(--muted)"}>
-        {objectives.map((objective, index) => {
-          const tally = answeredByObjective[objective.lesson_objective_id];
-          return tally ? (
-            <li key={objective.lesson_objective_id}>
-              {tally.answered}/{tally.total} answered:{" "}
-              {objective.objective_text ?? `Objective ${index + 1}`}
-            </li>
-          ) : null;
-        })}
-      </ul>
-      <p className="mt-3 text-sm text-(--muted)">
-        {alreadySubmitted
-          ? "Your personalised revision note appears in your lessons once your teacher approves it."
-          : "Your personalised revision note is being prepared. It will appear in your lessons once your teacher has reviewed and approved it."}
-      </p>
-      <div className="mt-4">
-        <Link href="/research/student">
-          <Button>Back to my lessons</Button>
+    <Panel>
+      <PanelTitle>{view.title}</PanelTitle>
+      <TallyList hidden={view.tallyHidden}>
+        {view.tallies.map((tally) => (
+          <TallyItem key={tally.id}>{tally.text}</TallyItem>
+        ))}
+      </TallyList>
+      <PanelSpacedNote>{view.note}</PanelSpacedNote>
+      <PanelActions>
+        <Link className={buttonVariants()} href="/learn">
+          Back to my lessons
         </Link>
-      </div>
-    </div>
+      </PanelActions>
+    </Panel>
   );
 }

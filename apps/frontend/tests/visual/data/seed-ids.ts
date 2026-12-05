@@ -1,0 +1,21 @@
+/** Records in the seeded development database that the route table points at. */
+export const SEED = {
+  experiment: "EXP-57d2a54ff383432a996f0e60af4eb7eb",
+  experimentH2: "EXP-de757651100d4439b1e3a671697765c6",
+  lessonPlanVersion: "LPV-fb9e8cf7c8a442f88d02e34be9bb6fba",
+  workspace: "cab104f8-0c1e-4bd5-a53b-336659cac1e3",
+  lesson: "e65991e2-7943-41f4-9b37-652fdfef7e41",
+  lessonWithChats: "268dba01-74e7-438b-84ed-33a74af2bcd9",
+  chat: "RVT-6b8c7aa3ebd84cfe8a7b6dfe13c7b458",
+  learner: "ST-7533961b112f429f9b05db47c3f094da",
+  lessonPlan: "LP-8dd1e834e39942b3a0f820b3ea42423c",
+  material: "AT-bea8362def334f1f902cc669a3da98f1",
+  note: "AT-e8ea3d7c8fa34c4faeb74be5d98c31a2",
+  content: "LP-d91ec16e152a4fe9b0174aa68a30ec73",
+  investigation: "INV-STUDY-2026-09",
+  investigationOther: "INV-d6af82cfec734c07a386d2b82052e0b4",
+  school: "99bcf704-7827-4070-ab7d-84a694214b05",
+  schoolOther: "58cdd5bf-0e08-46c5-9837-10d536d6ffe2",
+  packH1: "EPK-c43dc031f27b4aa2ab5763f984046fe7",
+  packH2: "EPK-04a42b8621c64cb185bc4ee6be37766a",
+} as const;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
@@ -36,20 +36,18 @@ vi.mock("../hooks/useStudyResults", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   state.mutate.mockReset();
   state.error = null;
   state.results = { data: { imported: false, learners: [] }, isLoading: false };
 });
 
 it("imports the chosen evaluation lesson", async () => {
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} lesson={{ title: "Algebra", week: 9 }} />);
+  render(
+    <StudyResultsSection planApproved classLearners={[]} lesson={{ title: "Algebra", week: 9 }} lessonPeriodId="P-1" />,
+  );
 
   expect(screen.getByText("Algebra")).toBeTruthy();
-  await pickOption(
-    screen.getByRole("combobox", { name: "Take the marks from" }),
-    "Decimals · 1 learner",
-  );
+  await pickOption(screen.getByRole("combobox", { name: "Take the marks from" }), "Decimals · 1 learner");
   fireEvent.click(screen.getByRole("button", { name: "Import class results" }));
 
   expect(state.mutate).toHaveBeenCalledWith("V-2");
@@ -58,20 +56,16 @@ it("imports the chosen evaluation lesson", async () => {
 });
 
 it("offers nothing until the plan is approved", () => {
-  const { container } = render(
-    <StudyResultsSection lessonPeriodId="P-1" planApproved={false} classLearners={[]} />,
-  );
+  const { container } = render(<StudyResultsSection classLearners={[]} lessonPeriodId="P-1" planApproved={false} />);
 
   expect(container.textContent).toBe("");
 });
 
 it("says why an import was refused", () => {
   state.error = new Error('{"detail":"the_plan_lacks_the_objectives:O-1"}');
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lessonPeriodId="P-1" />);
 
-  expect(screen.getByRole("alert").textContent).toContain(
-    "does not cover the objectives",
-  );
+  expect(screen.getByRole("alert").textContent).toContain("does not cover the objectives");
 });
 
 it("lists each imported learner with their band and misconceptions", () => {
@@ -87,24 +81,17 @@ it("lists each imported learner with their band and misconceptions", () => {
           band: "remediate",
           correct: 1,
           out_of: 4,
-          objectives: [
-            { misconceptions: ["M1", "M2"] },
-            { misconceptions: ["M1"] },
-          ],
+          objectives: [{ misconceptions: ["M1", "M2"] }, { misconceptions: ["M1"] }],
         },
       ],
     },
   };
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lessonPeriodId="P-1" />);
   fireEvent.click(screen.getByRole("button", { name: /Show their marks/ }));
 
   expect(screen.getByText("Needs more practice")).toBeTruthy();
-  expect(
-    screen.getByText(/Marked 1 of 4 · teacher's total 1\/4 · M1, M2/),
-  ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", { name: "Import class results" }),
-  ).toBeNull();
+  expect(screen.getByText(/Marked 1 of 4 · teacher's total 1\/4 · M1, M2/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Import class results" })).toBeNull();
 });
 
 it("offers the learners who have not answered a study learner's marks each", () => {
@@ -113,16 +100,32 @@ it("offers the learners who have not answered a study learner's marks each", () 
     data: {
       imported: true,
       learners: [
-        { student_id: "a", full_name: "student-01", teacher_total: "1/4", band: "remediate", correct: 1, out_of: 4, objectives: [] },
-        { student_id: "b", full_name: "student-07", teacher_total: "4/4", band: "extend", correct: 4, out_of: 4, objectives: [] },
+        {
+          student_id: "a",
+          full_name: "student-01",
+          teacher_total: "1/4",
+          band: "remediate",
+          correct: 1,
+          out_of: 4,
+          objectives: [],
+        },
+        {
+          student_id: "b",
+          full_name: "student-07",
+          teacher_total: "4/4",
+          band: "extend",
+          correct: 4,
+          out_of: 4,
+          objectives: [],
+        },
       ],
     },
   };
   render(
     <StudyResultsSection
-      lessonPeriodId="P-1"
       planApproved
       classLearners={[{ student_id: "S1", full_name: "Student One", answered: false }]}
+      lessonPeriodId="P-1"
     />,
   );
 
@@ -137,16 +140,24 @@ it("keeps the imported marks collapsed, with how many learners they cover", () =
     data: {
       imported: true,
       learners: [
-        { student_id: "a", full_name: "student-01", teacher_total: "1/4", band: "remediate", correct: 1, out_of: 4, objectives: [] },
+        {
+          student_id: "a",
+          full_name: "student-01",
+          teacher_total: "1/4",
+          band: "remediate",
+          correct: 1,
+          out_of: 4,
+          objectives: [],
+        },
       ],
     },
   };
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lessonPeriodId="P-1" />);
 
   const trigger = screen.getByRole("button", { name: /Imported from the evaluation · 1 learner/ });
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   // Closed, it stays in the page, hidden until found.
-  expect(screen.getByText("student-01").closest("[hidden]")).not.toBeNull();
+  expect(screen.getByText("student-01").matches("[hidden], [hidden] *")).toBe(true);
   fireEvent.click(trigger);
-  expect(screen.getByText("student-01").closest("[hidden]")).toBeNull();
+  expect(screen.getByText("student-01").matches("[hidden], [hidden] *")).toBe(false);
 });

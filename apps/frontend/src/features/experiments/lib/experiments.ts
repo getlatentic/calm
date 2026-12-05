@@ -3,153 +3,118 @@ import type { ComparePackManifest, LessonStepStructured } from "@calm/react";
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
 
-/**
- * Supported condition codes across H1 and H2 — the single frontend source of truth.
- * H1 conditions are the `C*` codes; H2 conditions are the `P*` codes. Adding/removing a
- * condition is a one-line edit here (everything that lists conditions derives from this).
- */
-export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "C4", "P0", "P1"] as const;
-
-/** Known execution status values. */
-export const EXECUTION_STATUSES = [
-  "draft",
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const;
-
 /** Hypothesis identifier. */
 export type Hypothesis = (typeof EXPERIMENT_HYPOTHESES)[number];
 
-/** Condition identifier. */
-export type ConditionCode = (typeof CONDITION_CODES)[number];
-
-/** Execution state identifier. */
-export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
-
-/** Packet export state. */
-export type PacketStatus = "draft" | "queued" | "exported" | "failed" | "ready";
+/** Condition identifier: H1 conditions are the `C*` codes, H2 conditions the `P*` codes. */
+type ConditionCode = "C0" | "C1" | "C2" | "C3" | "C4" | "P0" | "P1";
 
 /** Persisted focal-case category. */
-export type FocalCaseType =
-  | "remediate"
-  | "reinforce"
-  | "extend"
-  | "mixed_or_misconception";
+type FocalCaseType = "extend" | "mixed_or_misconception" | "reinforce" | "remediate";
 
 /** Human-facing readiness flags for an experiment. */
 export type ExperimentReadiness = {
-  lesson_approved: boolean;
+  base_pack_approved?: boolean;
+  /**
+   * The class base-pack artefact the teacher reviews + accepts (null before it
+   *  has been generated). The teacher's review page links to this id.
+   */
+  base_pack_artefact_id?: null | string;
+  base_pack_ready: boolean;
   baseline_selected: boolean;
   h1_ready: boolean;
-  base_pack_ready: boolean;
-  base_pack_approved?: boolean;
-  /** The class base-pack artefact the teacher reviews + accepts (null before it
-   *  has been generated). The teacher's review page links to this id. */
-  base_pack_artefact_id?: string | null;
-  /** H2's base: the first draw's C3 pack, approved programmatically in C4's place. */
-  h2_base_pack_artefact_id?: string | null;
   h2_base_approved?: boolean;
-  /** The lesson's newest lesson note, and whether the teacher has approved it. The
-   *  class revision note is grounded in it, so it waits for the approval. */
-  lesson_note_artefact_id?: string | null;
-  lesson_note_approved?: boolean;
-  learner_evidence_ready: boolean;
+  /** H2's base: the first draw's C3 pack, approved programmatically in C4's place. */
+  h2_base_pack_artefact_id?: null | string;
   h2_ready: boolean;
+  learner_evidence_ready: boolean;
+  lesson_approved: boolean;
+  lesson_note_approved?: boolean;
+  /**
+   * The lesson's newest lesson note, and whether the teacher has approved it. The
+   *  class revision note is grounded in it, so it waits for the approval.
+   */
+  lesson_note_artefact_id?: null | string;
 };
 
 /** One live progress event streamed over the synthetic-test WebSocket. */
 export type SyntheticProgressEvent = {
-  type: "start" | "progress" | "done" | "error";
-  flow: string;
-  phase: string;
   done?: number;
-  total?: number;
+  flow: string;
   message?: string;
+  phase: string;
+  total?: number;
+  type: "done" | "error" | "progress" | "start";
 };
 
 /** Hypothesis-specific experiment summary used by split H1/H2 pages. */
-export type ExperimentHypothesisSummary = {
-  ready: boolean;
+type ExperimentHypothesisSummary = {
   execution_count: number;
-  latest_execution_id?: string | null;
-  latest_execution_status?: string | null;
-  latest_attempt_number?: number | null;
+  latest_attempt_number?: null | number;
+  latest_execution_id?: null | string;
+  latest_execution_status?: null | string;
+  ready: boolean;
 };
 
 /** Filter values used by the experiment list page. */
 export type ExperimentFilters = {
+  experimentCode?: string;
+  hypothesis?: "" | Hypothesis;
+  query?: string;
   schoolId?: string;
+  status?: string;
   teacherId?: string;
   teacherWorkspaceId?: string;
-  experimentCode?: string;
-  query?: string;
-  hypothesis?: Hypothesis | "";
-  status?: string;
 };
 
 /** Payload used when creating an experiment container. */
 export type ExperimentCreateRequest = {
   /** The parent study — every experiment belongs to one. */
   investigation_id: string;
-  teacher_workspace_id: string;
   /** The experiment is created against a lesson; its own plan is authored after. */
   lesson_period_id: string;
+  teacher_workspace_id: string;
 };
 
 /** Selector option for researcher-facing workspace picking. */
 export type ExperimentWorkspaceOption = {
-  teacher_workspace_id: string;
-  term_class_subject_id: string;
-  school_id: string;
-  school_name: string;
-  school_code: string;
+  academic_year: string;
   class_id: string;
   class_name: string;
-  subject_name: string;
-  subject_code: string;
   grade_level: string;
-  term: string;
-  academic_year: string;
-  teacher_id: string;
-  teacher_name?: string | null;
-  workspace_name: string;
   is_primary: boolean;
+  school_code: string;
+  school_id: string;
+  school_name: string;
+  subject_code: string;
+  subject_name: string;
+  teacher_id: string;
+  teacher_name?: null | string;
+  teacher_workspace_id: string;
+  term: string;
+  term_class_subject_id: string;
+  workspace_name: string;
 };
 
 /** Selector option for lesson picking inside a workspace. */
 export type ExperimentLessonOption = {
-  lesson_period_id: string;
-  week_number: number;
-  period_number: number;
-  lesson_title: string;
-  lesson_subtitle?: string | null;
   approved_version_count: number;
-  latest_approved_version_id?: string | null;
-  latest_approved_version_label?: string | null;
-};
-
-/** Selector option for approved baseline version picking. */
-export type ExperimentApprovedVersion = {
-  plan_id: string;
-  plan_version_id: string;
-  lesson_period_id?: string | null;
+  latest_approved_version_id?: null | string;
+  latest_approved_version_label?: null | string;
+  lesson_period_id: string;
+  lesson_subtitle?: null | string;
   lesson_title: string;
-  lesson_subtitle?: string | null;
-  version_label: string;
-  approved_at?: string | null;
-  approved_by?: string | null;
+  period_number: number;
+  week_number: number;
 };
 
 /** Candidate learner that can be saved for H2. */
 export type ExperimentFocalLearnerOption = {
+  has_evidence: boolean;
+  latest_diagnostic_id?: null | string;
+  latest_submitted_at?: null | string;
   learner_id: string;
   learner_name: string;
-  latest_diagnostic_id?: string | null;
-  has_evidence: boolean;
-  latest_submitted_at?: string | null;
 };
 
 /** Summary row shown in the experiments list. */
@@ -157,71 +122,71 @@ export type ExperimentFocalLearnerOption = {
 export type ResearchDefaults = {
   grade: string;
   subject: string;
-  term: string;
   subtopic: string;
+  term: string;
 };
 
 export type ExperimentSummary = {
-  experiment_id: string;
-  experiment_code: string;
-  teacher_workspace_id: string;
-  workspace_name?: string | null;
-  teacher_id?: string | null;
-  teacher_name?: string | null;
-  school_id?: string | null;
-  school_name?: string | null;
-  school_code?: string | null;
-  class_id?: string | null;
-  class_name?: string | null;
-  subject_name?: string | null;
-  subject_code?: string | null;
-  grade_level?: string | null;
-  term?: string | null;
-  academic_year?: string | null;
-  // Null while the experiment awaits its own teacher-authored plan.
-  plan_version_id: string | null;
-  baseline_version_label?: string | null;
-  baseline_approved_by?: string | null;
-  lesson_period_id?: string | null;
-  lesson_title?: string | null;
-  lesson_subtitle?: string | null;
-  learner_count: number;
+  academic_year?: null | string;
+  baseline_approved_by?: null | string;
+  baseline_version_label?: null | string;
+  class_id?: null | string;
+  class_name?: null | string;
+  created_at?: null | string;
   diagnostic_count: number;
+  ended_at?: null | string;
+  ended_by?: null | string;
+  /** Derived from ratings: synthetic, live, mixed, or null (not yet evaluated). */
+  evaluation_mode?: "live" | "mixed" | "synthetic" | null;
+  execution_count?: null | number;
+  experiment_code: string;
+  experiment_id: string;
   focal_learner_count: number;
-  readiness: ExperimentReadiness;
+  grade_level?: null | string;
   h1_summary: ExperimentHypothesisSummary;
   h2_summary: ExperimentHypothesisSummary;
   hypothesis?: Hypothesis | null;
-  status: string;
-  lifecycle_status?: string;
-  ended_at?: string | null;
-  ended_by?: string | null;
-  is_sandbox?: boolean;
-  execution_count?: number | null;
-  latest_execution_status?: string | null;
-  created_at?: string | null;
-  /** Derived from ratings: synthetic, live, mixed, or null (not yet evaluated). */
-  evaluation_mode?: "synthetic" | "live" | "mixed" | null;
+  investigation_code?: null | string;
   /** Parent study (containment breadcrumb); null when the lesson is in no investigation. */
-  investigation_id?: string | null;
-  investigation_code?: string | null;
+  investigation_id?: null | string;
+  is_sandbox?: boolean;
+  latest_execution_status?: null | string;
+  learner_count: number;
+  lesson_period_id?: null | string;
+  lesson_subtitle?: null | string;
+  lesson_title?: null | string;
+  lifecycle_status?: string;
+  // Null while the experiment awaits its own teacher-authored plan.
+  plan_version_id: null | string;
+  readiness: ExperimentReadiness;
+  school_code?: null | string;
+  school_id?: null | string;
+  school_name?: null | string;
+  status: string;
+  subject_code?: null | string;
+  subject_name?: null | string;
+  teacher_id?: null | string;
+  teacher_name?: null | string;
+  teacher_workspace_id: string;
+  term?: null | string;
+  workspace_name?: null | string;
 };
 
 /** Per-hypothesis rater-rating progress for a study. */
-export type RatingsHypothesisSummary = {
+type RatingsHypothesisSummary = {
+  mean_overall: null | number;
   packet_count: number;
   rating_count: number;
-  mean_overall: number | null;
 };
 
 /** Synthetic dry-run (proxy) ratings — excluded from the reported expert numbers. */
 export type SyntheticRatingsSummary = {
-  rating_count: number;
-  rated_packet_count: number;
-  distinct_raters: number;
-  mean_overall: number | null;
   /** Mean overall per condition code (C0–C4 / P0–P1). */
-  by_condition: Record<string, number | null>;
+  by_condition: Record<string, null | number>;
+  distinct_raters: number;
+  mean_overall: null | number;
+  rated_packet_count: number;
+  rating_count: number;
 };
 
 /**
@@ -229,51 +194,51 @@ export type SyntheticRatingsSummary = {
  * expert-only (the reported numbers); `synthetic` carries the dry-run proxy separately.
  */
 export type ExperimentRatingsSummary = {
+  by_hypothesis: Record<string, RatingsHypothesisSummary>;
+  distinct_raters: number;
   experiment_id: string;
+  mean_overall: null | number;
   packet_count: number;
   rated_packet_count: number;
+  synthetic: null | SyntheticRatingsSummary;
   total_ratings: number;
-  distinct_raters: number;
-  mean_overall: number | null;
-  by_hypothesis: Record<string, RatingsHypothesisSummary>;
-  synthetic: SyntheticRatingsSummary | null;
 };
 
 /** One member experiment of a study, projected for the study dashboard. */
 export type InvestigationExperimentRow = {
-  experiment_id: string;
+  class_name?: null | string;
   experiment_code: string;
-  lesson_period_id?: string | null;
-  lesson_title?: string | null;
-  lesson_subtitle?: string | null;
-  week_number?: number | null;
-  period_number?: number | null;
-  school_name?: string | null;
-  class_name?: string | null;
-  subject_name?: string | null;
-  grade_level?: string | null;
-  term?: string | null;
-  plan_version_id?: string | null;
-  status: string;
-  lifecycle_status?: string;
+  experiment_id: string;
+  grade_level?: null | string;
   is_sandbox?: boolean;
+  lesson_period_id?: null | string;
+  lesson_subtitle?: null | string;
+  lesson_title?: null | string;
+  lifecycle_status?: string;
+  period_number?: null | number;
+  plan_version_id?: null | string;
+  school_name?: null | string;
+  status: string;
+  subject_name?: null | string;
+  term?: null | string;
+  week_number?: null | number;
 };
 
 /** An investigation (study) row in the list — the explicit parent of its experiments. */
 export type InvestigationSummary = {
-  investigation_id: string;
-  investigation_code: string;
-  title: string;
-  description?: string | null;
-  status: string;
+  created_at?: null | string;
+  description?: null | string;
+  ended_at?: null | string;
+  ended_by?: null | string;
   experiment_count: number;
-  ended_at?: string | null;
-  ended_by?: string | null;
-  created_at?: string | null;
+  investigation_code: string;
+  investigation_id: string;
+  status: string;
+  title: string;
 };
 
 /** Whether this server holds the study imported from the published datasets. */
-export type PublishedStudy = { investigation_id: string; imported: boolean };
+export type PublishedStudy = { imported: boolean; investigation_id: string };
 
 /** Full investigation detail: its member experiments. */
 export type InvestigationDetail = InvestigationSummary & {
@@ -282,60 +247,60 @@ export type InvestigationDetail = InvestigationSummary & {
 
 /** Create-investigation payload (the study is created empty; experiments are added after). */
 export type InvestigationCreateRequest = {
+  description?: null | string;
   title: string;
-  description?: string | null;
 };
 
 /** One experiment's rating result within an investigation rollup. */
-export type InvestigationExperimentResult = {
+type InvestigationExperimentResult = {
   experiment_id: string;
+  mean_overall: null | number;
   packet_count: number;
   rated_packet_count: number;
   total_ratings: number;
-  mean_overall: number | null;
 };
 
 /** Rolled-up rater results across all experiments in an investigation's scope. */
 export type InvestigationResultsRollup = {
-  investigation_id: string;
+  distinct_raters: number;
   experiment_count: number;
+  investigation_id: string;
+  mean_overall: null | number;
   packet_count: number;
+  per_experiment: InvestigationExperimentResult[];
   rated_packet_count: number;
   total_ratings: number;
-  distinct_raters: number;
-  mean_overall: number | null;
-  per_experiment: InvestigationExperimentResult[];
 };
 
 /** One row of an offline (bulk) rating import. */
 export type RatingImportRow = {
+  notes?: string;
+  overall_score: number;
   packet_code: string;
   rater_name: string;
-  overall_score: number;
   rubric_scores?: Record<string, number>;
-  notes?: string;
 };
 
 /** The outcome of an offline rating import. */
 export type RatingImportResult = {
-  imported: number;
-  updated: number;
-  skipped: number;
   errors: string[];
+  imported: number;
+  skipped: number;
+  updated: number;
 };
 
 /** One H1 condition (C0–C4) and its rendered base pack. */
 export type CompareConditionPack = {
+  artefact_id: null | string;
   condition_code: string;
-  artefact_id: string | null;
   manifest: ComparePackManifest | null;
 };
 
 /** One band's H2 packs: the shared base (P0) vs the personalised pack (P1). */
 export type CompareBandPack = {
   band: string;
-  learner_id: string;
   base: ComparePackManifest | null;
+  learner_id: string;
   personalised: ComparePackManifest | null;
 };
 
@@ -347,27 +312,27 @@ export type ExperimentComparison = {
 };
 
 /** One MCQ item shown in the journey diagnostic step (no answers exposed). */
-export type DiagnosticQuestionItem = {
+type DiagnosticQuestionItem = {
+  difficulty?: null | string;
   item_id: string;
-  stem: string;
   options: Record<string, string>;
-  difficulty?: string | null;
+  stem: string;
 };
 
 /** A lesson objective with its MCQ items (the diagnostic the student took). */
 export type DiagnosticObjectiveQuestions = {
-  lesson_objective_id: string;
-  objective_text?: string | null;
   items: DiagnosticQuestionItem[];
+  lesson_objective_id: string;
+  objective_text?: null | string;
 };
 
 /** The lesson's per-objective MCQ diagnostic for the journey view. */
 export type DiagnosticQuestions = {
-  plan_version_id: string;
-  subject?: string | null;
-  topic?: string | null;
-  subtopic?: string | null;
   objectives: DiagnosticObjectiveQuestions[];
+  plan_version_id: string;
+  subject?: null | string;
+  subtopic?: null | string;
+  topic?: null | string;
 };
 
 /** Execution launch payload. */
@@ -378,67 +343,62 @@ export type ExperimentExecutionCreateRequest = {
 
 /** Experiment condition run detail. */
 export type ExperimentConditionRun = {
-  condition_run_id: string;
-  execution_id: string;
+  artefact_build_job_id?: null | string;
+  artefact_id?: null | string;
+  artefact_plan_id?: null | string;
   condition_code: ConditionCode;
+  condition_run_id: string;
+  error_message?: null | string;
+  execution_id: string;
+  focal_case_id?: null | string;
   hypothesis: Hypothesis;
+  learner_id?: null | string;
   status: string;
-  artefact_plan_id?: string | null;
-  artefact_build_job_id?: string | null;
-  artefact_id?: string | null;
-  learner_id?: string | null;
-  focal_case_id?: string | null;
-  error_message?: string | null;
 };
 
 /** Experiment focal-case detail. */
 export type ExperimentFocalCase = {
-  focal_case_id: string;
   execution_id: string;
-  learner_id: string;
-  learner_name?: string | null;
+  focal_case_id: string;
   focal_type: FocalCaseType;
-  learner_state_snapshot?: Record<string, unknown> | null;
-  selection_metadata?: Record<string, unknown> | null;
+  learner_id: string;
+  learner_name?: null | string;
+  learner_state_snapshot?: null | Record<string, unknown>;
+  selection_metadata?: null | Record<string, unknown>;
 };
 
 /** Exported evaluation packet detail. */
 export type EvaluationPacket = {
-  packet_id: string;
-  packet_code: string;
+  artefact_ids?: null | string[];
+  condition_run_ids?: null | string[];
   execution_id: string;
+  experiment_focal_case_id?: null | string;
+  export_refs?: null | Record<string, unknown>;
   hypothesis: Hypothesis;
-  status: PacketStatus | string;
+  packet_code: string;
+  packet_id: string;
   primary_condition_run_id: string;
-  experiment_focal_case_id?: string | null;
-  condition_run_ids?: string[] | null;
-  export_refs?: Record<string, unknown> | null;
-  artefact_ids?: string[] | null;
+  /** Packet export state: draft, queued, ready, exported or failed. */
+  status: string;
 };
-
-/** Structured failure category set by the backend worker (null unless failed). */
-export type ExecutionErrorCategory =
-  | "inputs_missing"
-  | "persistence"
-  | "generation"
-  | "cancelled";
 
 /** Execution detail shown in the experiment page. */
 export type ExperimentExecution = {
+  attempt_number: number;
+  condition_runs?: ExperimentConditionRun[];
+  created_at?: null | string;
+  /** Why it failed, classified server-side by exception type: cancelled, generation, inputs_missing or persistence. */
+  error_category?: null | string;
+  error_message?: null | string;
   execution_id: string;
   experiment_id: string;
-  hypothesis: Hypothesis;
-  attempt_number: number;
-  status: ExecutionStatus | string;
-  created_at?: string | null;
-  updated_at?: string | null;
-  error_message?: string | null;
-  /** Why it failed, classified server-side by exception type. */
-  error_category?: ExecutionErrorCategory | string | null;
-  runtime_snapshot?: Record<string, unknown> | null;
-  condition_runs?: ExperimentConditionRun[];
   focal_cases?: ExperimentFocalCase[];
+  hypothesis: Hypothesis;
   packets?: EvaluationPacket[];
+  runtime_snapshot?: null | Record<string, unknown>;
+  /** Execution state: draft, queued, running, succeeded, failed or cancelled. */
+  status: string;
+  updated_at?: null | string;
 };
 
 /** Full experiment detail contract. */
@@ -459,107 +419,105 @@ export type ExperimentPacketExportResponse = {
 /** Builds the query string for the experiment list API. */
 export const buildExperimentQuery = (filters: ExperimentFilters) => {
   const params = new URLSearchParams();
-  if (filters.schoolId) params.set("school_id", filters.schoolId);
-  if (filters.teacherId) params.set("teacher_id", filters.teacherId);
+  if (filters.schoolId) {
+    params.set("school_id", filters.schoolId);
+  }
+  if (filters.teacherId) {
+    params.set("teacher_id", filters.teacherId);
+  }
   if (filters.teacherWorkspaceId) {
     params.set("teacher_workspace_id", filters.teacherWorkspaceId);
   }
-  if (filters.experimentCode) params.set("experiment_code", filters.experimentCode);
-  if (filters.query) params.set("query", filters.query);
-  if (filters.hypothesis) params.set("hypothesis", filters.hypothesis);
-  if (filters.status) params.set("status", filters.status);
+  if (filters.experimentCode) {
+    params.set("experiment_code", filters.experimentCode);
+  }
+  if (filters.query) {
+    params.set("query", filters.query);
+  }
+  if (filters.hypothesis) {
+    params.set("hypothesis", filters.hypothesis);
+  }
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
   return params.toString();
 };
 
 /** Returns the primary human-facing experiment title. */
-export const experimentTitle = (experiment: ExperimentSummary | null) =>
-  experiment?.lesson_title?.trim() ||
-  experiment?.lesson_subtitle?.trim() ||
-  experiment?.experiment_code ||
-  "Experiment";
-
-/** Returns the human-facing subtitle shown under experiment titles. */
-export const experimentSubtitle = (experiment: ExperimentSummary | null) => {
-  const parts = [
-    experiment?.school_name,
-    experiment?.class_name,
-    experiment?.subject_name,
-    experiment?.teacher_name,
-  ]
-    .map((part) => part?.trim())
-    .filter((part): part is string => Boolean(part));
-  return parts.join(" • ");
+export const experimentTitle = (experiment: ExperimentSummary | null) => {
+  const names = [experiment?.lesson_title?.trim(), experiment?.lesson_subtitle?.trim(), experiment?.experiment_code];
+  return names.find((name) => name !== undefined && name !== "") ?? "Experiment";
 };
 
 /** Returns the tone token used for status pills. */
 export const executionStatusTone = (status: string) => {
   const value = status.toLowerCase();
-  if (value.includes("fail")) return "danger";
-  if (value.includes("run")) return "warning";
-  if (value.includes("succeed") || value.includes("complete")) return "success";
+  if (value.includes("fail")) {
+    return "danger";
+  }
+  if (value.includes("run")) {
+    return "warning";
+  }
+  if (value.includes("succeed") || value.includes("complete")) {
+    return "success";
+  }
   return "muted";
 };
 
-/** Returns the expected condition set for a hypothesis, derived from CONDITION_CODES. */
-export const conditionCodesForHypothesis = (hypothesis: Hypothesis): ConditionCode[] =>
-  CONDITION_CODES.filter((code) =>
-    hypothesis === "H1" ? code.startsWith("C") : code.startsWith("P"),
-  );
-
 /** One pipeline step of an experiment, with its generation-log trace (if any). */
-export type ExperimentStoryStage = {
-  key: string;
-  title: string;
-  llm: boolean;
+type ExperimentStoryStage = {
   correlation_ids: string[];
   event_count: number;
-  note: string | null;
+  key: string;
+  llm: boolean;
+  note: null | string;
+  title: string;
 };
 
 /** The scheme-of-work context a lesson sits in (the teacher's starting point). */
 export type ExperimentStoryCurriculum = {
-  subject?: string | null;
-  grade?: string | null;
-  term?: string | null;
-  week?: string | number | null;
-  topic?: string | null;
-  subtopic?: string | null;
+  grade?: null | string;
+  subject?: null | string;
+  subtopic?: null | string;
+  term?: null | string;
+  topic?: null | string;
+  week?: null | number | string;
 };
 
 /** The teacher's authored lesson plan (subset rendered in the story opener). */
 export type ExperimentStoryLessonPlan = {
-  theme?: string | null;
   curriculum_objectives?: { objective_text?: string }[];
-  lesson_plan_objectives?: {
-    lesson_objective_id?: string;
-    objective_text?: string;
-    kc_type?: string | null;
-  }[];
   entry_behaviour?: string[];
   instructional_materials?: string[];
+  lesson_plan_objectives?: {
+    kc_type?: null | string;
+    lesson_objective_id?: string;
+    objective_text?: string;
+  }[];
   references?: string[];
   steps?: LessonStepStructured[];
+  theme?: null | string;
 };
 
 /** An experiment's pipeline as an ordered, log-traceable story. */
 export type ExperimentStory = {
-  experiment_id: string;
-  plan_version_id: string;
-  lesson_title: string | null;
   curriculum?: ExperimentStoryCurriculum | null;
+  experiment_id: string;
   lesson_plan?: ExperimentStoryLessonPlan | null;
+  lesson_title: null | string;
+  plan_version_id: string;
   stages: ExperimentStoryStage[];
 };
 
 /** Summary stats for one condition group (n / mean / sample SD). */
-export type GroupStat = { n: number; mean: number | null; std: number | null; ci?: number };
+export type GroupStat = { ci?: number; mean: null | number; n: number; std: null | number };
 
 /** A two-group contrast: mean difference + significance + effect sizes. */
 export type StatContrast = {
+  cliffs_delta: null | number;
+  cohens_d: null | number;
+  mann_whitney_p: null | number;
   mean_diff: number;
-  mann_whitney_p: number | null;
-  cliffs_delta: number | null;
-  cohens_d: number | null;
 };
 
 /** An adjacent-condition contrast (e.g. C2 vs C1) for the pairwise effect plot. */
@@ -567,52 +525,62 @@ export type ContrastRow = StatContrast & { from: string; to: string };
 
 /** Pass/partial/fail counts per source-grounding criterion + mean composite. */
 export type SourceAuditDescriptives = {
+  criteria: Record<string, { fail: number; partial: number; pass: number }>;
+  mean_score: null | number;
   n_items: number;
   n_ratings: number;
-  mean_score: number | null;
-  criteria: Record<string, { fail: number; partial: number; pass: number }>;
 };
 
 /** One lesson/focal-learner P0->P1 paired score for the H2 paired plot. */
-export type H2Pair = { label: string; p0: number | null; p1: number | null };
+export type H2Pair = { label: string; p0: null | number; p1: null | number };
 
 /**
  * Within-rating paired P0 (base/class) vs P1 (candidate/personalised) comparison —
  * each rating scored both packs for the same focal learner, so the contrast is
  * paired (Wilcoxon signed-rank). `by_focal` holds per-focal-learner paired means.
  */
-export type H2PairedComparison = {
+type H2PairedComparison = {
+  by_focal: H2Pair[];
+  cliffs_delta: null | number;
+  mean_diff: null | number;
   n_pairs: number;
   p0: GroupStat;
   p1: GroupStat;
-  mean_diff: number | null;
-  wilcoxon_p: number | null;
-  cliffs_delta: number | null;
-  by_focal: H2Pair[];
+  wilcoxon_p: null | number;
 };
 
 /** H1/H2 hypothesis tests + chart aggregations over an experiment's ratings. */
 export type ExperimentStatistics = {
   experiment_id: string;
-  /** True when the figures are computed from synthetic dry-run ratings (no expert data yet). */
-  synthetic?: boolean;
   h1: {
+    c0_vs_strongest: null | StatContrast;
     conditions: Record<string, GroupStat>;
-    dimensions: Record<string, Record<string, number | null>>;
     contrasts: ContrastRow[];
-    kruskal_p: number | null;
-    c0_vs_strongest: StatContrast | null;
+    dimensions: Record<string, Record<string, null | number>>;
+    kruskal_p: null | number;
     n_ratings: number;
   };
   h2: {
     conditions: Record<string, GroupStat>;
-    pairs: H2Pair[];
-    p1_vs_p0: StatContrast | null;
+    n_ratings: number;
+    p1_vs_p0: null | StatContrast;
     /** Within-rating paired base-vs-personalised contrast (the personalisation test). */
     paired_p0_p1: H2PairedComparison;
-    n_ratings: number;
+    pairs: H2Pair[];
   };
-  source_audit: SourceAuditDescriptives;
-  inter_rater: { krippendorff_alpha: number | null; n_raters: number; n_items: number };
+  inter_rater: { krippendorff_alpha: null | number; n_items: number; n_raters: number };
   notes: string[];
+  source_audit: SourceAuditDescriptives;
+  /** True when the figures are computed from synthetic dry-run ratings (no expert data yet). */
+  synthetic?: boolean;
 };
+
+/** How many filters narrow the list, beyond the search box and a hypothesis the lane locks. */
+export const activeExperimentFilterCount = (filters: ExperimentFilters, lockedHypothesis?: Hypothesis) =>
+  [
+    filters.schoolId,
+    filters.teacherWorkspaceId,
+    filters.experimentCode,
+    filters.status,
+    lockedHypothesis ? "" : filters.hypothesis,
+  ].filter(Boolean).length;

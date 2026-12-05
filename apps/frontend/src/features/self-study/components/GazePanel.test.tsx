@@ -1,13 +1,14 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { GazeSlot, SessionState } from "@calm/attention";
-import { afterEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { GazePanel } from "./GazePanel";
 
-afterEach(cleanup);
+const slots = (count: number, slot: GazeSlot): GazeSlot[] => Array.from({ length: count }, () => slot);
 
-function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = Array(30).fill("on")): SessionState {
+function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = slots(30, "on")): SessionState {
   return {
     phase: "active",
     overlay: null,
@@ -22,8 +23,15 @@ function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = Array(30).
 }
 
 function panel(s: SessionState) {
-  const handlers = { onOpenData: vi.fn(), onTurnOn: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onStop: vi.fn(), onShowCheckin: vi.fn() };
-  render(<GazePanel state={s} dwellMs={20_000} unseen={0} {...handlers} />);
+  const handlers = {
+    onOpenData: vi.fn(),
+    onTurnOn: vi.fn(),
+    onPause: vi.fn(),
+    onResume: vi.fn(),
+    onStop: vi.fn(),
+    onShowCheckin: vi.fn(),
+  };
+  render(<GazePanel actions={handlers} gaze={{ state: s, dwellMs: 20_000, unseen: 0 }} />);
   return handlers;
 }
 
@@ -45,8 +53,10 @@ it("offers resume while paused, and says the camera is off", () => {
 });
 
 it("shows the last half-minute with the seconds in each colour, leaving chat time and time before tracking uncounted", () => {
-  panel(state({}, [...Array(6).fill("none"), ...Array(16).fill("on"), "neutral", "neutral", ...Array(4).fill("unknown"), "away", "away"]));
-  const trail = screen.getByTestId("gaze-trail").textContent ?? "";
+  panel(
+    state({}, [...slots(6, "none"), ...slots(16, "on"), "neutral", "neutral", ...slots(4, "unknown"), "away", "away"]),
+  );
+  const trail = screen.getByTestId("gaze-trail").textContent;
   expect(trail).toContain("On the lesson 16 s");
   expect(trail).toContain("Looking away 2 s");
   expect(trail).toContain("Not sure 4 s");
@@ -54,7 +64,7 @@ it("shows the last half-minute with the seconds in each colour, leaving chat tim
 });
 
 it("says when no face is in view, and counts that time as looking away", () => {
-  panel(state({}, [...Array(20).fill("on"), "away", ...Array(9).fill("noface")]));
+  panel(state({}, [...slots(20, "on"), "away", ...slots(9, "noface")]));
   expect(screen.getByText("No face in view")).toBeTruthy();
   expect(screen.getByTestId("gaze-trail").textContent).toContain("Looking away 10 s");
 });

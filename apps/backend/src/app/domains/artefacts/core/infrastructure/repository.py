@@ -3,12 +3,14 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 
+from calm.json_types import JsonObject
 from calm.specification.made_from import made_from_of
 from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from calm.versions import VersionHistory
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +19,11 @@ from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,
     ContentApproval,
+)
+from app.domains.artefacts.core.infrastructure.versions import (
+    publish_version,
+    version_body,
+    versions_of,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -102,6 +109,24 @@ class ArtefactRepository:
             .execution_options(populate_existing=True)
         )
         return result.scalars().first()
+
+    async def publish_version(self, db: AsyncSession, artefact: Artefact, number: int) -> bool:
+        return await publish_version(db, artefact, number)
+
+    async def history(self, db: AsyncSession, artefact_id: str) -> VersionHistory | None:
+        artefact = await self.get_artefact(db, artefact_id)
+        if artefact is None:
+            return None
+        approved = (
+            artefact.version if artefact.review_status == ArtefactReviewStatus.APPROVED else None
+        )
+        return VersionHistory(tuple(await versions_of(db, artefact)), approved)
+
+    async def version_body(
+        self, db: AsyncSession, artefact_id: str, number: int
+    ) -> JsonObject | None:
+        artefact = await self.get_artefact(db, artefact_id)
+        return None if artefact is None else await version_body(db, artefact, number)
 
     def record_approval(
         self, db: AsyncSession, *, artefact_id: str, approved_version: int, approved_by: str | None

@@ -4,55 +4,46 @@ import { apiFetch } from "@/shared/api/client";
 
 /** A lesson a guest may study. */
 export type Topic = {
+  grade: null | string;
   plan_version_id: string;
+  subject: null | string;
+  term: null | string;
   title: string;
-  topic: string | null;
-  subject: string | null;
-  grade: string | null;
-  term: string | null;
-  week: number | null;
+  topic: null | string;
+  week: null | number;
 };
 
 /** Where a session stands. */
-export type SessionStatus = "writing" | "ready" | "failed";
+export type SessionStatus = "failed" | "ready" | "writing";
 
 /** A guest's session on a lesson: the lesson's note, or the wait while it is first written. */
 export type StudySession = {
-  session_id: string;
+  failure: null | string;
   plan_version_id: string;
-  title: string;
-  status: SessionStatus;
-  sections_total: number | null;
-  steps: ReviewNoteSection[];
   sections_read: number;
-  failure: string | null;
+  sections_total: null | number;
+  session_id: string;
+  status: SessionStatus;
+  steps: ReviewNoteSection[];
+  title: string;
 };
 
 /** A guest's earlier session, for the sidebar. */
-export type SessionSummary = { session_id: string; title: string; status: SessionStatus; created_at: string };
+export type SessionSummary = { created_at: string; session_id: string; status: SessionStatus; title: string };
 
 /** The tutor's answer about one section. */
 export type TutorReply = { answer: string; refused: boolean };
-
-/** One guest session as a teacher sees it. */
-export type OverviewRow = {
-  session_id: string;
-  title: string;
-  status: SessionStatus;
-  sections_read: number;
-  sections_total: number | null;
-  questions_asked: number;
-  created_at: string;
-};
 
 const GUEST_KEY = "calm:self-study:guest";
 const GUEST_HEADER = "x-self-study-guest";
 
 /** The reason a refused request gives (`too_many_requests`, `guest_unknown`, …), if any. */
-export function refusalOf(error: unknown): string | null {
-  if (!(error instanceof Error)) return null;
+export function refusalOf(error: unknown): null | string {
+  if (!(error instanceof Error)) {
+    return null;
+  }
   try {
-    const detail = (JSON.parse(error.message) as { detail?: unknown }).detail;
+    const { detail } = JSON.parse(error.message) as { detail?: unknown };
     return typeof detail === "string" ? detail : null;
   } catch {
     return null;
@@ -61,20 +52,27 @@ export function refusalOf(error: unknown): string | null {
 
 async function guestToken(): Promise<string> {
   const kept = localStorage.getItem(GUEST_KEY);
-  if (kept) return kept;
-  const { guest_token } = await apiFetch<{ guest_token: string }>("/self-study/guests", { method: "POST" });
-  localStorage.setItem(GUEST_KEY, guest_token);
-  return guest_token;
+  if (kept) {
+    return kept;
+  }
+  const { guest_token: token } = await apiFetch<{ guest_token: string }>("/self-study/guests", { method: "POST" });
+  localStorage.setItem(GUEST_KEY, token);
+  return token;
 }
 
 /** A request as this browser's guest; a token the server no longer knows is replaced once. */
 async function asGuest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const send = async () =>
-    apiFetch<T>(path, { ...init, headers: { ...(init.headers ?? {}), [GUEST_HEADER]: await guestToken() } });
+  const send = async () => {
+    const headers = new Headers(init.headers);
+    headers.set(GUEST_HEADER, await guestToken());
+    return apiFetch<T>(path, { ...init, headers });
+  };
   try {
     return await send();
   } catch (error) {
-    if (refusalOf(error) !== "guest_unknown") throw error;
+    if (refusalOf(error) !== "guest_unknown") {
+      throw error;
+    }
     localStorage.removeItem(GUEST_KEY);
     return send();
   }
@@ -101,7 +99,4 @@ export const askAboutSection = (sessionId: string, stepId: string, question: str
 
 /** Keep how far the guest has read. */
 export const recordReading = (sessionId: string, sectionsRead: number) =>
-  asGuest<void>(`/self-study/sessions/${sessionId}/reading`, json({ sections_read: sectionsRead }));
-
-/** The teacher's list of guest sessions (staff only). */
-export const fetchOverview = () => apiFetch<OverviewRow[]>("/self-study/overview");
+  asGuest<undefined>(`/self-study/sessions/${sessionId}/reading`, json({ sections_read: sectionsRead }));

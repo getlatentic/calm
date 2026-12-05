@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -68,7 +68,7 @@ class ChatFeed:
             return [StoredEvent(e.seq, e.kind, e.data, e.created_at) for e in rows.scalars()]
 
     @asynccontextmanager
-    async def watching(self, thread_id: str) -> AsyncIterator[asyncio.Queue[StoredEvent]]:
+    async def watching(self, thread_id: str) -> AsyncGenerator[asyncio.Queue[StoredEvent]]:
         """A queue of what is handed out for the chat while the block runs."""
         queue: asyncio.Queue[StoredEvent] = asyncio.Queue()
         self._watchers.setdefault(thread_id, set()).add(queue)

@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -13,13 +14,27 @@ from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
 from app.domains.evaluation.api import routes as evaluation_routes
+from app.domains.evaluation.api.deps import rater_identity_reader
+from app.domains.evaluation.domain.records import RaterIdentity
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
+from app.shared.time import utc_now
 
 client = TestClient(app)
 
-_TEST_RATER = Actor(role="rater", auth_id="code|rater-1", full_name="Rater One")
+_TEST_USER = uuid.uuid4()
+_TEST_RATER = Actor(
+    role="rater", auth_id="code|rater-1", full_name="Rater One", teacher_id=_TEST_USER
+)
+
+
+class _TestIdentities:
+    """The signed-in rater's profile: ``RATER-TEST``."""
+
+    async def rater_identity_for_user(self, *, user_id: uuid.UUID) -> RaterIdentity | None:
+        now = utc_now()
+        return RaterIdentity(uuid.uuid4(), "RATER-TEST", "Rater One", user_id, now, now)
 
 
 async def _noop_enforce(*_args, **_kwargs) -> None:
@@ -139,6 +154,7 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     # this is a transport-layer test, so act as a rater and short-circuit the
     # Casbin enforcer (its own behaviour is covered in test_authz.py).
     app.dependency_overrides[get_actor] = lambda: _TEST_RATER
+    app.dependency_overrides[rater_identity_reader] = _TestIdentities
     monkeypatch.setattr(authz, "enforce", _noop_enforce)
     app.dependency_overrides[get_db] = _fake_db
     monkeypatch.setattr(evaluation_routes, "generate_h1_worksheet", _fake_export)

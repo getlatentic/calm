@@ -1,5 +1,10 @@
+import type { ReactNode } from "react";
+
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+
 import { misconceptionText } from "../services/raterPresentation";
 import { EvaluationObjectiveState } from "../types";
+import { Eyebrow } from "./Eyebrow";
 
 /**
  * Friendly rater-facing labels for the assigned-band enum
@@ -19,19 +24,53 @@ const SIGNAL_LABELS: Record<string, string> = {
   high: "High",
 };
 
-function friendlyBand(band: string | null | undefined): string {
-  if (!band) return "—";
+function friendlyBand(band: null | string | undefined): string {
+  if (!band) {
+    return "—";
+  }
   return BAND_LABELS[band.toLowerCase()] ?? band;
 }
 
-function friendlySignal(value: string | null | undefined): string {
-  if (!value) return "—";
+function friendlySignal(value: null | string | undefined): string {
+  if (!value) {
+    return "—";
+  }
   return SIGNAL_LABELS[value.toLowerCase()] ?? value;
 }
 
 function objectiveLabel(state: EvaluationObjectiveState, ordinal: number): string {
   const text = state.objective_text?.trim();
   return text ? `Objective ${ordinal}: ${text}` : `Objective ${ordinal}`;
+}
+
+function StateRow({ state, index }: { index: number; state: EvaluationObjectiveState }) {
+  const ordinal = index + 1;
+  const misconception = misconceptionText(state) ?? "None recorded";
+  return (
+    <TableRow>
+      <TableCell className="leading-snug">{objectiveLabel(state, ordinal)}</TableCell>
+      <TableCell className="font-medium">{friendlyBand(state.band)}</TableCell>
+      <TableCell>{friendlySignal(state.confidence)}</TableCell>
+      <TableCell>{friendlySignal(state.perceived_difficulty)}</TableCell>
+      <TableCell className="leading-snug">{misconception}</TableCell>
+    </TableRow>
+  );
+}
+
+function StatePanel({ title, hint, children }: { children: ReactNode; hint: string; title: string }) {
+  return (
+    <div className="space-y-3 rounded-none border border-border bg-muted p-4">
+      <div className="space-y-1">
+        <Eyebrow>{title}</Eyebrow>
+        <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function TableScroll({ children }: { children: ReactNode }) {
+  return <div className="overflow-x-auto">{children}</div>;
 }
 
 /**
@@ -48,48 +87,33 @@ export function LearnerObjectiveStateTable({
   title = "Per-objective learner state",
   hint = "What this learner needs, objective by objective. Use this to judge whether the learner version fits.",
 }: {
+  hint?: string;
   states: EvaluationObjectiveState[] | undefined;
   title?: string;
-  hint?: string;
 }) {
-  if (!states || states.length === 0) return null;
+  if (!states || states.length === 0) {
+    return null;
+  }
   return (
-    <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-          {title}
-        </p>
-        <p className="text-xs leading-relaxed text-[color:var(--muted)]">{hint}</p>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm text-[color:var(--ink)]">
-          <thead>
-            <tr className="border-b border-[color:var(--line)] text-left text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--muted)]">
-              <th className="py-2 pr-3">Objective</th>
-              <th className="px-3 py-2">Profile</th>
-              <th className="px-3 py-2">Confidence</th>
-              <th className="px-3 py-2">Difficulty</th>
-              <th className="pl-3 py-2">Misconception</th>
-            </tr>
-          </thead>
-          <tbody>
+    <StatePanel hint={hint} title={title}>
+      <TableScroll>
+        <Table className="text-foreground">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Objective</TableHead>
+              <TableHead>Profile</TableHead>
+              <TableHead>Confidence</TableHead>
+              <TableHead>Difficulty</TableHead>
+              <TableHead>Misconception</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {states.map((state, index) => (
-              <tr
-                key={state.lesson_objective_id}
-                className="border-b border-[color:var(--line)] align-top last:border-b-0"
-              >
-                <td className="py-3 pr-3 leading-snug">{objectiveLabel(state, index + 1)}</td>
-                <td className="px-3 py-3 font-medium">{friendlyBand(state.band)}</td>
-                <td className="px-3 py-3">{friendlySignal(state.confidence)}</td>
-                <td className="px-3 py-3">{friendlySignal(state.perceived_difficulty)}</td>
-                <td className="pl-3 py-3 leading-snug">
-                  {misconceptionText(state) ?? "None recorded"}
-                </td>
-              </tr>
+              <StateRow key={state.lesson_objective_id} index={index} state={state} />
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </TableBody>
+        </Table>
+      </TableScroll>
+    </StatePanel>
   );
 }

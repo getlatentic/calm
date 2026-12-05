@@ -93,7 +93,7 @@ async def test_concurrent_create_school_one_wins(run_race, count_rows) -> None:
     async def op(session, i):
         return await SchoolApplicationService().create_school(
             db=session,
-            payload=SchoolCreateRequest(name="Race High", school_code="RACE"),
+            payload=SchoolCreateRequest(name="Race High"),
         )
 
     out = await run_race(op, lambda e: isinstance(e, SchoolApplicationError) and _is_409(e), n=_N)
@@ -101,7 +101,7 @@ async def test_concurrent_create_school_one_wins(run_race, count_rows) -> None:
     assert out.others == [], f"a lost race surfaced as a non-409 error: {out.others}"
     assert len(out.wins) == 1
     assert len(out.conflicts) == _N - 1
-    assert await count_rows(School, code="RACE") == 1
+    assert await count_rows(School, name="Race High") == 1
 
 
 async def test_concurrent_ingest_event_one_wins(run_race, count_rows) -> None:

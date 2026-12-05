@@ -1,31 +1,39 @@
+import type { ReactElement } from "react";
+
 import { StudentProvider, useStudentAuth } from "@/features/student/context/StudentContext";
-import ChangePasswordPage from "@/features/student/pages/ChangePasswordPage";
-import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import StudentLoginPage from "@/features/student/pages/StudentLoginPage";
 import StudentWorkspacePage from "@/features/student/pages/StudentWorkspacePage";
+import { assertNever } from "@/shared/lib/assertNever";
 
-function StudentRoot() {
-  const { student, isLoading } = useStudentAuth();
-  const { data: me } = useAuthMe();
+import { LoadingScreen } from "./NoticePages";
 
-  if (me?.password_change_required) return <ChangePasswordPage />;
+type StudentRootView = "loading" | "signedOut" | "workspace";
 
+function studentRootView(isLoading: boolean, signedIn: boolean): StudentRootView {
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-(--sunken)">
-        <div className="text-muted-foreground animate-pulse">Loading...</div>
-      </div>
-    );
+    return "loading";
   }
-
-  if (!student) {
-    return <StudentLoginPage />;
-  }
-
-  return <StudentWorkspacePage />;
+  return signedIn ? "workspace" : "signedOut";
 }
 
-/** `/research/student` — portal login until a learner binding resolves. */
+function StudentRoot(): ReactElement {
+  const { student, isLoading } = useStudentAuth();
+
+  const view = studentRootView(isLoading, Boolean(student));
+
+  switch (view) {
+    case "loading":
+      return <LoadingScreen />;
+    case "signedOut":
+      return <StudentLoginPage />;
+    case "workspace":
+      return <StudentWorkspacePage />;
+    default:
+      return assertNever(view);
+  }
+}
+
+/** `/learn` — portal login until a learner binding resolves. */
 export function StudentRootRoute() {
   return (
     <StudentProvider>

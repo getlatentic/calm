@@ -2,16 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addWorkspacePlugin,
+  type Assignment,
+  getTeaching,
   getWorkspace,
   getWorkspacePlugins,
   getWorkspaces,
   inviteTo,
   removeMember,
   removeWorkspacePlugin,
+  renameClass,
   revokeInvite,
-  getTeaching,
   setTeaching,
-  type Assignment,
   type WorkspacePlugins,
   type WorkspaceTeaching,
 } from "./api";
@@ -25,7 +26,9 @@ export const useMyWorkspaces = () => useQuery({ queryKey: MINE, queryFn: getWork
 export function useWorkspace(id: string) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: one(id), queryFn: () => getWorkspace(id) });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: one(id) });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: one(id) });
+  };
   const invite = useMutation({ mutationFn: (email: string) => inviteTo(id, email), onSuccess: refresh });
   const revoke = useMutation({ mutationFn: (inviteId: string) => revokeInvite(id, inviteId), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (userId: string) => removeMember(id, userId), onSuccess: refresh });
@@ -44,14 +47,14 @@ export function useWorkspacePlugins(id: string) {
     void queryClient.invalidateQueries({ queryKey: ["teacherPreferences"] });
   };
   const change = useMutation({
-    mutationFn: ({ folder, add }: { folder: string; add: boolean }) =>
+    mutationFn: ({ folder, add }: { add: boolean; folder: string }) =>
       add ? addWorkspacePlugin(id, folder) : removeWorkspacePlugin(id, folder),
     onSuccess: saved,
   });
-  return { plugins: query.data, change };
+  return { plugins: query.data, isError: query.isError, change };
 }
 
-export const teachingKey = (id: string) => ["workspace", id, "teaching"] as const;
+const teachingKey = (id: string) => ["workspace", id, "teaching"] as const;
 
 /** A workspace's classes and who teaches each subject, with the owner's way to change it. */
 export function useWorkspaceTeaching(id: string) {
@@ -65,5 +68,13 @@ export function useWorkspaceTeaching(id: string) {
       void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
     },
   });
-  return { teaching: query.data, assign };
+  const rename = useMutation({
+    mutationFn: ({ classId, name }: { classId: string; name: string }) => renameClass(id, classId, name),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: teachingKey(id) });
+      // The class's name is in the sidebar, the crumbs and every page that names the class.
+      void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
+    },
+  });
+  return { teaching: query.data, isError: query.isError, assign, rename };
 }

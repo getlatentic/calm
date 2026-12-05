@@ -18,7 +18,7 @@ export const getStudyRatingsTally = (planVersionIds: string[]): Promise<StudyRat
   apiFetch<StudyRatingsTally[]>(
     `/evaluation/study-ratings/tally?${planVersionIds
       .map((id) => `plan_version_id=${encodeURIComponent(id)}`)
-      .join("&")}`
+      .join("&")}`,
   );
 
 /** Who rated the experiment's lesson in the study, set by set, and which lessons Part 2 compared. */
@@ -31,9 +31,7 @@ export const getStudyLessonResults = (experimentId: string): Promise<LessonResul
 
 /** A study's ratings across its lessons, described, with each objective as a data point. */
 export const getStudyWideResults = (investigationId: string): Promise<StudyWideResults> =>
-  apiFetch<StudyWideResults>(
-    `/experiments/investigations/${encodeURIComponent(investigationId)}/study-results`
-  );
+  apiFetch<StudyWideResults>(`/experiments/investigations/${encodeURIComponent(investigationId)}/study-results`);
 
 /** The rating instrument the study's raters used. */
 export const getStudyInstrument = (): Promise<StudyInstrument> =>

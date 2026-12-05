@@ -1,32 +1,26 @@
-import { Button } from "@/shared/components/ui/button";
-import { useParams, useSearchParams } from "@/shared/router";
+import { useParams } from "react-router";
+
 import type { StudySession } from "@/features/self-study/api/selfStudy";
+
 import { NotePane } from "@/features/self-study/components/NotePane";
 import { ReadingView } from "@/features/self-study/components/ReadingView";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
+import {
+  PageMessage,
+  PreparingLayout,
+  RetryBox,
+  RetryMessage,
+} from "@/features/self-study/components/SessionPageParts";
 import { WritingCard } from "@/features/self-study/components/WritingCard";
 import { useStartSession, useStudySession } from "@/features/self-study/hooks/useSelfStudy";
+import { resolveSessionPage } from "@/features/self-study/services/sessionPageView";
+import { Button } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
+import { useSearchParams } from "@/shared/router";
 
-/**
- * One self-study session: the lesson, with the chat in a corner. The sidebar starts closed so the
- * lesson has the room.
- */
-export function SelfStudySessionPage() {
-  const { sessionId = "" } = useParams<{ sessionId: string }>();
-  const guided = useSearchParams().get("guided") === "1";
-  const { data: session, isLoading, isError } = useStudySession(sessionId);
-
-  if (isLoading) return <Frame title="Loading…" sessionId={sessionId} body={<p className="p-6 text-sm text-ink-2">Loading…</p>} />;
-  if (isError || !session) {
-    return <Frame title="Not found" sessionId={sessionId} body={<p className="p-6 text-sm text-ink-2">This session isn't on this browser. Start a new topic from the sidebar.</p>} />;
-  }
-  const body = session.status === "ready" ? <ReadingView session={session} guided={guided} /> : <PreparingView session={session} />;
-  return <Frame title={session.title} sessionId={sessionId} body={body} />;
-}
-
-function Frame({ title, sessionId, body }: { title: string; sessionId: string; body: React.ReactNode }) {
+function Frame({ title, sessionId, body }: { body: React.ReactNode; sessionId: string; title: string }) {
   return (
-    <SelfStudyShell title={title} activeId={sessionId} sidebarOpen={false}>
+    <SelfStudyShell activeId={sessionId} sidebarOpen={false} title={title}>
       {body}
     </SelfStudyShell>
   );
@@ -39,16 +33,56 @@ function PreparingView({ session }: { session: StudySession }) {
     session.status === "writing" ? (
       <WritingCard />
     ) : (
-      <div className="grid justify-items-start gap-3">
-        <p className="text-sm text-ink">The lesson couldn’t be opened just now.</p>
-        <Button size="sm" isLoading={retry.isPending} onClick={() => retry.mutate({ planVersionId: session.plan_version_id, guided: false })}>
+      <RetryBox>
+        <RetryMessage>The lesson couldn’t be opened just now.</RetryMessage>
+        <Button
+          isLoading={retry.isPending}
+          size="sm"
+          onClick={() => retry.mutate({ planVersionId: session.plan_version_id, guided: false })}
+        >
           Try again
         </Button>
-      </div>
+      </RetryBox>
     );
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <NotePane session={session} before={before} />
-    </div>
+    <PreparingLayout>
+      <NotePane before={before} session={session} />
+    </PreparingLayout>
   );
+}
+
+/**
+ * One self-study session: the lesson, with the chat in a corner. The sidebar starts closed so the
+ * lesson has the room.
+ */
+export function SelfStudySessionPage() {
+  const { sessionId = "" } = useParams();
+  const guided = useSearchParams().get("guided") === "1";
+  const { data: session, isLoading, isError } = useStudySession(sessionId);
+  const view = resolveSessionPage({ isLoading, isError, session });
+
+  switch (view.kind) {
+    case "loading":
+      return <Frame body={<PageMessage>Loading…</PageMessage>} sessionId={sessionId} title="Loading…" />;
+    case "notFound":
+      return (
+        <Frame
+          body={<PageMessage>This session isn't on this browser. Start a new topic from the sidebar.</PageMessage>}
+          sessionId={sessionId}
+          title="Not found"
+        />
+      );
+    case "preparing":
+      return <Frame body={<PreparingView session={view.session} />} sessionId={sessionId} title={view.session.title} />;
+    case "reading":
+      return (
+        <Frame
+          body={<ReadingView guided={guided} session={view.session} />}
+          sessionId={sessionId}
+          title={view.session.title}
+        />
+      );
+    default:
+      return assertNever(view);
+  }
 }

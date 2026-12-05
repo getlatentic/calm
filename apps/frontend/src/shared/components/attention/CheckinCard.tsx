@@ -9,13 +9,9 @@ import { DockCard } from "./DockCard";
 export function CheckinCard({ onChoose }: { onChoose: (choice: "check_in" | "continue_learning") => void }) {
   return (
     <DockCard
-      testId="checkin-card"
-      label="Optional check-in"
-      title="Would you like to check how you are following this section?"
-      description="It takes a few seconds and is optional."
       actions={
         <>
-          <Button variant="ghost" size="sm" onClick={() => onChoose("continue_learning")}>
+          <Button size="sm" variant="ghost" onClick={() => onChoose("continue_learning")}>
             Not now
           </Button>
           <Button size="sm" onClick={() => onChoose("check_in")}>
@@ -23,6 +19,10 @@ export function CheckinCard({ onChoose }: { onChoose: (choice: "check_in" | "con
           </Button>
         </>
       }
+      description="It takes a few seconds and is optional."
+      label="Optional check-in"
+      testId="checkin-card"
+      title="Would you like to check how you are following this section?"
     />
   );
 }

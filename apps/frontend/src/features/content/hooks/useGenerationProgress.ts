@@ -1,15 +1,14 @@
-import { useProgressLines } from "@/features/content-chat/useProgressLines";
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 
-import { ContentTypeSlug } from "@calm/react";
+import { useProgressLines } from "@/features/content-chat/useProgressLines";
 
 /**
  * What the agent making a lesson's content of one type is doing, read now and then while
  * `running`. Empty when nothing is running, but for a run that stopped and is `kept`.
  */
 export function useGenerationProgress(
-  planVersionId: string | null,
-  type: ContentTypeSlug,
+  planVersionId: null | string,
+  type: string,
   running: boolean,
   keep = false,
 ): ProgressLine[] {

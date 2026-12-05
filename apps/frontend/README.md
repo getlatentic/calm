@@ -29,12 +29,70 @@ Run `demo_lesson` and `mcp_app_view` with `--spec`.
 Start the backend and the app first. For a local backend on port 8000, set `CYPRESS_API_URL=http://localhost:8000`.
 The specs sign in with the seeded codes `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`.
 
-| Variable | Sets | Default |
-| --- | --- | --- |
-| `CYPRESS_BASE_URL` | The app address | `http://localhost:3000` |
-| `CYPRESS_API_URL` | The API address | `http://localhost:8010` |
-| `CYPRESS_LESSON_ID` | The lesson for `everyday_path` | A random lesson that no experiment studies |
-| `CYPRESS_EXPERIMENT_ID` | The experiment for `research_path` | The experiment that `everyday_path` made |
+| Variable                | Sets                               | Default                                    |
+| ----------------------- | ---------------------------------- | ------------------------------------------ |
+| `CYPRESS_BASE_URL`      | The app address                    | `http://localhost:3000`                    |
+| `CYPRESS_API_URL`       | The API address                    | `http://localhost:8010`                    |
+| `CYPRESS_LESSON_ID`     | The lesson for `everyday_path`     | A random lesson that no experiment studies |
+| `CYPRESS_EXPERIMENT_ID` | The experiment for `research_path` | The experiment that `everyday_path` made   |
+
+## Visual regression tests
+
+Playwright photographs every route, as every role, at 1440 px (`desktop`) and 390 px (`mobile`).
+It also photographs menus, the sidebar, the syllabus and dialog openers, and each page while its API hangs and after it fails.
+The suite is read-only. It clicks no control that writes, and it aborts any request that is not a read and fails the test.
+
+```bash
+npm run visual          # compare the app at VISUAL_BASE_URL with the committed baselines
+npm run visual:update   # replace the baselines: only from a known-good commit, see below
+npm run visual:report   # open the HTML report of the last run
+```
+
+The routes and roles are in `tests/visual/data/routes.ts`. The pages open records of the seeded development database (`tests/visual/data/seed-ids.ts`). Roles sign in with the seeded codes (`teacher-1`, `researcher`, `admin`, `student-1`, `rater-1`).
+
+| Variable                 | Sets                                                                      | Default                 |
+| ------------------------ | ------------------------------------------------------------------------- | ----------------------- |
+| `VISUAL_BASE_URL`        | The app address                                                           | `http://localhost:3000` |
+| `VISUAL_API_URL`         | The API address that the loading and failed states block                  | `http://localhost:8010` |
+| `VISUAL_BROWSER_CHANNEL` | An installed browser, such as `chrome`, in place of Playwright's Chromium | Playwright's Chromium   |
+
+### Baselines
+
+A baseline is a picture of a known-good build. Make baselines from a known-good commit and never from the code under test, because a change that breaks a page would then become the baseline for that page.
+
+```bash
+git worktree add --detach ../baseline <known-good-commit>
+cd ../baseline && npm install && npm run dev --workspace @app/frontend -- --port 3101 --strictPort
+# in the code under test:
+VISUAL_BASE_URL=http://localhost:3101 npm run visual:update
+git add tests/visual/__screenshots__
+```
+
+To check a refactor, serve the refactored code on another port and compare:
+
+```bash
+VISUAL_BASE_URL=http://localhost:3102 npm run visual
+```
+
+A failed test writes the expected, actual and diff images to `playwright-visual-results/` and to the report.
+Read each diff. Update a baseline only when the new picture is the intended one.
+
+The pixel limit for one picture is `NOISE_FLOOR_PIXELS` in `playwright.visual.config.ts`: 0. Two captures of the same build, 401 pictures each, were identical except one: the teacher's content page differed by 2346 pixels in its side navigation, so that page is allowed 4000.
+A page that differs between two captures of the same build gets its own limit in `tests/visual/data/tolerances.ts`.
+
+### CI
+
+Baselines and CI must use the same browser build, the same fonts and the same Playwright version (`1.65.2`).
+Make the baselines and run CI in the same image, and do not set `VISUAL_BROWSER_CHANNEL`:
+
+```bash
+docker run --rm --ipc=host -v "$PWD":/work -w /work \
+  -e CI=1 -e VISUAL_BASE_URL=http://host.docker.internal:3102 \
+  mcr.microsoft.com/playwright:v1.65.2-noble npm run visual --workspace @app/frontend
+```
+
+Raise the image tag together with `@playwright/test` and regenerate all baselines in the same change.
+The committed baselines were made with a locally installed Chrome. Regenerate them in this image before CI relies on them.
 
 ## Files
 
@@ -44,5 +102,6 @@ src/routes/        the route table
 src/features/      one folder per feature: pages, components, hooks, and API calls
 src/shared/        the API client, UI components, and hooks that features share
 cypress/           the end-to-end tests
+tests/visual/      the visual regression tests and their baselines
 public/_redirects  sends every deep link to the app on Cloudflare Pages
 ```

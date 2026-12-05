@@ -30,6 +30,7 @@ from calm.engine.tool_calls import tool_caller
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import split_plan
 from calm.plugins.content_types import BuiltIn
+from calm.versions import MaterialVersion, VersionHistory
 from mcp.server import MCPServer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,6 +93,8 @@ class InMemoryPlanning:
         #: The plans saved, by plan ID, each at its latest version.
         self.plans: dict[str, tuple[str, JsonObject]] = {}
         self.revised: list[JsonObject] = []
+        #: Every version of each plan, oldest first: version ``n`` is the ``n``-th.
+        self.versions: dict[str, list[tuple[str, JsonObject]]] = {}
 
     async def lesson(self, session_id: str) -> PlanLesson | None:
         if session_id != LESSON:
@@ -110,6 +113,26 @@ class InMemoryPlanning:
         lesson, sections = split_plan(content)
         return PlanRecord(plan_id, LESSON, version_id, lesson, sections)
 
+    async def at_version(self, plan_id: str, number: int) -> PlanRecord | None:
+        kept = self.versions.get(plan_id, [])
+        if not 1 <= number <= len(kept):
+            return None
+        version_id, content = kept[number - 1]
+        lesson, sections = split_plan(content)
+        return PlanRecord(plan_id, LESSON, version_id, lesson, sections)
+
+    async def history(self, plan_id: str) -> VersionHistory | None:
+        kept = self.versions.get(plan_id)
+        if not kept:
+            return None
+        return VersionHistory(
+            tuple(
+                MaterialVersion(number=n, based_on=n - 1 or None, created_at=None)
+                for n in range(1, len(kept) + 1)
+            ),
+            None,
+        )
+
     async def revise(
         self,
         plan_id: str,
@@ -117,17 +140,24 @@ class InMemoryPlanning:
         content: JsonObject,
         *,
         generator: JsonObject,
+        based_on: int | None = None,
+        made_in: str | None = None,
     ) -> str:
         issues = await self.issues(session_id, content, strict=True)
         if issues:
             raise PlanRefusedError(issues)
-        version_id, saved = self.plans[plan_id]
+        kept = self.versions[plan_id]
+        version_id, saved = kept[-1] if based_on is None else kept[based_on - 1]
         if split_plan(saved) == split_plan(content):
             return version_id
         self.revised.append(content)
         self.generators.append(generator)
-        self.plans[plan_id] = (f"LPV-REVISED-{len(self.revised)}", content)
+        self._keep(plan_id, f"LPV-REVISED-{len(self.revised)}", content)
         return self.plans[plan_id][0]
+
+    def _keep(self, plan_id: str, version_id: str, content: JsonObject) -> None:
+        self.plans[plan_id] = (version_id, content)
+        self.versions.setdefault(plan_id, []).append((version_id, content))
 
     async def issues(
         self, session_id: str, content: JsonObject, *, strict: bool = False
@@ -142,6 +172,7 @@ class InMemoryPlanning:
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         issues = await self.issues(session_id, content)
         if issues:
@@ -149,7 +180,7 @@ class InMemoryPlanning:
         self.saved.append((session_id, content, author))
         self.source_types.append(source_type)
         self.generators.append(generator)
-        self.plans[f"LP-IMPORTED-{len(self.saved)}"] = (f"LPV-IMPORTED-{len(self.saved)}", content)
+        self._keep(f"LP-IMPORTED-{len(self.saved)}", f"LPV-IMPORTED-{len(self.saved)}", content)
         return f"LPV-IMPORTED-{len(self.saved)}"
 
 

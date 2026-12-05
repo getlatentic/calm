@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cellOf, judgementLabel, ratersOf } from "./ratingGrid";
 import { ComparativeJudgement } from "./types";
 
-const judgement = (choice: string, favoured: string | null): ComparativeJudgement => ({
+const judgement = (choice: string, favoured: null | string): ComparativeJudgement => ({
   rater: "rater-3",
   packet: "h2-pkt-002",
   shown_as: "B",

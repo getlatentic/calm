@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import type { PlanDiff } from "../lib/planDiff";
-import { AgentChangeBanner } from "./AgentChangeBanner";
 
-afterEach(cleanup);
+import { AgentChangeBanner } from "./AgentChangeBanner";
 
 const diff: PlanDiff = {
   overall: [],
@@ -14,35 +13,19 @@ const diff: PlanDiff = {
       stepId: "S3",
       title: "Use brackets",
       kind: "changed",
-      changes: [
-        { label: "Teacher", before: "Models it.", after: "Models it twice." },
-      ],
+      changes: [{ label: "Teacher", before: "Models it.", after: "Models it twice." }],
     },
   ],
 };
 
 it("says how many steps changed", () => {
-  render(
-    <AgentChangeBanner
-      number={2}
-      diff={diff}
-      onUndo={vi.fn()}
-      isUndoing={false}
-    />,
-  );
+  render(<AgentChangeBanner diff={diff} isUndoing={false} number={2} onUndo={vi.fn()} />);
 
   expect(screen.getByText(/Version 2 · 1 step changed/)).toBeTruthy();
 });
 
 it("shows the change beside the old words only when asked", () => {
-  render(
-    <AgentChangeBanner
-      number={2}
-      diff={diff}
-      onUndo={vi.fn()}
-      isUndoing={false}
-    />,
-  );
+  render(<AgentChangeBanner diff={diff} isUndoing={false} number={2} onUndo={vi.fn()} />);
   expect(screen.queryByText("Models it twice.")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Compare" }));
@@ -54,15 +37,7 @@ it("shows the change beside the old words only when asked", () => {
 
 it("goes back when asked, and says when it could not", () => {
   const onUndo = vi.fn();
-  render(
-    <AgentChangeBanner
-      number={2}
-      diff={diff}
-      onUndo={onUndo}
-      isUndoing={false}
-      error="Couldn't undo."
-    />,
-  );
+  render(<AgentChangeBanner diff={diff} error="Couldn't undo." isUndoing={false} number={2} onUndo={onUndo} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 

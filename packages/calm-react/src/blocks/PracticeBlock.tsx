@@ -1,88 +1,35 @@
-import { useEffect, useRef, useState } from "react";
-import { PracticeBlock as PracticeBlockType } from "./lesson-schema";
-import { stripSourceCitations } from "../text/strip-source-citations";
-
 import { RichText } from "../text/RichText";
+import { stripSourceCitations } from "../text/strip-source-citations";
+import { AnswerBox, BlockTitle, CheckAnswerButton, Hints, PracticeCard, QuestionText } from "./BlockParts";
+import { PracticeBlock as PracticeBlockType } from "./lesson-schema";
+import { usePracticeAnswer } from "./usePracticeAnswer";
 
-declare global {
-  interface Window {
-    MathJax?: {
-      typesetPromise?: (elements?: Element[]) => Promise<unknown>;
-      startup?: { promise?: Promise<unknown> };
-    };
+function PracticeAnswer({ answer, shown, onReveal }: { answer: string; onReveal: () => void; shown: boolean }) {
+  if (!shown) {
+    return <CheckAnswerButton onCheck={onReveal} />;
   }
+  return (
+    <AnswerBox>
+      <RichText prepare={stripSourceCitations} text={answer} />
+    </AnswerBox>
+  );
 }
 
 export function PracticeBlock({ block }: { block: PracticeBlockType }) {
-  const [showAnswer, setShowAnswer] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (
-      !showAnswer ||
-      !containerRef.current ||
-      !window.MathJax?.typesetPromise
-    ) {
-      return;
-    }
-
-    const container = containerRef.current;
-    const run = async () => {
-      try {
-        await window.MathJax?.startup?.promise;
-        await window.MathJax?.typesetPromise?.([container]);
-      } catch (error) {
-        console.error("MathJax practice answer typesetting failed", error);
-      }
-    };
-
-    void run();
-  }, [showAnswer, block.answer]);
+  const { showAnswer, reveal, boxRef } = usePracticeAnswer(block.answer);
+  const hints = block.hints ?? [];
+  const hasHints = hints.length > 0;
 
   return (
-    <div
-      ref={containerRef}
-      className="my-6 border-t border-[color:var(--line)] pt-5"
-    >
-      <div className="mb-3 font-bold uppercase tracking-wider text-[color:var(--ink)] text-xs">
-        Your Turn
-      </div>
-      <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
-        <RichText text={block.question} prepare={stripSourceCitations} />
-      </div>
+    <PracticeCard boxRef={boxRef}>
+      <BlockTitle tone="foreground">Your Turn</BlockTitle>
+      <QuestionText>
+        <RichText prepare={stripSourceCitations} text={block.question} />
+      </QuestionText>
 
-      {showAnswer ? (
-        <div className="rounded bg-[color:var(--accent-soft)] p-3 text-sm text-[color:var(--accent-deep)] animate-in fade-in">
-          <span className="font-bold">Answer: </span>
-          <div className="inline-block align-middle prose prose-sm max-w-none">
-            <RichText text={block.answer} prepare={stripSourceCitations} />
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => setShowAnswer(true)}
-          className="rounded-md bg-[color:var(--surface-raised)] px-4 py-2 text-sm font-medium text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--surface-sunken)] transition-colors"
-        >
-          Check Answer
-        </button>
-      )}
+      <PracticeAnswer answer={block.answer} shown={showAnswer} onReveal={reveal} />
 
-      {block.hints && block.hints.length > 0 && (
-        <div className="mt-4 text-xs text-[color:var(--muted)]">
-          <details>
-            <summary className="cursor-pointer hover:underline">
-              Need a hint?
-            </summary>
-            <ul className="mt-2 list-disc pl-4 space-y-1">
-              {block.hints.map((hint, idx) => (
-                <li key={idx}>
-                  <RichText text={hint} prepare={stripSourceCitations} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
-      )}
-    </div>
+      {hasHints && <Hints hints={hints}>{(hint) => <RichText prepare={stripSourceCitations} text={hint} />}</Hints>}
+    </PracticeCard>
   );
 }

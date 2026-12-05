@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import type { PlanVersionSummary } from "../hooks/useSessionPlans";
+
 import { PlanHistory } from "./PlanHistory";
 
 const state = vi.hoisted(() => ({ summaries: [] as unknown[] }));
@@ -33,14 +34,7 @@ vi.mock("../hooks/usePlanVersion", () => ({
   }),
 }));
 
-afterEach(cleanup);
-
-const version = (
-  version_id: string,
-  created_at: string,
-  source_type: string,
-  status = "approved",
-) =>
+const version = (version_id: string, created_at: string, source_type: string, status = "approved") =>
   ({
     plan_id: "P1",
     version_id,

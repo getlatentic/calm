@@ -1,31 +1,24 @@
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { arrangeLearners, type LearnerOrder } from "../lib/arrangeLearners";
-import { classLearnersQuery } from "../lib/classLearnersQuery";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
-/** The learners of the class the teacher has open, each with their latest class test. */
+import type { LearnerOrder } from "../lib/learnerOrder";
+
+import { type LearnerFilter, listClassLearnerPage } from "../lib/classLearnersQuery";
+
+/** The class the teacher has open, a page at a time, searched, filtered, in the order chosen. */
 export function useLearnerList() {
   const { currentWorkspace } = useTeachingWorkspace();
   const [search, setSearch] = useState("");
   const [order, setOrder] = useState<LearnerOrder>("attention");
+  const [filter, setFilter] = useState<LearnerFilter>("all");
   const workspaceId = currentWorkspace?.id ?? "";
-
-  const learnersQuery = useQuery(classLearnersQuery(workspaceId));
-
-  const everyone = learnersQuery.data?.learners;
-  const learners = useMemo(() => arrangeLearners(everyone ?? [], search, order), [everyone, search, order]);
-  const notesToReview = (everyone ?? []).reduce((sum, learner) => sum + learner.notes_to_review, 0);
-
-  return {
-    learnersQuery,
-    learners,
-    total: everyone?.length ?? 0,
-    notesToReview,
-    search,
-    setSearch,
-    order,
-    setOrder,
-  };
+  const { query, page, setPage } = usePagedQuery({
+    queryKey: ["learners", "class", workspaceId, "page"],
+    filters: [search, order, filter],
+    fetchPage: (next) => listClassLearnerPage(workspaceId, { search, order, filter }, next),
+    enabled: Boolean(workspaceId),
+  });
+  return { query, page, setPage, search, setSearch, order, setOrder, filter, setFilter };
 }

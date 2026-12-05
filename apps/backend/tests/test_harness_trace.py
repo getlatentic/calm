@@ -41,7 +41,7 @@ def _dsh(base_url: str) -> Writer:
 
 #: The program each writer's loop runs in, when it runs in one of its own.
 _INSTALLS = {
-    _opencode: ("opencode", "npm i -g opencode-ai@1.18.32"),
+    _opencode: ("opencode", "install OpenCode 2.4.4 (or 1.18.32)"),
     _dsh: ("dsh", "npm i -g @deepseek-ai/dsh@0.1.5-rc.3"),
 }
 

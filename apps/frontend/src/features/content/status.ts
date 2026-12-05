@@ -1,14 +1,13 @@
-import { ContentTypeSlug } from "@calm/react";
 import { ContentSummary, ExpertSources } from "@/features/content/types";
 
 export type ContentStatus = {
   label: string;
-  variant: "default" | "accent" | "success" | "warning";
+  variant: "default" | "secondary" | "success" | "warning";
 };
 
 export const NOT_CREATED: ContentStatus = {
   label: "Not created",
-  variant: "default",
+  variant: "secondary",
 };
 
 /**
@@ -20,10 +19,7 @@ export function audienceLine(audience: string): string {
 }
 
 /** The class-level content of a type for this lesson: the newest one, if any. */
-export function currentContent(
-  items: ContentSummary[],
-  type: ContentTypeSlug,
-): ContentSummary | undefined {
+export function currentContent(items: ContentSummary[], type: string): ContentSummary | undefined {
   return items.find((item) => item.type === type && item.level === "class");
 }
 
@@ -32,9 +28,11 @@ export function currentContent(
  * so its approved state reads as sent.
  */
 export function contentStatus(item: ContentSummary | undefined): ContentStatus {
-  if (!item) return NOT_CREATED;
+  if (!item) {
+    return NOT_CREATED;
+  }
   if (item.review_status === "rejected") {
-    return { label: "Rejected", variant: "default" };
+    return { label: "Rejected", variant: "secondary" };
   }
   if (item.review_status !== "approved") {
     return { label: "Awaiting your review", variant: "warning" };
@@ -45,23 +43,24 @@ export function contentStatus(item: ContentSummary | undefined): ContentStatus {
 }
 
 /** The choices of expert content a revision note can be grounded in, as a teacher reads them. */
-export const EXPERT_SOURCES: { value: ExpertSources; label: string }[] = [
+export const EXPERT_SOURCES: { label: string; value: ExpertSources }[] = [
   { value: "lesson-note", label: "Your lesson note" },
   { value: "textbook", label: "The textbook" },
   { value: "both", label: "Both" },
 ];
 
 /** What a revision note was grounded in, from its provenance; nothing where it records none. */
-export function groundingLine(
-  provenance: ContentSummary["provenance"],
-): string | null {
+export function groundingLine(provenance: ContentSummary["provenance"]): null | string {
   const { expert_sources: sources, lesson_note: note } = provenance;
-  if (!sources) return null;
-  if (sources === "textbook") return "Grounded in the textbook";
-  if (!note)
+  if (!sources) {
+    return null;
+  }
+  if (sources === "textbook") {
+    return "Grounded in the textbook";
+  }
+  if (!note) {
     return "Grounded in the textbook: the lesson had no approved lesson note";
+  }
   const version = `lesson note version ${note.version}`;
-  return sources === "both"
-    ? `Grounded in ${version} and the textbook`
-    : `Grounded in ${version}`;
+  return sources === "both" ? `Grounded in ${version} and the textbook` : `Grounded in ${version}`;
 }

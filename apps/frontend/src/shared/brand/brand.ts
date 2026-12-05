@@ -2,8 +2,6 @@
 export const BRAND = {
   name: "CALM",
   expansion: "Curriculum-Aligned Learning Material",
-  // CALM is a graspy product. The graspy wordmark is always lowercase.
-  maker: "graspy",
 } as const;
 
 /** The study's open data: the four datasets, together and one by one. */

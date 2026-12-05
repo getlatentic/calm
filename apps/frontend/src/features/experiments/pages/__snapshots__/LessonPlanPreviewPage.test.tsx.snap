@@ -1,0 +1,201 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws the loading, missing, unplanned and error states > error 1`] = `
+<div>
+  <main
+    class="py-4 w-full"
+  >
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-2"
+        data-slot="card-content"
+      >
+        <h1
+          class="font-semibold text-foreground text-xl"
+        >
+          Couldn't load the lesson plan
+        </h1>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          Plan version: PV-1
+        </p>
+        <a
+          class="font-semibold hover:underline text-primary text-sm"
+          href="/research/experiments/EXP-1"
+        >
+          Back to Overview
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the loading, missing, unplanned and error states > loading 1`] = `
+<div>
+  <main
+    class="py-4 w-full"
+  >
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <div
+          aria-label="Loading lesson plan"
+          class="flex flex-col gap-2.5 py-1 w-full"
+          role="status"
+        >
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-full"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+            data-slot="skeleton"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the loading, missing, unplanned and error states > no plan 1`] = `
+<div>
+  <main
+    class="py-4 w-full"
+  >
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-2"
+        data-slot="card-content"
+      >
+        <h1
+          class="font-semibold text-foreground text-xl"
+        >
+          No lesson plan attached
+        </h1>
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          This experiment doesn't reference a lesson-plan version yet.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the loading, missing, unplanned and error states > not found 1`] = `
+<div>
+  <main
+    class="py-4 w-full"
+  >
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          Experiment not found.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the plan, idle and exporting > exporting 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-6 py-6 w-full"
+  >
+    <header
+      class="flex flex-wrap gap-4 items-center justify-between"
+    >
+      <h2
+        class="font-semibold text-foreground text-lg"
+        title="PV-1"
+      >
+        Lesson plan
+      </h2>
+      <button
+        class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-normal gap-1.5 group/button h-auto has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:no-underline hover:text-foreground inline-flex items-center justify-center outline-none px-0 rounded-lg select-none shrink-0 text-muted-foreground text-sm transition-all underline-offset-4 whitespace-nowrap"
+        data-disabled=""
+        data-slot="button"
+        disabled=""
+        tabindex="0"
+        type="button"
+      >
+        Exporting…
+      </button>
+    </header>
+    <div
+      data-stub="plan"
+    />
+    <div
+      data-stub="note"
+    />
+  </main>
+</div>
+`;
+
+exports[`draws the plan, idle and exporting > idle 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-6 py-6 w-full"
+  >
+    <header
+      class="flex flex-wrap gap-4 items-center justify-between"
+    >
+      <h2
+        class="font-semibold text-foreground text-lg"
+        title="PV-1"
+      >
+        Lesson plan
+      </h2>
+      <button
+        class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 bg-clip-padding border border-transparent dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 disabled:opacity-50 disabled:pointer-events-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 font-normal gap-1.5 group/button h-auto has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 hover:no-underline hover:text-foreground inline-flex items-center justify-center outline-none px-0 rounded-lg select-none shrink-0 text-muted-foreground text-sm transition-all underline-offset-4 whitespace-nowrap"
+        data-slot="button"
+        tabindex="0"
+        type="button"
+      >
+        PDF
+      </button>
+    </header>
+    <div
+      data-stub="plan"
+    />
+    <div
+      data-stub="note"
+    />
+  </main>
+</div>
+`;

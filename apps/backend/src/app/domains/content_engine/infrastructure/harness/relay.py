@@ -12,7 +12,7 @@ import contextvars
 import hmac
 import json
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -103,7 +103,7 @@ class BearerOnly:
 
 
 @asynccontextmanager
-async def relayed(client: Client, *, skills_hidden: bool = False) -> AsyncIterator[Relay]:
+async def relayed(client: Client, *, skills_hidden: bool = False) -> AsyncGenerator[Relay]:
     """The relay, served on a free local port for the length of the block."""
     token = secrets.token_urlsafe(32)
     server = await relay_server(client, skills_hidden=skills_hidden)

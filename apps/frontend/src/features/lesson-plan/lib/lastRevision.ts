@@ -6,16 +6,18 @@ import type { NumberedVersion } from "./planVersions";
  */
 export function lastRevision(
   versions: readonly NumberedVersion[],
-): { latest: NumberedVersion; before: NumberedVersion } | null {
+): null | { before: NumberedVersion; latest: NumberedVersion } {
   const latest = versions.at(-1);
   const before = versions.at(-2);
-  if (!latest || !before) return null;
-  if (latest.source_type !== "revised" || latest.status !== "draft")
+  if (!latest || !before) {
     return null;
+  }
+  if (latest.source_type !== "revised" || latest.status !== "draft") {
+    return null;
+  }
   return { latest, before };
 }
 
 /** Whether a version was saved from the teacher's own edit, which includes going back to an earlier one. */
-export const savedByHand = (
-  runMetadata: Record<string, unknown> | undefined,
-): boolean => runMetadata?.source === "manual_edit";
+export const savedByHand = (runMetadata: Record<string, unknown> | undefined): boolean =>
+  runMetadata?.source === "manual_edit";

@@ -18,7 +18,8 @@ from app.domains.artefacts.types.post_class_review_pack.api.routes import (
     get_review_pack,
 )
 from app.domains.learners.models import LearnerProfile
-from app.shared.auth import ROLE_RESEARCH_MANAGER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_RESEARCH_MANAGER
 
 
 @pytest.mark.asyncio

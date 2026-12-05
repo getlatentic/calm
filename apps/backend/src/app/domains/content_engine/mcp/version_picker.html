@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a version</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #ffffff);
+    --panel: var(--color-background-secondary, #f6f7f9);
+    --ink: var(--color-text-primary, #1b1f24);
+    --muted: var(--color-text-secondary, #5b6470);
+    --line: var(--color-border-primary, #e3e6ea);
+    --accent: var(--color-text-info, #1f5fa8);
+    --good: var(--color-text-success, #1f7a3a);
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: var(--color-background-primary, #16181b);
+      --panel: var(--color-background-secondary, #1f2226);
+      --ink: var(--color-text-primary, #eceef1);
+      --muted: var(--color-text-secondary, #a2a9b3);
+      --line: var(--color-border-primary, #2c3036);
+      --accent: var(--color-text-info, #8ab4ea);
+      --good: var(--color-text-success, #7fd39a);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: var(--color-background-primary, #16181b);
+    --panel: var(--color-background-secondary, #1f2226);
+    --ink: var(--color-text-primary, #eceef1);
+    --muted: var(--color-text-secondary, #a2a9b3);
+    --line: var(--color-border-primary, #2c3036);
+    --accent: var(--color-text-info, #8ab4ea);
+    --good: var(--color-text-success, #7fd39a);
+  }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); }
+  h1 { font-size: 15px; margin: 0 0 2px; }
+  .lead { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+  li.chosen { border-color: var(--accent); }
+  .name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 8px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.approved { color: var(--good); border-color: currentColor; }
+  .meta, .left-out { color: var(--muted); font-size: 12px; grid-column: 1; }
+  .summary { grid-column: 1; margin: 2px 0 0; overflow-wrap: anywhere; }
+  button { grid-column: 2; grid-row: 1 / span 4; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: default; }
+  li.chosen button { opacity: 1; color: var(--accent); border-color: var(--accent); }
+  .status { color: var(--muted); font-size: 12px; min-height: 18px; margin: 10px 0 0; }
+  .status.error { color: #b3261e; }
+  .waiting { color: var(--muted); }
+  @media (max-width: 420px) {
+    li { grid-template-columns: 1fr; }
+    button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; }
+  }
+</style>
+</head>
+<body>
+<main id="root"><p class="waiting">Loading versions…</p></main>
+<!--bridge-->
+<script>
+  "use strict";
+
+  const root = document.getElementById("root");
+  let canSend = false;
+  let choices = null;
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  const when = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  function metaOf(version) {
+    const parts = [];
+    if (version.based_on) parts.push(`From v${version.based_on}`);
+    if (version.created_at) parts.push(when.format(new Date(version.created_at)));
+    return parts.join(" · ");
+  }
+
+  function lead(data) {
+    const drafts = data.versions.filter((v) => data.approved && v.number > data.approved).length;
+    if (!data.approved) return "Pick the version to change.";
+    return `v${data.approved} is approved and learners see it. ${drafts === 1 ? "A newer draft is" : `${drafts} newer drafts are`} below.`;
+  }
+
+  function row(version, status) {
+    const item = element("li");
+    item.dataset.version = String(version.number);
+    const name = element("div", "name", `v${version.number}`);
+    name.append(element("span", version.approved ? "badge approved" : "badge", version.approved ? "Approved" : "Draft"));
+    item.append(name);
+    const meta = metaOf(version);
+    if (meta) item.append(element("div", "meta", meta));
+    if (version.summary) item.append(element("p", "summary", version.summary));
+    if (version.left_out.length) {
+      item.append(element("div", "left-out", `Leaves out ${version.left_out.map((n) => `v${n}`).join(", ")}`));
+    }
+    const pick = element("button", "", `Change v${version.number}`);
+    pick.type = "button";
+    pick.disabled = !canSend;
+    pick.addEventListener("click", () => choose(version.number, item, status));
+    item.append(pick);
+    return item;
+  }
+
+  function render(data) {
+    choices = data;
+    const status = element("p", "status", canSend ? "" : "Say in the chat which version to change.");
+    const list = element("ol");
+    data.versions.forEach((version) => list.append(row(version, status)));
+    root.replaceChildren(element("h1", "", "Which version should change?"), element("p", "lead", lead(data)), list, status);
+  }
+
+  async function choose(number, item, status) {
+    root.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+    item.classList.add("chosen");
+    status.className = "status";
+    status.textContent = "";
+    try {
+      const result = await request("ui/message", {
+        role: "user",
+        // The choice rides on the text block: a host reads a block's own _meta.
+        content: [{
+          type: "text",
+          text: `Change v${number}.`,
+          _meta: { content_id: choices.content_id, base_version: number },
+        }],
+      });
+      if (result && result.isError) throw new Error("The chat could not take the choice.");
+      status.textContent = `v${number} chosen.`;
+    } catch (error) {
+      item.classList.remove("chosen");
+      root.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+      status.className = "status error";
+      status.textContent = error.message;
+    }
+  }
+
+  onToolResult((params) => {
+    const data = resultOf(params);
+    if (data && Array.isArray(data.versions)) render(data);
+  });
+
+  startApp({ name: "CALM versions", version: "1" }).then((result) => {
+    canSend = Boolean(result.hostCapabilities && result.hostCapabilities.message);
+    if (choices) render(choices);
+  });
+</script>
+</body>
+</html>

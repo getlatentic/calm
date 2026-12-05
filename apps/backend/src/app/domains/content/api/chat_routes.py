@@ -26,8 +26,9 @@ from app.domains.content.infrastructure.wiring import (
     build_content_service,
 )
 from app.domains.content_engine.application.comments import Comment
-from app.shared.auth import ROLE_TEACHER, Actor, actor_for_credentials
+from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
+from app.shared.roles import ROLE_TEACHER
 
 router = APIRouter(prefix="/content", tags=["content-chats"])
 
@@ -68,6 +69,8 @@ class MessageRequest(BaseModel):
     block_id: str | None = Field(None, max_length=64)
     lesson_objective_id: str | None = Field(None, max_length=64)
     selected_text: str | None = Field(None, max_length=2000)
+    #: The version of the content to change, as the teacher chose it.
+    base_version: int | None = Field(None, ge=1)
 
 
 class Accepted(BaseModel):
@@ -167,8 +170,11 @@ async def send_message(
         )
         if value
     }
-    comment = Comment(body.text.strip(), highlight or None, actor.display_name)
-    return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+    comment = Comment(body.text.strip(), highlight or None, actor.display_name, body.base_version)
+    try:
+        return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+    except ContentError as error:
+        _raise(error)
 
 
 @router.post("/{content_id}/chats/{chat_id}/stop", response_model=Stopped)

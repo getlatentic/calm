@@ -18,21 +18,23 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_plan_version,
 )
 from app.domains.learners.application.identity import student_id_of
-from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_STUDENT, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_STUDENT, ROLE_TEACHER
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
     from app.domains.artefacts.core.infrastructure.models import Artefact
 
-_ANY_NOTE = {ROLE_RESEARCH_MANAGER, ROLE_ADMIN}
+_ANY_NOTE = {ROLE_RESEARCH_MANAGER}
+_TEACHES = {ROLE_TEACHER, ROLE_ADMIN}
 
 
 async def require_class(actor: Actor, db: AsyncSession, plan_version_id: str | None) -> None:
-    """The notes of a lesson are for the teacher of its class, and for researchers and admins."""
+    """The notes of a lesson are for the teacher of its class, and for researchers."""
     if actor.role in _ANY_NOTE:
         return
     if (
-        actor.role == ROLE_TEACHER
+        actor.role in _TEACHES
         and actor.teacher_id is not None
         and plan_version_id is not None
         and await teacher_owns_plan_version(
@@ -44,7 +46,7 @@ async def require_class(actor: Actor, db: AsyncSession, plan_version_id: str | N
 
 
 async def require_teaching_role(actor: Actor) -> None:
-    if actor.role not in _ANY_NOTE | {ROLE_TEACHER}:
+    if actor.role not in _ANY_NOTE | _TEACHES:
         raise HTTPException(status_code=403, detail="Only a teacher can do this.")
 
 

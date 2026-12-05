@@ -10,34 +10,34 @@ One server can run more than one instance of the API.
 - certbot gets the TLS certificate and renews it.
 - The frontend is a static Vite build on Cloudflare Pages, not on this server.
 
-| Component | What | Listens on |
-| --- | --- | --- |
-| MySQL | MySQL 9.7 LTS from the MySQL APT repository, collation `utf8mb4_0900_as_cs`. All instances share it. | localhost:3306 |
-| `api_service` | FastAPI under uvicorn, with the job runner | 127.0.0.1:`backend_port` |
-| nginx | `/api/` proxy, with the `/api` prefix removed. All instances share it. | 0.0.0.0:`api_public_port` |
-| `db_backup_unit`.timer | Nightly `mysqldump` of the instance database | none |
+| Component              | What                                                                                                 | Listens on                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------- |
+| MySQL                  | MySQL 9.7 LTS from the MySQL APT repository, collation `utf8mb4_0900_as_cs`. All instances share it. | localhost:3306            |
+| `api_service`          | FastAPI under uvicorn, with the job runner                                                           | 127.0.0.1:`backend_port`  |
+| nginx                  | `/api/` proxy, with the `/api` prefix removed. All instances share it.                               | 0.0.0.0:`api_public_port` |
+| `db_backup_unit`.timer | Nightly `mysqldump` of the instance database                                                         | none                      |
 
 ## Instances
 
 The shared host `greencloud` (91.109.118.72) runs two instances.
 Each instance is a host in the inventory, and both hosts point at the same server.
 
-| Name | Production (`greencloud`) | Staging (`greencloud-staging`) |
-| --- | --- | --- |
-| Code | a release tag, `-e release_tag=vYYYY.MM.DD` | `main` |
-| `app_root` | `/opt/lpcg` | `/opt/lpcg-staging` |
-| `api_service` | `ptt-api` | `ptt-api-staging` |
-| `backend_port` | 8010 | 8011 |
-| `db_name`, `db_user` | `lpcg` | `lpcg_staging` |
-| `server_name` | `calm-api.getlatentic.com` | `calm-staging-api.getlatentic.com` |
-| `nginx_site` | `plan-to-tutor` | `plan-to-tutor-staging` |
-| TLS certificate | `/etc/letsencrypt/live/calm-api.getlatentic.com/` | `/etc/letsencrypt/live/calm-staging-api.getlatentic.com/` |
-| `db_backup_unit` | `db-backup`, at 02:30 | `ptt-db-backup-staging`, at 02:45 |
-| Dumps | `/opt/lpcg/backups/mysql` | `/opt/lpcg-staging/backups/mysql` |
-| `.env` | `/opt/lpcg/apps/backend/.env` | `/opt/lpcg-staging/apps/backend/.env` |
-| Logs | `journalctl -u ptt-api` | `journalctl -u ptt-api-staging` |
-| Vault | `greencloud.vault.yml` | `greencloud-staging.vault.yml` |
-| Frontend | `https://calm.getlatentic.com` | `https://calm-staging.getlatentic.com` |
+| Name                 | Production (`greencloud`)                         | Staging (`greencloud-staging`)                            |
+| -------------------- | ------------------------------------------------- | --------------------------------------------------------- |
+| Code                 | a release tag, `-e release_tag=vYYYY.MM.DD`       | `main`                                                    |
+| `app_root`           | `/opt/lpcg`                                       | `/opt/lpcg-staging`                                       |
+| `api_service`        | `ptt-api`                                         | `ptt-api-staging`                                         |
+| `backend_port`       | 8010                                              | 8011                                                      |
+| `db_name`, `db_user` | `lpcg`                                            | `lpcg_staging`                                            |
+| `server_name`        | `calm-api.getlatentic.com`                        | `calm-staging-api.getlatentic.com`                        |
+| `nginx_site`         | `plan-to-tutor`                                   | `plan-to-tutor-staging`                                   |
+| TLS certificate      | `/etc/letsencrypt/live/calm-api.getlatentic.com/` | `/etc/letsencrypt/live/calm-staging-api.getlatentic.com/` |
+| `db_backup_unit`     | `db-backup`, at 02:30                             | `ptt-db-backup-staging`, at 02:45                         |
+| Dumps                | `/opt/lpcg/backups/mysql`                         | `/opt/lpcg-staging/backups/mysql`                         |
+| `.env`               | `/opt/lpcg/apps/backend/.env`                     | `/opt/lpcg-staging/apps/backend/.env`                     |
+| Logs                 | `journalctl -u ptt-api`                           | `journalctl -u ptt-api-staging`                           |
+| Vault                | `greencloud.vault.yml`                            | `greencloud-staging.vault.yml`                            |
+| Frontend             | `https://calm.getlatentic.com`                    | `https://calm-staging.getlatentic.com`                    |
 
 [`host_vars/greencloud.yml`](host_vars/greencloud.yml) and [`host_vars/greencloud-staging.yml`](host_vars/greencloud-staging.yml) set these names.
 The defaults in [`group_vars/all.yml`](group_vars/all.yml) give the production unit, vhost and backup names. `host_vars/greencloud.yml` sets the production `app_root`, `db_name`, `db_user`, `backend_port` and `server_name`.
@@ -66,16 +66,16 @@ Each instance has a vault file `<host>.vault.yml` in `deploy/ansible`.
 Git ignores `*.vault.yml`. Do not commit a vault file.
 The play loads the file for the host, and stops if the file is missing.
 
-| Variable | Value |
-| --- | --- |
-| `db_password` | The password of the instance database user. Use a different password for each instance. |
-| `bedrock_mantle_api_key` | The generator key. Copy `BEDROCK_MANTLE_API_KEY` from `apps/backend/.env`. The API does not start without it. |
-| `deepseek_api_key` | The engine key. Copy `DEEPSEEK_API_KEY` from `apps/backend/.env`. Every plugin writer runs on DeepSeek, so none works without it. |
-| `download_link_secret` | Any long random string, such as `openssl rand -hex 32`. It signs the download links for slide decks; a link made on one machine is not valid on another. |
+| Variable                     | Value                                                                                                                                                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db_password`                | The password of the instance database user. Use a different password for each instance.                                                                                                                               |
+| `bedrock_mantle_api_key`     | The generator key. Copy `BEDROCK_MANTLE_API_KEY` from `apps/backend/.env`. The API does not start without it.                                                                                                         |
+| `deepseek_api_key`           | The engine key. Copy `DEEPSEEK_API_KEY` from `apps/backend/.env`. Every plugin writer runs on DeepSeek, so none works without it.                                                                                     |
+| `download_link_secret`       | Any long random string, such as `openssl rand -hex 32`. It signs the download links for slide decks; a link made on one machine is not valid on another.                                                              |
 | `cloudflare_email_api_token` | Optional. A Cloudflare API token with permission to send email, for an account whose `getlatentic.com` is onboarded to Email Sending. Without it, a workspace invitation is still made and its owner shares the link. |
-| `hf_token` | A Hugging Face read token with access to the gated `tosinamuda/ng-jss1-math-*` datasets |
-| `cors_allowed_origins` | The frontend origins of the instance (see [CORS](#cors)) |
-| `db_backup_deploy_key` | Only with `db_backup_git_repo` (see [Database backups](#database-backups)) |
+| `hf_token`                   | A Hugging Face read token with access to the gated `tosinamuda/ng-jss1-math-*` datasets                                                                                                                               |
+| `cors_allowed_origins`       | The frontend origins of the instance (see [CORS](#cors))                                                                                                                                                              |
+| `db_backup_deploy_key`       | Only with `db_backup_git_repo` (see [Database backups](#database-backups))                                                                                                                                            |
 
 Use the same vault password for all vault files:
 
@@ -87,37 +87,37 @@ ansible-vault view greencloud-staging.vault.yml --vault-password-file ~/.config/
 
 ```yaml
 # greencloud-staging.vault.yml
-db_password: "..."            # openssl rand -hex 24
+db_password: "..." # openssl rand -hex 24
 bedrock_mantle_api_key: "..."
 hf_token: "..."
 cors_allowed_origins: "https://*.calm-97x.pages.dev"
-certbot_email: "..."          # the Let's Encrypt account address
+certbot_email: "..." # the Let's Encrypt account address
 ```
 
 If a plaintext copy of a vault file was ever exposed, rotate its `db_password`.
 
 These variables have defaults that you can change in `host_vars/<host>.yml`:
 
-| Variable | Default | Controls |
-| --- | --- | --- |
-| `deploy_env` | `production` | `production` deploys a release tag only |
-| `repo_url`, `repo_branch` | `git@github.com:getlatentic/calm.git`, `main` | The code that the server pulls |
-| `release_tag` | `""` | The tag to deploy. Production requires it. On another instance, it replaces `repo_branch`. |
-| `app_user`, `app_root` | `ptt`, `/opt/plan-to-tutor` | The service user and the checkout |
-| `api_service`, `nginx_site`, `db_backup_unit` | `ptt-api`, `plan-to-tutor`, `db-backup` | The unit, vhost and backup names of the instance |
-| `db_name`, `db_user` | `plan_to_tutor` | The instance database and its user |
-| `backend_port` | `8000` | The localhost port of the API |
-| `server_name` | `$PTT_SERVER_NAME`, else `plan-to-tutor.example.com` | The DNS name or IP address of the instance |
-| `api_public_port` | `8085` | The nginx port |
-| `enable_tls`, `certbot_email` | `false`, `$PTT_CERTBOT_EMAIL` | TLS on `api_public_port` (see [TLS](#tls)). Put `certbot_email` in the vault. |
-| `run_seeds` | `false` | The seed chain after the migrations |
-| `seed_experiments` | `true` | With `run_seeds`, also fetch the experiment data and import the MSc study |
-| `retired_units` | the four Celery units | The units that the deploy stops and deletes. Set `[]` on a second instance. |
-| `manage_app_user`, `manage_default_site` | `true` | Whether the play creates the user and disables the nginx default site |
-| `content_plugins` | the folders in `packages/calm-materials/src/calm_materials/plugins/` | The plugins that each deploy installs or updates |
-| `retired_plugins` | set in `group_vars/all.yml` | The plugins that each deploy removes |
-| `opencode_version`, `opencode_prefix` | set in `group_vars/all.yml` | The pinned OpenCode release and its install folder |
-| `db_backup_schedule` | `*-*-* 02:30:00` | The systemd `OnCalendar` time of the backup |
+| Variable                                                                 | Default                                                              | Controls                                                                                                             |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `deploy_env`                                                             | `production`                                                         | `production` deploys a release tag only                                                                              |
+| `repo_url`, `repo_branch`                                                | `git@github.com:getlatentic/calm.git`, `main`                        | The code that the server pulls                                                                                       |
+| `release_tag`                                                            | `""`                                                                 | The tag to deploy. Production requires it. On another instance, it replaces `repo_branch`.                           |
+| `app_user`, `app_root`                                                   | `ptt`, `/opt/plan-to-tutor`                                          | The service user and the checkout                                                                                    |
+| `api_service`, `nginx_site`, `db_backup_unit`                            | `ptt-api`, `plan-to-tutor`, `db-backup`                              | The unit, vhost and backup names of the instance                                                                     |
+| `db_name`, `db_user`                                                     | `plan_to_tutor`                                                      | The instance database and its user                                                                                   |
+| `backend_port`                                                           | `8000`                                                               | The localhost port of the API                                                                                        |
+| `server_name`                                                            | `$PTT_SERVER_NAME`, else `plan-to-tutor.example.com`                 | The DNS name or IP address of the instance                                                                           |
+| `api_public_port`                                                        | `8085`                                                               | The nginx port                                                                                                       |
+| `enable_tls`, `certbot_email`                                            | `false`, `$PTT_CERTBOT_EMAIL`                                        | TLS on `api_public_port` (see [TLS](#tls)). Put `certbot_email` in the vault.                                        |
+| `run_seeds`                                                              | `false`                                                              | The seed chain after the migrations                                                                                  |
+| `seed_experiments`                                                       | `true`                                                               | With `run_seeds`, also fetch the experiment data and import the MSc study                                            |
+| `retired_units`                                                          | the four Celery units                                                | The units that the deploy stops and deletes. Set `[]` on a second instance.                                          |
+| `manage_app_user`, `manage_default_site`                                 | `true`                                                               | Whether the play creates the user and disables the nginx default site                                                |
+| `content_plugins`                                                        | the folders in `packages/calm-materials/src/calm_materials/plugins/` | The plugins that each deploy installs or updates                                                                     |
+| `retired_plugins`                                                        | set in `group_vars/all.yml`                                          | The plugins that each deploy removes                                                                                 |
+| `opencode_version`, `opencode_sha256`, `opencode_prefix`, `opencode_bin` | set in `group_vars/all.yml`                                          | The pinned OpenCode 2 release, the checksum of its Linux archive, its tools folder, and the folder it is unpacked in |
+| `db_backup_schedule`                                                     | `*-*-* 02:30:00`                                                     | The systemd `OnCalendar` time of the backup                                                                          |
 
 ### Git access on the server
 
@@ -216,7 +216,7 @@ The roles in [`site.yml`](site.yml) run in this order:
 
 1. The play checks that the run has one instance, that the vault loaded, and that production has a release tag.
 2. `common` installs git, uv, the WeasyPrint libraries, and TeX with TikZ and `dvisvgm`.
-3. `opencode` installs the release in `opencode_version` with the box's own npm, in `opencode_prefix`, and links it to `/usr/local/bin/opencode`. The engine's adapter refuses any other release. The role installs nothing when the release is already there.
+3. `opencode` downloads the OpenCode 2 release in `opencode_version` from GitHub, checks it against `opencode_sha256`, unpacks it in `opencode_bin`, which only the API's service puts on its `PATH`. No other app on the box finds it, and the role removes a `/usr/local/bin/opencode` link to the engine's folder that an earlier release made. The engine's adapter accepts that release, and OpenCode 1.18.32 for reproducing the study, and refuses any other. An OpenCode 1 installed in `opencode_prefix` stays there. The role installs nothing when the release is already there.
 4. `mysql` installs MySQL if it is missing, and creates the instance database and its user.
 5. `backend` checks that `release_tag` exists on origin, pulls the code, writes `apps/backend/.env`, and runs `uv sync`.
 6. `backend` stops and deletes the units in `retired_units`, if they exist.
@@ -272,13 +272,13 @@ The ops panel shows each job, its runs, and its last error.
 
 The job runner settings are in `JobsConfig` in [`apps/backend/src/app/config.py`](../../apps/backend/src/app/config.py):
 
-| Setting | Value | Effect |
-| --- | --- | --- |
-| `slots` | 4 | Jobs that run at the same time, each in its own process |
-| `poll_seconds` | 1.0 | How often the runner looks for work and checks its running jobs |
-| `heartbeat_seconds` | 30 | How often a running job renews its claim |
-| `lease_seconds` | 120 | A job whose claim lapses runs again |
-| `time_limit_seconds` | 7200 | The runner stops a job that runs longer, and queues it again |
+| Setting              | Value | Effect                                                          |
+| -------------------- | ----- | --------------------------------------------------------------- |
+| `slots`              | 4     | Jobs that run at the same time, each in its own process         |
+| `poll_seconds`       | 1.0   | How often the runner looks for work and checks its running jobs |
+| `heartbeat_seconds`  | 30    | How often a running job renews its claim                        |
+| `lease_seconds`      | 120   | A job whose claim lapses runs again                             |
+| `time_limit_seconds` | 7200  | The runner stops a job that runs longer, and queues it again    |
 
 A job runs again up to the number of runs that its kind allows.
 Each slot adds one process that loads the app, so add slots only when the server has the memory.
@@ -295,31 +295,31 @@ The frontend calls the API from a different origin.
 - The API always allows `http://localhost:<port>` and `http://127.0.0.1:<port>`.
 - The API matches the whole origin, so `https://*.example.com` does not match `https://x.example.com.evil.com`.
 
-| Instance | `cors_allowed_origins` |
-| --- | --- |
-| Production | `https://calm-97x.pages.dev` |
-| Staging | `https://calm-staging.getlatentic.com, https://calm-staging.pages.dev, https://*.calm-97x.pages.dev` |
+| Instance   | `cors_allowed_origins`                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| Production | `https://calm-97x.pages.dev`                                                                         |
+| Staging    | `https://calm-staging.getlatentic.com, https://calm-staging.pages.dev, https://*.calm-97x.pages.dev` |
 
 ## Frontend
 
 Cloudflare Pages builds `apps/frontend` from git, in one Pages project for each instance.
 A custom domain on a Pages project serves that project's production branch, so staging needs its own project.
 
-| Project | Production branch | Custom domain | `VITE_API_BASE_URL` |
-| --- | --- | --- | --- |
-| `calm` | `release` | `calm.getlatentic.com` | `https://calm-api.getlatentic.com/api` |
-| `calm-staging` | `main` | `calm-staging.getlatentic.com` | `https://calm-staging-api.getlatentic.com/api` |
+| Project        | Production branch | Custom domain                  | `VITE_API_BASE_URL`                            |
+| -------------- | ----------------- | ------------------------------ | ---------------------------------------------- |
+| `calm`         | `release`         | `calm.getlatentic.com`         | `https://calm-api.getlatentic.com/api`         |
+| `calm-staging` | `main`            | `calm-staging.getlatentic.com` | `https://calm-staging-api.getlatentic.com/api` |
 
 Pages cannot build a tag, so production builds the `release` branch, and the release step moves `release` to the tag.
 Staging builds every merge to `main`.
 
 Both projects use the same build settings:
 
-| Setting | Where | Value |
-| --- | --- | --- |
-| Build command | Settings > Builds | `npm run build` |
-| Build output | Settings > Builds | `dist` |
-| Root directory | Settings > Builds | `apps/frontend` |
+| Setting             | Where                            | Value                      |
+| ------------------- | -------------------------------- | -------------------------- |
+| Build command       | Settings > Builds                | `npm run build`            |
+| Build output        | Settings > Builds                | `dist`                     |
+| Root directory      | Settings > Builds                | `apps/frontend`            |
 | `VITE_API_BASE_URL` | Settings > Variables and Secrets | The API in the table above |
 
 Vite puts `VITE_API_BASE_URL` into the build, so a change applies at the next build.

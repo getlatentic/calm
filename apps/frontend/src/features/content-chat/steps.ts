@@ -1,12 +1,9 @@
 import type { Line } from "./transcript";
 
-export type Step = Extract<Line, { from: "tool" | "thinking" }>;
-export type Block =
-  | { kind: "steps"; id: string; steps: Step[] }
-  | { kind: "line"; line: Exclude<Line, Step> };
+export type Step = Extract<Line, { from: "thinking" | "tool" }>;
+export type Block = { id: string; kind: "steps"; steps: Step[] } | { kind: "line"; line: Exclude<Line, Step> };
 
-const isStep = (line: Line): line is Step =>
-  line.from === "tool" || line.from === "thinking";
+const isStep = (line: Line): line is Step => line.from === "tool" || line.from === "thinking";
 
 /**
  * The lines with every tool call and thought of a turn gathered into one block, placed where the
@@ -16,9 +13,11 @@ const isStep = (line: Line): line is Step =>
 export function blocksOf(lines: readonly Line[]): Block[] {
   const blocks: Block[] = [];
   let card: Extract<Block, { kind: "steps" }> | null = null;
-  for (const line of lines) {
+  lines.forEach((line) => {
     if (!isStep(line)) {
-      if (line.from === "teacher") card = null;
+      if (line.from === "teacher") {
+        card = null;
+      }
       blocks.push({ kind: "line", line });
     } else if (card) {
       card.steps.push(line);
@@ -26,10 +25,9 @@ export function blocksOf(lines: readonly Line[]): Block[] {
       card = { kind: "steps", id: line.id, steps: [line] };
       blocks.push(card);
     }
-  }
+  });
   return blocks;
 }
 
 /** How many of the steps are tool calls: a thought is not a step the agent took. */
-export const toolCount = (steps: readonly Step[]): number =>
-  steps.filter((step) => step.from === "tool").length;
+export const toolCount = (steps: readonly Step[]): number => steps.filter((step) => step.from === "tool").length;

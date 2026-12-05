@@ -1,22 +1,19 @@
-import { useEffect, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 
+import { assertNever } from "../lib/assertNever";
 import { figureId } from "./figures";
 import { useFigureSources } from "./FigureSources";
+import { DrawnFigure, FigureBox, FigureFallback, FigurePlaceholder } from "./TikzParts";
+import { tikzView } from "./tikzView";
 
 /**
  * A teacher's TikZ drawing, drawn by the host and fetched as a small SVG only when it scrolls
  * into view. Where it cannot be drawn, or the host serves no drawings, its caption stands in;
  * its source never shows.
  */
-export function TikzFigure({
-  source,
-  caption,
-}: {
-  source: string;
-  caption?: string | null;
-}) {
+export function TikzFigure({ source, caption }: { caption?: null | string; source: string }): ReactElement {
   const { tikz } = useFigureSources();
-  const [drawn, setDrawn] = useState<{ source: string; id: string } | null>(null);
+  const [drawn, setDrawn] = useState<null | { id: string; source: string }>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -30,28 +27,23 @@ export function TikzFigure({
     };
   }, [source]);
 
-  if (failed || !tikz) {
-    return (
-      <p className="my-3 text-center text-sm italic text-(--muted)">
-        {caption ? `Figure: ${caption}` : "A figure the teacher drew is not available here."}
-      </p>
-    );
+  const view = tikzView({ failed, tikz, drawnId: drawn?.source === source ? drawn.id : null, caption });
+  switch (view.kind) {
+    case "drawing":
+      return (
+        <FigureBox>
+          <DrawnFigure alt={view.alt} src={view.src} onError={() => setFailed(true)} />
+        </FigureBox>
+      );
+    case "fallback":
+      return <FigureFallback>{view.text}</FigureFallback>;
+    case "loading":
+      return (
+        <FigureBox>
+          <FigurePlaceholder />
+        </FigureBox>
+      );
+    default:
+      return assertNever(view);
   }
-  const id = drawn?.source === source ? drawn.id : null;
-  return (
-    <figure className="my-3 flex justify-center">
-      {id ? (
-        <img
-          src={tikz(id)}
-          alt={caption ?? "A figure the teacher drew"}
-          loading="lazy"
-          decoding="async"
-          className="h-auto max-w-full"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div className="h-24 w-full max-w-sm animate-pulse rounded bg-(--sunken)" />
-      )}
-    </figure>
-  );
 }

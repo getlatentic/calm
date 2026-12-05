@@ -1,21 +1,18 @@
-import {
-  EvaluationH2StoredSectionScore,
-  H2PacketDetail,
-} from "../types";
+import { EvaluationH2StoredSectionScore, H2PacketDetail } from "../types";
 
 /** A valid 1-5 Likert point on an H2 dimension. */
 export type H2ScaleValue = 1 | 2 | 3 | 4 | 5;
 
 /** Misconception support may also be "na" (no recorded misconception applies). */
-export type H2MisconceptionValue = H2ScaleValue | "na";
+export type H2MisconceptionValue = "na" | H2ScaleValue;
 
 /** One section's in-progress draft across the five H2 dimensions. */
 export type H2SectionDraft = {
-  learner_state_suitability?: H2ScaleValue;
-  scaffolding_appropriateness?: H2ScaleValue;
   challenge_calibration?: H2ScaleValue;
+  learner_state_suitability?: H2ScaleValue;
   misconception_support?: H2MisconceptionValue;
   objective_preservation?: H2ScaleValue;
+  scaffolding_appropriateness?: H2ScaleValue;
 };
 
 /** All sections' drafts for the blinded candidates: candidateKey -> sectionKey -> draft. */
@@ -29,9 +26,9 @@ export type H2CandidateDrafts = Record<string, Record<string, H2SectionDraft>>;
 export type H2RubricFormValues = {
   candidate_scores: H2CandidateDrafts;
   notes: {
-    strengths: string;
     concerns: string;
     recommendation: string;
+    strengths: string;
   };
 };
 
@@ -80,8 +77,7 @@ export const H2_FIELD_COPY = {
   },
   misconception_support: {
     label: "Misconception help",
-    description:
-      "Does the section address the recorded misconception? Use N/A only when none applies.",
+    description: "Does the section address the recorded misconception? Use N/A only when none applies.",
   },
   objective_preservation: {
     label: "Keeps the lesson goal",
@@ -90,7 +86,7 @@ export const H2_FIELD_COPY = {
 } as const;
 
 /** Single-word gloss for each score value, used in dense status summaries. */
-export const SCORE_WORD = {
+const SCORE_WORD = {
   1: "Poor",
   2: "Weak",
   3: "Adequate",
@@ -100,33 +96,33 @@ export const SCORE_WORD = {
 } as const;
 
 /** Type guard: is `value` a valid 1-5 score? */
-export const isValidScore = (value: unknown): value is H2ScaleValue =>
+const isValidScore = (value: unknown): value is H2ScaleValue =>
   value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
 
 /** Type guard: is `value` a valid misconception score (1-5 or "na")? */
-export const isValidMisconceptionScore = (value: unknown): value is H2MisconceptionValue =>
+const isValidMisconceptionScore = (value: unknown): value is H2MisconceptionValue =>
   value === "na" || isValidScore(value);
 
 /** Has the rater entered at least one dimension on this draft? */
 export const isSectionStarted = (draft?: H2SectionDraft) =>
   Boolean(
     draft &&
-      (draft.learner_state_suitability !== undefined ||
-        draft.scaffolding_appropriateness !== undefined ||
-        draft.challenge_calibration !== undefined ||
-        draft.misconception_support !== undefined ||
-        draft.objective_preservation !== undefined)
+    (draft.learner_state_suitability !== undefined ||
+      draft.scaffolding_appropriateness !== undefined ||
+      draft.challenge_calibration !== undefined ||
+      draft.misconception_support !== undefined ||
+      draft.objective_preservation !== undefined),
   );
 
 /** Are all five dimensions on this draft valid? */
 export const isSectionComplete = (draft?: H2SectionDraft) =>
   Boolean(
     draft &&
-      isValidScore(draft.learner_state_suitability) &&
-      isValidScore(draft.scaffolding_appropriateness) &&
-      isValidScore(draft.challenge_calibration) &&
-      isValidMisconceptionScore(draft.misconception_support) &&
-      isValidScore(draft.objective_preservation)
+    isValidScore(draft.learner_state_suitability) &&
+    isValidScore(draft.scaffolding_appropriateness) &&
+    isValidScore(draft.challenge_calibration) &&
+    isValidMisconceptionScore(draft.misconception_support) &&
+    isValidScore(draft.objective_preservation),
   );
 
 /**
@@ -137,10 +133,7 @@ export const isSectionComplete = (draft?: H2SectionDraft) =>
  * but not always through `getValues`/`useWatch`, so a blind overwrite would
  * blank the untouched dimensions.
  */
-export const mergeDraft = (
-  base: H2SectionDraft | undefined,
-  override: H2SectionDraft | undefined
-): H2SectionDraft => {
+export const mergeDraft = (base: H2SectionDraft | undefined, override: H2SectionDraft | undefined): H2SectionDraft => {
   const result: H2SectionDraft = { ...base };
   if (!override) {
     return result;
@@ -170,21 +163,13 @@ export const sectionStatusSummary = (draft?: H2SectionDraft) => {
   }
 
   const summary = [
-    isValidScore(draft.learner_state_suitability)
-      ? `Fit ${SCORE_WORD[draft.learner_state_suitability]}`
-      : null,
-    isValidScore(draft.scaffolding_appropriateness)
-      ? `Support ${SCORE_WORD[draft.scaffolding_appropriateness]}`
-      : null,
-    isValidScore(draft.challenge_calibration)
-      ? `Challenge ${SCORE_WORD[draft.challenge_calibration]}`
-      : null,
+    isValidScore(draft.learner_state_suitability) ? `Fit ${SCORE_WORD[draft.learner_state_suitability]}` : null,
+    isValidScore(draft.scaffolding_appropriateness) ? `Support ${SCORE_WORD[draft.scaffolding_appropriateness]}` : null,
+    isValidScore(draft.challenge_calibration) ? `Challenge ${SCORE_WORD[draft.challenge_calibration]}` : null,
     isValidMisconceptionScore(draft.misconception_support)
       ? `Misconception ${SCORE_WORD[draft.misconception_support]}`
       : null,
-    isValidScore(draft.objective_preservation)
-      ? `Goal ${SCORE_WORD[draft.objective_preservation]}`
-      : null,
+    isValidScore(draft.objective_preservation) ? `Goal ${SCORE_WORD[draft.objective_preservation]}` : null,
   ].filter(Boolean);
 
   if (summary.length === 0) {
@@ -197,21 +182,31 @@ export const sectionStatusSummary = (draft?: H2SectionDraft) => {
 };
 
 /** Short status across all candidates' drafts for one section, by candidate label. */
-export const sectionCandidatesStatus = (
-  drafts: Array<{ label: string; draft?: H2SectionDraft }>
-) => {
+export const sectionCandidatesStatus = (drafts: { draft?: H2SectionDraft; label: string }[]) => {
   if (drafts.every(({ draft }) => isSectionComplete(draft))) {
     return "All candidates rated";
   }
   if (drafts.every(({ draft }) => !isSectionStarted(draft))) {
     return "Not rated yet";
   }
-  const parts = drafts.map(
-    ({ label, draft }) => `${label} ${isSectionComplete(draft) ? "done" : "pending"}`
-  );
+  const parts = drafts.map(({ label, draft }) => `${label} ${isSectionComplete(draft) ? "done" : "pending"}`);
   return `In progress · ${parts.join(" · ")}`;
 };
 
+const scoreOrUndefined = (value: unknown): H2ScaleValue | undefined => (isValidScore(value) ? value : undefined);
+
+/** Convert one stored pack score into an editable draft (null misconception → "na"). */
+const toDraft = (stored?: EvaluationH2StoredSectionScore | null): H2SectionDraft => {
+  const fields: Partial<EvaluationH2StoredSectionScore> = stored ?? {};
+  return {
+    learner_state_suitability: scoreOrUndefined(fields.learner_state_suitability),
+    scaffolding_appropriateness: scoreOrUndefined(fields.scaffolding_appropriateness),
+    challenge_calibration: scoreOrUndefined(fields.challenge_calibration),
+    misconception_support:
+      fields.misconception_support === null ? "na" : scoreOrUndefined(fields.misconception_support),
+    objective_preservation: scoreOrUndefined(fields.objective_preservation),
+  };
+};
 /**
  * Build the initial candidate-keyed drafts from the blinded packet detail.
  *
@@ -219,37 +214,13 @@ export const sectionCandidatesStatus = (
  * re-keys the stored roles), so each candidate's draft prefills independently
  * without revealing which candidate is which.
  */
-export const buildInitialDrafts = (detail: H2PacketDetail): H2CandidateDrafts => {
-  const drafts: H2CandidateDrafts = {};
-  for (const candidate of detail.candidates) {
-    const perSection: Record<string, H2SectionDraft> = {};
-    detail.sections.forEach((section, index) => {
-      const stored = detail.existing_rating?.section_scores?.[section.section_id];
-      perSection[sectionFormKey(index)] = toDraft(stored?.[candidate.candidate_id]);
-    });
-    drafts[candidateFormKey(candidate.display_order)] = perSection;
-  }
-  return drafts;
-};
-
-/** Convert one stored pack score into an editable draft (null misconception → "na"). */
-const toDraft = (stored?: EvaluationH2StoredSectionScore | null): H2SectionDraft => ({
-  learner_state_suitability: isValidScore(stored?.learner_state_suitability)
-    ? stored.learner_state_suitability
-    : undefined,
-  scaffolding_appropriateness: isValidScore(stored?.scaffolding_appropriateness)
-    ? stored.scaffolding_appropriateness
-    : undefined,
-  challenge_calibration: isValidScore(stored?.challenge_calibration)
-    ? stored.challenge_calibration
-    : undefined,
-  misconception_support:
-    stored?.misconception_support === null
-      ? "na"
-      : isValidScore(stored?.misconception_support)
-      ? stored.misconception_support
-      : undefined,
-  objective_preservation: isValidScore(stored?.objective_preservation)
-    ? stored.objective_preservation
-    : undefined,
-});
+export const buildInitialDrafts = (detail: H2PacketDetail): H2CandidateDrafts =>
+  Object.fromEntries(
+    detail.candidates.map((candidate) => {
+      const perSection = detail.sections.map((section, index) => {
+        const stored = detail.existing_rating?.section_scores?.[section.section_id];
+        return [sectionFormKey(index), toDraft(stored?.[candidate.candidate_id])] as const;
+      });
+      return [candidateFormKey(candidate.display_order), Object.fromEntries(perSection)] as const;
+    }),
+  );

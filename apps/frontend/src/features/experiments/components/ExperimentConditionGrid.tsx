@@ -1,53 +1,180 @@
+import type { ReactNode } from "react";
+
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-
+import { type ConditionGridRow, conditionGridRows } from "../lib/conditionGridRows";
+import { conditionRowActions } from "../lib/conditionRowActions";
 import { ExperimentConditionRun } from "../lib/experiments";
 import { conditionErrorSummary } from "../services/executionError";
+import { Note } from "./ExperimentText";
 
-type ExperimentConditionGridProps = {
-  runs: ExperimentConditionRun[];
-  /** Used to build per-pack preview drill-in links (e.g. `/research/experiments/{id}/c0`). */
-  experimentBaseHref: string;
-  /** The study draw these runs belong to; its preview links open that draw. */
-  draw?: number;
-  /** Research-admin retry of one FAILED condition. Omit to hide retry (e.g. teacher view). */
-  onRetry?: (conditionCode: string) => void;
+/** Retrying one FAILED condition (research-admin only; omit it to hide retry, e.g. teacher view). */
+export type ConditionRetry = {
+  retry: (conditionCode: string) => void;
   /** The condition currently retrying (its button shows a spinner/disabled). */
-  retryingCode?: string | null;
-  /** Export one pack's PDF. Omit to hide per-pack export. */
-  onExportPack?: (artefactId: string) => void;
+  retryingCode: null | string;
+};
+
+/** Exporting one pack's PDF (omit it to hide per-pack export). */
+export type ConditionPacks = {
   /** The artefact currently exporting (its button shows a spinner/disabled). */
-  exportingArtefactId?: string | null;
+  exportingArtefactId: null | string;
+  exportPack: (artefactId: string) => void;
+};
+
+export type ConditionGridContext = {
   /** Whether the teacher has approved C4's pack, which ends its gate. */
   c4Approved?: boolean;
+  /** The study draw these runs belong to; its preview links open that draw. */
+  draw?: number;
+  /** Used to build per-pack preview drill-in links (e.g. `/research/experiments/{id}/c0`). */
+  experimentBaseHref: string;
 };
 
-/** Conditions whose pack has a dedicated researcher preview route. */
-const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
-
-const isSucceeded = (status: string) => /succeed|complete|done/i.test(status);
-
-const chipClass = (status: string, gated: boolean): string => {
-  if (gated) return "bg-(--warning-tint) text-(--warning-ink)";
-  const value = status.toLowerCase();
-  if (value.includes("fail")) return "bg-(--danger-tint) text-(--danger-ink)";
-  if (value.includes("succeed") || value.includes("complete")) {
-    return "bg-(--success-tint) text-(--success-ink)";
-  }
-  if (value.includes("run") || value.includes("queue")) {
-    return "bg-(--warning-tint) text-(--warning-ink)";
-  }
-  return "bg-(--sunken) text-(--ink-2)";
+type ExperimentConditionGridProps = {
+  context: ConditionGridContext;
+  packs?: ConditionPacks;
+  retry?: ConditionRetry;
+  runs: ExperimentConditionRun[];
 };
+
+type RowActionsProps = Pick<ExperimentConditionGridProps, "packs" | "retry">;
 
 /** Short id (`AT-xxxxxx…xxxx`); full id on hover via `title`. */
-function shortId(id: string | null | undefined): string {
-  if (!id) return "—";
-  if (id.length <= 13) return id;
+function shortId(id: null | string | undefined): string {
+  if (!id) {
+    return "—";
+  }
+  if (id.length <= 13) {
+    return id;
+  }
   return `${id.slice(0, 7)}…${id.slice(-4)}`;
+}
+
+function RunError({ run }: { run: ExperimentConditionRun }) {
+  return (
+    <div className="mt-1.5 max-w-[36ch] text-[11px] text-destructive">
+      {conditionErrorSummary(run.error_message)}
+      {run.error_message && (
+        <Collapsible className="mt-0.5">
+          <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground">
+            Technical details
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className="mt-1 font-mono text-[10px] break-words text-muted-foreground">{run.error_message}</p>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </div>
+  );
+}
+
+function RunActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{children}</div>;
+}
+
+function RetryButton({
+  code,
+  retrying,
+  onRetry,
+}: {
+  code: string;
+  onRetry: (conditionCode: string) => void;
+  retrying: boolean;
+}) {
+  const label = retrying ? "Retrying…" : `Retry ${code}`;
+  return (
+    <Button
+      className="h-auto px-0 text-xs font-semibold text-destructive underline hover:no-underline"
+      disabled={retrying}
+      size="sm"
+      variant="link"
+      onClick={() => onRetry(code)}
+    >
+      {label}
+    </Button>
+  );
+}
+
+function PreviewLink({ href, code }: { code: string; href: string }) {
+  return (
+    <Link className="text-xs font-semibold text-primary hover:underline" href={href}>
+      Preview {code} →
+    </Link>
+  );
+}
+
+function ExportButton({ exporting, onExport }: { exporting: boolean; onExport: () => void }) {
+  const label = exporting ? "Exporting…" : "Export PDF";
+  return (
+    <Button
+      className="h-auto px-0 text-xs font-normal text-muted-foreground underline hover:text-foreground"
+      disabled={exporting}
+      size="sm"
+      variant="link"
+      onClick={onExport}
+    >
+      {label}
+    </Button>
+  );
+}
+
+function ConditionTable({ children }: { children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow className="font-medium text-muted-foreground">
+            <TableHead>Condition</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Pack</TableHead>
+            <TableHead className="text-right">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>{children}</TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function RowActions({ row, retry, packs }: RowActionsProps & { row: ConditionGridRow }) {
+  const { code, artefactId } = row;
+  const actions = conditionRowActions({ row, onRetry: retry?.retry, onExportPack: packs?.exportPack });
+  const retrying = retry?.retryingCode === code;
+  const exporting = packs?.exportingArtefactId === artefactId;
+  return (
+    <RunActions>
+      {actions.retry && <RetryButton code={code} retrying={retrying} onRetry={actions.retry} />}
+      {actions.previewHref && <PreviewLink code={code} href={actions.previewHref} />}
+      {actions.showReviewNote && <span className="text-[11px] text-muted-foreground italic">Review on Results</span>}
+      {actions.exportPack && <ExportButton exporting={exporting} onExport={actions.exportPack} />}
+    </RunActions>
+  );
+}
+
+function ConditionRow({ row, retry, packs }: RowActionsProps & { row: ConditionGridRow }) {
+  const { run, code, failed, badge, artefactId } = row;
+  const artefactTitle = artefactId ?? undefined;
+  return (
+    <TableRow>
+      <TableCell className="font-medium text-foreground">{code}</TableCell>
+      <TableCell>
+        <Badge variant={badge.variant}>{badge.label}</Badge>
+        {failed && <RunError run={run} />}
+      </TableCell>
+      <TableCell className="font-mono text-xs text-muted-foreground" title={artefactTitle}>
+        {shortId(artefactId)}
+      </TableCell>
+      <TableCell className="text-right">
+        <RowActions packs={packs} retry={retry} row={row} />
+      </TableCell>
+    </TableRow>
+  );
 }
 
 /**
@@ -56,132 +183,24 @@ function shortId(id: string | null | undefined): string {
  * retry). A re-run or retry can leave more than one run per code — we keep the
  * SUCCEEDED run (a condition with a valid pack is done), else the latest.
  */
-export function ExperimentConditionGrid({
-  runs,
-  experimentBaseHref,
-  draw,
-  onRetry,
-  retryingCode,
-  onExportPack,
-  exportingArtefactId,
-  c4Approved = false,
-}: ExperimentConditionGridProps) {
-  const byCode = new Map<string, ExperimentConditionRun>();
-  for (const run of runs) {
-    const existing = byCode.get(run.condition_code);
-    if (!existing || isSucceeded(run.status) || !isSucceeded(existing.status)) {
-      byCode.set(run.condition_code, run);
-    }
-  }
-  const uniqueRuns = [...byCode.values()].sort((a, b) =>
-    a.condition_code.localeCompare(b.condition_code)
-  );
+export function ExperimentConditionGrid({ runs, context, retry, packs }: ExperimentConditionGridProps) {
+  const rows = conditionGridRows(runs, { ...context, c4Approved: context.c4Approved ?? false });
 
-  if (uniqueRuns.length === 0) {
+  if (rows.length === 0) {
     return (
-      <Card size="lg">
-        <p className="text-sm text-[color:var(--muted)]">
-          No condition runs yet — generate C0–C4 to populate this.
-        </p>
+      <Card>
+        <CardContent>
+          <Note>No condition runs yet — generate C0–C4 to populate this.</Note>
+        </CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
-            <th className="border-b border-(--line) px-2 pb-3.5">Condition</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Status</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Pack</th>
-            <th className="border-b border-(--line) px-2 pb-3.5 text-right">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {uniqueRuns.map((run) => {
-            const code = run.condition_code;
-            const isC4 = code.toUpperCase() === "C4";
-            const isFailed = run.status.toLowerCase().includes("fail");
-            const atTheGate = isC4 && !isFailed && !c4Approved;
-            const previewHref = PREVIEWABLE.has(code.toUpperCase())
-              ? `${experimentBaseHref}/${code.toLowerCase()}${draw ? `?draw=${draw}` : ""}`
-              : null;
-            return (
-              <tr key={run.condition_run_id} className="border-b border-(--line) align-top last:border-0">
-                <td className="px-2 py-4 font-semibold text-(--ink)">{code}</td>
-                <td className="px-2 py-4">
-                  <span
-                    className={`inline-flex rounded-none px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${chipClass(run.status, atTheGate)}`}
-                  >
-                    {atTheGate ? "Teacher gate" : isC4 && c4Approved ? "Teacher approved" : run.status}
-                  </span>
-                  {isFailed ? (
-                    <div className="mt-1.5 max-w-[36ch] text-[11px] text-(--danger-ink)">
-                      {conditionErrorSummary(run.error_message)}
-                      {run.error_message ? (
-                        <Collapsible className="mt-0.5">
-                          <CollapsibleTrigger className="cursor-pointer text-left text-(--muted)">
-                            Technical details
-                          </CollapsibleTrigger>
-                          <CollapsibleContent>
-                            <p className="mt-1 break-words font-mono text-[10px] text-(--muted)">
-                              {run.error_message}
-                            </p>
-                          </CollapsibleContent>
-                        </Collapsible>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </td>
-                <td
-                  className="px-2 py-4 font-mono text-xs text-(--muted)"
-                  title={run.artefact_id ?? undefined}
-                >
-                  {shortId(run.artefact_id)}
-                </td>
-                <td className="px-2 py-4 text-right">
-                  <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-                    {isFailed && onRetry ? (
-                      <Button
-                        variant="link"
-                        size="sm"
-                        onClick={() => onRetry(code)}
-                        disabled={retryingCode === code}
-                        className="h-auto px-0 text-xs font-semibold text-(--danger-ink) underline hover:no-underline"
-                      >
-                        {retryingCode === code ? "Retrying…" : `Retry ${code}`}
-                      </Button>
-                    ) : null}
-                    {previewHref && !isFailed ? (
-                      <Link
-                        href={previewHref}
-                        className="text-xs font-semibold text-(--accent-deep) hover:underline"
-                      >
-                        Preview {code} →
-                      </Link>
-                    ) : null}
-                    {isC4 && !isFailed ? (
-                      <span className="text-[11px] italic text-(--muted)">Review on Results</span>
-                    ) : null}
-                    {onExportPack && run.artefact_id && !isFailed ? (
-                      <Button
-                        variant="link"
-                        size="sm"
-                        onClick={() => onExportPack(run.artefact_id as string)}
-                        disabled={exportingArtefactId === run.artefact_id}
-                        className="h-auto px-0 text-xs font-normal text-(--muted) underline hover:text-(--ink)"
-                      >
-                        {exportingArtefactId === run.artefact_id ? "Exporting…" : "Export PDF"}
-                      </Button>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ConditionTable>
+      {rows.map((row) => (
+        <ConditionRow key={row.run.condition_run_id} packs={packs} retry={retry} row={row} />
+      ))}
+    </ConditionTable>
   );
 }

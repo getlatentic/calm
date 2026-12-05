@@ -10,11 +10,7 @@ import {
   standInStudents,
 } from "../api/studyResults";
 
-const resultsKey = (workspaceId: string, lessonPeriodId: string) => [
-  "study-results",
-  workspaceId,
-  lessonPeriodId,
-];
+const resultsKey = (workspaceId: string, lessonPeriodId: string) => ["study-results", workspaceId, lessonPeriodId];
 
 /** The evaluation's class results on one lesson, once imported. */
 export function useStudyResults(lessonPeriodId: string) {
@@ -42,13 +38,9 @@ export function useImportStudyResults(lessonPeriodId: string) {
   const workspaceId = currentWorkspace?.id ?? "";
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (fromPlanVersionId: string) =>
-      importStudyResults(workspaceId, lessonPeriodId, fromPlanVersionId),
+    mutationFn: (fromPlanVersionId: string) => importStudyResults(workspaceId, lessonPeriodId, fromPlanVersionId),
     onSuccess: (results) => {
-      queryClient.setQueryData(
-        resultsKey(workspaceId, lessonPeriodId),
-        results,
-      );
+      queryClient.setQueryData(resultsKey(workspaceId, lessonPeriodId), results);
     },
   });
 }
