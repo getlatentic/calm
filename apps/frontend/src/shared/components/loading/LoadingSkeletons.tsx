@@ -3,6 +3,8 @@ import { cn } from "@/shared/lib/utils";
 
 const LINE_WIDTHS = ["w-full", "w-11/12", "w-4/6", "w-5/6"];
 
+const lineWidth = (line: number) => LINE_WIDTHS[line % LINE_WIDTHS.length];
+
 /** Grey lines where a block of content will be. Screen readers hear the label, not the lines. */
 export function ContentSkeleton({
   label,
@@ -16,7 +18,7 @@ export function ContentSkeleton({
   return (
     <div role="status" aria-label={label} className={cn("flex w-full flex-col gap-2.5 py-1", className)}>
       {Array.from({ length: lines }, (_, line) => (
-        <Skeleton key={line} aria-hidden="true" className={cn("h-4", LINE_WIDTHS[line % LINE_WIDTHS.length])} />
+        <Skeleton key={line} aria-hidden="true" className={cn("h-4", lineWidth(line))} />
       ))}
     </div>
   );

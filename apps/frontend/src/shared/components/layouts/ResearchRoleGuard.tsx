@@ -1,6 +1,5 @@
-import { Link } from "@/shared/router";
-import { usePathname } from "@/shared/router";
 import type { ReactNode } from "react";
+import { Link, usePathname } from "@/shared/router";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
@@ -25,13 +24,19 @@ const AREA_RULES: { prefix: string; allowed: readonly string[] }[] = [
  *  investigations, story) is a researcher analysis surface. */
 const RESEARCHER_ONLY = ["research_manager"] as const;
 
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === "/") end -= 1;
+  return path.slice(0, end);
+}
+
 /**
  * Roles allowed on `pathname`, or `null` when every signed-in role may pass
  * (the `/research` home itself — it branches by role).
  */
 function allowedRolesFor(address: string): readonly string[] | null {
   // The router matches a path without its trailing slash and without regard to case.
-  const pathname = address.toLowerCase().replace(/\/+$/, "") || "/";
+  const pathname = withoutTrailingSlashes(address.toLowerCase()) || "/";
   // The two homes branch by role, so every signed-in role may open them.
   if (pathname === "/research" || pathname === "/app") return null;
   const rule = AREA_RULES.find(

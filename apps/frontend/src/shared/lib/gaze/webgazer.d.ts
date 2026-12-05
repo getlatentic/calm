@@ -1,9 +1,9 @@
 declare module "webgazer" {
-  export interface GazePrediction {
+  export type GazePrediction = {
     x: number;
     y: number;
   }
-  export interface WebGazer {
+  export type WebGazer = {
     params: Record<string, unknown> & { faceMeshSolutionPath: string };
     setGazeListener(listener: (data: GazePrediction | null, elapsedMs: number) => void): WebGazer;
     saveDataAcrossSessions(value: boolean): WebGazer;

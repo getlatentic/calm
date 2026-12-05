@@ -9,13 +9,15 @@ import { AttentionAgent } from "./AttentionAgent";
 
 const camera = vi.hoisted(() => ({ started: 0 }));
 vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
-  CameraError: class extends Error {},
-  WebGazerSensor: class {
-    constructor() {
-      camera.started += 1;
-    }
+  CameraError: function CameraError() {},
+  WebGazerSensor: function WebGazerSensor() {
+    camera.started += 1;
   },
 }));
+
+function FakeResizeObserver() {
+  return { observe: () => undefined, disconnect: () => undefined };
+}
 
 const note: AgentNote = {
   artefact_id: "art-1",
@@ -30,7 +32,7 @@ const note: AgentNote = {
 beforeEach(() => {
   localStorage.clear();
   camera.started = 0;
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 });
 afterEach(() => {
   cleanup();

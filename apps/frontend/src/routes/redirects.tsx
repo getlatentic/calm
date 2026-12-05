@@ -1,5 +1,7 @@
 import { Navigate, useLocation, useParams, useSearchParams } from "react-router";
 
+import { NoticeLink, NoticeTitle, NotFoundLayout } from "./NoticePages";
+
 /**
  * Redirect components for legacy paths (pre-/research URL space) and
  * param-carrying shortcuts. Each mirrors a `redirect()` page that lived under
@@ -48,16 +50,12 @@ export function HypothesisLabRedirect({ hypothesis }: { hypothesis: "h1" | "h2" 
 /** Unmatched paths — Next served its default 404 here. */
 export function NotFoundRoute() {
   return (
-    <main className="mx-auto max-w-md py-20 text-center text-sm text-muted-foreground">
-      <h1 className="mb-2 text-lg font-semibold text-foreground">Page not found</h1>
+    <NotFoundLayout>
+      <NoticeTitle>Page not found</NoticeTitle>
       <p>
-        Nothing lives at this address.{" "}
-        <a className="font-semibold text-primary underline" href="/app">
-          Go to the workspace
-        </a>
-        .
+        Nothing lives at this address. <NoticeLink href="/app">Go to the workspace</NoticeLink>.
       </p>
-    </main>
+    </NotFoundLayout>
   );
 }
 
@@ -65,7 +63,8 @@ export function NotFoundRoute() {
 export function LessonPlanEntryRedirect({ to }: { to: (lessonPeriodId: string) => string }) {
   const [params] = useSearchParams();
   const lessonPeriodId = params.get("session_id");
-  return <Navigate to={lessonPeriodId ? to(lessonPeriodId) : "/app/lessons"} replace />;
+  const target = lessonPeriodId ? to(lessonPeriodId) : "/app/lessons";
+  return <Navigate to={target} replace />;
 }
 
 /** An old address that named the lesson in its path → the page for that lesson. */
@@ -80,5 +79,6 @@ export function LessonPlanPathRedirect({ to }: { to: (lessonPeriodId: string) =>
  */
 export function MovedTo({ from, to }: { from: string; to: string }) {
   const { pathname, search, hash } = useLocation();
-  return <Navigate to={`${to}${pathname.slice(from.length)}${search}${hash}`} replace />;
+  const target = `${to}${pathname.slice(from.length)}${search}${hash}`;
+  return <Navigate to={target} replace />;
 }

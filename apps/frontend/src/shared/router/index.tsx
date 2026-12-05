@@ -35,10 +35,18 @@ export function Link({ href, replace, children, ...rest }: LinkProps) {
 export function useRouter() {
   const navigate = useNavigate();
   return {
-    push: (href: string) => void navigate(href),
-    replace: (href: string) => void navigate(href, { replace: true }),
-    back: () => void navigate(-1),
-    forward: () => void navigate(1),
+    push: (href: string) => {
+      navigate(href);
+    },
+    replace: (href: string) => {
+      navigate(href, { replace: true });
+    },
+    back: () => {
+      navigate(-1);
+    },
+    forward: () => {
+      navigate(1);
+    },
   };
 }
 

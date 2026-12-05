@@ -54,14 +54,16 @@ function ExperimentPlanRoute({ review }: { review?: boolean }) {
 function WorkspaceSettingsRoute() {
   const { workspaceId = "", tab = "members" } = useParams();
   const known = WORKSPACE_TABS.some((each) => each.tab === tab);
-  return <WorkspaceSettingsPage workspaceId={workspaceId} tab={(known ? tab : "members") as WorkspaceTab} />;
+  const openTab = (known ? tab : "members") as WorkspaceTab;
+  return <WorkspaceSettingsPage workspaceId={workspaceId} tab={openTab} />;
 }
 
 function LearnerDetailRoute() {
   const { learnerId = "", tab = "overview" } = useParams();
   // Progress was a tab of its own; the overview holds it now.
   const known = LEARNER_TABS.some((each) => each.tab === tab);
-  return <LearnerDetailPage learnerId={learnerId} tab={(known ? tab : "overview") as LearnerTab} />;
+  const openTab = (known ? tab : "overview") as LearnerTab;
+  return <LearnerDetailPage learnerId={learnerId} tab={openTab} />;
 }
 
 function LessonHomeRoute() {
@@ -106,7 +108,8 @@ function MaterialChatRoute() {
 
 function LessonChatsRoute() {
   const { lessonPeriodId = "", chatId } = useParams();
-  return <LessonChatPage lessonId={lessonPeriodId} chatId={chatId ?? null} />;
+  const openChatId = chatId ?? null;
+  return <LessonChatPage lessonId={lessonPeriodId} chatId={openChatId} />;
 }
 
 function MakePlanRoute() {
@@ -190,7 +193,8 @@ function ContentReviewRoute({
   contentParam?: string;
 }) {
   const params = useParams();
-  return <ContentReviewPage contentId={params[contentParam] ?? ""} />;
+  const contentId = params[contentParam] ?? "";
+  return <ContentReviewPage contentId={contentId} />;
 }
 
 /** `/app/*` children (spliced into the research route table). */

@@ -4,36 +4,48 @@ import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 
+import { AnswerActions, ChoiceOption } from "./AttentionParts";
 import { DockCard } from "./DockCard";
 
 /** One answer the learner can pick. */
-export interface Choice<T extends string> {
+export type Choice<T extends string> = {
   value: T;
   label: string;
   detail?: string;
 }
 
-interface Props<T extends string> {
+/** What a choice card asks, and how its answer is labelled. */
+export type ChoiceQuestion<T extends string> = {
+  testId: string;
   title: string;
   description: string;
   choices: readonly Choice<T>[];
   submitLabel: string;
-  testId: string;
+};
+
+type ChoiceCardProps<T extends string> = {
+  question: ChoiceQuestion<T>;
   onSubmit: (value: T) => void;
   /** Offered when the learner may decline to answer. */
   onSkip?: () => void;
-}
+};
 
 /**
  * A question with one answer to pick, asked in the dock. It stays until the learner answers or,
  * where they may decline, skips it, so a prompt is never lost by a stray click.
  */
-export function ChoiceCard<T extends string>({ title, description, choices, submitLabel, testId, onSubmit, onSkip }: Props<T>) {
+export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: ChoiceCardProps<T>) {
+  const { title, description, choices, submitLabel, testId } = question;
   const { control, handleSubmit } = useForm<{ answer: T | "" }>({ defaultValues: { answer: "" } });
   const answer = useWatch({ control, name: "answer" });
+  const submit = handleSubmit(({ answer: picked }) => {
+    if (picked !== "") onSubmit(picked);
+  });
+  const canSkip = onSkip !== undefined;
+  const unanswered = answer === "";
   return (
     <DockCard testId={testId} title={title} description={description}>
-      <form onSubmit={handleSubmit(({ answer: picked }) => picked !== "" && onSubmit(picked))} className="grid gap-3">
+      <form onSubmit={submit} className="grid gap-3">
         <Controller
           control={control}
           name="answer"
@@ -45,25 +57,22 @@ export function ChoiceCard<T extends string>({ title, description, choices, subm
                   className="items-center gap-3 rounded-lg border border-line px-3 py-2 transition-colors hover:bg-sunken has-data-checked:border-accent has-data-checked:bg-accent-soft"
                 >
                   <RadioGroupItem value={choice.value} />
-                  <span className="flex flex-col">
-                    <span className="font-medium text-ink">{choice.label}</span>
-                    {choice.detail !== undefined ? <span className="text-xs font-normal text-ink-2">{choice.detail}</span> : null}
-                  </span>
+                  <ChoiceOption label={choice.label} detail={choice.detail} />
                 </Label>
               ))}
             </RadioGroup>
           )}
         />
-        <div className="flex justify-end gap-2">
-          {onSkip !== undefined ? (
+        <AnswerActions>
+          {canSkip && (
             <Button type="button" variant="ghost" size="sm" onClick={onSkip}>
               Skip
             </Button>
-          ) : null}
-          <Button type="submit" size="sm" disabled={answer === ""}>
+          )}
+          <Button type="submit" size="sm" disabled={unanswered}>
             {submitLabel}
           </Button>
-        </div>
+        </AnswerActions>
       </form>
     </DockCard>
   );

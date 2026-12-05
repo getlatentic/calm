@@ -9,7 +9,7 @@ export function errorDetail(error: unknown, fallback: string): string {
   try {
     const parsed: unknown = JSON.parse(message);
     if (parsed && typeof parsed === "object" && "detail" in parsed) {
-      const detail = (parsed as { detail: unknown }).detail;
+      const {detail} = (parsed);
       return typeof detail === "string" ? detail : JSON.stringify(detail);
     }
   } catch {

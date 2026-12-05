@@ -59,7 +59,7 @@ describe("readCheckins", () => {
   it("reports the check-in still on screen, with what has been answered so far", () => {
     const { done, open } = readCheckins([
       event("session_started", 0),
-      { ...event("checkin_triggered", 30_000), sectionId: "s3" } as AnySessionEvent,
+      { ...event("checkin_triggered", 30_000), sectionId: "s3" },
       event("learner_response", 31_000, { to: "checkin", choice: "check_in" }),
       event("thought_reported", 33_000, { state: "task_unrelated" }),
     ]);

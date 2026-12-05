@@ -16,10 +16,11 @@ export function ListPage({
   children: ReactNode;
   as?: "main" | "div";
 }) {
+  const hasToolbar = Boolean(toolbar);
   return (
     <Element className="flex min-h-0 w-full flex-1 flex-col gap-4">
       {header}
-      {toolbar ? <div className="flex shrink-0 flex-wrap items-center gap-3">{toolbar}</div> : null}
+      {hasToolbar && <div className="flex shrink-0 flex-wrap items-center gap-3">{toolbar}</div>}
       {children}
     </Element>
   );

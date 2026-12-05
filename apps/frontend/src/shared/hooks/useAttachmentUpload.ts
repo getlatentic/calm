@@ -1,0 +1,48 @@
+import { useEffect, useRef, useState } from "react";
+
+import { uploadAttachment } from "@/shared/api/attachments";
+
+/** One optional image attachment: uploads the picked file, keeps a local preview of it, and reports its id. */
+export function useAttachmentUpload({
+  value,
+  kind,
+  onChange,
+}: {
+  value: string | null;
+  kind: string;
+  onChange: (attachmentId: string | null) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
+
+  const select = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      const result = await uploadAttachment(file, kind);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(URL.createObjectURL(file));
+      onChange(result.attachment_id);
+    } catch (err) {
+      setError((err as Error).message || "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const clear = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    onChange(null);
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  return { inputRef, previewUrl, uploading, error, showAttached: Boolean(value) && !uploading, select, clear };
+}

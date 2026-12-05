@@ -1,5 +1,5 @@
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { ComponentProps, FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
 
 import {
   InputGroup,
@@ -8,99 +8,119 @@ import {
   InputGroupTextarea,
 } from "@/shared/components/ui/input-group";
 
+import { composerView, stopLook } from "./composerView";
+
 type Working = { onStop: () => void; isStopping: boolean } | null;
+
+type ComposerText = {
+  value: string;
+  onChange: (value: string) => void;
+  onSend: () => void;
+  placeholder: string;
+  label?: string;
+};
+
+type ComposerExtras = {
+  working?: Working;
+  hint?: string | null;
+  boxRef?: Ref<HTMLTextAreaElement>;
+  testId?: string;
+  /** A control at the start of the box's foot, such as a way to attach something. */
+  leading?: ReactNode;
+};
+
+type ChatComposerProps = ComposerText & ComposerExtras;
+
+type ComposerFootProps = {
+  view: ReturnType<typeof composerView>;
+  hint: string | null;
+  working: Working;
+  leading: ReactNode;
+};
+
+function SendButton({ view }: { view: ReturnType<typeof composerView> }) {
+  const send = {
+    type: "submit",
+    variant: view.sendVariant,
+    size: "icon-sm",
+    className: "rounded-full",
+    "aria-label": "Send",
+    "aria-disabled": view.sendDisabled,
+  } satisfies ComponentProps<typeof InputGroupButton>;
+  return (
+    <InputGroupButton {...send}>
+      <ArrowUpIcon />
+    </InputGroupButton>
+  );
+}
+
+function StopButton({ onStop, isStopping, quiet }: { onStop: () => void; isStopping: boolean; quiet: boolean }) {
+  const look = stopLook(quiet);
+  const stop = {
+    type: "button",
+    variant: look.variant,
+    size: look.size,
+    className: look.className,
+    "aria-label": "Stop",
+    disabled: isStopping,
+    onClick: onStop,
+  } satisfies ComponentProps<typeof InputGroupButton>;
+  return (
+    <InputGroupButton {...stop} data-testid="chat-stop">
+      <SquareIcon aria-hidden="true" className="size-2.5 fill-current" />
+    </InputGroupButton>
+  );
+}
+
+function ComposerFoot({ view, hint, working, leading }: ComposerFootProps) {
+  return (
+    <>
+      {leading}
+      {view.showHint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      <span className="ml-auto flex items-center gap-1.5">
+        {working && <StopButton {...working} quiet={view.typed} />}
+        {view.showSend && <SendButton view={view} />}
+      </span>
+    </>
+  );
+}
 
 /**
  * The one message box of every chat with the agent. Its round button sends; while the agent works
  * it stops the agent instead, and once words are typed Send takes the round button and Stop steps
  * aside, smaller. `hint` says what sending will do, shown once something is typed.
  */
-export function ChatComposer({
-  value,
-  onChange,
-  onSend,
-  placeholder,
-  working = null,
-  hint = null,
-  label = "Message the agent",
-  boxRef,
-  testId,
-  leading = null,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onSend: () => void;
-  placeholder: string;
-  working?: Working;
-  hint?: string | null;
-  label?: string;
-  boxRef?: Ref<HTMLTextAreaElement>;
-  testId?: string;
-  /** A control at the start of the box's foot, such as a way to attach something. */
-  leading?: ReactNode;
-}) {
-  const typed = value.trim().length > 0;
+export function ChatComposer({ value, onChange, onSend, placeholder, label = "Message the agent", ...extras }: ChatComposerProps) {
+  const { working = null, hint = null, boxRef, testId, leading = null } = extras;
+  const view = composerView({ value, hint, working: working !== null });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (view.typed) onSend();
+  };
+  const sendOnEnter = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      if (view.typed) onSend();
+    }
+  };
+  const textarea = {
+    ref: boxRef,
+    "aria-label": label,
+    placeholder,
+    value,
+    maxLength: 4000,
+    onChange: (event) => onChange(event.target.value),
+    onKeyDown: sendOnEnter,
+  } satisfies ComponentProps<typeof InputGroupTextarea>;
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (typed) onSend();
-      }}
-    >
+    <form onSubmit={submit}>
       <InputGroup className="rounded-2xl bg-card">
-        <InputGroupTextarea
-          ref={boxRef}
-          aria-label={label}
-          placeholder={placeholder}
-          value={value}
-          maxLength={4000}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              if (typed) onSend();
-            }
-          }}
-          data-testid={testId}
-        />
+        <InputGroupTextarea {...textarea} data-testid={testId} />
         <InputGroupAddon align="block-end">
-          {leading}
-          {typed && hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
-          <span className="ml-auto flex items-center gap-1.5">
-            {working ? <StopButton {...working} quiet={typed} /> : null}
-            {typed || !working ? (
-              <InputGroupButton
-                type="submit"
-                variant={typed ? "default" : "secondary"}
-                size="icon-sm"
-                className="rounded-full"
-                aria-label="Send"
-                aria-disabled={!typed}
-              >
-                <ArrowUpIcon />
-              </InputGroupButton>
-            ) : null}
-          </span>
+          <ComposerFoot view={view} hint={hint} working={working} leading={leading} />
         </InputGroupAddon>
       </InputGroup>
     </form>
-  );
-}
-
-function StopButton({ onStop, isStopping, quiet }: { onStop: () => void; isStopping: boolean; quiet: boolean }) {
-  return (
-    <InputGroupButton
-      type="button"
-      variant={quiet ? "outline" : "default"}
-      size={quiet ? "icon-xs" : "icon-sm"}
-      className={quiet ? "rounded-full" : "rounded-full bg-foreground text-background hover:bg-foreground/85"}
-      aria-label="Stop"
-      disabled={isStopping}
-      onClick={onStop}
-      data-testid="chat-stop"
-    >
-      <SquareIcon aria-hidden="true" className="size-2.5 fill-current" />
-    </InputGroupButton>
   );
 }
 

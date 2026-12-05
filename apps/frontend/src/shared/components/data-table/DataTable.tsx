@@ -1,17 +1,14 @@
 import "./columnMeta";
 
-import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef } from "react";
+import { flexRender, type ColumnDef, type Header } from "@tanstack/react-table";
 
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { assertNever } from "@/shared/lib/assertNever";
 import { cn } from "@/shared/lib/utils";
 
+import { MessageRow, SkeletonRows, SpacerRow } from "./DataTableParts";
+import { useDataTableRows } from "./useDataTableRows";
 import type { TableView } from "./tableView";
-
-const ROW_ESTIMATE_PX = 52;
-const SKELETON_ROWS = 8;
 
 /** How tall the table is: as tall as its rows, up to the rest of a list page; or a bounded box inside a longer page. */
 const HEIGHT = {
@@ -21,6 +18,87 @@ const HEIGHT = {
 
 /** As shadcn's data table: the table inside a rounded, bordered box. */
 const BOX = "rounded-lg border bg-card";
+
+/** The row's classes: relative, so a link stretched over its row stays within the row; flashed when highlighted. */
+function rowClassName(rowId: string, highlightRowId: string | null | undefined) {
+  return cn("relative", rowId === highlightRowId && "animate-highlight");
+}
+
+function headerContent<Row>(header: Header<Row, unknown>) {
+  if (header.isPlaceholder) return null;
+  return flexRender(header.column.columnDef.header, header.getContext());
+}
+
+/** What takes the place of the rows while the table has none to show. */
+function ViewNotice<Row>({ view, columnIds }: { view: TableView<Row>; columnIds: readonly string[] }) {
+  switch (view.state) {
+    case "loading":
+      return <SkeletonRows columnIds={columnIds} />;
+    case "error":
+    case "empty":
+      return (
+        <MessageRow tone={view.state} columnCount={columnIds.length}>
+          {view.message}
+        </MessageRow>
+      );
+    case "rows":
+      return null;
+    default:
+      return assertNever(view);
+  }
+}
+
+type TableModel<Row> = ReturnType<typeof useDataTableRows<Row>>;
+
+function HeaderGroups<Row>({ table }: { table: TableModel<Row>["table"] }) {
+  "use no memo"; // TanStack Table returns mutable objects the compiler must not cache.
+  return (
+    <TableHeader className="sticky top-0 z-10 bg-card">
+      {table.getHeaderGroups().map((group) => (
+        <TableRow key={group.id}>
+          {group.headers.map((header) => (
+            <TableHead key={header.id} className={header.column.columnDef.meta?.className}>
+              {headerContent(header)}
+            </TableHead>
+          ))}
+        </TableRow>
+      ))}
+    </TableHeader>
+  );
+}
+
+type VisibleRows<Row> = Pick<TableModel<Row>, "rows" | "items" | "measureElement">;
+
+function VisibleRowCells<Row>({
+  visible,
+  highlightRowId,
+}: {
+  visible: VisibleRows<Row>;
+  highlightRowId: string | null | undefined;
+}) {
+  "use no memo"; // TanStack Table and Virtual return mutable objects the compiler must not cache.
+  const { rows, items, measureElement } = visible;
+  return items.map((item) => {
+    const row = rows[item.index];
+    return (
+      <TableRow
+        key={row.id}
+        data-index={item.index}
+        ref={measureElement}
+        className={rowClassName(row.id, highlightRowId)}
+      >
+        {row.getVisibleCells().map((cell) => (
+          <TableCell
+            key={cell.id}
+            className={cn(cell.column.columnDef.meta?.className, cell.column.columnDef.meta?.cellClassName)}
+          >
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        ))}
+      </TableRow>
+    );
+  });
+}
 
 /**
  * shadcn's data table: TanStack Table columns over shadcn's Table, with a header that stays put
@@ -45,93 +123,17 @@ export function DataTable<Row>({
   highlightRowId?: string | null;
 }) {
   "use no memo"; // TanStack Table and Virtual return mutable objects the compiler must not cache.
-  const scroller = useRef<HTMLDivElement>(null);
-  // The directive above already keeps the compiler off this component, which is what the rule asks for.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data: view.state === "rows" ? view.rows : [],
-    columns,
-    getRowId,
-    getCoreRowModel: getCoreRowModel(),
-  });
-  const rows = table.getRowModel().rows;
-  const virtualizer = useVirtualizer({
-    count: rows.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW_ESTIMATE_PX,
-    overscan: 8,
-  });
-  const items = virtualizer.getVirtualItems();
-  const padTop = items[0]?.start ?? 0;
-  const padBottom = items.length ? virtualizer.getTotalSize() - items[items.length - 1].end : 0;
-  const columnCount = table.getVisibleLeafColumns().length;
+  const { scroller, table, rows, items, measureElement, padding, columnIds } = useDataTableRows({ columns, view, getRowId });
+  const columnCount = columnIds.length;
 
   return (
     <Table aria-label={label} containerRef={scroller} containerClassName={cn(BOX, HEIGHT[height])}>
-      <TableHeader className="sticky top-0 z-10 bg-card">
-        {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id}>
-            {group.headers.map((header) => (
-              <TableHead key={header.id} className={header.column.columnDef.meta?.className}>
-                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
+      <HeaderGroups table={table} />
       <TableBody>
-        {view.state === "loading"
-          ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
-              <TableRow key={index} aria-hidden="true">
-                {table.getVisibleLeafColumns().map((column) => (
-                  <TableCell key={column.id}>
-                    <Skeleton className="h-4 w-full max-w-40" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          : null}
-        {view.state === "error" || view.state === "empty" ? (
-          <TableRow>
-            <TableCell
-              colSpan={columnCount}
-              className={cn("h-24 text-center text-sm", view.state === "error" ? "text-destructive" : "text-muted-foreground")}
-            >
-              {view.message}
-            </TableCell>
-          </TableRow>
-        ) : null}
-        {padTop > 0 ? (
-          <tr aria-hidden="true">
-            <td colSpan={columnCount} style={{ height: padTop }} />
-          </tr>
-        ) : null}
-        {items.map((item) => {
-          const row = rows[item.index];
-          return (
-            <TableRow
-              key={row.id}
-              data-index={item.index}
-              ref={virtualizer.measureElement}
-              // Relative, so a link stretched over its row stays within the row.
-              className={cn("relative", row.id === highlightRowId && "animate-highlight")}
-            >
-              {row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className={cn(cell.column.columnDef.meta?.className, cell.column.columnDef.meta?.cellClassName)}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          );
-        })}
-        {padBottom > 0 ? (
-          <tr aria-hidden="true">
-            <td colSpan={columnCount} style={{ height: padBottom }} />
-          </tr>
-        ) : null}
+        <ViewNotice view={view} columnIds={columnIds} />
+        <SpacerRow columnCount={columnCount} height={padding.top} />
+        <VisibleRowCells visible={{ rows, items, measureElement }} highlightRowId={highlightRowId} />
+        <SpacerRow columnCount={columnCount} height={padding.bottom} />
       </TableBody>
     </Table>
   );

@@ -3,7 +3,7 @@
  * the face-landmarks library would import `undefined`. The sensor loads that script before WebGazer;
  * this module re-exports what the script registered.
  */
-interface FaceMeshGlobal {
+type FaceMeshGlobal = {
   FaceMesh?: new (config: { locateFile(file: string): string }) => unknown;
 }
 

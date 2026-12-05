@@ -16,6 +16,10 @@ import {
 } from "@/shared/components/ui/sidebar";
 import { Link } from "@/shared/router";
 
+import { groupViews, type GroupView } from "./navGroupView";
+import { rowKind } from "./sidebarRow";
+import { assertNever } from "@/shared/lib/assertNever";
+
 export type NavItem = {
   label: string;
   /** Present for a page link. Absent for an item that acts (switching class). */
@@ -35,38 +39,45 @@ export type NavItem = {
 /** A group of rows under a heading; a `folded` group shows only its heading until opened, or while a page in it is. */
 export type NavGroup = { heading?: string; items: NavItem[]; folded?: boolean };
 
-function Item({ item }: { item: NavItem }) {
-  const marked = item.count || item.waiting;
-  return (
-    <SidebarMenuItem>
-      {item.disabled ? (
+function RowButton({ item }: { item: NavItem }) {
+  const row = rowKind(item);
+  const ariaCurrent = item.active ? "page" : undefined;
+  switch (row.kind) {
+    case "disabled":
+      return (
         <SidebarMenuButton aria-disabled="true" disabled render={<span />}>
           {item.label}
         </SidebarMenuButton>
-      ) : item.href ? (
-        <SidebarMenuButton
-          isActive={item.active}
-          aria-current={item.active ? "page" : undefined}
-          render={<Link href={item.href} />}
-        >
+      );
+    case "link":
+      return (
+        <SidebarMenuButton isActive={item.active} aria-current={ariaCurrent} render={<Link href={row.href} />}>
           {item.label}
         </SidebarMenuButton>
-      ) : (
-        <SidebarMenuButton onClick={item.onSelect}>
-          {item.label}
-        </SidebarMenuButton>
-      )}
-      {marked ? (
+      );
+    case "action":
+      return <SidebarMenuButton onClick={item.onSelect}>{item.label}</SidebarMenuButton>;
+    default:
+      return assertNever(row);
+  }
+}
+
+function WaitingDot() {
+  return <span aria-hidden="true" className="size-2 rounded-full bg-primary" />;
+}
+
+function Item({ item }: { item: NavItem }) {
+  const marked = Boolean(item.count || item.waiting);
+  const countLabel = item.count || null;
+  return (
+    <SidebarMenuItem>
+      <RowButton item={item} />
+      {marked && (
         <SidebarMenuBadge className="gap-1.5">
-          {item.waiting ? (
-            <span
-              aria-hidden="true"
-              className="size-2 rounded-full bg-primary"
-            />
-          ) : null}
-          {item.count ? item.count : null}
+          {item.waiting && <WaitingDot />}
+          {countLabel}
         </SidebarMenuBadge>
-      ) : null}
+      )}
     </SidebarMenuItem>
   );
 }
@@ -85,9 +96,10 @@ function Rows({ items }: { items: NavItem[] }) {
 
 /** A group that keeps out of the way: its heading opens it. */
 function FoldedGroup({ group }: { group: NavGroup }) {
+  const openByDefault = group.items.some((item) => item.active);
   return (
     <Collapsible
-      defaultOpen={group.items.some((item) => item.active)}
+      defaultOpen={openByDefault}
       render={<SidebarGroup />}
     >
       <SidebarGroupLabel
@@ -107,6 +119,22 @@ function FoldedGroup({ group }: { group: NavGroup }) {
   );
 }
 
+function GroupSection({ view }: { view: GroupView }) {
+  switch (view.kind) {
+    case "folded":
+      return <FoldedGroup group={view.group} />;
+    case "open":
+      return (
+        <SidebarGroup>
+          {view.hasHeading && <SidebarGroupLabel>{view.group.heading}</SidebarGroupLabel>}
+          <Rows items={view.group.items} />
+        </SidebarGroup>
+      );
+    default:
+      return assertNever(view);
+  }
+}
+
 /** The sidebar's navigation as shadcn sidebar groups: a label, then one row per page or class. */
 export function SidebarNav({
   groups,
@@ -115,20 +143,12 @@ export function SidebarNav({
   groups: NavGroup[];
   label: string;
 }) {
+  const views = groupViews(groups);
   return (
     <nav aria-label={label}>
-      {groups.map((group, index) =>
-        group.folded && group.heading ? (
-          <FoldedGroup key={group.heading} group={group} />
-        ) : (
-          <SidebarGroup key={group.heading ?? index}>
-            {group.heading ? (
-              <SidebarGroupLabel>{group.heading}</SidebarGroupLabel>
-            ) : null}
-            <Rows items={group.items} />
-          </SidebarGroup>
-        ),
-      )}
+      {views.map((view) => (
+        <GroupSection key={view.key} view={view} />
+      ))}
     </nav>
   );
 }

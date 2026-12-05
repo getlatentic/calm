@@ -1,9 +1,9 @@
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
+import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 import { cn } from "@/shared/lib/utils"
 
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
@@ -77,6 +77,7 @@ function BreadcrumbSeparator({
   className,
   ...props
 }: React.ComponentProps<"li">) {
+  const content = children ?? <ChevronRightIcon className="rtl:rotate-180" />
   return (
     <li
       data-slot="breadcrumb-separator"
@@ -85,16 +86,7 @@ function BreadcrumbSeparator({
       className={cn("[&>svg]:size-3.5", className)}
       {...props}
     >
-      {children ?? (
-        <ChevronRightIcon
-         
-         
-         
-         
-         
-          className="rtl:rotate-180"
-        />
-      )}
+      {content}
     </li>
   )
 }

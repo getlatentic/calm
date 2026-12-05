@@ -1,9 +1,16 @@
+import type { ComponentProps } from "react";
+
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 
 import { XIcon } from "lucide-react";
 
 import { Button } from "../button";
 import { MathField } from "../MathField";
+
+const SELECTION_CLASS = {
+  selected: "group relative inline-flex items-center rounded-sm align-middle ring-1 ring-primary",
+  unselected: "group relative inline-flex items-center rounded-sm align-middle ",
+} as const;
 
 /**
  * The in-editor view of an inline math node: a MathLive field embedded directly in
@@ -14,29 +21,31 @@ import { MathField } from "../MathField";
  */
 export function InlineMathView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
   const latex = (node.attrs.latex as string) ?? "";
+  const isEmpty = latex.trim() === "";
+  const wrapperClass = selected ? SELECTION_CLASS.selected : SELECTION_CLASS.unselected;
+
+  const remove = {
+    variant: "ghost",
+    size: "icon-sm",
+    "aria-label": "Remove equation",
+    onMouseDown: (event) => event.preventDefault(),
+    onClick: () => deleteNode(),
+    className: "ml-0.5 hidden size-5 text-muted-foreground hover:text-destructive group-hover:inline-flex",
+  } satisfies ComponentProps<typeof Button>;
 
   return (
     <NodeViewWrapper
       as="span"
       contentEditable={false}
-      className={`group relative inline-flex items-center rounded-sm align-middle ${
-        selected ? "ring-1 ring-primary" : ""
-      }`}
+      className={wrapperClass}
     >
       <MathField
         inline
-        autoFocus={latex.trim() === ""}
+        autoFocus={isEmpty}
         initialLatex={latex}
         onChange={(value) => updateAttributes({ latex: value })}
       />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Remove equation"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => deleteNode()}
-        className="ml-0.5 hidden size-5 text-muted-foreground hover:text-destructive group-hover:inline-flex"
-      >
+      <Button {...remove}>
         <XIcon />
       </Button>
     </NodeViewWrapper>

@@ -18,6 +18,11 @@ export type JobAccepted = { job_id: string };
 
 const POLL_MS = 1500;
 
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 export const getJob = (jobId: string): Promise<JobStatus> =>
   apiFetch<JobStatus>(`/jobs/${encodeURIComponent(jobId)}`);
 
@@ -38,18 +43,17 @@ export function isUnfinished(job: JobStatus | null | undefined): boolean {
  * so the pages that read a request's error read a job's the same way.
  */
 export async function awaitJob<R>(jobId: string): Promise<R> {
-  for (;;) {
-    const job = await getJob(jobId);
-    if (job.state === "succeeded") return job.result as R;
-    if (job.state === "failed" || job.state === "cancelled") {
-      throw new Error(JSON.stringify({ detail: job.error ?? `job_${job.state}` }));
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  const job = await getJob(jobId);
+  if (job.state === "succeeded") return job.result as R;
+  if (job.state === "failed" || job.state === "cancelled") {
+    throw new Error(JSON.stringify({ detail: job.error ?? `job_${job.state}` }));
   }
+  await sleep(POLL_MS);
+  return awaitJob<R>(jobId);
 }
 
 /** Queue work and wait for what it made. */
 export async function runJob<R>(submit: () => Promise<JobAccepted>): Promise<R> {
-  const { job_id } = await submit();
-  return awaitJob<R>(job_id);
+  const accepted = await submit();
+  return awaitJob<R>(accepted.job_id);
 }

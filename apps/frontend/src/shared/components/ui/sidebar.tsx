@@ -4,9 +4,12 @@ import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
+import { PanelLeftIcon } from "lucide-react"
+import { assertNever } from "@/shared/lib/assertNever"
+import { resolveSidebarMode, type SidebarCollapsible } from "@/shared/lib/sidebarMode"
 import { cn } from "@/shared/lib/utils"
 
-import { useIsMobile } from "@/shared/hooks/use-mobile"
+import { useSidebarState, type SidebarContextProps } from "@/shared/hooks/useSidebarState"
 import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
 import { Separator } from "@/shared/components/ui/separator"
@@ -23,24 +26,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip"
-import { PanelLeftIcon } from "lucide-react"
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state"
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
-const SIDEBAR_KEYBOARD_SHORTCUT = "b"
-
-type SidebarContextProps = {
-  state: "expanded" | "collapsed"
-  open: boolean
-  setOpen: (open: boolean) => void
-  openMobile: boolean
-  setOpenMobile: (open: boolean) => void
-  isMobile: boolean
-  toggleSidebar: () => void
-}
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
 
@@ -66,65 +55,7 @@ function SidebarProvider({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
-  const [openMobile, setOpenMobile] = React.useState(false)
-
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen)
-  const open = openProp ?? _open
-  const setOpen = React.useCallback(
-    (value: boolean | ((value: boolean) => boolean)) => {
-      const openState = typeof value === "function" ? value(open) : value
-      if (setOpenProp) {
-        setOpenProp(openState)
-      } else {
-        _setOpen(openState)
-      }
-
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
-    },
-    [setOpenProp, open]
-  )
-
-  // Helper to toggle the sidebar.
-  const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
-  }, [isMobile, setOpen, setOpenMobile])
-
-  // Adds a keyboard shortcut to toggle the sidebar.
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
-      ) {
-        event.preventDefault()
-        toggleSidebar()
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [toggleSidebar])
-
-  // We add a state so that we can do data-state="expanded" or "collapsed".
-  // This makes it easier to style the sidebar with Tailwind classes.
-  const state = open ? "expanded" : "collapsed"
-
-  const contextValue = React.useMemo<SidebarContextProps>(
-    () => ({
-      state,
-      open,
-      setOpen,
-      isMobile,
-      openMobile,
-      setOpenMobile,
-      toggleSidebar,
-    }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
-  )
+  const contextValue = useSidebarState({ defaultOpen, open: openProp, onOpenChange: setOpenProp })
 
   return (
     <SidebarContext.Provider value={contextValue}>
@@ -149,96 +80,114 @@ function SidebarProvider({
   )
 }
 
-function Sidebar({
-  side = "left",
-  variant = "sidebar",
-  collapsible = "offcanvas",
+function StaticSidebar({ className, children, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar"
+      className={cn(
+        "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </div>
+  )
+}
+
+function MobileSidebar({
+  side,
+  dir,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & { side: "left" | "right" }) {
+  const { openMobile, setOpenMobile } = useSidebar()
+  const mobilePopup = React.useRef<HTMLDivElement>(null)
+  // A tap opens it without lighting a focus ring on the first link; a key press focuses that link.
+  const initialFocus: NonNullable<React.ComponentProps<typeof SheetContent>["initialFocus"]> = (openType) =>
+    openType === "keyboard" ? true : mobilePopup.current
+  const sheet = {
+    dir,
+    ref: mobilePopup,
+    className: "w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground",
+    initialFocus,
+    style: { "--sidebar-width": SIDEBAR_WIDTH_MOBILE } as React.CSSProperties,
+    side,
+  } satisfies React.ComponentProps<typeof SheetContent>
+  const dataAttributes = { "data-sidebar": "sidebar", "data-slot": "sidebar", "data-mobile": "true" }
+  return (
+    <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+      <SheetContent {...dataAttributes} {...sheet}>
+        <SheetHeader className="sr-only">
+          <SheetTitle>Sidebar</SheetTitle>
+          <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+        </SheetHeader>
+        <div className="flex h-full w-full flex-col">{children}</div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+type DesktopFrame = {
+  side: "left" | "right"
+  variant: "sidebar" | "floating" | "inset"
+  state: "expanded" | "collapsed"
+  collapsedMode: SidebarCollapsible | ""
+}
+
+/** The classes that differ between the attached sidebar and the detached floating and inset ones. */
+function desktopVariantClasses(variant: DesktopFrame["variant"]) {
+  const isDetached = variant === "floating" || variant === "inset"
+  return {
+    gapIconWidth: isDetached
+      ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+      : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
+    // Adjust the padding for floating and inset variants.
+    containerVariantClass: isDetached
+      ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
+      : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+  }
+}
+
+/** This is what handles the sidebar gap on desktop. */
+function SidebarGap({ gapIconWidth }: { gapIconWidth: string }) {
+  return (
+    <div
+      data-slot="sidebar-gap"
+      className={cn(
+        "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+        "group-data-[collapsible=offcanvas]:w-0",
+        "group-data-[side=right]:rotate-180",
+        gapIconWidth
+      )}
+    />
+  )
+}
+
+function DesktopSidebar({
+  frame,
   className,
   children,
-  dir,
   ...props
-}: React.ComponentProps<"div"> & {
-  side?: "left" | "right"
-  variant?: "sidebar" | "floating" | "inset"
-  collapsible?: "offcanvas" | "icon" | "none"
-}) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
-  const mobilePopup = React.useRef<HTMLDivElement>(null)
-
-  if (collapsible === "none") {
-    return (
-      <div
-        data-slot="sidebar"
-        className={cn(
-          "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    )
-  }
-
-  if (isMobile) {
-    return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
-        <SheetContent
-          dir={dir}
-          data-sidebar="sidebar"
-          data-slot="sidebar"
-          data-mobile="true"
-          ref={mobilePopup}
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
-          // A tap opens it without lighting a focus ring on the first link; a key press focuses that link.
-          initialFocus={(openType) => (openType === "keyboard" ? true : mobilePopup.current)}
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
-          side={side}
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
-          </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
-        </SheetContent>
-      </Sheet>
-    )
-  }
-
+}: React.ComponentProps<"div"> & { frame: DesktopFrame }) {
+  const { side, variant, state, collapsedMode } = frame
+  const { gapIconWidth, containerVariantClass } = desktopVariantClasses(variant)
   return (
     <div
       className="group peer hidden text-sidebar-foreground md:block"
       data-state={state}
-      data-collapsible={state === "collapsed" ? collapsible : ""}
+      data-collapsible={collapsedMode}
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
     >
-      {/* This is what handles the sidebar gap on desktop */}
-      <div
-        data-slot="sidebar-gap"
-        className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
-          "group-data-[collapsible=offcanvas]:w-0",
-          "group-data-[side=right]:rotate-180",
-          variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
-        )}
-      />
+      <SidebarGap gapIconWidth={gapIconWidth} />
       <div
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
-          // Adjust the padding for floating and inset variants.
-          variant === "floating" || variant === "inset"
-            ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+          containerVariantClass,
           className
         )}
         {...props}
@@ -255,26 +204,67 @@ function Sidebar({
   )
 }
 
+function Sidebar({
+  side = "left",
+  variant = "sidebar",
+  collapsible = "offcanvas",
+  className,
+  children,
+  dir,
+  ...props
+}: React.ComponentProps<"div"> & {
+  side?: "left" | "right"
+  variant?: "sidebar" | "floating" | "inset"
+  collapsible?: SidebarCollapsible
+}) {
+  const { isMobile, state } = useSidebar()
+  const mode = resolveSidebarMode({ collapsible, isMobile, state })
+
+  switch (mode.kind) {
+    case "static":
+      return (
+        <StaticSidebar className={className} {...props}>
+          {children}
+        </StaticSidebar>
+      )
+    case "mobile":
+      return (
+        <MobileSidebar side={side} dir={dir} {...props}>
+          {children}
+        </MobileSidebar>
+      )
+    case "desktop":
+      return (
+        <DesktopSidebar frame={{ side, variant, state, collapsedMode: mode.collapsedMode }} className={className} {...props}>
+          {children}
+        </DesktopSidebar>
+      )
+    default:
+      return assertNever(mode)
+  }
+}
+
 function SidebarTrigger({
   className,
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar } = useSidebar()
+  const handleClick = (event: Parameters<NonNullable<typeof onClick>>[0]) => {
+    onClick?.(event)
+    toggleSidebar()
+  }
+
+  const dataAttributes = { "data-sidebar": "trigger", "data-slot": "sidebar-trigger" }
+  const trigger = {
+    variant: "ghost",
+    size: "icon-sm",
+    className: cn(className),
+    onClick: handleClick,
+  } satisfies React.ComponentProps<typeof Button>
 
   return (
-    <Button
-      data-sidebar="trigger"
-      data-slot="sidebar-trigger"
-      variant="ghost"
-      size="icon-sm"
-      className={cn(className)}
-      onClick={(event) => {
-        onClick?.(event)
-        toggleSidebar()
-      }}
-      {...props}
-    >
+    <Button {...dataAttributes} {...trigger} {...props}>
       <PanelLeftIcon
        
        
@@ -507,6 +497,31 @@ const sidebarMenuButtonVariants = cva(
   }
 )
 
+/** A menu button's tooltip, shown only while the sidebar is collapsed on a wide screen. */
+function SidebarButtonTooltip({
+  tooltip,
+  children,
+}: {
+  tooltip: string | React.ComponentProps<typeof TooltipContent>
+  children: React.ReactNode
+}) {
+  const { isMobile, state } = useSidebar()
+  const tooltipHidden = state !== "collapsed" || isMobile
+  const content = typeof tooltip === "string" ? { children: tooltip } : tooltip
+
+  return (
+    <Tooltip>
+      {children}
+      <TooltipContent
+        side="right"
+        align="center"
+        hidden={tooltipHidden}
+        {...content}
+      />
+    </Tooltip>
+  )
+}
+
 function SidebarMenuButton({
   render,
   isActive = false,
@@ -520,7 +535,6 @@ function SidebarMenuButton({
     isActive?: boolean
     tooltip?: string | React.ComponentProps<typeof TooltipContent>
   } & VariantProps<typeof sidebarMenuButtonVariants>) {
-  const { isMobile, state } = useSidebar()
   const comp = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
@@ -541,24 +555,7 @@ function SidebarMenuButton({
   if (!tooltip) {
     return comp
   }
-
-  if (typeof tooltip === "string") {
-    tooltip = {
-      children: tooltip,
-    }
-  }
-
-  return (
-    <Tooltip>
-      {comp}
-      <TooltipContent
-        side="right"
-        align="center"
-        hidden={state !== "collapsed" || isMobile}
-        {...tooltip}
-      />
-    </Tooltip>
-  )
+  return <SidebarButtonTooltip tooltip={tooltip}>{comp}</SidebarButtonTooltip>
 }
 
 function SidebarMenuAction({
@@ -616,9 +613,7 @@ function SidebarMenuSkeleton({
   showIcon?: boolean
 }) {
   // Random width between 50 to 90%.
-  const [width] = React.useState(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  })
+  const [width] = React.useState(() => `${Math.floor(Math.random() * 40) + 50}%`)
 
   return (
     <div

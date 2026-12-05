@@ -7,8 +7,12 @@ function memory(): KeyValueStore & { keys(): string[] } {
   const data = new Map<string, string>();
   return {
     getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-    removeItem: (k) => void data.delete(k),
+    setItem: (k, v) => {
+      data.set(k, v);
+    },
+    removeItem: (k) => {
+      data.delete(k);
+    },
     keys: () => [...data.keys()],
   };
 }
@@ -47,11 +51,11 @@ describe("session storage", () => {
   it("writes buffered events and keeps only the most recent sessions", () => {
     const store = memory();
     const events = new LocalEventStore(store);
-    for (const id of ["a", "b", "c", "d"]) {
+    ["a", "b", "c", "d"].forEach((id) => {
       events.append(id, event(1));
       events.flush();
-    }
-    expect(store.keys().filter((k) => k.startsWith("calm:attention:session:")).sort()).toEqual(["calm:attention:session:b", "calm:attention:session:c", "calm:attention:session:d"]);
+    });
+    expect(store.keys().filter((k) => k.startsWith("calm:attention:session:")).sort((a, b) => a.localeCompare(b))).toEqual(["calm:attention:session:b", "calm:attention:session:c", "calm:attention:session:d"]);
   });
 
   it("keeps rewriting one session as it grows without duplicating it in the index", () => {

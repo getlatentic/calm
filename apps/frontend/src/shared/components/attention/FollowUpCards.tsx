@@ -1,5 +1,6 @@
 import { Button } from "@/shared/components/ui/button";
 
+import { breakDescription } from "./attentionCopy";
 import { ChoiceCard } from "./ChoiceCard";
 import { DockCard } from "./DockCard";
 
@@ -11,7 +12,8 @@ const HELPED = [
 
 /** Asks, once, whether the support the learner chose helped, so later suggestions fit them. */
 export function ReflectionCard({ summary, onSubmit }: { summary: string; onSubmit: (helped: "yes" | "somewhat" | "no") => void }) {
-  return <ChoiceCard testId="reflection" title="Did that help?" description={summary} choices={HELPED} submitLabel="Save" onSubmit={onSubmit} />;
+  const question = { testId: "reflection", title: "Did that help?", description: summary, choices: HELPED, submitLabel: "Save" };
+  return <ChoiceCard question={question} onSubmit={onSubmit} />;
 }
 
 /** The short pause the noticing support asks for. The learner says when they have taken it. */
@@ -23,12 +25,11 @@ export function NoticingCard({ label, body, onDone }: { label: string; body: str
 
 /** The break the learner asked to be offered about this far into a note. Taking it pauses the camera. */
 export function BreakCard({ afterMs, onChoose }: { afterMs: number; onChoose: (choice: "take_break" | "keep_going") => void }) {
-  const minutes = Math.max(1, Math.round(afterMs / 60_000));
   return (
     <DockCard
       testId="break-offer"
       title="Time for a short break?"
-      description={`You asked for a break about ${minutes} ${minutes === 1 ? "minute" : "minutes"} into a note. Taking one pauses the camera until you resume.`}
+      description={breakDescription(afterMs)}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={() => onChoose("keep_going")}>

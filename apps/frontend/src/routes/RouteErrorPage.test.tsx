@@ -7,6 +7,11 @@ import { RouteErrorPage } from "./RouteErrorPage";
 
 const reload = vi.fn();
 
+const pause = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 20);
+  });
+
 function Crash({ error }: { error: Error }): never {
   throw error;
 }
@@ -78,7 +83,7 @@ it("reloads once on a failed chunk import and not again", async () => {
   await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   cleanup();
   renderCrash(chunkError);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await pause();
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
@@ -94,12 +99,12 @@ it("does not reload on a TypeError when the loaded build is the newest", async (
   publishIndex("index-same.js");
   renderCrash(new TypeError("real bug"));
   await waitFor(() => expect(fetch).toHaveBeenCalled());
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await pause();
   expect(reload).not.toHaveBeenCalled();
 });
 
 it("does not reload on an error that is neither a chunk failure nor a TypeError", async () => {
   renderCrash(new Error("plain"));
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await pause();
   expect(reload).not.toHaveBeenCalled();
 });

@@ -15,6 +15,10 @@ export function DataTablePager({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
+  const isFirstPage = page <= 1;
+  const isLastPage = page >= pages;
+  const previousPage = page - 1;
+  const nextPage = page + 1;
   return (
     <nav aria-label="Pages" className="mt-auto flex shrink-0 items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
       <span className="whitespace-nowrap">
@@ -24,10 +28,10 @@ export function DataTablePager({
         <span className="hidden whitespace-nowrap sm:inline">
           Page {page} of {pages}
         </span>
-        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <Button variant="outline" size="sm" disabled={isFirstPage} onClick={() => onPage(previousPage)}>
           Previous
         </Button>
-        <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        <Button variant="outline" size="sm" disabled={isLastPage} onClick={() => onPage(nextPage)}>
           Next
         </Button>
       </span>

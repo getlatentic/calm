@@ -14,18 +14,19 @@ import { SelfReportButton } from "./SelfReportButton";
 export function AttentionAgent(props: AttentionAgentProps) {
   const agent = useAttentionAgent(props);
   const { session, state } = agent;
+  const showSelfReport = state.phase === "active" && state.overlay === null;
+  const handlers = {
+    onSetup: () => session.begin(),
+    onPause: () => session.pauseSupport(),
+    onResume: () => session.resumeSupport(),
+    onFinish: () => session.finish(),
+    onReview: agent.openReview,
+  };
   return (
     <>
-      <AttentionPanel
-        state={state}
-        onSetup={() => session.begin()}
-        onPause={() => session.pauseSupport()}
-        onResume={() => session.resumeSupport()}
-        onFinish={() => session.finish()}
-        onReview={agent.openReview}
-      />
+      <AttentionPanel state={state} handlers={handlers} />
       <AttentionModals agent={agent} />
-      {state.phase === "active" && state.overlay === null ? <SelfReportButton floating onReport={() => session.selfCaught()} /> : null}
+      {showSelfReport && <SelfReportButton floating onReport={() => session.selfCaught()} />}
       <AttentionOverlays session={session} overlay={state.overlay} placement="dock" />
     </>
   );

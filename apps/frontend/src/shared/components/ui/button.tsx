@@ -58,15 +58,17 @@ function Button({
   children,
   ...props
 }: ButtonProps) {
+  const isDisabled = disabled || isLoading;
+  const ariaBusy = isLoading || undefined;
   return (
     <ButtonPrimitive
       data-slot="button"
       className={buttonVariants({ variant, size, className })}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
+      disabled={isDisabled}
+      aria-busy={ariaBusy}
       {...props}
     >
-      {isLoading ? <Loader2Icon aria-hidden="true" className="animate-spin" /> : null}
+      {isLoading && <Loader2Icon aria-hidden="true" className="animate-spin" />}
       {children}
     </ButtonPrimitive>
   )
