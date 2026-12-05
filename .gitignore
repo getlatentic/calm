@@ -98,3 +98,4 @@ apps/backend/experiments/h1_condition_eval/runs/*/sessions/
 apps/frontend/playwright-visual-report/
 apps/frontend/playwright-visual-results/
 apps/frontend/tests/visual/.auth/
+deploy/ansible/*.vault.yml.bak-*
