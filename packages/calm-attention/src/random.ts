@@ -1,15 +1,20 @@
 /** A small seeded generator, so a session's schedule can be replayed exactly. */
 export type Random = () => number;
 
+const MODULUS = 2_147_483_647;
+const MULTIPLIER = 48_271;
+/** Small seeds start near zero; a few discarded draws carry the state clear of that. */
+const WARM_UP_DRAWS = 8;
+
+/** Park-Miller: each draw is one multiplication modulo a prime, so the state stays an exact integer. */
 export function seeded(seed: number): Random {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  let state = (Math.abs(Math.trunc(seed)) % (MODULUS - 1)) + 1;
+  const next: Random = () => {
+    state = (state * MULTIPLIER) % MODULUS;
+    return state / MODULUS;
   };
+  Array.from({ length: WARM_UP_DRAWS }, next);
+  return next;
 }
 
 /** A seed that is not tied to the learner: it exists to make one session replayable. */

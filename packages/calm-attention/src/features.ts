@@ -29,14 +29,8 @@ function countBlinks(withPose: readonly ClassifiedSample[]): number {
   const openness = withPose.map((s) => s.pose?.eyeOpenness ?? 0);
   const baseline = median(openness);
   if (baseline < MIN_BASELINE) return 0;
-  let blinks = 0;
-  let closed = false;
-  for (const value of openness) {
-    const isClosed = value < baseline * BLINK_RATIO;
-    if (closed && !isClosed) blinks += 1;
-    closed = isClosed;
-  }
-  return blinks;
+  const closed = openness.map((value) => value < baseline * BLINK_RATIO);
+  return closed.filter((isClosed, i) => !isClosed && closed[i - 1] === true).length;
 }
 
 /** Null when no sample in the window carried a face pose. */

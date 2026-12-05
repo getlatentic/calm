@@ -1,6 +1,6 @@
 import { DEFAULT_PROBES, DEFAULT_TRIGGER, type ProbeConfig } from "./config";
 import type { ApprovedCatalog } from "./catalog";
-import type { Intent, PageContext, SessionDeps, SessionState, SessionSummary } from "./session-types";
+import type { Intent, PageContext, SensorKind, SessionDeps, SessionState, SessionSummary } from "./session-types";
 import { summariseSession } from "./session-summary";
 import { summariseEvidence } from "./evidence";
 import type { GazeQuality, InteractionType, PauseReason, ThoughtState } from "./events";
@@ -29,6 +29,8 @@ const MAX_SCHEDULE_MS = 15 * 60_000;
 /** A reading can run longer than planned, so probes are drawn over at least this long. */
 const MIN_SCHEDULE_MS = 10 * 60_000;
 
+const SENSOR_KIND: Record<GazeSensor["kind"], SensorKind> = { webgazer: "camera", replay: "replay", noop: "none" };
+
 const catalogOf = (manifest: LessonManifest): ApprovedCatalog => ({ materialVersion: manifest.approvedMaterialVersion, actions: manifest.actions });
 
 export class Session {
@@ -56,7 +58,7 @@ export class Session {
   constructor(private readonly deps: SessionDeps) {
     const first = deps.manifest.sections[0];
     if (first === undefined) throw new Error("a lesson needs a section");
-    this.recorder = new Recorder(deps.sessionId, deps.manifest.objective.id, deps.now, deps.newId, deps.store);
+    this.recorder = new Recorder({ sessionId: deps.sessionId, objectiveId: deps.manifest.objective.id, now: deps.now, newId: deps.newId, store: deps.store });
     this.learner = deps.learner ?? new LearnerModel();
     this.manifest = deps.manifest;
     this.catalog = catalogOf(deps.manifest);
@@ -70,9 +72,7 @@ export class Session {
       sectionEnteredAtMs: () => this.sectionEnteredAtMs,
       overlay: () => this.state.overlay,
       setOverlay: (overlay) => this.set({ overlay }),
-      emit: (intent) => {
-        for (const listener of this.intents) listener(intent);
-      },
+      emit: (intent) => this.intents.forEach((listener) => listener(intent)),
       decision: () => this.decision(),
       ranking: () => this.learner.ranking(),
     });
@@ -106,13 +106,13 @@ export class Session {
 
   private set(patch: Partial<SessionState>): void {
     this.state = { ...this.state, ...patch };
-    for (const listener of this.listeners) listener(this.state);
+    this.listeners.forEach((listener) => listener(this.state));
   }
 
   /** The values every decision of this session was made with, so an export is self-describing. */
   private thresholds(): Record<string, number> {
-    const { thresholdVersion: _version, ...numbers } = this.deps.trigger ?? DEFAULT_TRIGGER;
-    return numbers;
+    const numbers = Object.entries(this.deps.trigger ?? DEFAULT_TRIGGER).filter((entry): entry is [string, number] => typeof entry[1] === "number");
+    return Object.fromEntries(numbers);
   }
 
   private thresholdVersion(): string {
@@ -168,7 +168,7 @@ export class Session {
     });
     this.recorder.record("sensor_permission", { state: "granted", adultConfirmed });
     this.recorder.record("sensor_calibrated", calibration);
-    this.set({ sensor: { kind: sensor.kind === "webgazer" ? "camera" : sensor.kind === "replay" ? "replay" : "none", consent: "granted", calibration: calibration.quality } });
+    this.set({ sensor: { kind: SENSOR_KIND[sensor.kind], consent: "granted", calibration: calibration.quality } });
   }
 
   private detach(): void {
@@ -240,7 +240,7 @@ export class Session {
   }
 
   private closeStaleCheckin(elapsed: number): void {
-    const overlay = this.state.overlay;
+    const {overlay} = this.state;
     if (overlay?.kind === "checkin" && elapsed - overlay.shownAtMs >= CHECKIN_TIMEOUT_MS) {
       this.recorder.record("checkin_dismissed", { reason: "timeout" }, { sectionId: this.state.sectionId });
       this.set({ overlay: null });
@@ -249,7 +249,7 @@ export class Session {
 
   private runProbe(elapsed: number): void {
     if (this.runner === null) return;
-    const overlay = this.state.overlay;
+    const {overlay} = this.state;
     const step = this.runner.step(elapsed - this.lessonStartedAtMs, {
       answerEntryActive: this.context.answerEntryActive,
       checkinOnScreen: overlay?.kind === "checkin",
@@ -308,7 +308,7 @@ export class Session {
   }
 
   submitThought(state: ThoughtState): void {
-    const overlay = this.state.overlay;
+    const {overlay} = this.state;
     if (overlay?.kind !== "probe") return;
     const event = this.recorder.record("thought_reported", { state }, { sectionId: this.state.sectionId, origin: overlay.origin });
     this.learning.thought(state, overlay.origin, this.recorder.elapsedMs() - this.lessonStartedAtMs, this.state.sectionId);
@@ -322,7 +322,7 @@ export class Session {
   }
 
   submitAwareness(priorAwareness: boolean): void {
-    const overlay = this.state.overlay;
+    const {overlay} = this.state;
     if (overlay?.kind !== "awareness") return;
     this.recorder.record("awareness_reported", { priorAwareness, refersToEventId: overlay.refersToEventId }, { sectionId: this.state.sectionId });
     this.flow.open("awareness");
@@ -401,7 +401,9 @@ export class Session {
     if (this.state.phase === "review") return;
     this.detach();
     const counts: Record<string, number> = {};
-    for (const e of this.recorder.events) counts[e.kind] = (counts[e.kind] ?? 0) + 1;
+    this.recorder.events.forEach((e) => {
+      counts[e.kind] = (counts[e.kind] ?? 0) + 1;
+    });
     this.recorder.record("session_summary", { endedAtMs: this.recorder.elapsedMs(), counts });
     this.learning.finish();
     this.set({ phase: "review", overlay: { kind: "review" }, suggestions: suggest(this.learner.profile) });

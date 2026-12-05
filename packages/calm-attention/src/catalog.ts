@@ -9,7 +9,7 @@ export type ActionKind =
   | "extension"
   | "noticing_support";
 
-export interface ApprovedAction {
+export type ApprovedAction = {
   id: string;
   kind: ActionKind;
   label: string;
@@ -22,7 +22,7 @@ export interface ApprovedAction {
   status: "approved" | "withdrawn";
 }
 
-export interface ApprovedCatalog {
+export type ApprovedCatalog = {
   materialVersion: string;
   actions: ApprovedAction[];
 }
@@ -34,7 +34,7 @@ export function usable(catalog: ApprovedCatalog, action: ApprovedAction): boolea
 
 export function findAction(
   catalog: ApprovedCatalog,
-  match: { kind: ActionKind | readonly ActionKind[]; sectionId?: string | undefined; objectiveId?: string | undefined },
+  match: { kind: ActionKind | readonly ActionKind[]; sectionId?: string; objectiveId?: string },
 ): ApprovedAction | undefined {
   const kinds = Array.isArray(match.kind) ? match.kind : [match.kind];
   return catalog.actions.find(

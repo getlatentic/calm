@@ -24,7 +24,7 @@ export type SuppressionReason =
   | "gaze_on_content";
 
 /** What a gaze window looked like when the controller evaluated it. */
-export interface GazeFeatures {
+export type GazeFeatures = {
   windowMs: number;
   sampleCount: number;
   /** Share of the window's expected samples that were valid estimates (0 to 1). */
@@ -37,7 +37,7 @@ export interface GazeFeatures {
 }
 
 /** What the face did over a gaze window. Every value is rounded to two decimals. */
-export interface FaceFeatures {
+export type FaceFeatures = {
   /** Share of the window's expected samples that had a face. */
   faceProportion: number;
   /** Mean absolute head yaw (0 faces the screen, 0.5 is profile). */
@@ -53,7 +53,7 @@ export interface FaceFeatures {
 }
 
 /** Which decider proposed a check-in and how strongly. */
-export interface DeciderTrace {
+export type DeciderTrace = {
   id: string;
   score: number | null;
 }
@@ -67,7 +67,7 @@ export type PauseReason = "learner" | "away";
  */
 export type InteractionType = "navigate" | "visibility" | "focus_answer" | "blur_answer" | "replay_started" | "window" | "idle" | "scroll";
 
-export interface EventPayloads {
+export type EventPayloads = {
   session_started: { lessonId: string; approvedMaterialVersion: string; plannedDurationMs: number; thresholdVersion: string; thresholds: Record<string, number>; decider?: string };
   /** A pause or resume says whose it was: the learner's, or the page's while the learner was away from the tab. */
   sensor_permission: { state: "granted" | "declined" | "unavailable" | "paused" | "resumed"; adultConfirmed?: boolean; reason?: PauseReason };
@@ -136,7 +136,7 @@ export const EVENT_KINDS: readonly EventKind[] = [
   "strategy_planned",
 ];
 
-export interface SessionEvent<K extends EventKind = EventKind> {
+export type SessionEvent<K extends EventKind = EventKind> = {
   eventId: string;
   sessionId: string;
   tsMs: number;
@@ -154,22 +154,22 @@ export function isEventKind(value: unknown): value is EventKind {
   return typeof value === "string" && (EVENT_KINDS as readonly string[]).includes(value);
 }
 
+function hasIds(e: Record<string, unknown>): boolean {
+  return typeof e.eventId === "string" && typeof e.sessionId === "string" && typeof e.objectiveId === "string";
+}
+
+function hasTimeKindAndPayload(e: Record<string, unknown>): boolean {
+  const timed = typeof e.tsMs === "number" && Number.isFinite(e.tsMs);
+  return timed && isEventKind(e.kind) && typeof e.payload === "object" && e.payload !== null;
+}
+
 /** Reads exported JSON back into events; rejects anything that is not an event list. */
 export function parseEvents(raw: unknown): AnySessionEvent[] {
   if (!Array.isArray(raw)) throw new Error("events must be an array");
   return raw.map((item, index) => {
     if (typeof item !== "object" || item === null) throw new Error(`event ${index} is not an object`);
     const e = item as Record<string, unknown>;
-    const shape =
-      typeof e.eventId === "string" &&
-      typeof e.sessionId === "string" &&
-      typeof e.tsMs === "number" &&
-      Number.isFinite(e.tsMs) &&
-      typeof e.objectiveId === "string" &&
-      isEventKind(e.kind) &&
-      typeof e.payload === "object" &&
-      e.payload !== null;
-    if (!shape) throw new Error(`event ${index} does not match the event contract`);
+    if (!hasIds(e) || !hasTimeKindAndPayload(e)) throw new Error(`event ${index} does not match the event contract`);
     return e as unknown as AnySessionEvent;
   });
 }

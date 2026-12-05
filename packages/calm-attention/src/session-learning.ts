@@ -2,6 +2,14 @@ import type { GazeFeatures, ProbeOrigin, SupportKind, ThoughtState } from "./eve
 import type { LabelOrigin, LearnerModel } from "./learner";
 import type { Recorder } from "./recorder";
 
+type LabelRequest = {
+  thought: ThoughtState;
+  origin: LabelOrigin | "random";
+  features: GazeFeatures | null;
+  sectionId: string;
+  recorded: ProbeOrigin;
+};
+
 const HELPED_VALUE = { yes: 1, somewhat: 0.5, no: 0 } as const;
 
 /**
@@ -30,7 +38,7 @@ export class SessionLearning {
   thought(thought: ThoughtState, origin: ProbeOrigin, lessonMs: number, sectionId: string): void {
     const features = this.promptWindow;
     this.promptWindow = null;
-    this.label(thought, origin === "detector_triggered" ? "detector_triggered" : "random", features, sectionId, origin);
+    this.label({ thought, origin: origin === "detector_triggered" ? "detector_triggered" : "random", features, sectionId, recorded: origin });
     if (thought !== "task_unrelated") return;
     this.markDrift(lessonMs);
     if (origin === "detector_triggered") this.learner.observeCheckinConfirmed();
@@ -39,7 +47,7 @@ export class SessionLearning {
   /** The learner said their mind wandered: a report of drift in the window they were just in. */
   selfCaught(features: GazeFeatures | null, lessonMs: number, sectionId: string): void {
     this.learner.observeSelfCaught();
-    this.label("task_unrelated", "self_caught", features, sectionId, "self_caught");
+    this.label({ thought: "task_unrelated", origin: "self_caught", features, sectionId, recorded: "self_caught" });
     this.markDrift(lessonMs);
   }
 
@@ -51,7 +59,7 @@ export class SessionLearning {
     this.learner.endSession(this.driftOnsetMs);
   }
 
-  private label(thought: ThoughtState, origin: LabelOrigin | "random", features: GazeFeatures | null, sectionId: string, recorded: ProbeOrigin): void {
+  private label({ thought, origin, features, sectionId, recorded }: LabelRequest): void {
     const learned = features !== null && this.learner.observeThought(features, thought, origin);
     this.recorder.record("attention_label", { thought, features, learned }, { sectionId, origin: recorded });
   }

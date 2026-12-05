@@ -16,7 +16,7 @@ export function sameReadout(a: Readout | null, b: Readout | null): boolean {
   return a?.validProportion === b?.validProportion && a?.outsideProportion === b?.outsideProportion && a?.quality === b?.quality;
 }
 
-interface Context {
+type Context = {
   sectionId: string;
   thresholdVersion: string;
   /** Whether a quiet window may be logged now. */

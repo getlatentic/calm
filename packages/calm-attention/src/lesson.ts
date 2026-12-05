@@ -4,19 +4,19 @@ import type { ActionKind, ApprovedAction } from "./catalog";
  * What a lesson tells the agent about itself: its sections and the approved actions the agent may
  * recommend. The agent recommends only actions listed here, and only from an approved lesson.
  */
-export interface LessonSection {
+export type LessonSection = {
   id: string;
   title: string;
   minutes: number;
 }
 
-export interface PracticeItemRef {
+export type PracticeItemRef = {
   id: string;
   sectionId: string;
   objectiveId: string;
 }
 
-export interface LessonManifest {
+export type LessonManifest = {
   lessonId: string;
   title: string;
   objective: { id: string; text: string };
@@ -56,19 +56,19 @@ export function parseManifest(raw: unknown): LessonManifest {
   const objective = record(m.objective, "objective");
   const sections = list(m.sections, "sections").map((s, i) => {
     const section = record(s, `sections[${i}]`);
-    const minutes = section.minutes;
-    if (typeof minutes !== "number" || !(minutes > 0)) fail(`sections[${i}].minutes must be positive`);
+    const {minutes} = section;
+    if (typeof minutes !== "number" || Number.isNaN(minutes) || minutes <= 0) fail(`sections[${i}].minutes must be positive`);
     return { id: text(section.id, `sections[${i}].id`), title: text(section.title, `sections[${i}].title`), minutes };
   });
   if (sections.length === 0) fail("a lesson needs at least one section");
   const sectionIds = new Set(sections.map((s) => s.id));
   const actions = list(m.actions, "actions").map((a, i) => {
     const action = record(a, `actions[${i}]`);
-    const kind = action.kind;
+    const {kind} = action;
     if (!ACTION_KINDS.includes(kind as ActionKind)) fail(`actions[${i}].kind is not a known action kind`);
-    const sectionId = action.sectionId;
+    const {sectionId} = action;
     if (sectionId !== undefined && !sectionIds.has(String(sectionId))) fail(`actions[${i}].sectionId names no section`);
-    const status = action.status;
+    const {status} = action;
     if (status !== "approved" && status !== "withdrawn") fail(`actions[${i}].status must be approved or withdrawn`);
     return {
       id: text(action.id, `actions[${i}].id`),
@@ -103,7 +103,7 @@ export function plannedDurationMs(manifest: LessonManifest): number {
   return manifest.sections.reduce((sum, s) => sum + s.minutes, 0) * 60_000;
 }
 
-export interface ItemAnsweredDetail {
+export type ItemAnsweredDetail = {
   itemId: string;
   correct: boolean;
   confidence: "not_very" | "somewhat" | "very" | null;

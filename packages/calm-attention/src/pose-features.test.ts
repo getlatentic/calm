@@ -7,7 +7,9 @@ import { MESH_LANDMARKS, poseFromLandmarks } from "./pose";
 /** A mesh with the points the pose reads; everything else sits at the origin. */
 function mesh(over: { noseX?: number; noseY?: number; open?: number } = {}): number[][] {
   const points: number[][] = Array.from({ length: MESH_LANDMARKS }, () => [0, 0]);
-  const set = (i: number, x: number, y: number) => (points[i] = [x, y]);
+  const set = (i: number, x: number, y: number) => {
+    points[i] = [x, y];
+  };
   const open = over.open ?? 6;
   set(234, 0, 50); set(454, 100, 50); // face width 100, midline x = 50
   set(10, 50, 0); set(152, 50, 120); // face height 120, midpoint y = 60
@@ -57,13 +59,18 @@ describe("window features with a face", () => {
 
   it("summarises head turn, pitch, openness and spread", () => {
     const samples = window(20_000, (t) => ({ x: t % 100 === 0 ? 0 : 200, pose: { yaw: -0.3, pitch: 0.1, eyeOpenness: 0.28 } }));
-    const face = featuresOf(samples, 20_000, config).face;
+    const {face} = featuresOf(samples, 20_000, config);
     expect(face).toEqual({ faceProportion: 1, headTurn: 0.3, headPitch: 0.1, eyeOpenness: 0.28, blinksPerMin: 0, gazeSpreadPx: 100 });
   });
 
   it("counts a closed-then-open run as one blink and an unfinished close as none", () => {
     const closing = (from: number, to: number) => (t: number) => ({ pose: { yaw: 0, pitch: 0, eyeOpenness: t >= from && t < to ? 0.02 : 0.3 } });
-    const twice = window(20_000, (t) => (t >= 3_000 && t < 3_200 ? closing(3_000, 3_200)(t) : t >= 9_000 && t < 9_300 ? closing(9_000, 9_300)(t) : closing(0, 0)(t)));
+    const blinkAt = (t: number) => {
+      if (t >= 3_000 && t < 3_200) return closing(3_000, 3_200)(t);
+      if (t >= 9_000 && t < 9_300) return closing(9_000, 9_300)(t);
+      return closing(0, 0)(t);
+    };
+    const twice = window(20_000, blinkAt);
     expect(featuresOf(twice, 20_000, config).face?.blinksPerMin).toBe(6);
     const unfinished = window(20_000, (t) => closing(19_000, 20_001)(t));
     expect(featuresOf(unfinished, 20_000, config).face?.blinksPerMin).toBe(0);

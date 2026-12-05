@@ -5,7 +5,7 @@ import type { LearnerProfile } from "./profile";
 export type SuggestionId = "prefer_support" | "break_reminder" | "ask_less" | "ask_more";
 
 /** A change to how the extension works for this learner, offered with the evidence behind it. */
-export interface Suggestion {
+export type Suggestion = {
   id: SuggestionId;
   title: string;
   detail: string;
@@ -41,12 +41,14 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 0 ? ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2 : (sorted[mid] ?? 0);
 }
 
+type SupportRecord = { kind: SupportKind; tried: number; helped: number };
+
+const helpedShare = (s: SupportRecord): number => s.helped / s.tried;
+
 function preferSupport(profile: LearnerProfile): Suggestion | null {
-  let best: { kind: SupportKind; tried: number; helped: number } | null = null;
-  for (const [kind, s] of Object.entries(profile.supports) as [SupportKind, { tried: number; helped: number }][]) {
-    if (s.tried < MIN_TRIES_TO_SUGGEST || s.helped / s.tried < MIN_HELPED_SHARE || kind === profile.preferences.preferredSupport) continue;
-    if (best === null || s.helped / s.tried > best.helped / best.tried) best = { kind, ...s };
-  }
+  const records = (Object.entries(profile.supports) as [SupportKind, { tried: number; helped: number }][]).map(([kind, s]) => ({ kind, ...s }));
+  const candidates = records.filter((s) => s.tried >= MIN_TRIES_TO_SUGGEST && helpedShare(s) >= MIN_HELPED_SHARE && s.kind !== profile.preferences.preferredSupport);
+  const best = candidates.reduce<SupportRecord | null>((top, s) => (top === null || helpedShare(s) > helpedShare(top) ? s : top), null);
   if (best === null) return null;
   return {
     id: "prefer_support",

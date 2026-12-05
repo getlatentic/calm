@@ -5,7 +5,7 @@ import type { AnySessionEvent, EventKind } from "./events";
 import { LearnerModel } from "./learner";
 import { parseManifest } from "./lesson";
 import { seeded } from "./random";
-import { MemoryStore } from "./recorder";
+import { MemoryStore } from "./memory-store";
 import { REPLAYS, ReplaySensor, type ReplaySegment } from "./replay";
 import { Session } from "./session";
 
@@ -21,7 +21,10 @@ function start(learner: LearnerModel, script: readonly ReplaySegment[] = READING
     manifest,
     sessionId: "s",
     now: () => t,
-    newId: () => `ev${(n += 1)}`,
+    newId: () => {
+      n += 1;
+      return `ev${n}`;
+    },
     random: seeded(seed),
     store: new MemoryStore(),
     learner,
@@ -198,7 +201,10 @@ describe("setting up", () => {
   it("can be closed without starting, and opened again without a second session start", () => {
     const learner = new LearnerModel();
     let t = 0;
-    const session = new Session({ manifest, sessionId: "s", now: () => t, newId: () => String((t += 1)), random: seeded(1), store: new MemoryStore(), learner });
+    const session = new Session({ manifest, sessionId: "s", now: () => t, newId: () => {
+      t += 1;
+      return String(t);
+    }, random: seeded(1), store: new MemoryStore(), learner });
     session.begin();
     session.cancelSetup();
     expect(session.getState().phase).toBe("idle");

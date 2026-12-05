@@ -5,7 +5,7 @@
 
 export const THRESHOLD_VERSION = "heuristic-0.1";
 
-export interface TriggerConfig {
+export type TriggerConfig = {
   /** How long gaze must stay out of the content before a neutral check-in is considered. */
   offContentDwellMs: number;
   /** The share of the window's expected samples that must be valid estimates. */
@@ -32,7 +32,7 @@ export const DEFAULT_TRIGGER: TriggerConfig = {
   thresholdVersion: THRESHOLD_VERSION,
 };
 
-export interface ProbeConfig {
+export type ProbeConfig = {
   /** Random thought probes per session. */
   count: number;
   /** The least time between two probes. */

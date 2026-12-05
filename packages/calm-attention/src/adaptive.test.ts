@@ -25,7 +25,7 @@ const headTurnedOnly = window({ outsideProportion: 0.15 }, { headTurn: 0.42, fac
 
 function learnerWith(labels: [GazeFeatures, "task_unrelated" | "task_related"][]): LearnerModel {
   const learner = new LearnerModel();
-  for (const [f, thought] of labels) learner.observeThought(f, thought, "random");
+  labels.forEach(([f, thought]) => learner.observeThought(f, thought, "random"));
   return learner;
 }
 
@@ -139,9 +139,9 @@ describe("sensitivity and the profile", () => {
     l.observeSupport("reread_section", 1);
     l.observeCheckin();
     expect(parseProfile(JSON.parse(JSON.stringify(l.profile)))).toEqual(l.profile);
-    for (const junk of [null, 3, "x", {}, { version: 2 }, { version: 1, examples: [{ x: [9], y: 1, weight: 1 }] }]) {
+    [null, 3, "x", {}, { version: 2 }, { version: 1, examples: [{ x: [9], y: 1, weight: 1 }] }].forEach((junk) => {
       expect(parseProfile(junk).examples).toEqual([]);
-    }
+    });
     expect(parseProfile({ version: 1, preferences: { preferredSupport: "continue", breakAfterMs: 5, sensitivity: 99 } }).preferences).toEqual({ preferredSupport: null, breakAfterMs: null, sensitivity: 2 });
     expect(emptyProfile().examples).toEqual([]);
   });
