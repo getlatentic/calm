@@ -3,7 +3,6 @@ import { configs, plugins } from "eslint-config-airbnb-extended";
 import reactHooks from "eslint-plugin-react-hooks";
 import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
-import tseslint from "typescript-eslint";
 
 import { a11yPreset, unicornPreset } from "./eslint-a11y.mjs";
 import { boundariesPreset } from "./eslint-boundaries.mjs";
@@ -11,6 +10,7 @@ import { docsPreset } from "./eslint-docs.mjs";
 import { jsxLogicRules, propCountRules } from "./eslint-jsx-logic.mjs";
 import { unitLimits } from "./eslint-limits.mjs";
 import { orderingPreset } from "./eslint-ordering.mjs";
+import { typedChoices, typedPreset } from "./eslint-typed.mjs";
 import { testingLibraryPreset, vitestPreset } from "./eslint-tests.mjs";
 
 const airbnb = [
@@ -49,11 +49,11 @@ const TESTS = "**/*.test.{ts,tsx}";
 /** Strict base for any TypeScript package: ESLint recommended, typescript-eslint strict, SonarJS, Airbnb base, unit limits. */
 export const strictPreset = [
   js.configs.recommended,
-  ...tseslint.configs.strict,
   sonarjs.configs.recommended,
   ...airbnb,
+  ...typedPreset,
   { files: ["**/*.{ts,tsx,mts,mjs}"], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
-  { rules: { ...formattingAndResolutionOff, ...projectChoices } },
+  { rules: { ...formattingAndResolutionOff, ...typedChoices, ...projectChoices } },
   { files: [SOURCE], ignores: [TESTS], rules: unitLimits },
   { files: DEV_DEPENDENCY_FILES, rules: { "import-x/no-extraneous-dependencies": ["error", { devDependencies: true }] } },
   ...orderingPreset,
