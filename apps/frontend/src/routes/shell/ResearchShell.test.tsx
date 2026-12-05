@@ -47,7 +47,7 @@ vi.mock("@/features/teaching-workspace/components/TeacherShell", () => ({
     </div>
   ),
 }));
-vi.mock("./NavUser", () => ({
+vi.mock("@/shared/components/layouts/NavUser", () => ({
   NavUser: ({ actor, onSignOut, settingsHref }: { actor: Actor; onSignOut: () => void; settingsHref: string }) => (
     <button data-settings={settingsHref} type="button" onClick={onSignOut}>
       nav user {actor.name}

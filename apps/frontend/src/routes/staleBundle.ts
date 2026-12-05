@@ -4,7 +4,7 @@ const CHUNK_LOAD_MESSAGE =
   /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
 const BUILD_CHECK_TIMEOUT_MS = 5000;
 
-export function isChunkLoadError(error: unknown): boolean {
+function isChunkLoadError(error: unknown): boolean {
   return error instanceof Error && CHUNK_LOAD_MESSAGE.test(error.message);
 }
 
@@ -16,7 +16,7 @@ function loadedEntryScript(): string | undefined {
   return sources.find((source) => source !== undefined);
 }
 
-export async function newerBuildExists(): Promise<boolean> {
+async function newerBuildExists(): Promise<boolean> {
   const loaded = loadedEntryScript();
   if (!loaded) return false;
   try {
@@ -32,7 +32,7 @@ export async function newerBuildExists(): Promise<boolean> {
   }
 }
 
-export function reloadOnce(): boolean {
+function reloadOnce(): boolean {
   try {
     if (sessionStorage.getItem(RELOAD_FLAG)) return false;
     sessionStorage.setItem(RELOAD_FLAG, "1");

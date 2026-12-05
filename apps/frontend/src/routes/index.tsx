@@ -14,7 +14,6 @@ import LearnerSignInPage from "@/features/student/pages/LearnerSignInPage";
 import StudyPage from "@/features/study/pages/StudyPage";
 import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import InvitePage from "@/features/workspaces/InvitePage";
-import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
   LegacyExperimentRedirect,
@@ -27,6 +26,7 @@ import {
 import { adminRoutes, learnRoutes, researchRoutes } from "./research-routes";
 import { RootLayout } from "./RootLayout";
 import { RouteErrorPage } from "./RouteErrorPage";
+import { ResearchShell } from "./shell/ResearchShell";
 import { teacherRoutes } from "./teacher-routes";
 
 function StudyStoryRoute() {
