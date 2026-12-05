@@ -17,9 +17,9 @@ it("states the plan's own objectives when it has some", () => {
 });
 
 it("falls back to the curriculum's objectives, and to none", () => {
-  expect(
-    objectiveTextsOf({ lesson_plan_objectives: [], curriculum_objectives: [{ objective_text: "c" }] }),
-  ).toEqual(["c"]);
+  expect(objectiveTextsOf({ lesson_plan_objectives: [], curriculum_objectives: [{ objective_text: "c" }] })).toEqual([
+    "c",
+  ]);
   expect(objectiveTextsOf({ lesson_plan_objectives: null })).toEqual([]);
 });
 

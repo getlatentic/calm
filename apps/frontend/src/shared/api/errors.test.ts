@@ -8,9 +8,7 @@ describe("errorDetail", () => {
   });
 
   it("shows a structured detail as JSON", () => {
-    expect(errorDetail(new Error('{"detail":{"plan":["steps: required"]}}'), "x")).toBe(
-      '{"plan":["steps: required"]}'
-    );
+    expect(errorDetail(new Error('{"detail":{"plan":["steps: required"]}}'), "x")).toBe('{"plan":["steps: required"]}');
   });
 
   it("keeps a plain message and falls back when there is none", () => {

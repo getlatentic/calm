@@ -8,8 +8,8 @@ type ViewLine = Extract<Line, { from: "view" }>;
 /** How a content view is drawn in the chat: a card that opens it, a button that shows it, or the view itself. */
 export type ViewMode =
   | { contentId: string; heading: string; kind: "content"; version: null | number }
-  | { contentId: string; kind: "card"; name: string; version: null | number; }
-  | { heading: string; kind: "picker"; }
+  | { contentId: string; kind: "card"; name: string; version: null | number }
+  | { heading: string; kind: "picker" }
   | { kind: "collapsed"; label: string };
 
 const whole = (value: unknown): null | number =>
@@ -19,7 +19,9 @@ export const contentIdOf = (input: Record<string, unknown>): string =>
   typeof input.content_id === "string" ? input.content_id : "";
 
 function collapsedLabel(choosing: boolean, name: string | undefined): string {
-  if (choosing) return "Show the versions";
+  if (choosing) {
+    return "Show the versions";
+  }
   return name ? `Show ${name}` : "Show the content";
 }
 
@@ -49,7 +51,16 @@ export function viewMode({
   if (canOpenBeside && !choosing && contentId) {
     return { kind: "card", contentId, version: line.version, name: name ?? "Material" };
   }
-  if (!open && !shown) return { kind: "collapsed", label: collapsedLabel(choosing, name) };
-  if (choosing) return { kind: "picker", heading: "Choose a version" };
-  return { kind: "content", heading: contentHeading(name, line.version), contentId, version: whole(line.input.version) };
+  if (!open && !shown) {
+    return { kind: "collapsed", label: collapsedLabel(choosing, name) };
+  }
+  if (choosing) {
+    return { kind: "picker", heading: "Choose a version" };
+  }
+  return {
+    kind: "content",
+    heading: contentHeading(name, line.version),
+    contentId,
+    version: whole(line.input.version),
+  };
 }

@@ -6,7 +6,10 @@ const tikz = (id: string) => `/t/${id}`;
 
 describe("tikzView", () => {
   it("falls back to the caption when the host serves no drawings or the drawing failed", () => {
-    expect(tikzView({ failed: false, tikz: undefined, drawnId: "x", caption: "Cap" })).toEqual({ kind: "fallback", text: "Figure: Cap" });
+    expect(tikzView({ failed: false, tikz: undefined, drawnId: "x", caption: "Cap" })).toEqual({
+      kind: "fallback",
+      text: "Figure: Cap",
+    });
     expect(tikzView({ failed: true, tikz, drawnId: "x" })).toEqual({
       kind: "fallback",
       text: "A figure the teacher drew is not available here.",

@@ -16,7 +16,7 @@ const CRITERIA = ["accuracy", "clarity"];
 
 const packet = (
   existing_rating: EvaluationRating | null,
-  flags: H1PacketDetail["major_issue_flags"] = []
+  flags: H1PacketDetail["major_issue_flags"] = [],
 ): H1PacketDetail => ({
   evaluation_packet_id: "EP-1",
   packet_code: "H1-001",
@@ -55,7 +55,7 @@ it("shows a saved rating's scores", () => {
       })}
       isSaving={false}
       onSubmit={async () => {}}
-    />
+    />,
   );
 
   expect(screen.getByText("Score locked ✓")).toBeTruthy();
@@ -76,15 +76,11 @@ it("saves a new rating and then reads as saved, keeping the comment on screen", 
   fireEvent.click(screen.getByRole("button", { name: "Save rating" }));
 
   await waitFor(() =>
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ rubric_scores: { accuracy: 4, clarity: 3 } })
-    )
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ rubric_scores: { accuracy: 4, clarity: 3 } })),
   );
   expect(await screen.findByText(/^Saved at/)).toBeTruthy();
   expect(screen.queryByText("Unsaved changes")).toBeNull();
-  expect((screen.getByPlaceholderText("Strengths") as HTMLTextAreaElement).value).toBe(
-    "Clear steps."
-  );
+  expect((screen.getByPlaceholderText("Strengths") as HTMLTextAreaElement).value).toBe("Clear steps.");
 });
 
 const SAVED_RATING: EvaluationRating = {
@@ -103,17 +99,12 @@ const scoreBoth = () => {
 
 it("opens the next note from a locked rating only when there is one", () => {
   const { rerender } = render(
-    <H1RubricForm detail={packet(SAVED_RATING)} isSaving={false} onSubmit={async () => {}} />
+    <H1RubricForm detail={packet(SAVED_RATING)} isSaving={false} onSubmit={async () => {}} />,
   );
   expect(screen.queryByRole("button", { name: "Open next revision note" })).toBeNull();
 
   rerender(
-    <H1RubricForm
-      detail={packet(SAVED_RATING)}
-      isSaving={false}
-      nextPacketHref="/next"
-      onSubmit={async () => {}}
-    />
+    <H1RubricForm detail={packet(SAVED_RATING)} isSaving={false} nextPacketHref="/next" onSubmit={async () => {}} />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Open next revision note" }));
   expect(router.push).toHaveBeenCalledWith("/next");
@@ -123,35 +114,22 @@ it("keeps saving off until every criterion has a score, and says why", () => {
   render(<H1RubricForm detail={packet(null)} isSaving={false} onSubmit={async () => {}} />);
 
   expect(screen.getByText("Select a score for each criterion before saving")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "Save rating" }) as HTMLButtonElement).disabled).toBe(
-    true
-  );
+  expect((screen.getByRole("button", { name: "Save rating" }) as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.click(screen.getAllByRole("button", { name: "4 Strong" })[0]);
-  expect((screen.getByRole("button", { name: "Save rating" }) as HTMLButtonElement).disabled).toBe(
-    true
-  );
+  expect((screen.getByRole("button", { name: "Save rating" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("saves and moves on to the next note, then offers to open it again", async () => {
   const onSubmit = vi.fn(async () => {});
-  render(
-    <H1RubricForm
-      detail={packet(null)}
-      isSaving={false}
-      nextPacketHref="/next"
-      onSubmit={onSubmit}
-    />
-  );
+  render(<H1RubricForm detail={packet(null)} isSaving={false} nextPacketHref="/next" onSubmit={onSubmit} />);
 
   scoreBoth();
   expect(await screen.findByText("Unsaved changes")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Save & open next revision note" }));
 
   await waitFor(() => expect(router.push).toHaveBeenCalledWith("/next"));
-  expect(
-      await screen.findByText("This rating is saved. Open the next revision note when you are ready.")
-    ).toBeTruthy();
+  expect(await screen.findByText("This rating is saved. Open the next revision note when you are ready.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Open next revision note" }));
   await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
@@ -177,7 +155,7 @@ it("sends the detail of 'other' only while 'other' is ticked", async () => {
 
   await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   const [{ notes }] = onSubmit.mock.calls[0] as unknown as [
-    { notes: { major_issue_other?: string; major_issues: string[]; } },
+    { notes: { major_issue_other?: string; major_issues: string[] } },
   ];
   expect(notes.major_issues).toEqual(["wrong"]);
   expect(notes.major_issue_other).toBeUndefined();

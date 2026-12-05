@@ -6,7 +6,7 @@ import { CameraError, type CameraFailure, WebGazerSensor } from "@/shared/lib/ga
 
 /** Where camera setup stands. */
 export type CameraSetup =
-  | { cause: unknown; reason: CameraFailure; step: "failed"; }
+  | { cause: unknown; reason: CameraFailure; step: "failed" }
   | { step: "calibrating" }
   | { step: "off" }
   | { step: "ready" }
@@ -16,7 +16,7 @@ export type CameraSetup =
 export type CalibrationResult = {
   meanErrorPx: null | number;
   quality: GazeQuality;
-}
+};
 
 const POINTS = 9;
 
@@ -33,6 +33,45 @@ async function tryStart(sensor: WebGazerSensor): Promise<CameraSetup | null> {
   } catch (error) {
     return failedSetup(error);
   }
+}
+
+/**
+ * The camera this setup has started, and whether the session has taken it over. A camera the
+ * session has not taken is turned off when the learner leaves.
+ */
+function useOwnedCamera() {
+  const handedOver = useRef(false);
+  const current = useRef<null | WebGazerSensor>(null);
+
+  useEffect(
+    () => () => {
+      if (!handedOver.current) {
+        current.current?.stop();
+      }
+    },
+    [],
+  );
+
+  return {
+    isEmpty: () => current.current === null,
+    claim: (sensor: WebGazerSensor) => {
+      current.current = sensor;
+    },
+    holds: (sensor: WebGazerSensor) => current.current === sensor,
+    drop: () => {
+      current.current = null;
+    },
+    /** Turns off a camera not handed to the session, and forgets it. */
+    release: () => {
+      if (!handedOver.current) {
+        current.current?.stop();
+      }
+      current.current = null;
+    },
+    handOver: () => {
+      handedOver.current = true;
+    },
+  };
 }
 
 type CameraSetupHandle = {
@@ -52,44 +91,41 @@ type CameraSetupHandle = {
 export function useCameraSetup(session: Session): CameraSetupHandle {
   const [setup, setSetup] = useState<CameraSetup>({ step: "off" });
   const [sensor, setSensor] = useState<null | WebGazerSensor>(null);
-  const handedOver = useRef(false);
-  const current = useRef<null | WebGazerSensor>(null);
-
-  useEffect(
-    () => () => {
-      if (!handedOver.current) current.current?.stop();
-    },
-    [],
-  );
+  const camera = useOwnedCamera();
 
   // One camera at a time: a second start while one is starting or on would fight it for the feed.
   const start = async () => {
-    if (current.current !== null) return;
+    if (!camera.isEmpty()) {
+      return;
+    }
     const next = new WebGazerSensor();
-    current.current = next;
+    camera.claim(next);
     setSetup({ step: "starting" });
     const failure = await tryStart(next);
-    if (current.current !== next) return;
+    if (!camera.holds(next)) {
+      return;
+    }
     if (failure === null) {
       setSensor(next);
       setSetup({ step: "ready" });
       return;
     }
-    current.current = null;
+    camera.drop();
     setSetup(failure);
   };
 
   /** Setup was closed: a camera not handed to the session is turned off, and setup starts afresh. */
   const reset = () => {
-    if (!handedOver.current) current.current?.stop();
-    current.current = null;
+    camera.release();
     setSensor(null);
     setSetup({ step: "off" });
   };
 
   const finishCalibration = (result: CalibrationResult) => {
-    if (sensor === null) return;
-    handedOver.current = true;
+    if (sensor === null) {
+      return;
+    }
+    camera.handOver();
     session.useSensor(sensor, { ...result, points: POINTS }, true);
     setSetup({ step: "off" });
   };

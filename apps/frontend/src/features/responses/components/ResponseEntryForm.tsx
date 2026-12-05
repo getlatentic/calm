@@ -75,7 +75,7 @@ export function ResponseEntryForm({
   submission,
 }: {
   /** The classwork's worked questions, kept by the page so they last from one student to the next. */
-  classwork: { onChange: (questions: WorkedQuestion[]) => void; questions: WorkedQuestion[]; };
+  classwork: { onChange: (questions: WorkedQuestion[]) => void; questions: WorkedQuestion[] };
   lesson: { items: OnBehalfItem[]; objectives: OnBehalfObjective[] };
   studentName: string;
   submission: { busy: boolean; onSubmit: (payload: Omit<OnBehalfRequest, "student_id">) => void };
@@ -92,7 +92,13 @@ export function ResponseEntryForm({
         <EntryModes entry={entry} />
       </EntryHeader>
 
-      <EntryBody entry={entry} items={items} objectives={objectives} questions={questions} onQuestionsChange={classwork.onChange} />
+      <EntryBody
+        entry={entry}
+        items={items}
+        objectives={objectives}
+        questions={questions}
+        onQuestionsChange={classwork.onChange}
+      />
 
       <AttachmentField
         kind="student_answer_sheet"

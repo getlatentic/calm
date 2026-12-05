@@ -31,7 +31,10 @@ describe("resolveAnswersView", () => {
   });
 
   it("carries the answers", () => {
-    expect(resolveAnswersView({ isLoading: false, isError: false, data: answers })).toEqual({ kind: "answers", answers });
+    expect(resolveAnswersView({ isLoading: false, isError: false, data: answers })).toEqual({
+      kind: "answers",
+      answers,
+    });
   });
 });
 
@@ -45,7 +48,9 @@ describe("resolveStudyResultsView", () => {
   });
 
   it("offers the import only once the plan is approved", () => {
-    expect(resolveStudyResultsView({ isLoading: false, results: notImported, planApproved: false }).kind).toBe("hidden");
+    expect(resolveStudyResultsView({ isLoading: false, results: notImported, planApproved: false }).kind).toBe(
+      "hidden",
+    );
     expect(resolveStudyResultsView({ isLoading: false, results: notImported, planApproved: true }).kind).toBe("import");
   });
 });
@@ -68,7 +73,10 @@ describe("resolveStandInsView", () => {
   });
 
   it("reports the notes made", () => {
-    expect(resolveStandInsView({ rowCount: 2, made: [{ student_id: "a", study_student_id: "b" }] })).toEqual({ kind: "made", count: 1 });
+    expect(resolveStandInsView({ rowCount: 2, made: [{ student_id: "a", study_student_id: "b" }] })).toEqual({
+      kind: "made",
+      count: 1,
+    });
   });
 
   it("shows the form otherwise", () => {

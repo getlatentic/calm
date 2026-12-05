@@ -13,7 +13,13 @@ export function LearnerListPage() {
     <WorkspacePage panel={<LearnersPanel notesToReview={page.notesToReview} whose="" />}>
       <ListPage
         as="div"
-        header={<PageHeader action={page.hasLearners && <ListActions onAdd={page.startAdding} />} lede={page.lede} title="Learners" />}
+        header={
+          <PageHeader
+            action={page.hasLearners && <ListActions onAdd={page.startAdding} />}
+            lede={page.lede}
+            title="Learners"
+          />
+        }
         toolbar={page.showToolbar && <ClassListToolbar page={page} />}
       >
         <ClassListBody page={page} />

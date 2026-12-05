@@ -2,7 +2,10 @@ import { expect, it } from "vitest";
 
 import { sidebarLinks } from "./sidebarLinks";
 
-const sessions = [{ session_id: "a", title: "A" }, { session_id: "b", title: "B" }];
+const sessions = [
+  { session_id: "a", title: "A" },
+  { session_id: "b", title: "B" },
+];
 
 it("marks the open session as current, and home only when none is open", () => {
   const open = sidebarLinks(sessions, "b");

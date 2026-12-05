@@ -17,7 +17,9 @@ function ObjectiveLine({ children }: { children: ReactNode }) {
 }
 
 function ObjectiveStatus({ objective }: { objective: ClassworkObjectiveCoverage }) {
-  if (objective.has_items) return <span className="text-muted-foreground">{itemCountText(objective.item_count)}</span>;
+  if (objective.has_items) {
+    return <span className="text-muted-foreground">{itemCountText(objective.item_count)}</span>;
+  }
   return <span className="font-semibold text-warning">no items — no diagnostic signal</span>;
 }
 

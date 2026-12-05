@@ -29,19 +29,20 @@ export type PaneMaking = {
 export type OpenMaterial = { material: Material; version: number };
 
 /** What the materials pane shows: a wait, one material opened, or the list of them. */
-export type MaterialsPaneView =
-  | (OpenMaterial & { kind: "detail" })
-  | { kind: "list" }
-  | { kind: "loading" };
+export type MaterialsPaneView = (OpenMaterial & { kind: "detail" }) | { kind: "list" } | { kind: "loading" };
 
 export function materialsPaneViewOf(
   materials: readonly Material[],
   isLoading: boolean,
   open: Attached | null,
 ): MaterialsPaneView {
-  if (isLoading) return { kind: "loading" };
+  if (isLoading) {
+    return { kind: "loading" };
+  }
   const material = open ? materials.find((m) => m.contentId === open.contentId) : undefined;
-  if (open && material) return { kind: "detail", material, version: open.version };
+  if (open && material) {
+    return { kind: "detail", material, version: open.version };
+  }
   return { kind: "list" };
 }
 

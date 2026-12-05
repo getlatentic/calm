@@ -2,7 +2,7 @@ import type { Audience, ContentSummary, ContentTypeInfo } from "./types";
 
 import { currentContent } from "./status";
 
-export const SECTIONS: { audience: Audience; lede: string; title: string; }[] = [
+export const SECTIONS: { audience: Audience; lede: string; title: string }[] = [
   {
     audience: "teacher",
     title: "Teaching content",
@@ -19,11 +19,15 @@ export const SECTIONS: { audience: Audience; lede: string; title: string; }[] = 
 export type LessonContentView = { kind: "failed" } | { kind: "loading" } | { kind: "ready" };
 
 export function lessonContentView(
-  types: { isError: boolean; isLoading: boolean; },
-  lesson: { isError: boolean; isLoading: boolean; },
+  types: { isError: boolean; isLoading: boolean },
+  lesson: { isError: boolean; isLoading: boolean },
 ): LessonContentView {
-  if (types.isLoading || lesson.isLoading) return { kind: "loading" };
-  if (types.isError || lesson.isError) return { kind: "failed" };
+  if (types.isLoading || lesson.isLoading) {
+    return { kind: "loading" };
+  }
+  if (types.isError || lesson.isError) {
+    return { kind: "failed" };
+  }
   return { kind: "ready" };
 }
 

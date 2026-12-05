@@ -18,10 +18,7 @@ export const candidate = (label: string, displayOrder: number): EvaluationBlinde
   pack: { manifest: { steps: [] } },
 });
 
-export const section = (
-  id: string,
-  extra: Partial<EvaluationH2SectionContext> = {}
-): EvaluationH2SectionContext => ({
+export const section = (id: string, extra: Partial<EvaluationH2SectionContext> = {}): EvaluationH2SectionContext => ({
   section_id: id,
   step_id: id,
   lesson_objective_id: "lop01",

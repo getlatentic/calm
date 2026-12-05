@@ -7,7 +7,6 @@ import type { LearnerResults } from "../types";
 
 import { LearnerLessons } from "./LearnerResults";
 
-
 const RESULTS: LearnerResults = {
   student_id: "S-1",
   full_name: "Adaeze O.",
@@ -97,9 +96,7 @@ it("links each lesson back to the lesson", () => {
 it("says where each lesson's revision note stands", () => {
   renderResults(RESULTS);
 
-  expect(
-    screen.getByRole("link", { name: "Review" }).getAttribute("href"),
-  ).toBe("/app/pack-reviews/A-9");
+  expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe("/app/pack-reviews/A-9");
   expect(screen.getByText("✓ Approved")).toBeTruthy();
   expect(screen.getByText("○ Waits for the class test")).toBeTruthy();
 });

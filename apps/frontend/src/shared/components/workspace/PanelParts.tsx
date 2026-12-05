@@ -47,7 +47,17 @@ export function PanelTab({
   return <Button {...tab}>{children}</Button>;
 }
 
-export function TabPanel({ id, labelledBy, hidden, children }: { children: ReactNode; hidden: boolean; id: string; labelledBy: string; }) {
+export function TabPanel({
+  id,
+  labelledBy,
+  hidden,
+  children,
+}: {
+  children: ReactNode;
+  hidden: boolean;
+  id: string;
+  labelledBy: string;
+}) {
   const hiddenMark = hidden ? "" : undefined;
   return (
     <div
@@ -71,7 +81,7 @@ export function NeedsLayout({ children }: { children: ReactNode }) {
   return <section className="flex flex-col gap-3 border border-border bg-card p-4">{children}</section>;
 }
 
-export function NeedsHeading({ title, detail }: { detail?: string; title: string; }) {
+export function NeedsHeading({ title, detail }: { detail?: string; title: string }) {
   const hasDetail = Boolean(detail);
   return (
     <div className="flex flex-col gap-0.5">

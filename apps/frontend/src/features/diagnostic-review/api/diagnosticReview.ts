@@ -6,7 +6,7 @@ import { nonEmpty } from "@/shared/lib/nonEmpty";
 import { DiagnosticRevisionThread, SubmitDiagnosticTurnResult } from "../types";
 
 /** The lesson's plan as the class-test review reads it: its name and its objectives. */
-export type ReviewedPlan = { objectives: PlanObjective[]; title: string; };
+export type ReviewedPlan = { objectives: PlanObjective[]; title: string };
 
 type PlanResponse = {
   session_plan: {
@@ -18,7 +18,7 @@ type PlanResponse = {
 
 export const getReviewedPlan = async (planVersionId: string): Promise<ReviewedPlan> => {
   const { session_plan: plan } = await apiFetch<PlanResponse>(
-    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}`
+    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}`,
   );
   return {
     title: nonEmpty(plan.subtopic) ?? nonEmpty(plan.topic) ?? "",
@@ -27,9 +27,7 @@ export const getReviewedPlan = async (planVersionId: string): Promise<ReviewedPl
 };
 
 /** Get or create the diagnostic revision thread for a lesson, with its items seed. */
-export const createDiagnosticThread = (
-  planVersionId: string
-): Promise<DiagnosticRevisionThread> =>
+export const createDiagnosticThread = (planVersionId: string): Promise<DiagnosticRevisionThread> =>
   apiFetch<DiagnosticRevisionThread>("/artefact-revisions/threads", {
     method: "POST",
     body: JSON.stringify({ artefact_type: "diagnostic", subject_id: planVersionId }),
@@ -38,10 +36,9 @@ export const createDiagnosticThread = (
 /** Submit a teacher instruction; returns the new turn + the revised items. */
 export const submitDiagnosticTurn = (
   threadId: string,
-  payload: { instruction: string }
+  payload: { instruction: string },
 ): Promise<SubmitDiagnosticTurnResult> =>
   apiFetch<SubmitDiagnosticTurnResult>(`/artefact-revisions/threads/${threadId}/turns`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
-

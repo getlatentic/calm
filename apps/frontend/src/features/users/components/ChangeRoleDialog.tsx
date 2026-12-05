@@ -2,7 +2,14 @@ import { useState } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@/shared/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 
@@ -10,7 +17,7 @@ import { useChangeUserRole } from "../hooks/useUsers";
 import { userName } from "../services/userView";
 import { STAFF_ROLE_DESCRIPTIONS, STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
 
-function ChangeRole({ user, onClose }: { onClose: () => void; user: UserSummary; }) {
+function ChangeRole({ user, onClose }: { onClose: () => void; user: UserSummary }) {
   const change = useChangeUserRole();
   const [role, setRole] = useState(user.role as StaffRole);
   const name = userName(user);
@@ -54,10 +61,12 @@ function ChangeRole({ user, onClose }: { onClose: () => void; user: UserSummary;
 }
 
 /** Choose a staff member's role and save it; nothing changes until Save. */
-export function ChangeRoleDialog({ user, onClose }: { onClose: () => void; user: null | UserSummary; }) {
+export function ChangeRoleDialog({ user, onClose }: { onClose: () => void; user: null | UserSummary }) {
   const isOpen = user !== null;
   const handleOpenChange = (open: boolean) => {
-    if (!open) onClose();
+    if (!open) {
+      onClose();
+    }
   };
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>

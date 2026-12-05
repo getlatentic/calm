@@ -4,7 +4,7 @@ import { ExperimentSummary } from "../lib/experiments";
 export type LessonPrepStatus = "auto" | "current" | "done" | "upcoming";
 
 /** A lesson's per-student revision notes: students who have one, and those awaiting review. */
-export type StudentNoteProgress = { awaiting: number; made: number; };
+export type StudentNoteProgress = { awaiting: number; made: number };
 
 /** One step in the teacher's lesson-preparation workflow (read-only view). */
 export type LessonPrepStep = {
@@ -58,13 +58,19 @@ const prepFacts = (
 
 /** A step is done, or current once its predecessor is done, or upcoming. */
 const afterwards = (isDone: boolean, predecessorDone: boolean): LessonPrepStatus => {
-  if (isDone) return "done";
+  if (isDone) {
+    return "done";
+  }
   return predecessorDone ? "current" : "upcoming";
 };
 
 const classNoteStatus = (facts: PrepFacts): LessonPrepStatus => {
-  if (facts.noteReady) return "done";
-  if (!facts.planApproved || !facts.lessonNoteApproved) return "upcoming";
+  if (facts.noteReady) {
+    return "done";
+  }
+  if (!facts.planApproved || !facts.lessonNoteApproved) {
+    return "upcoming";
+  }
   return facts.noteBuildStarted ? "auto" : "current";
 };
 
@@ -114,13 +120,17 @@ const planAndNoteSteps = (facts: PrepFacts): LessonPrepStep[] => {
 };
 
 const draftNotesStatus = (facts: PrepFacts): LessonPrepStatus => {
-  if (facts.made > 0) return "done";
+  if (facts.made > 0) {
+    return "done";
+  }
   const started = facts.awaiting > 0 || facts.someSubmitted;
   return started ? "auto" : "upcoming";
 };
 
 const reviewNotesStatus = (facts: PrepFacts): LessonPrepStatus => {
-  if (facts.awaiting > 0) return "current";
+  if (facts.awaiting > 0) {
+    return "current";
+  }
   return facts.made > 0 ? "done" : "upcoming";
 };
 
@@ -194,8 +204,6 @@ export type LessonPrepSummary = {
  */
 export function summariseLessonPrep(steps: LessonPrepStep[]): LessonPrepSummary {
   const doneCount = steps.filter((step) => step.status === "done").length;
-  const current =
-    steps.find((step) => step.status === "current") ??
-    steps.find((step) => step.status === "auto");
+  const current = steps.find((step) => step.status === "current") ?? steps.find((step) => step.status === "auto");
   return { doneCount, total: steps.length, current };
 }

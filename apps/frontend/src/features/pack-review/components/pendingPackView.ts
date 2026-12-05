@@ -13,7 +13,11 @@ export function resolvePendingPackView(
   isLoading: boolean,
   listKind: PackListKind,
 ): PendingPackView {
-  if (isLoading) return { kind: "loading" };
-  if (packs.length > 0) return { kind: "packs", packs };
+  if (isLoading) {
+    return { kind: "loading" };
+  }
+  if (packs.length > 0) {
+    return { kind: "packs", packs };
+  }
   return listKind === "approved" ? { kind: "nothingApproved" } : { kind: "nothingWaiting" };
 }

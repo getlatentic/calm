@@ -49,11 +49,7 @@ export function PlanContent({
 }) {
   const className = CONTENT_CLASS[scrolls ? "scrolling" : "plain"];
   return (
-    <div
-      ref={contentRef}
-      className={className}
-      id="lesson-plan-content"
-    >
+    <div ref={contentRef} className={className} id="lesson-plan-content">
       {children}
     </div>
   );
@@ -65,15 +61,7 @@ export function PointList({ children }: { children: ReactNode }) {
 }
 
 /** A plan's title with one line under it, and something at the right edge. */
-export function TitleBar({
-  title,
-  subtitle,
-  aside,
-}: {
-  aside: ReactNode;
-  subtitle: string;
-  title: string;
-}) {
+export function TitleBar({ title, subtitle, aside }: { aside: ReactNode; subtitle: string; title: string }) {
   return (
     <header className="flex items-start justify-between gap-4">
       <Stack gap={1}>
@@ -87,7 +75,5 @@ export function TitleBar({
 
 /** The heading of a block of the plan, with a control at the right edge. */
 export function BlockHeader({ children }: { children: ReactNode }) {
-  return (
-    <header className="flex items-baseline justify-between gap-4">{children}</header>
-  );
+  return <header className="flex items-baseline justify-between gap-4">{children}</header>;
 }

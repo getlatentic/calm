@@ -1,6 +1,18 @@
 import { ExitAssessmentLessonPicker } from "@/features/student/components/ExitAssessmentLessonPicker";
 import { ExitAssessmentObjectiveCard } from "@/features/student/components/ExitAssessmentObjectiveCard";
-import { AssessmentEyebrow, AssessmentHeader, AssessmentMain, AssessmentSection, Panel, PanelNote, PanelText, PanelTitle, PrimaryNote, SignedOutMain, SurveyStack } from "@/features/student/components/ExitAssessmentParts";
+import {
+  AssessmentEyebrow,
+  AssessmentHeader,
+  AssessmentMain,
+  AssessmentSection,
+  Panel,
+  PanelNote,
+  PanelText,
+  PanelTitle,
+  PrimaryNote,
+  SignedOutMain,
+  SurveyStack,
+} from "@/features/student/components/ExitAssessmentParts";
 import { ExitAssessmentQuestionList } from "@/features/student/components/ExitAssessmentQuestionList";
 import { ExitAssessmentSubmittedPanel } from "@/features/student/components/ExitAssessmentResult";
 import { ExitAssessmentSessionCard } from "@/features/student/components/ExitAssessmentSessionCard";
@@ -16,7 +28,9 @@ function ExitAssessmentSignedOut() {
     <SignedOutMain>
       <Title>Exit assessment</Title>
       <LeadText>Please sign in to continue.</LeadText>
-      <Link className={buttonVariants()} href="/learn">Go to sign in</Link>
+      <Link className={buttonVariants()} href="/learn">
+        Go to sign in
+      </Link>
     </SignedOutMain>
   );
 }
@@ -27,11 +41,7 @@ type Exam = ReturnType<typeof useExitAssessmentScreen>;
 function QuestionsScreen({ exam }: { exam: Exam }) {
   return (
     <>
-      <ExitAssessmentQuestionList
-        form={exam.form}
-        itemOffsets={exam.itemOffsets}
-        objectives={exam.objectives}
-      />
+      <ExitAssessmentQuestionList form={exam.form} itemOffsets={exam.itemOffsets} objectives={exam.objectives} />
       <Button disabled={exam.isSubmitting} onClick={() => exam.submit()}>
         {exam.view.submitLabel}
       </Button>
@@ -45,10 +55,7 @@ function SurveyScreen({ exam }: { exam: Exam }) {
     <SurveyStack>
       <Panel>
         <PanelTitle>Your answers are in! ✅</PanelTitle>
-        <PanelNote>
-          One last thing — tell us how the lesson felt. There are no right or
-          wrong answers here.
-        </PanelNote>
+        <PanelNote>One last thing — tell us how the lesson felt. There are no right or wrong answers here.</PanelNote>
       </Panel>
       {exam.numbered.map(({ objective, index, number }) => (
         <ExitAssessmentObjectiveCard
@@ -60,10 +67,7 @@ function SurveyScreen({ exam }: { exam: Exam }) {
         />
       ))}
       <ExitAssessmentSessionCard form={exam.form} />
-      <Button
-        disabled={exam.view.surveyDisabled}
-        onClick={() => exam.submitSurvey()}
-      >
+      <Button disabled={exam.view.surveyDisabled} onClick={() => exam.submitSurvey()}>
         {exam.view.surveyLabel}
       </Button>
       {exam.view.showSurveyHint && <MutedText>Answer every question to send your survey.</MutedText>}
@@ -119,7 +123,9 @@ export default function StudentExitAssessmentPage() {
   const preselectedLesson = searchParams.get("plan_version_id");
   const exam = useExitAssessmentScreen(student?.student_id ?? null, preselectedLesson);
 
-  if (!student) return <ExitAssessmentSignedOut />;
+  if (!student) {
+    return <ExitAssessmentSignedOut />;
+  }
 
   return (
     <AssessmentMain>

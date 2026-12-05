@@ -103,9 +103,7 @@ export function StudyDraws({
             <TableRow>
               <TableHead>Condition</TableHead>
               {draws.map((draw) => (
-                <TableHead key={draw.execution_id} >
-                  Draw {draw.attempt_number}
-                </TableHead>
+                <TableHead key={draw.execution_id}>Draw {draw.attempt_number}</TableHead>
               ))}
             </TableRow>
           </TableHeader>

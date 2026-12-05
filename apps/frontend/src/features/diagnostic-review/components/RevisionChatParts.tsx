@@ -21,9 +21,7 @@ export function ChatHeader({ turnCount }: { turnCount: number }) {
 
 function NoRevisions() {
   return (
-    <p className="text-xs italic text-muted-foreground/70">
-      No revisions yet — this is the generated diagnostic.
-    </p>
+    <p className="text-xs text-muted-foreground/70 italic">No revisions yet — this is the generated diagnostic.</p>
   );
 }
 
@@ -51,17 +49,21 @@ function TurnList({ turns }: { turns: DiagnosticRevisionTurn[] }) {
 }
 
 function FooterStatus({ error }: { error: boolean }) {
-  if (error) return <p className="text-xs text-destructive">Revision failed — please try again.</p>;
+  if (error) {
+    return <p className="text-xs text-destructive">Revision failed — please try again.</p>;
+  }
   return <span />;
 }
 
 /** The turns so far, or a note that there are none. */
 export function RevisionHistory({ turns }: { turns: DiagnosticRevisionTurn[] }) {
-  if (turns.length === 0) return <NoRevisions />;
+  if (turns.length === 0) {
+    return <NoRevisions />;
+  }
   return <TurnList turns={turns} />;
 }
 
-export function ChatFooter({ error, children }: { children: ReactNode; error: boolean; }) {
+export function ChatFooter({ error, children }: { children: ReactNode; error: boolean }) {
   return (
     <div className="flex items-center justify-between">
       <FooterStatus error={error} />

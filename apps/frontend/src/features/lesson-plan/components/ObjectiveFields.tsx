@@ -12,7 +12,9 @@ export function ObjectiveFields({
   objectives: readonly Objective[];
   onText: (index: number, text: string) => void;
 }) {
-  if (objectives.length === 0) return <NoObjectives />;
+  if (objectives.length === 0) {
+    return <NoObjectives />;
+  }
   const fields = objectives.map((objective, index) => ({ objective, index, label: `Objective ${index + 1}` }));
   return (
     <>

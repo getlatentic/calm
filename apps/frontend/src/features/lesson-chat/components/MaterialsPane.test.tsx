@@ -30,7 +30,6 @@ vi.mock("../hooks/useLessonMaterials", () => ({
   }),
 }));
 
-
 const deck: Material = {
   contentId: "AT-1",
   type: "slide-deck",
@@ -105,7 +104,6 @@ it("goes back to the list, and opens another version from its row", () => {
   expect(onOpen).toHaveBeenCalledWith("AT-1", 1);
 });
 
-
 it("offers what the lesson has not made, and asks for it", () => {
   const onMake = vi.fn();
   pane(null, { toMake: [{ type: "class-test", label: "Class test" }], onMake });
@@ -122,7 +120,6 @@ it("says so when nothing can be made until the plan is approved", () => {
   expect(screen.getByText(/open once its plan is approved/)).toBeTruthy();
   expect(screen.queryByText("Not made")).toBeNull();
 });
-
 
 it("asks for the plan's approval before other materials can be made, and offers the plan's other ways", () => {
   const view = pane(null, { planState: "draft" });

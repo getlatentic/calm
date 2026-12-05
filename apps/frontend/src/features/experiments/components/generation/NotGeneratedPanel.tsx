@@ -2,12 +2,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import type { ExperimentReadiness, Hypothesis } from "../../lib/experiments";
 
-import {
-  blockedReason,
-  conditionLabelOf,
-  describeGeneration,
-  teacherOwns,
-} from "../../lib/generationState";
+import { blockedReason, conditionLabelOf, describeGeneration, teacherOwns } from "../../lib/generationState";
 import { GenerationCard } from "./GenerationCard";
 
 const TEACHER_OWNED_INTRO =
@@ -21,12 +16,7 @@ type NotGeneratedPanelProps = {
 };
 
 /** Before any execution: H1 waits on the teacher, H2 offers the launch once it is unblocked. */
-export function NotGeneratedPanel({
-  hypothesis,
-  readiness,
-  isGenerating,
-  onGenerate,
-}: NotGeneratedPanelProps) {
+export function NotGeneratedPanel({ hypothesis, readiness, isGenerating, onGenerate }: NotGeneratedPanelProps) {
   const { label, tone } = describeGeneration({ kind: "none" }, hypothesis);
   const blocked = blockedReason(hypothesis, readiness);
   const conditions = conditionLabelOf(hypothesis);
@@ -35,9 +25,7 @@ export function NotGeneratedPanel({
   const canGenerate = !blocked && !teacherOwned;
   return (
     <GenerationCard hypothesis={hypothesis} state={label} tone={tone}>
-      <p className="text-sm text-muted-foreground">
-        {intro}
-      </p>
+      <p className="text-sm text-muted-foreground">{intro}</p>
       {blocked && <p className="text-sm text-destructive">{blocked}</p>}
       {canGenerate && (
         <Button isLoading={isGenerating} onClick={onGenerate}>

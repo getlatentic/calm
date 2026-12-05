@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { uploadAttachment } from "@/shared/api/attachments";
 
+function revokePreview(url: null | string) {
+  if (url) {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** One optional image attachment: uploads the picked file, keeps a local preview of it, and reports its id. */
 export function useAttachmentUpload({
   value,
@@ -17,17 +23,17 @@ export function useAttachmentUpload({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<null | string>(null);
 
-  useEffect(() => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    }, [previewUrl]);
+  useEffect(() => () => revokePreview(previewUrl), [previewUrl]);
 
   const select = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     setError(null);
     setUploading(true);
     try {
       const result = await uploadAttachment(file, kind);
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      revokePreview(previewUrl);
       setPreviewUrl(URL.createObjectURL(file));
       onChange(result.attachment_id);
     } catch (err) {
@@ -38,10 +44,12 @@ export function useAttachmentUpload({
   };
 
   const clear = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    revokePreview(previewUrl);
     setPreviewUrl(null);
     onChange(null);
-    if (inputRef.current) inputRef.current.value = "";
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
   };
 
   return { inputRef, previewUrl, uploading, error, showAttached: Boolean(value) && !uploading, select, clear };

@@ -10,7 +10,9 @@ import { LoadingScreen } from "./NoticePages";
 type StudentRootView = "loading" | "signedOut" | "workspace";
 
 function studentRootView(isLoading: boolean, signedIn: boolean): StudentRootView {
-  if (isLoading) return "loading";
+  if (isLoading) {
+    return "loading";
+  }
   return signedIn ? "workspace" : "signedOut";
 }
 

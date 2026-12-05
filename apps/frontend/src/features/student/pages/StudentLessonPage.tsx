@@ -33,11 +33,7 @@ function LessonBody({ view }: { view: LessonPageView }) {
  * — take the assessment, the end-of-assessment survey, then read the personalised
  * revision note once the teacher approves it. Opened from the syllabus on the home.
  */
-export function StudentLessonPage({
-  planVersionId,
-}: {
-  planVersionId: string;
-}) {
+export function StudentLessonPage({ planVersionId }: { planVersionId: string }) {
   const { studentId } = useStudentAuth();
   const { packs } = useStudentWorkspace(studentId);
   const { subjects, lessonsQuery } = useStudentSyllabus(studentId, packs);

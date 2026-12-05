@@ -2,10 +2,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import {
-  isGenerationInFlight,
-  useGenerationStatuses,
-} from "../hooks/useGenerationStatuses";
+import { isGenerationInFlight, useGenerationStatuses } from "../hooks/useGenerationStatuses";
 import { useMissingPacks } from "../hooks/useMissingPacks";
 import { awaitingPackTitle, failedBadgeText } from "../lib/missingPackText";
 import { StudentPackGenerationStatusRow } from "../types";
@@ -73,11 +70,12 @@ function StudentPackRow({
  * a pack. (The status row falls back to the failure reason when a generation failed.)
  */
 export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
-  const { students, isLoading, refetch, regenerate } =
-    useMissingPacks(planVersionId);
+  const { students, isLoading, refetch, regenerate } = useMissingPacks(planVersionId);
   const { byStudent } = useGenerationStatuses(planVersionId);
 
-  if (isLoading || students.length === 0) return null;
+  if (isLoading || students.length === 0) {
+    return null;
+  }
   const title = awaitingPackTitle(students.length);
   const regeneratingFor = regenerate.isPending ? regenerate.variables : undefined;
 
@@ -86,24 +84,24 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
       <MissingPackHeader
         actions={
           <>
-            <Button size="sm" variant="ghost" onClick={() => {
-              void refetch();
-            }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void refetch();
+              }}
+            >
               Refresh
             </Button>
-            <Button
-              isLoading={regenerate.isPending}
-              size="sm"
-              onClick={() => regenerate.mutate(undefined)}
-            >
+            <Button isLoading={regenerate.isPending} size="sm" onClick={() => regenerate.mutate(undefined)}>
               Regenerate all
             </Button>
           </>
         }
         title={title}
       >
-        Submitted the exit assessment but have no pack yet — regenerate via the same worker. Each
-        lands as <span className="font-medium">pending</span> for review.
+        Submitted the exit assessment but have no pack yet — regenerate via the same worker. Each lands as{" "}
+        <span className="font-medium">pending</span> for review.
       </MissingPackHeader>
 
       <StudentList>

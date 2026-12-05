@@ -21,7 +21,7 @@ export function SetupPanel({
     <Card>
       <CardContent className={PANEL_SPACING[spacing]}>
         <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{eyebrow}</p>
+          <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">{eyebrow}</p>
           <h2 className="mt-1 text-lg font-semibold text-foreground">{title}</h2>
         </header>
         {children}
@@ -43,14 +43,14 @@ export function SetupStep({
 }) {
   return (
     <section className={cn("space-y-2", divided && "border-b border-border pb-5")}>
-      <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{title}</h3>
+      <h3 className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">{title}</h3>
       <p className="text-xs text-muted-foreground">{note}</p>
       {children}
     </section>
   );
 }
 
-export function SetupList({ title, children }: { children: ReactNode; title: string; }) {
+export function SetupList({ title, children }: { children: ReactNode; title: string }) {
   return (
     <section className="space-y-3">
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
@@ -63,7 +63,7 @@ export function Muted({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function RecordCard({ title, lines }: { lines: string[]; title: string; }) {
+export function RecordCard({ title, lines }: { lines: string[]; title: string }) {
   return (
     <Card size="sm">
       <CardContent className="text-muted-foreground">
@@ -86,19 +86,11 @@ export function PlainPage({ children }: { children: ReactNode }) {
   return <main className="w-full py-8">{children}</main>;
 }
 
-export function SetupPageHeader({
-  eyebrow,
-  title,
-  actions,
-}: {
-  actions: ReactNode;
-  eyebrow: string;
-  title: string;
-}) {
+export function SetupPageHeader({ eyebrow, title, actions }: { actions: ReactNode; eyebrow: string; title: string }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</div>
+        <div className="text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">{eyebrow}</div>
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-foreground">{title}</h1>
         </div>
@@ -108,7 +100,7 @@ export function SetupPageHeader({
   );
 }
 
-export function OutlineLink({ href, children }: { children: ReactNode; href: string; }) {
+export function OutlineLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link
       className="rounded-none border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary"

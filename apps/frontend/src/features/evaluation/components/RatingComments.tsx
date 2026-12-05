@@ -11,12 +11,7 @@ type RatingCommentsProps = {
   summary: string;
 };
 
-export function RatingComments({
-  summary,
-  strengths,
-  concerns,
-  recommendation,
-}: RatingCommentsProps) {
+export function RatingComments({ summary, strengths, concerns, recommendation }: RatingCommentsProps) {
   return (
     <EvaluationDisclosure defaultOpen={false} summary={summary} title="Add comments">
       <div className="space-y-3">

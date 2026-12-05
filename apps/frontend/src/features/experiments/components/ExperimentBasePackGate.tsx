@@ -14,8 +14,8 @@ const CREATE_COPY = {
     eyebrow: "Class revision note · needs another try",
     body: (
       <GateText>
-        The last attempt to build the class revision note didn&apos;t finish. Run it again to
-        regenerate it from your accepted lesson.
+        The last attempt to build the class revision note didn&apos;t finish. Run it again to regenerate it from your
+        accepted lesson.
       </GateText>
     ),
     action: "Try again",
@@ -24,9 +24,8 @@ const CREATE_COPY = {
     eyebrow: "Class revision note · ready to create",
     body: (
       <GateText>
-        Create the class revision note from your accepted plan and lesson note. You&apos;ll
-        review and accept it next, before your students&apos; personalised notes are built
-        from it.
+        Create the class revision note from your accepted plan and lesson note. You&apos;ll review and accept it next,
+        before your students&apos; personalised notes are built from it.
       </GateText>
     ),
     action: "Create the class revision note",
@@ -75,8 +74,8 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
       return (
         <GateCard tight eyebrow="Class revision note · preparing" eyebrowTone="muted" tone="plain">
           <Note>
-            The revision note for your class is being prepared from your accepted lesson. It
-            will appear here for your review when it is ready, in a minute or two.
+            The revision note for your class is being prepared from your accepted lesson. It will appear here for your
+            review when it is ready, in a minute or two.
           </Note>
         </GateCard>
       );
@@ -84,9 +83,9 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
       return (
         <GateCard eyebrow="Class revision note · awaiting you" eyebrowTone="warning" tone="warning">
           <GateText>
-            The revision note generated from your lesson is ready. Read it through, refine it
-            if you&apos;d like, and accept it when you&apos;re satisfied — your students&apos;
-            personalised revision notes are built from the note you accept.
+            The revision note generated from your lesson is ready. Read it through, refine it if you&apos;d like, and
+            accept it when you&apos;re satisfied — your students&apos; personalised revision notes are built from the
+            note you accept.
           </GateText>
           <Link className={buttonVariants()} href={`/app/pack-reviews/${view.artefactId}`}>
             Review the revision note →

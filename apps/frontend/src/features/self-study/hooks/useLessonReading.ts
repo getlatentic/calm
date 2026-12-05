@@ -4,14 +4,8 @@ import type { StudySession } from "@/features/self-study/api/selfStudy";
 import type { AttentionAgentHandle } from "@/shared/hooks/attention/useAttentionAgent";
 
 import { useNoteQuestions } from "@/features/self-study/components/NoteQuestions";
-import {
-  firstSlideOf,
-  lessonSlides,
-} from "@/features/self-study/services/lessonSlides";
-import {
-  tourStep,
-  type TourStep,
-} from "@/features/self-study/services/tourStep";
+import { firstSlideOf, lessonSlides } from "@/features/self-study/services/lessonSlides";
+import { tourStep, type TourStep } from "@/features/self-study/services/tourStep";
 
 import { useReadingCompanion } from "./useReadingCompanion";
 import { useReadingEntrance } from "./useReadingEntrance";
@@ -24,7 +18,7 @@ export type ReadingBoxes = {
   data: RefObject<HTMLElement | null>;
   pane: RefObject<HTMLDivElement | null>;
   view: RefObject<HTMLDivElement | null>;
-}
+};
 
 /** The slide shown, and the moves between slides and sections. */
 function useSlides(session: StudySession, pane: RefObject<HTMLDivElement | null>) {
@@ -35,8 +29,7 @@ function useSlides(session: StudySession, pane: RefObject<HTMLDivElement | null>
     setSlide(index);
     pane.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const goTo = (sectionIndex: number) =>
-    showSlide(firstSlideOf(slides, sectionIndex));
+  const goTo = (sectionIndex: number) => showSlide(firstSlideOf(slides, sectionIndex));
   return { slides, slide, section, showSlide, goTo };
 }
 
@@ -54,8 +47,7 @@ function useReadingPanels() {
   const [without, setWithout] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [dismissed, setDismissed] = useState<ReadonlySet<TourStep>>(new Set());
-  const dismiss = (step: TourStep) =>
-    setDismissed(new Set([...dismissed, step]));
+  const dismiss = (step: TourStep) => setDismissed(new Set([...dismissed, step]));
   return { choosing, setChoosing, without, setWithout, chatOpen, setChatOpen, dismissed, dismiss };
 }
 
@@ -63,11 +55,7 @@ function useReadingPanels() {
  * Studying one lesson: the slide shown, the focus-support agent and its check-ins, which dialogs
  * and panels are open, and the guided-tour tip to show.
  */
-export function useLessonReading(
-  session: StudySession,
-  guided: boolean,
-  boxes: ReadingBoxes,
-) {
+export function useLessonReading(session: StudySession, guided: boolean, boxes: ReadingBoxes) {
   const { view, pane, chat, data } = boxes;
   const neutral = useMemo(() => [chat, data], [chat, data]);
   const nav = useSlides(session, pane);

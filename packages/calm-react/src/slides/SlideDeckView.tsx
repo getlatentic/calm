@@ -6,7 +6,18 @@ import { TikzFigure } from "../figures/TikzFigure";
 import { EmptyNote } from "../layout/NoteParts";
 import { RichText } from "../text/RichText";
 import { Slide, slideHeading, slidesOf } from "./slideDeck";
-import { CoverCard, CoverObjectives, CoverPoint, CoverTitle, DeckColumn, PointItem, PointList, SlideCard, SlideTitle, SpeakerNotes } from "./SlideParts";
+import {
+  CoverCard,
+  CoverObjectives,
+  CoverPoint,
+  CoverTitle,
+  DeckColumn,
+  PointItem,
+  PointList,
+  SlideCard,
+  SlideTitle,
+  SpeakerNotes,
+} from "./SlideParts";
 import { SlideThumbnails } from "./SlideThumbnails";
 
 /** The title slide: the lesson's title, its subject line and what the class will learn. */
@@ -48,12 +59,14 @@ function ContentSlide({ slide }: { slide: Slide }) {
 }
 
 function SlideFace({ slide }: { slide: Slide }) {
-  if (slide.cover) return <CoverSlide slide={slide} />;
+  if (slide.cover) {
+    return <CoverSlide slide={slide} />;
+  }
   return <ContentSlide slide={slide} />;
 }
 
 /** One slide as the class sees it, the strip of slides above it and the teacher's notes beneath. */
-function DeckPage({ slides, index, onSelect }: { index: number; onSelect: (index: number) => void; slides: Slide[]; }) {
+function DeckPage({ slides, index, onSelect }: { index: number; onSelect: (index: number) => void; slides: Slide[] }) {
   const slide = slides[index];
   const hasNotes = slide.notes !== "";
   return (

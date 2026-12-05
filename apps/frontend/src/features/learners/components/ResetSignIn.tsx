@@ -9,7 +9,9 @@ import { LabelledSection, SectionHeader, SectionTitle, SmallHint } from "./Learn
 import { SignInCardView } from "./SignInCardView";
 
 function ResetResult({ card }: { card: SignInCard | undefined }) {
-  if (!card) return <SmallHint>A reset puts the password back to their surname.</SmallHint>;
+  if (!card) {
+    return <SmallHint>A reset puts the password back to their surname.</SmallHint>;
+  }
   return <SignInCardView fullName={card.full_name} password={card.password} username={card.username} />;
 }
 

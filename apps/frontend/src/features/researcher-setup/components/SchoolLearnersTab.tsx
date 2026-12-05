@@ -9,11 +9,7 @@ import { Link } from "@/shared/router";
 
 import type { CreateResearchLearnerRequest } from "../types";
 
-import {
-  useCreateResearchLearner,
-  useResearchLearners,
-  useSchoolClasses,
-} from "../hooks/useSchoolSetup";
+import { useCreateResearchLearner, useResearchLearners, useSchoolClasses } from "../hooks/useSchoolSetup";
 import { type CurrentLearnersView, resolveCurrentLearners } from "../lib/currentLearnersView";
 import { classOptions, learnerLine, selectedClassIdOf } from "../lib/setupViews";
 import { SchoolLearnerForm } from "./SchoolLearnerForm";
@@ -31,11 +27,7 @@ function CurrentLearners({ view }: { view: CurrentLearnersView }): ReactElement 
       return (
         <>
           {view.learners.map((learner) => (
-            <RecordCard
-              key={learner.student_id}
-              lines={[learnerLine(learner)]}
-              title={learner.full_name}
-            />
+            <RecordCard key={learner.student_id} lines={[learnerLine(learner)]} title={learner.full_name} />
           ))}
         </>
       );

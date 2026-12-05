@@ -17,7 +17,7 @@ import type { FieldValues, Path, PathValue, UseFormReturn } from "react-hook-for
 export function autofillSafeSubmit<T extends FieldValues>(
   form: UseFormReturn<T>,
   fields: Path<T>[],
-  onValid: (values: T) => unknown
+  onValid: (values: T) => unknown,
 ) {
   return (event: FormEvent<HTMLFormElement>) => {
     const { elements } = event.currentTarget;

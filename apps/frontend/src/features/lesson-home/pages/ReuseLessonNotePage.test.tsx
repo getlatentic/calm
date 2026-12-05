@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -46,10 +41,7 @@ vi.mock("@/shared/router", async (original) => ({
 }));
 vi.mock("@/features/lesson-plan/components/PlanSourcePicker", () => ({
   PlanSourcePicker: ({ onChange }: { onChange: (source: unknown) => void }) => (
-    <button
-      type="button"
-      onClick={() => onChange({ kind: "version", planVersionId: "LPV-SRC" })}
-    >
+    <button type="button" onClick={() => onChange({ kind: "version", planVersionId: "LPV-SRC" })}>
       Pick a lesson
     </button>
   ),
@@ -97,9 +89,7 @@ it("lists the lesson note of the chosen lesson, and copies it onto this plan", a
   fireEvent.click(screen.getByRole("radio"));
   fireEvent.click(screen.getByRole("button", { name: "Use this note" }));
 
-  await waitFor(() =>
-    expect(state.push).toHaveBeenCalledWith("/app/content/AT-NEW"),
-  );
+  await waitFor(() => expect(state.push).toHaveBeenCalledWith("/app/content/AT-NEW"));
   expect(state.reuse).toHaveBeenCalledWith("AT-1", "LPV-NEW");
 });
 

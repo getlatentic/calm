@@ -29,7 +29,7 @@ export function useDataTableRows<Row>({
     getRowId,
     getCoreRowModel: getCoreRowModel(),
   });
-  const {rows} = table.getRowModel();
+  const { rows } = table.getRowModel();
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,

@@ -15,7 +15,9 @@ export function learnerLine(
   learner: Pick<LearnerProfile, "class_name" | "grade" | "sign_in_id"> | undefined,
   subjectName: string | undefined,
 ): string | undefined {
-  if (!learner) return undefined;
+  if (!learner) {
+    return undefined;
+  }
   const signIn = learner.sign_in_id ? `Student ID ${learner.sign_in_id}` : null;
   return [learner.class_name ?? learner.grade, subjectName, signIn].filter(Boolean).join(" · ");
 }
@@ -23,9 +25,9 @@ export function learnerLine(
 /** Each tab as a link, the open one marked. */
 export function learnerTabLinks(
   learnerId: string,
-  tabs: readonly { label: string; tab: string; }[],
+  tabs: readonly { label: string; tab: string }[],
   openTab: string,
-): { active: boolean; href: string; label: string; }[] {
+): { active: boolean; href: string; label: string }[] {
   return tabs.map((each) => ({
     href: `/app/learners/${learnerId}/${each.tab}`,
     label: each.label,

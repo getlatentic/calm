@@ -48,7 +48,7 @@ export function taughtView(objective: LessonObjective, note: LessonNoteManifest 
   };
 }
 
-export type ObjectiveSection = { objective: LessonObjective; ordinal: number; title: string; };
+export type ObjectiveSection = { objective: LessonObjective; ordinal: number; title: string };
 
 /** Each objective with its position in the list and the heading it is shown under. */
 export function objectiveSections(objectives: readonly LessonObjective[]): ObjectiveSection[] {
@@ -62,8 +62,10 @@ export function objectiveSections(objectives: readonly LessonObjective[]): Objec
 export const scoresFor = (scores: readonly CriterionScore[], objectiveId: string): CriterionScore[] =>
   scores.filter((score) => score.lesson_objective_id === objectiveId);
 
-export const judgementsFor = (judgements: readonly ComparativeJudgement[], objectiveId: string): ComparativeJudgement[] =>
-  judgements.filter((judgement) => judgement.lesson_objective_id === objectiveId);
+export const judgementsFor = (
+  judgements: readonly ComparativeJudgement[],
+  objectiveId: string,
+): ComparativeJudgement[] => judgements.filter((judgement) => judgement.lesson_objective_id === objectiveId);
 
 const capitalised = (text: null | string | undefined) => (text ? `${text[0].toUpperCase()}${text.slice(1)}` : null);
 

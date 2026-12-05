@@ -35,8 +35,7 @@ export function workedExampleEditsOf(objective: ObjectiveDraft, onChange: (next:
   return {
     setProblem: (problem: string) => change({ ...example, problem }),
     setFinalAnswer: (finalAnswer: string) => change({ ...example, finalAnswer }),
-    setStep: (stepIndex: number, key: StepKey, value: string) =>
-      change(withStepField(example, stepIndex, key, value)),
+    setStep: (stepIndex: number, key: StepKey, value: string) => change(withStepField(example, stepIndex, key, value)),
     removeStep: (stepIndex: number) => change(withoutStep(example, stepIndex)),
     addStep: () => change(withNewStep(example)),
   };

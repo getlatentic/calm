@@ -62,7 +62,9 @@ export function AgentNotice({ children }: { children: ReactNode }) {
 export function Provenance({ children }: { children: ReactNode }) {
   return (
     <Collapsible className="text-xs text-muted-foreground">
-      <CollapsibleTrigger className="cursor-pointer text-left font-semibold hover:text-foreground">How it was made</CollapsibleTrigger>
+      <CollapsibleTrigger className="cursor-pointer text-left font-semibold hover:text-foreground">
+        How it was made
+      </CollapsibleTrigger>
       <CollapsibleContent className="mt-2" render={<p />}>
         {children}
       </CollapsibleContent>

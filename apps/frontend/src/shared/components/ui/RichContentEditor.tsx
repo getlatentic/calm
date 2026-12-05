@@ -27,7 +27,10 @@ function Toolbar({ editor }: { editor: Editor }) {
       {MARKS.map((mark) => (
         <Toggle
           key={mark.name}
-          className={cn("text-xs font-semibold text-muted-foreground aria-pressed:bg-accent aria-pressed:text-primary", mark.className)}
+          className={cn(
+            "text-xs font-semibold text-muted-foreground aria-pressed:bg-accent aria-pressed:text-primary",
+            mark.className,
+          )}
           pressed={editor.isActive(mark.name)}
           size="sm"
           onMouseDown={cmd(() => mark.toggle(editor))}
@@ -41,7 +44,11 @@ function Toolbar({ editor }: { editor: Editor }) {
         size="sm"
         variant="ghost"
         onMouseDown={cmd(() =>
-          editor.chain().focus().insertContent({ type: "inlineMath", attrs: { latex: "" } }).run()
+          editor
+            .chain()
+            .focus()
+            .insertContent({ type: "inlineMath", attrs: { latex: "" } })
+            .run(),
         )}
       >
         ∑ Insert equation

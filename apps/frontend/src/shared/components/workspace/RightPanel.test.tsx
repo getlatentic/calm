@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { OPEN_AGENT_EVENT, RightPanel } from "./RightPanel";
-
 
 /** On screen: there, and not in a tab that is hidden. */
 const visible = (text: string): boolean => {
@@ -33,29 +27,16 @@ it("opens on the agent unless the page is a decision", () => {
 });
 
 it("opens on needs-you for a decision page and counts what is waiting", () => {
-  render(
-    <RightPanel
-      agent={<p>Ask me anything</p>}
-      defaultTab="needs"
-      needs={ITEMS}
-    />,
-  );
+  render(<RightPanel agent={<p>Ask me anything</p>} defaultTab="needs" needs={ITEMS} />);
 
-  expect(
-    screen
-      .getByRole("tab", { name: "Needs you · 2" })
-      .getAttribute("aria-selected"),
-  ).toBe("true");
+  expect(screen.getByRole("tab", { name: "Needs you · 2" }).getAttribute("aria-selected")).toBe("true");
   expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
 });
 
 it("keeps both tabs, in the same order, when nothing is waiting", () => {
   render(<RightPanel agent={<p>Chat</p>} defaultTab="needs" needs={[]} />);
 
-  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-    "Agent",
-    "Needs you",
-  ]);
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Agent", "Needs you"]);
   expect(screen.getByText("Nothing is waiting for you here.")).toBeTruthy();
 });
 
@@ -87,13 +68,7 @@ it("lets a decision send the teacher to the agent", () => {
 });
 
 it("brings the agent forward when asked from the page", () => {
-  render(
-    <RightPanel
-      agent={<p>Ask me anything</p>}
-      defaultTab="needs"
-      needs={ITEMS}
-    />,
-  );
+  render(<RightPanel agent={<p>Ask me anything</p>} defaultTab="needs" needs={ITEMS} />);
   expect(visible("Ask me anything")).toBe(false);
 
   act(() => {
@@ -104,13 +79,7 @@ it("brings the agent forward when asked from the page", () => {
 });
 
 it("keeps the agent's tab mounted while it is not shown, so its chat keeps what it has", () => {
-  render(
-    <RightPanel
-      agent={<p>Ask me anything</p>}
-      defaultTab="needs"
-      needs={ITEMS}
-    />,
-  );
+  render(<RightPanel agent={<p>Ask me anything</p>} defaultTab="needs" needs={ITEMS} />);
 
   expect(screen.getByText("Ask me anything")).toBeTruthy();
 });

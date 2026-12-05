@@ -43,9 +43,7 @@ describe("resolveLessonNoteGate", () => {
   it("creates, then reviews the note, and hides once accepted", () => {
     expect(resolveLessonNoteGate(experiment({ readiness: { lesson_note_approved: false } })).kind).toBe("create");
     expect(
-      resolveLessonNoteGate(
-        experiment({ readiness: { lesson_note_approved: false, lesson_note_artefact_id: "n1" } }),
-      ),
+      resolveLessonNoteGate(experiment({ readiness: { lesson_note_approved: false, lesson_note_artefact_id: "n1" } })),
     ).toEqual({ kind: "review", noteId: "n1" });
     expect(resolveLessonNoteGate(experiment({})).kind).toBe("hidden");
   });
@@ -78,9 +76,17 @@ describe("resolveBasePackGate", () => {
 describe("resolvePlanGate", () => {
   it("walks author, draft, hidden", () => {
     const navigate = false;
-    expect(resolvePlanGate({ planVersionId: null, baselineApprovedBy: null, navigateToReviewOnAuthor: navigate }).kind).toBe("author");
-    expect(resolvePlanGate({ planVersionId: "p", baselineApprovedBy: null, navigateToReviewOnAuthor: true }).kind).toBe("draftToReview");
-    expect(resolvePlanGate({ planVersionId: "p", baselineApprovedBy: null, navigateToReviewOnAuthor: false }).kind).toBe("draftToAccept");
-    expect(resolvePlanGate({ planVersionId: "p", baselineApprovedBy: "t", navigateToReviewOnAuthor: false }).kind).toBe("hidden");
+    expect(
+      resolvePlanGate({ planVersionId: null, baselineApprovedBy: null, navigateToReviewOnAuthor: navigate }).kind,
+    ).toBe("author");
+    expect(resolvePlanGate({ planVersionId: "p", baselineApprovedBy: null, navigateToReviewOnAuthor: true }).kind).toBe(
+      "draftToReview",
+    );
+    expect(
+      resolvePlanGate({ planVersionId: "p", baselineApprovedBy: null, navigateToReviewOnAuthor: false }).kind,
+    ).toBe("draftToAccept");
+    expect(resolvePlanGate({ planVersionId: "p", baselineApprovedBy: "t", navigateToReviewOnAuthor: false }).kind).toBe(
+      "hidden",
+    );
   });
 });

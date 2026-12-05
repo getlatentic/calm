@@ -8,10 +8,9 @@ const page = vi.hoisted(() => ({ path: "/", role: "admin" }));
 
 vi.mock("@/shared/router", () => ({
   usePathname: () => page.path,
-  Link: ({ href, children }: { children: React.ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/shared/hooks/useAuthMe", () => ({ useAuthMe: () => ({ data: { role: page.role } }) }));
-
 
 function opens(path: string, role: string): boolean {
   page.path = path;

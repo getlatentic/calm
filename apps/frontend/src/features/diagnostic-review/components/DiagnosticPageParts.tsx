@@ -18,7 +18,7 @@ export function DiagnosticHeader({
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="space-y-1">
-        <p className="text-sm uppercase tracking-wide text-primary">{kicker}</p>
+        <p className="text-sm tracking-wide text-primary uppercase">{kicker}</p>
         <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>

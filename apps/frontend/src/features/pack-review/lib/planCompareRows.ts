@@ -10,7 +10,7 @@ const ROLE_LABEL: Record<string, string> = {
   evaluation: "Evaluation",
 };
 
-type CompareBlock = { block: ContentBlock; key: string; };
+type CompareBlock = { block: ContentBlock; key: string };
 
 type CompareStep = {
   blocks: CompareBlock[];

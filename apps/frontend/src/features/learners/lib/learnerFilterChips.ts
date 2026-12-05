@@ -9,7 +9,7 @@ const DOT: Record<Standing, string> = {
   untested: "bg-border",
 };
 
-export type FilterChip = { count: number | undefined; dotClass: string; label: string; standing: Standing; };
+export type FilterChip = { count: number | undefined; dotClass: string; label: string; standing: Standing };
 
 const STANDINGS: Standing[] = [...BAND_ORDER, "untested"];
 

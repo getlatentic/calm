@@ -3,7 +3,15 @@ import type { ReactNode } from "react";
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
 
-import { SignInAside, SignInBody, SignInColumn, SignInHeadingBox, SignInPage, SignInRule, SignInTopBar } from "./SignInParts";
+import {
+  SignInAside,
+  SignInBody,
+  SignInColumn,
+  SignInHeadingBox,
+  SignInPage,
+  SignInRule,
+  SignInTopBar,
+} from "./SignInParts";
 
 const HOME_LINK = (
   <Link className="text-sm font-medium text-muted-foreground no-underline hover:text-foreground" href="/">
@@ -43,11 +51,11 @@ export function SignInLayout({
 }
 
 /** The page heading and the line under it. */
-export function SignInHeading({ title, line }: { line?: string; title: string; }) {
+export function SignInHeading({ title, line }: { line?: string; title: string }) {
   const hasLine = Boolean(line);
   return (
     <SignInHeadingBox>
-      <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] lg:text-[40px]">{title}</h1>
+      <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.02em] lg:text-[40px]">{title}</h1>
       {hasLine && <p className="text-base text-muted-foreground">{line}</p>}
     </SignInHeadingBox>
   );
@@ -65,6 +73,6 @@ export function SignInDivider() {
 }
 
 /** A transparent cut-out picture for ``aside``. */
-export function SignInPicture({ src, width, height }: { height: number; src: string; width: number; }) {
+export function SignInPicture({ src, width, height }: { height: number; src: string; width: number }) {
   return <img alt="" className="max-h-[60dvh] w-auto object-contain" height={height} src={src} width={width} />;
 }

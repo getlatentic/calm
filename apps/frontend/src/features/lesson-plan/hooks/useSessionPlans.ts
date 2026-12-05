@@ -20,16 +20,17 @@ export type PlanVersionSummary = {
   topic?: string;
   version_id: string;
   week?: number;
-}
+};
 
-export const useSessionPlans = (sessionId?: string) => useQuery({
+export const useSessionPlans = (sessionId?: string) =>
+  useQuery({
     queryKey: ["sessionPlans", sessionId],
     queryFn: async () => {
-      if (!sessionId) return [];
+      if (!sessionId) {
+        return [];
+      }
       // List versions filtered strictly by session_id
-      return apiFetch<PlanVersionSummary[]>(
-        `/artefacts/lesson-plans?session_id=${sessionId}&limit=50`,
-      );
+      return apiFetch<PlanVersionSummary[]>(`/artefacts/lesson-plans?session_id=${sessionId}&limit=50`);
     },
     enabled: !!sessionId,
   });

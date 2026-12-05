@@ -4,16 +4,15 @@ import type { LessonDesign } from "./studyData";
 
 import { lessonRows } from "./lessonRows";
 
-const lesson = (over: Partial<LessonDesign>): LessonDesign =>
-  ({
-    experiment_id: "e1",
-    objectives: 3,
-    class_notes: 8,
-    part_1_sets: 2,
-    learners: 0,
-    part_2_sets: 0,
-    ...over,
-  });
+const lesson = (over: Partial<LessonDesign>): LessonDesign => ({
+  experiment_id: "e1",
+  objectives: 3,
+  class_notes: 8,
+  part_1_sets: 2,
+  learners: 0,
+  part_2_sets: 0,
+  ...over,
+});
 
 describe("lessonRows", () => {
   it("shows a dash where a lesson has no learners or Part 2 forms", () => {

@@ -69,16 +69,9 @@ function Part({
  * What a concluded experiment holds, read only: its lesson, then each part of the study
  * with its notes beside the ratings they received, each linked to where it is read.
  */
-export function ConcludedRecordCard({
-  experiment,
-  base,
-}: {
-  base: string;
-  experiment: ExperimentDetail;
-}) {
+export function ConcludedRecordCard({ experiment, base }: { base: string; experiment: ExperimentDetail }) {
   const record = concludedRecord(experiment);
-  const tally = useStudyRatingsTally(experiment.plan_version_id ? [experiment.plan_version_id] : [])
-    .data?.[0];
+  const tally = useStudyRatingsTally(experiment.plan_version_id ? [experiment.plan_version_id] : []).data?.[0];
   const parts = concludedParts(record, tally);
 
   return (

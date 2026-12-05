@@ -43,21 +43,17 @@ async function apiRequest(path: string, options?: RequestInit): Promise<Response
   return response;
 }
 
-export async function apiFetch<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
+export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await apiRequest(path, options);
   // A 204 has no body to parse: the request did what it asked, and answers nothing.
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
 }
 
 /** Fetches a binary API payload while keeping the original response headers. */
-export async function apiFetchBlob(
-  path: string,
-  options?: RequestInit
-): Promise<{ blob: Blob; response: Response }> {
+export async function apiFetchBlob(path: string, options?: RequestInit): Promise<{ blob: Blob; response: Response }> {
   const response = await apiRequest(path, options);
   return {
     blob: await response.blob(),

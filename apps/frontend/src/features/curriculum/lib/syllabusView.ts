@@ -11,7 +11,7 @@ export type SessionPick = {
   week: number;
 };
 
-type PlanOfSession = { plan_id: string; session_id: string; };
+type PlanOfSession = { plan_id: string; session_id: string };
 
 /** The plan of each lesson that has one: the first listed for the lesson. */
 export function planBySession(plans: readonly PlanOfSession[] | undefined): Map<string, string> {
@@ -25,7 +25,7 @@ export type WeekChoice = { session: null | string | undefined; week: null | numb
 
 export function weekOfSession(
   weeks: readonly SchemeOfWork[],
-  sessionId: null | string | undefined
+  sessionId: null | string | undefined,
 ): number | undefined {
   return weeks.find((week) => week.lesson_periods.some((day) => day.id === sessionId))?.week_number;
 }
@@ -34,9 +34,11 @@ export function weekOfSession(
 export function openWeek(
   weeks: readonly SchemeOfWork[],
   selectedSessionId: string | undefined,
-  choice: null | WeekChoice
+  choice: null | WeekChoice,
 ): null | number {
-  if (choice && choice.session === selectedSessionId) return choice.week;
+  if (choice && choice.session === selectedSessionId) {
+    return choice.week;
+  }
   return weekOfSession(weeks, selectedSessionId) ?? 1;
 }
 
@@ -44,7 +46,7 @@ export function sessionPick(
   term: string,
   week: SchemeOfWork,
   day: LessonPeriod,
-  existingPlanId: string | undefined
+  existingPlanId: string | undefined,
 ): SessionPick {
   const pick: SessionPick = {
     term,
@@ -59,7 +61,7 @@ export function sessionPick(
 /** How a lesson's row looks. Rows that are being edited show neither. */
 export type RowState = { open: boolean; planned: boolean };
 
-export function rowState(input: { hasPlan: boolean; isEditable: boolean; isSelected: boolean; }): RowState {
+export function rowState(input: { hasPlan: boolean; isEditable: boolean; isSelected: boolean }): RowState {
   return {
     open: input.isSelected && !input.isEditable,
     planned: input.hasPlan && !input.isEditable,

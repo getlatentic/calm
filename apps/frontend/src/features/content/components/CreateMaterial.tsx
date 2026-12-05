@@ -19,7 +19,7 @@ function StoppedLine({ children }: { children: ReactNode }) {
   return <p className="text-xs text-destructive">{children}</p>;
 }
 
-function WorkView({ work, events }: { events: readonly ProgressLine[]; work: MaterialWork; }) {
+function WorkView({ work, events }: { events: readonly ProgressLine[]; work: MaterialWork }) {
   switch (work.kind) {
     case "failure":
       return <StoppedLine>{work.line}</StoppedLine>;

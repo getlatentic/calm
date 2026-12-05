@@ -4,7 +4,7 @@ export type Row = Record<string, unknown>;
 
 /** How one field's value is drawn: as a group of fields, a list of items, a bullet list, yes or no, or text. */
 export type FieldValueView =
-  | { entries: string[]; kind: "bullets"; }
+  | { entries: string[]; kind: "bullets" }
   | { kind: "group"; row: Row }
   | { kind: "items"; rows: Row[] }
   | { kind: "text"; text: string }
@@ -22,6 +22,8 @@ export function fieldValueView(field: PartField, value: unknown): FieldValueView
   if (Array.isArray(value)) {
     return { kind: "bullets", entries: value.map(String) };
   }
-  if (field.type === "yes_no") return { kind: "yesNo", yes: Boolean(value) };
+  if (field.type === "yes_no") {
+    return { kind: "yesNo", yes: Boolean(value) };
+  }
   return { kind: "text", text: String(value) };
 }

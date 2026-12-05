@@ -29,9 +29,7 @@ export function PlanAgentColumn({
     <Stack gap={4}>
       {approved && <CreationsInProgress planVersionId={plan.version_id} />}
       <ContentConversation open contentId={plan.plan_id} {...pointing} />
-      {plan.session_id && (
-        <LessonConversations lessonPeriodId={plan.session_id} />
-      )}
+      {plan.session_id && <LessonConversations lessonPeriodId={plan.session_id} />}
     </Stack>
   );
 }

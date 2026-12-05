@@ -29,11 +29,20 @@ export function objectiveTitle(objective: ExitAssessmentObjective): string {
 }
 
 /** Every question of every objective in one list, numbered from 1 across objectives. */
-export function numberedQuestions(objectives: readonly ExitAssessmentObjective[], itemOffsets: readonly number[]): QuestionView[] {
+export function numberedQuestions(
+  objectives: readonly ExitAssessmentObjective[],
+  itemOffsets: readonly number[],
+): QuestionView[] {
   return objectives.flatMap((objective, objectiveIndex) =>
     objective.items.map((item, itemIndex) => {
       const fieldIndex = (itemOffsets[objectiveIndex] ?? 0) + itemIndex;
-      return { itemId: item.item_id, fieldIndex, number: fieldIndex + 1, stem: item.stem, options: Object.entries(item.options) };
+      return {
+        itemId: item.item_id,
+        fieldIndex,
+        number: fieldIndex + 1,
+        stem: item.stem,
+        options: Object.entries(item.options),
+      };
     }),
   );
 }
@@ -50,14 +59,20 @@ const SUBMITTED = {
 };
 
 /** The panel after submitting: the headline, the note about review, and a tally for each objective that has one. */
-export function submittedView(objectives: readonly ExitAssessmentObjective[], answeredByObjective: Partial<Record<string, Tally>>, alreadySubmitted: boolean): SubmittedView {
+export function submittedView(
+  objectives: readonly ExitAssessmentObjective[],
+  answeredByObjective: Partial<Record<string, Tally>>,
+  alreadySubmitted: boolean,
+): SubmittedView {
   const words = alreadySubmitted ? SUBMITTED.earlier : SUBMITTED.fresh;
   return {
     ...words,
     tallyHidden: alreadySubmitted,
     tallies: objectives.flatMap((objective, index) => {
       const tally = answeredByObjective[objective.lesson_objective_id];
-      if (!tally) return [];
+      if (!tally) {
+        return [];
+      }
       const name = objective.objective_text ?? `Objective ${index + 1}`;
       return [{ id: objective.lesson_objective_id, text: `${tally.answered}/${tally.total} answered: ${name}` }];
     }),

@@ -7,13 +7,23 @@ import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Collapsible, CollapsibleContent } from "@/shared/components/ui/collapsible";
 import { groupReferencesByChapter } from "@/shared/utils/references";
 
-import { ChapterList, ChapterToggle, RecordList, SourceBody, SourceError, SourceHeading, SourceItem, SourceText, SourceToggle } from "./SourceParts";
+import {
+  ChapterList,
+  ChapterToggle,
+  RecordList,
+  SourceBody,
+  SourceError,
+  SourceHeading,
+  SourceItem,
+  SourceText,
+  SourceToggle,
+} from "./SourceParts";
 import { useMathTypeset } from "./useMathTypeset";
 
 type SourceGroup = {
   hasRecords: boolean;
   label: string;
-  records: { label: string; recordId: string; }[];
+  records: { label: string; recordId: string }[];
 };
 
 /** The chapters of a lesson plan's references, each with its numbered source labels. */
@@ -26,7 +36,7 @@ function sourceGroups(references: string[]): SourceGroup[] {
 }
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
-function SourceRecordRow({ recordId, label }: { label: string; recordId: string; }) {
+function SourceRecordRow({ recordId, label }: { label: string; recordId: string }) {
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, isError } = useQuery({
@@ -68,7 +78,9 @@ function SourceRecordRow({ recordId, label }: { label: string; recordId: string;
  */
 export function SourceReferences({ references }: { references: string[] }) {
   const groups = sourceGroups(references);
-  if (groups.length === 0) return null;
+  if (groups.length === 0) {
+    return null;
+  }
 
   return (
     <ChapterList>

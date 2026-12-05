@@ -31,6 +31,10 @@ describe("lesson note sections", () => {
     expect(noteSectionViews({ sections, steps, layout: "class" }).map((v) => v.prose)).toEqual([null, null, null]);
   });
   it("shows no activities when the plan's steps are not given", () => {
-    expect(noteSectionViews({ sections, steps: undefined, layout: "prepared" }).map((v) => v.prose)).toEqual([null, null, null]);
+    expect(noteSectionViews({ sections, steps: undefined, layout: "prepared" }).map((v) => v.prose)).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 });

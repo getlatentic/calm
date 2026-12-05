@@ -47,8 +47,12 @@ type RowActionsProps = Pick<ExperimentConditionGridProps, "packs" | "retry">;
 
 /** Short id (`AT-xxxxxx…xxxx`); full id on hover via `title`. */
 function shortId(id: null | string | undefined): string {
-  if (!id) return "—";
-  if (id.length <= 13) return id;
+  if (!id) {
+    return "—";
+  }
+  if (id.length <= 13) {
+    return id;
+  }
   return `${id.slice(0, 7)}…${id.slice(-4)}`;
 }
 
@@ -62,9 +66,7 @@ function RunError({ run }: { run: ExperimentConditionRun }) {
             Technical details
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <p className="mt-1 break-words font-mono text-[10px] text-muted-foreground">
-              {run.error_message}
-            </p>
+            <p className="mt-1 font-mono text-[10px] break-words text-muted-foreground">{run.error_message}</p>
           </CollapsibleContent>
         </Collapsible>
       )}
@@ -73,9 +75,7 @@ function RunError({ run }: { run: ExperimentConditionRun }) {
 }
 
 function RunActions({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{children}</div>
-  );
+  return <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{children}</div>;
 }
 
 function RetryButton({
@@ -101,7 +101,7 @@ function RetryButton({
   );
 }
 
-function PreviewLink({ href, code }: { code: string; href: string; }) {
+function PreviewLink({ href, code }: { code: string; href: string }) {
   return (
     <Link className="text-xs font-semibold text-primary hover:underline" href={href}>
       Preview {code} →
@@ -109,13 +109,7 @@ function PreviewLink({ href, code }: { code: string; href: string; }) {
   );
 }
 
-function ExportButton({
-  exporting,
-  onExport,
-}: {
-  exporting: boolean;
-  onExport: () => void;
-}) {
+function ExportButton({ exporting, onExport }: { exporting: boolean; onExport: () => void }) {
   const label = exporting ? "Exporting…" : "Export PDF";
   return (
     <Button
@@ -157,9 +151,7 @@ function RowActions({ row, retry, packs }: RowActionsProps & { row: ConditionGri
     <RunActions>
       {actions.retry && <RetryButton code={code} retrying={retrying} onRetry={actions.retry} />}
       {actions.previewHref && <PreviewLink code={code} href={actions.previewHref} />}
-      {actions.showReviewNote && (
-        <span className="text-[11px] italic text-muted-foreground">Review on Results</span>
-      )}
+      {actions.showReviewNote && <span className="text-[11px] text-muted-foreground italic">Review on Results</span>}
       {actions.exportPack && <ExportButton exporting={exporting} onExport={actions.exportPack} />}
     </RunActions>
   );

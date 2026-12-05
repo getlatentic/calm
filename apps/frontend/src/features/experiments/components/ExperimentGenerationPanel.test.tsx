@@ -9,9 +9,8 @@ import type { ExperimentExecution, ExperimentReadiness } from "../lib/experiment
 import { ExperimentGenerationPanel } from "./ExperimentGenerationPanel";
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
-
 
 const READY: ExperimentReadiness = {
   lesson_approved: true,

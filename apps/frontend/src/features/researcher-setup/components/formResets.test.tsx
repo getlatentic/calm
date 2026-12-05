@@ -17,14 +17,12 @@ vi.mock("../api", async (actual) => ({
   createTeacher: vi.fn(() => Promise.resolve({ id: "t-new" })),
 }));
 
-
 const inQueryClient = (ui: ReactElement) =>
   render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 const input = (placeholder: string) => screen.getByPlaceholderText(placeholder) as HTMLInputElement;
 
-const type = (placeholder: string, value: string) =>
-  fireEvent.change(input(placeholder), { target: { value } });
+const type = (placeholder: string, value: string) => fireEvent.change(input(placeholder), { target: { value } });
 
 describe("researcher setup forms reset what they show", () => {
   it("clears the learner's code and name after adding one, and keeps the track", async () => {
@@ -55,7 +53,7 @@ describe("researcher setup forms reset what they show", () => {
         }}
         isLoading={false}
         onSubmit={onSubmit}
-      />
+      />,
     );
     type("Class name e.g. JSS1A", "JSS1A");
     await pickOption(screen.getByRole("combobox", { name: "Grade" }), "JSS1");
@@ -67,7 +65,7 @@ describe("researcher setup forms reset what they show", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     await waitFor(() => expect(input("Class name e.g. JSS1A").value).toBe(""));
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ grade_level_name: "JSS1", subject_code: "MTH", teacher_id: "t1" })
+      expect.objectContaining({ grade_level_name: "JSS1", subject_code: "MTH", teacher_id: "t1" }),
     );
     expect(screen.getByRole("combobox", { name: "Grade" }).textContent).toContain("JSS1");
     expect(screen.getByRole("combobox", { name: "Subject" }).textContent).toContain("Mathematics");
@@ -90,21 +88,12 @@ describe("researcher setup forms reset what they show", () => {
   it("shows a school that loads after the form, and submits it", async () => {
     const onSubmit = vi.fn(async () => {});
     const props = { isLoading: false, submitLabel: "Save", onSubmit };
-    const { rerender } = render(
-      <SchoolDetailsForm initialValues={{ name: "" }} {...props} />
-    );
+    const { rerender } = render(<SchoolDetailsForm initialValues={{ name: "" }} {...props} />);
 
-    rerender(
-      <SchoolDetailsForm initialValues={{ name: "Greenfield" }} {...props} />
-    );
+    rerender(<SchoolDetailsForm initialValues={{ name: "Greenfield" }} {...props} />);
 
     await waitFor(() => expect(input("e.g. Greenfield Secondary School").value).toBe("Greenfield"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith(
-        { name: "Greenfield" },
-        expect.anything()
-      )
-    );
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: "Greenfield" }, expect.anything()));
   });
 });

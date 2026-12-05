@@ -24,7 +24,10 @@ it("a learner who joins late starts with the newest test, the older ones set asi
 
 it("with no test open, the newest note to read comes first, and the visit is not the first", () => {
   const today = learnerToday([
-    { subject: "Mathematics", lessons: [lesson("a", 2, "ready"), lesson("b", 5, "ready"), lesson("c", 6, "awaiting_review")] },
+    {
+      subject: "Mathematics",
+      lessons: [lesson("a", 2, "ready"), lesson("b", 5, "ready"), lesson("c", 6, "awaiting_review")],
+    },
   ]);
   expect(today.now?.versionId).toBe("b");
   expect(today.notes.map((l) => l.versionId)).toEqual(["a"]);

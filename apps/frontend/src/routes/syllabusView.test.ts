@@ -15,7 +15,12 @@ describe("syllabus dialogs", () => {
   });
 
   it("opens the day dialog to add or to edit", () => {
-    expect(dayDialogProps({ type: "IDLE" })).toEqual({ isOpen: false, mode: "EDIT", weekId: undefined, day: undefined });
+    expect(dayDialogProps({ type: "IDLE" })).toEqual({
+      isOpen: false,
+      mode: "EDIT",
+      weekId: undefined,
+      day: undefined,
+    });
     expect(dayDialogProps({ type: "ADD_DAY", weekId: "w1" })).toEqual({
       isOpen: true,
       mode: "ADD",

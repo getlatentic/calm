@@ -7,12 +7,7 @@ import { resolvePlanReview, unmetRequirementsToShow } from "../planReviewView";
 import { usePlanReview } from "../usePlanReview";
 import { LoadingPanel } from "./LoadingPanel";
 import { Panel } from "./Panel";
-import {
-  AcceptBar,
-  EditorHeader,
-  PlanToolbar,
-  UnmetRequirements,
-} from "./PlanReviewParts";
+import { AcceptBar, EditorHeader, PlanToolbar, UnmetRequirements } from "./PlanReviewParts";
 import { ErrorText } from "./Text";
 
 type PlanReviewState = ReturnType<typeof usePlanReview>;
@@ -31,9 +26,7 @@ function ReviewingPlan({ experimentId, planId, isAccepted, plan, review }: Revie
   const canRevise = !isAccepted;
   const unmet = unmetRequirementsToShow(plan.unmet_requirements, isAccepted);
   const hasUnmet = unmet.length > 0;
-  const chat = (
-    <ContentChat contentId={planId} highlight={review.selection} onSent={review.clearSelection} />
-  );
+  const chat = <ContentChat contentId={planId} highlight={review.selection} onSent={review.clearSelection} />;
   return (
     <div className="space-y-5">
       <Panel className="space-y-6">

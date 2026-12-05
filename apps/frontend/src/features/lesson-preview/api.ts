@@ -22,7 +22,9 @@ export type LessonPreviewFilters = { grade: string; subject: string; term: strin
 
 /** Further mathematics is its own track; every other subject is on the general one. */
 export const trackOf = (subject: string) => {
-  if (!subject) return "";
+  if (!subject) {
+    return "";
+  }
   return subject.includes("Further") ? "Further" : "General";
 };
 
@@ -31,7 +33,9 @@ export const listLessonPreviews = (filters: LessonPreviewFilters, page: number) 
   const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
   const track = trackOf(filters.subject);
   Object.entries({ ...filters, track }).forEach(([key, value]) => {
-    if (value) params.set(key, value);
+    if (value) {
+      params.set(key, value);
+    }
   });
   return apiFetch<Page<LessonPreview>>(`/artefacts/lesson-plans/previews?${params.toString()}`);
 };

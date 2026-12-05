@@ -7,13 +7,13 @@ export type ReplayRegion = "away" | "content" | "lost";
 export type ReplaySegment = {
   durationMs: number;
   region: ReplayRegion;
-}
+};
 
 /** Where the replay looks, in viewport coordinates: supplied by the page when it is asked. */
 export type ReplayGeometry = {
   away(): Point;
   content(): Point;
-}
+};
 
 const STEP_MS = 50;
 
@@ -62,12 +62,17 @@ export class ReplaySensor implements GazeSensor {
     private readonly script: readonly ReplaySegment[],
     private readonly geometry: ReplayGeometry,
   ) {
-    this.segmentEndsMs = script.reduce<number[]>((ends, segment) => [...ends, (ends.at(-1) ?? 0) + segment.durationMs], []);
+    this.segmentEndsMs = script.reduce<number[]>(
+      (ends, segment) => [...ends, (ends.at(-1) ?? 0) + segment.durationMs],
+      [],
+    );
   }
 
   /** Emits every sample from the last position up to `elapsedMs` of replay time. */
   advanceTo(elapsedMs: number, sessionStartMs: number): void {
-    if (!this.running) return;
+    if (!this.running) {
+      return;
+    }
     while (this.playedMs + STEP_MS <= elapsedMs) {
       this.playedMs += STEP_MS;
       this.emitAt(this.playedMs, sessionStartMs);
@@ -97,9 +102,13 @@ export class ReplaySensor implements GazeSensor {
   }
 
   private emitAt(timeMs: number, sessionStartMs: number): void {
-    if (this.paused) return;
+    if (this.paused) {
+      return;
+    }
     const sample = this.sampleAt(timeMs, sessionStartMs);
-    if (sample !== null) this.listeners.forEach((listener) => listener(sample));
+    if (sample !== null) {
+      this.listeners.forEach((listener) => listener(sample));
+    }
   }
 
   private regionAt(timeMs: number): null | ReplayRegion {
@@ -109,9 +118,13 @@ export class ReplaySensor implements GazeSensor {
 
   private sampleAt(timeMs: number, sessionStartMs: number): GazeSample | null {
     const region = this.regionAt(timeMs);
-    if (region === null) return null;
+    if (region === null) {
+      return null;
+    }
     const tsMs = sessionStartMs + timeMs;
-    if (region === "lost") return { tsMs, x: 0, y: 0, valid: false };
+    if (region === "lost") {
+      return { tsMs, x: 0, y: 0, valid: false };
+    }
     const base = region === "content" ? this.geometry.content() : this.geometry.away();
     const jitter = () => (this.noise() - 0.5) * 24;
     return { tsMs, x: base.x + jitter(), y: base.y + jitter(), valid: true };

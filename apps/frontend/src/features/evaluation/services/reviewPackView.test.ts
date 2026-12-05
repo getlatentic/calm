@@ -4,8 +4,7 @@ import type { EvaluationReviewPackManifest } from "../types";
 
 import { reviewPackView, stepAnchor, type StepBlockItem, stepBlockKey } from "./reviewPackView";
 
-const manifest = (patch: Partial<EvaluationReviewPackManifest>) =>
-  ({ steps: [], ...patch });
+const manifest = (patch: Partial<EvaluationReviewPackManifest>) => ({ steps: [], ...patch });
 const twoSteps = [{ step_id: "a" }, { step_id: "b" }] as EvaluationReviewPackManifest["steps"];
 
 describe("reviewPackView", () => {

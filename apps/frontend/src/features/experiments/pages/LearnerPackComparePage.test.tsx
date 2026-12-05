@@ -10,7 +10,7 @@ import { snapshotMarkup } from "./snapshotMarkup";
 const state = vi.hoisted(() => ({ experiment: { data: undefined as unknown, isLoading: false } }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>

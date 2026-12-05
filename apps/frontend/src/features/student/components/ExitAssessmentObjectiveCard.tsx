@@ -3,10 +3,7 @@ import type { UseFormReturn } from "react-hook-form";
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
-import {
-  type SurveyScaleOption,
-  SurveyScaleSelect,
-} from "@/features/student/components/SurveyScaleSelect";
+import { type SurveyScaleOption, SurveyScaleSelect } from "@/features/student/components/SurveyScaleSelect";
 import { objectiveTitle } from "@/features/student/lib/exitAssessmentRows";
 
 import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
@@ -48,8 +45,7 @@ export function ExitAssessmentObjectiveCard({
   return (
     <Panel as="article">
       <SurveyHeading>
-        About Objective {objectiveNumber}:{" "}
-        {title}
+        About Objective {objectiveNumber}: {title}
       </SurveyHeading>
       <SurveyStack>
         <SurveyScaleSelect

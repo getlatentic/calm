@@ -4,7 +4,6 @@ import { expect, it, vi } from "vitest";
 
 import { FocusChoiceDialog } from "./FocusChoiceDialog";
 
-
 function dialog() {
   const handlers = { onClose: vi.fn(), onCamera: vi.fn(), onRecorded: vi.fn(), onWithout: vi.fn() };
   render(<FocusChoiceDialog open {...handlers} />);

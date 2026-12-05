@@ -15,8 +15,10 @@ function StepPills({ children }: { children: ReactNode }) {
   return <ol className="flex flex-wrap gap-2 text-xs">{children}</ol>;
 }
 
-function StepPill({ current, children }: { children: ReactNode; current: boolean; }) {
-  const look = current ? "bg-accent px-2.5 py-1 font-medium text-accent-foreground" : "bg-muted px-2.5 py-1 text-muted-foreground";
+function StepPill({ current, children }: { children: ReactNode; current: boolean }) {
+  const look = current
+    ? "bg-accent px-2.5 py-1 font-medium text-accent-foreground"
+    : "bg-muted px-2.5 py-1 text-muted-foreground";
   return <li className={`rounded-full ${look}`}>{children}</li>;
 }
 

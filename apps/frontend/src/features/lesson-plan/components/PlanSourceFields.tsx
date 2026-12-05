@@ -39,7 +39,7 @@ function LessonSelects({ choice }: { choice: PlanSourceChoice }) {
   );
 }
 
-function LessonFields({ choice, allowFile }: { allowFile: boolean; choice: PlanSourceChoice; }) {
+function LessonFields({ choice, allowFile }: { allowFile: boolean; choice: PlanSourceChoice }) {
   const loadFailedNote = allowFile ? " Use a plan file instead." : "";
   if (choice.workspaces.isError) {
     return (
@@ -63,12 +63,7 @@ function FileFields({ file }: { file: PlanSourceChoice["file"] }) {
   const nameLabel = file.name ?? "No file chosen";
   return (
     <SourceFieldset legend="A plan file">
-      <HiddenFileInput
-        accept=".json,application/json"
-        inputRef={file.input}
-        label="Plan file"
-        onPick={file.pick}
-      />
+      <HiddenFileInput accept=".json,application/json" inputRef={file.input} label="Plan file" onPick={file.pick} />
       <Row wrap gap={3}>
         <Button size="sm" variant="secondary" onClick={() => file.input.current?.click()}>
           {pickLabel}
@@ -81,7 +76,7 @@ function FileFields({ file }: { file: PlanSourceChoice["file"] }) {
 }
 
 /** The fields for the source chosen: a lesson's plan, or a plan file. */
-export function PlanSourceFields({ choice, allowFile }: { allowFile: boolean; choice: PlanSourceChoice; }) {
+export function PlanSourceFields({ choice, allowFile }: { allowFile: boolean; choice: PlanSourceChoice }) {
   switch (choice.mode) {
     case "file":
       return <FileFields file={choice.file} />;

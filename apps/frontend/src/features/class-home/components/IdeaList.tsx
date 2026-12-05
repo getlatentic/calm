@@ -20,21 +20,13 @@ import { MakingIcon } from "./makingIcon";
  * The things the teacher can make now, each a sentence to click instead of typing. An idea is said
  * in the lesson's chat about it as her own words, and leaves Home with its exit.
  */
-export function IdeaList({
-  ideas,
-  leave,
-}: {
-  ideas: Idea[];
-  leave: (href: string) => void;
-}) {
-  if (ideas.length === 0) return null;
+export function IdeaList({ ideas, leave }: { ideas: Idea[]; leave: (href: string) => void }) {
+  if (ideas.length === 0) {
+    return null;
+  }
   const choose = (idea: Idea) => (event: React.MouseEvent) => {
     event.preventDefault();
-    rememberAsk(
-      idea.lessonId,
-      idea.said,
-      idea.making === "plan" ? undefined : idea.making,
-    );
+    rememberAsk(idea.lessonId, idea.said, idea.making === "plan" ? undefined : idea.making);
     leave(idea.href);
   };
   return (

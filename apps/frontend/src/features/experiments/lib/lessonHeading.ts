@@ -14,17 +14,13 @@ const TITLE = /\bWeek\s{1,3}(\d{1,3})\s{1,3}Session\s{1,3}(\d{1,3}):\s{0,3}(\S.*
 export const lessonHeading = (experiment: ExperimentSummary): LessonHeading => {
   const title = experimentTitle(experiment);
   const found = TITLE.exec(title);
-  const place = [
-    experiment.subject_name,
-    experiment.grade_level,
-    experiment.term,
-  ];
-  if (!found) return { name: title, where: place.filter(Boolean).join(" · ") };
+  const place = [experiment.subject_name, experiment.grade_level, experiment.term];
+  if (!found) {
+    return { name: title, where: place.filter(Boolean).join(" · ") };
+  }
   const [, week, session, name] = found;
   return {
     name,
-    where: [...place, `Week ${week}`, `Session ${session}`]
-      .filter(Boolean)
-      .join(" · "),
+    where: [...place, `Week ${week}`, `Session ${session}`].filter(Boolean).join(" · "),
   };
 };

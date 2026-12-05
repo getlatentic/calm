@@ -16,9 +16,7 @@ describe("liveDraft", () => {
   });
 
   it("is the accumulated draft when nothing is watched", () => {
-    expect(liveDraft(drafts({ s0: COMPLETE_DRAFT }, {}), undefined, "c0", "s0")).toEqual(
-      COMPLETE_DRAFT
-    );
+    expect(liveDraft(drafts({ s0: COMPLETE_DRAFT }, {}), undefined, "c0", "s0")).toEqual(COMPLETE_DRAFT);
   });
 });
 
@@ -42,7 +40,7 @@ describe("toScorePayload", () => {
     const sections = [section("SEC-1"), section("SEC-2")];
     const all = drafts(
       { s0: COMPLETE_DRAFT, s1: { ...COMPLETE_DRAFT, misconception_support: 3 } },
-      { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT }
+      { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT },
     );
     const payload = toScorePayload(sections, [A, B], all);
     expect(payload.map((row) => row.candidate_id)).toEqual(["CAND-A", "CAND-B"]);

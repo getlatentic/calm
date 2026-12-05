@@ -16,10 +16,7 @@ type ExperimentHypothesisLabPageProps = {
  * generation (the latest attempt), its teacher gate, and the condition packs it produced.
  * Prior attempts are collapsed into a history.
  */
-export function ExperimentHypothesisLabPage({
-  experimentId,
-  hypothesis,
-}: ExperimentHypothesisLabPageProps) {
+export function ExperimentHypothesisLabPage({ experimentId, hypothesis }: ExperimentHypothesisLabPageProps) {
   const lab = useHypothesisLab(experimentId, hypothesis);
   switch (lab.kind) {
     case "loading":

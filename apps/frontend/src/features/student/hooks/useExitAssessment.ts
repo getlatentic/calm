@@ -55,7 +55,8 @@ function useAssessmentForm(objectives: Parameters<typeof emptyFormValues>[0]) {
   const form = useForm<AssessmentFormValues>({ values: formValues });
   const itemOffsets = useMemo(() => itemOffsetsOf(objectives), [objectives]);
   // The watched fields are undefined until the form has taken its values.
-  const watchedAnswers = useWatch({ control: form.control, name: "answers" }) as AssessmentFormValues["answers"] | undefined;
+  const watchedAnswers = useWatch({ control: form.control, name: "answers" }) as
+    AssessmentFormValues["answers"] | undefined;
   const answeredByObjective = useMemo(() => answeredByObjectiveOf(watchedAnswers ?? []), [watchedAnswers]);
   const [watchedSurvey, watchedSession] = useWatch({
     control: form.control,
@@ -66,18 +67,25 @@ function useAssessmentForm(objectives: Parameters<typeof emptyFormValues>[0]) {
 }
 
 function present<T>(value: null | T, what: string): T {
-  if (value === null) throw new Error(`Cannot submit without ${what}`);
+  if (value === null) {
+    throw new Error(`Cannot submit without ${what}`);
+  }
   return value;
 }
 
-type SubmitIds = { diagnosticId: null | string; planVersionId: null | string; studentId: null | string; };
+type SubmitIds = { diagnosticId: null | string; planVersionId: null | string; studentId: null | string };
 
 /**
  * Step 1 grades the answers at once and the survey screen follows (survey_pending defers pack
  * generation). Step 2 attaches the post-class survey, which completes the evidence; the backend then
  * generates the student's pack as a pending artefact for teacher review.
  */
-function useAssessmentSubmit(form: UseFormReturn<AssessmentFormValues>, ids: SubmitIds, onGraded: (diagnosticId: string) => void, onSurveyDone: () => void) {
+function useAssessmentSubmit(
+  form: UseFormReturn<AssessmentFormValues>,
+  ids: SubmitIds,
+  onGraded: (diagnosticId: string) => void,
+  onSurveyDone: () => void,
+) {
   const submitMutation = useMutation({
     mutationFn: () =>
       submitExitAssessment({
@@ -119,20 +127,18 @@ function useLessonChoice(initialPlanVersionId: null | string | undefined) {
  * the lesson has no items yet), submission (graded server-side), and pack
  * generation. UI/wizard state uses local state; form inputs use react-hook-form.
  */
-export const useExitAssessment = (
-  studentId: null | string,
-  initialPlanVersionId?: null | string
-) => {
+export const useExitAssessment = (studentId: null | string, initialPlanVersionId?: null | string) => {
   const { step, planVersionId, selectLesson } = useLessonChoice(initialPlanVersionId);
   const [gradedId, setGradedId] = useState<null | string>(null);
   const [surveyDone, setSurveyDone] = useState(false);
 
   const { lessonsQuery, questionsQuery, submissionsQuery } = useAssessmentQueries(studentId, step, planVersionId);
-  const { diagnosticId, alreadySubmitted, surveyPending } = resolveDiagnostic(submissionsQuery.data, planVersionId, gradedId);
-  const objectives = useMemo(
-    () => questionsQuery.data?.objectives ?? [],
-    [questionsQuery.data]
+  const { diagnosticId, alreadySubmitted, surveyPending } = resolveDiagnostic(
+    submissionsQuery.data,
+    planVersionId,
+    gradedId,
   );
+  const objectives = useMemo(() => questionsQuery.data?.objectives ?? [], [questionsQuery.data]);
   const { form, itemOffsets, answeredByObjective, surveyComplete } = useAssessmentForm(objectives);
   const { submitMutation, surveyMutation } = useAssessmentSubmit(
     form,

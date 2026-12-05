@@ -35,7 +35,7 @@ export function RaterDrawerContents({
   return (
     <>
       <header className="space-y-2 border-b border-border pb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           {laneLabel[hypothesis]}
         </p>
         {positionLabel && <p className="text-sm font-semibold text-foreground">{positionLabel}</p>}

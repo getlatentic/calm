@@ -15,10 +15,9 @@ const UNMAPPED = "none";
 const selectValueOf = (curriculumObjectiveId: string) =>
   curriculumObjectiveId === "" ? UNMAPPED : curriculumObjectiveId;
 
-const storedIdOf = (selectValue: string) =>
-  selectValue === UNMAPPED ? "" : selectValue;
+const storedIdOf = (selectValue: string) => (selectValue === UNMAPPED ? "" : selectValue);
 
-const KC_TYPES: { label: string; value: KcType; }[] = [
+const KC_TYPES: { label: string; value: KcType }[] = [
   { value: "concept", label: "Concept (definition / idea)" },
   { value: "procedure", label: "Procedure (step-by-step method)" },
   {
@@ -48,9 +47,7 @@ export function CurriculumField({
   ];
   return (
     <Field>
-      <FieldLabelFor htmlFor={`${id}-curriculum`}>
-        Curriculum objective it serves
-      </FieldLabelFor>
+      <FieldLabelFor htmlFor={`${id}-curriculum`}>Curriculum objective it serves</FieldLabelFor>
       <OptionSelect
         id={`${id}-curriculum`}
         options={options}
@@ -77,10 +74,7 @@ export function KnowledgeFields({ objective, patch }: FieldsProps) {
       </Field>
       <LabelledField>
         <FieldName>Focus — the specific skill or idea</FieldName>
-        <Input
-          value={objective.kcFocus}
-          onChange={(event) => patch({ kcFocus: event.target.value })}
-        />
+        <Input value={objective.kcFocus} onChange={(event) => patch({ kcFocus: event.target.value })} />
       </LabelledField>
     </FieldGrid>
   );
@@ -95,9 +89,7 @@ export function PracticeFields({ objective, patch }: FieldsProps) {
         <RichContentEditor
           rows={2}
           value={objective.practice.question}
-          onChange={(text) =>
-            patch({ practice: { ...objective.practice, question: text } })
-          }
+          onChange={(text) => patch({ practice: { ...objective.practice, question: text } })}
         />
       </Field>
       <Field>
@@ -105,9 +97,7 @@ export function PracticeFields({ objective, patch }: FieldsProps) {
         <RichContentEditor
           rows={2}
           value={objective.practice.answer}
-          onChange={(text) =>
-            patch({ practice: { ...objective.practice, answer: text } })
-          }
+          onChange={(text) => patch({ practice: { ...objective.practice, answer: text } })}
         />
       </Field>
     </FieldGrid>

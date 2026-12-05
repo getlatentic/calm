@@ -29,7 +29,9 @@ export function useAttentionSession(
   const active = state.phase === "active";
 
   useEffect(() => {
-    if (!active) return undefined;
+    if (!active) {
+      return undefined;
+    }
     const timer = setInterval(() => session.tick(), TICK_MS);
     return () => clearInterval(timer);
   }, [active, session]);

@@ -18,7 +18,11 @@ function state(patch: Partial<SessionState> = {}): SessionState {
   };
 }
 
-const progress = (dismissed: TourStep[] = [], chatOpen = false, guided = true) => ({ guided, dismissed: new Set(dismissed), chatOpen });
+const progress = (dismissed: TourStep[] = [], chatOpen = false, guided = true) => ({
+  guided,
+  dismissed: new Set(dismissed),
+  chatOpen,
+});
 
 it("points to the panel once focus support is on, and only in the guided tour", () => {
   expect(tourStep(state(), progress())).toBe("panel");

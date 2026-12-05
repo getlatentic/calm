@@ -34,13 +34,7 @@ vi.mock("../hooks/usePlanVersion", () => ({
   }),
 }));
 
-
-const version = (
-  version_id: string,
-  created_at: string,
-  source_type: string,
-  status = "approved",
-) =>
+const version = (version_id: string, created_at: string, source_type: string, status = "approved") =>
   ({
     plan_id: "P1",
     version_id,

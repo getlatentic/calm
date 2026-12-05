@@ -39,7 +39,7 @@ export function StageItem({ children }: { children: ReactNode }) {
 }
 
 /** The objective as a chip, with the thread running through it to its neighbours. */
-export function ObjectiveChip({ position, children }: { children: ReactNode; position: number; }) {
+export function ObjectiveChip({ position, children }: { children: ReactNode; position: number }) {
   const delay = `${position * 160}ms`;
   return (
     <span className="relative">

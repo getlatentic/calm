@@ -24,15 +24,11 @@ import {
 
 const keys = {
   types: ["contentTypes"] as const,
-  spec: (type: string, revision: number) =>
-    ["contentSpec", type, revision] as const,
-  lesson: (planVersionId: null | string) =>
-    ["content", "lesson", planVersionId] as const,
+  spec: (type: string, revision: number) => ["contentSpec", type, revision] as const,
+  lesson: (planVersionId: null | string) => ["content", "lesson", planVersionId] as const,
   one: (contentId: string) => ["content", "one", contentId] as const,
-  revisions: (contentId: string) =>
-    ["content", "revisions", contentId] as const,
-  approvals: (contentId: string) =>
-    ["content", "approvals", contentId] as const,
+  revisions: (contentId: string) => ["content", "revisions", contentId] as const,
+  approvals: (contentId: string) => ["content", "approvals", contentId] as const,
 };
 
 /** The content types; given a class's workspace, only those its classes can make. */
@@ -53,11 +49,8 @@ export function useClassContentTypes() {
 export function useSetDefaultGenerator() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (choice: {
-      generator: string;
-      level: Level;
-      type: string;
-    }) => setDefaultGenerator(choice.type, choice.level, choice.generator),
+    mutationFn: (choice: { generator: string; level: Level; type: string }) =>
+      setDefaultGenerator(choice.type, choice.level, choice.generator),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.types });
       void queryClient.invalidateQueries({ queryKey: ["generators"] });
@@ -109,14 +102,9 @@ export function useContentApprovals(contentId: string) {
  * `isPending` holds from the click until the content exists, and across a reload: the
  * page picks up the job still making it. Asking again while it runs follows the same job.
  */
-export function useGenerateContent(
-  planVersionId: null | string,
-  type: string,
-) {
+export function useGenerateContent(planVersionId: null | string, type: string) {
   const queryClient = useQueryClient();
-  const subject = planVersionId
-    ? contentGenerationSubject(planVersionId, type)
-    : null;
+  const subject = planVersionId ? contentGenerationSubject(planVersionId, type) : null;
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["content"] });
     void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
@@ -125,18 +113,12 @@ export function useGenerateContent(
   };
   const followed = useFollowJob(GENERATE_CONTENT, subject, refresh);
   const mutation = useMutation({
-    mutationFn: ({
-      sources,
-      instructions,
-    }: { instructions?: string; sources?: ExpertSources; } = {}) =>
+    mutationFn: ({ sources, instructions }: { instructions?: string; sources?: ExpertSources } = {}) =>
       runJob<{ content_id: string }>(async () => {
-        if (!planVersionId) throw new Error("Choose a lesson to generate for.");
-        const accepted = await generateContent(
-          planVersionId,
-          type,
-          "class",
-          { sources, instructions },
-        );
+        if (!planVersionId) {
+          throw new Error("Choose a lesson to generate for.");
+        }
+        const accepted = await generateContent(planVersionId, type, "class", { sources, instructions });
         void queryClient.invalidateQueries({
           queryKey: followedJobKey(GENERATE_CONTENT, subject),
         });
@@ -144,7 +126,7 @@ export function useGenerateContent(
       }),
     onSuccess: refresh,
   });
-  const {job} = followed;
+  const { job } = followed;
   const stopped = job?.state === "failed" || job?.state === "cancelled";
   return {
     create: mutation.mutate,
@@ -172,13 +154,8 @@ export function useReviseContent(contentId: string) {
 export function useRejectContent(contentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      expectedVersion,
-      reason,
-    }: {
-      expectedVersion: number;
-      reason: string;
-    }) => rejectContent(contentId, expectedVersion, reason),
+    mutationFn: ({ expectedVersion, reason }: { expectedVersion: number; reason: string }) =>
+      rejectContent(contentId, expectedVersion, reason),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
     },
@@ -188,8 +165,7 @@ export function useRejectContent(contentId: string) {
 export function useApproveContent(contentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (expectedVersion: number) =>
-      approveContent(contentId, expectedVersion),
+    mutationFn: (expectedVersion: number) => approveContent(contentId, expectedVersion),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });

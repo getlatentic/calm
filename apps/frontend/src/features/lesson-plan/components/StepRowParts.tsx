@@ -10,7 +10,7 @@ import { Overline } from "@/shared/components/ui/Overline";
 import { MarkedItem } from "./PlanParts";
 
 /** One side of a step's activities: who does them, and each one. */
-export function ActivityPoints({ label, items }: { items: string[]; label: string; }) {
+export function ActivityPoints({ label, items }: { items: string[]; label: string }) {
   return (
     <Stack gap={2}>
       <Overline level="h4">{label}</Overline>
@@ -32,7 +32,7 @@ export function ActivityColumns({ children }: { children: ReactNode }) {
   return <div className="grid gap-6 sm:grid-cols-2">{children}</div>;
 }
 
-function Tag({ tone, children }: { children: ReactNode; tone: "changed" | "revising"; }) {
+function Tag({ tone, children }: { children: ReactNode; tone: "changed" | "revising" }) {
   return tone === "changed" ? (
     <span className="bg-accent px-1.5 py-0.5 text-[11px] font-medium text-primary">{children}</span>
   ) : (
@@ -67,15 +67,10 @@ export function StepTrigger({
           {isRevising && <Tag tone="revising">The agent is changing this</Tag>}
         </span>
         <span aria-hidden="true" className="h-0.5 bg-border">
-          <span
-            className="block h-full bg-muted-foreground"
-            style={{ width: `${Math.max(share, 4)}%` }}
-          />
+          <span className="block h-full bg-muted-foreground" style={{ width: `${Math.max(share, 4)}%` }} />
         </span>
       </span>
-      {hasMinutes && (
-        <span className="shrink-0 text-xs text-muted-foreground/70">{minutes} min</span>
-      )}
+      {hasMinutes && <span className="shrink-0 text-xs text-muted-foreground/70">{minutes} min</span>}
       <Chevron className="transition-transform group-data-open:rotate-90" />
     </CollapsibleTrigger>
   );

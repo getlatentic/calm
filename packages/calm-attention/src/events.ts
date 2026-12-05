@@ -34,7 +34,7 @@ export type GazeFeatures = {
   /** Share of the window's expected samples that were valid estimates (0 to 1). */
   validProportion: number;
   windowMs: number;
-}
+};
 
 /** What the face did over a gaze window. Every value is rounded to two decimals. */
 export type FaceFeatures = {
@@ -50,13 +50,13 @@ export type FaceFeatures = {
   headPitch: number;
   /** Mean absolute head yaw (0 faces the screen, 0.5 is profile). */
   headTurn: number;
-}
+};
 
 /** Which decider proposed a check-in and how strongly. */
 type DeciderTrace = {
   id: string;
   score: null | number;
-}
+};
 
 /** Why support was paused: the learner chose to, or they left the tab and the camera went off. */
 export type PauseReason = "away" | "learner";
@@ -65,42 +65,72 @@ export type PauseReason = "away" | "learner";
  * What the learner did on the page besides reading: switching tabs or windows, typing an answer,
  * going quiet, or scrolling. These are recorded with the session; none of them is gaze.
  */
-export type InteractionType = "blur_answer" | "focus_answer" | "idle" | "navigate" | "replay_started" | "scroll" | "visibility" | "window";
+export type InteractionType =
+  "blur_answer" | "focus_answer" | "idle" | "navigate" | "replay_started" | "scroll" | "visibility" | "window";
 
 export type EventPayloads = {
   /** What the learner said they were thinking, with the window it is learned against. */
-  attention_label: { features: GazeFeatures | null; learned: boolean; thought: ThoughtState; };
+  attention_label: { features: GazeFeatures | null; learned: boolean; thought: ThoughtState };
   awareness_reported: { priorAwareness: boolean; refersToEventId: string };
   break_response: { choice: "keep_going" | "take_break" };
   break_suggested: { afterMs: number };
-  checkin_considered: { decider?: DeciderTrace; features: GazeFeatures; outcome: "suppress" | "trigger"; reason: string; thresholdVersion: string; };
+  checkin_considered: {
+    decider?: DeciderTrace;
+    features: GazeFeatures;
+    outcome: "suppress" | "trigger";
+    reason: string;
+    thresholdVersion: string;
+  };
   checkin_dismissed: { reason: "not_now" | "timeout" };
   checkin_suppressed: { features: GazeFeatures | null; reason: SuppressionReason; thresholdVersion: string };
-  checkin_triggered: { cooldownRemainingMs: number; features: GazeFeatures; reason: string; shown: true; thresholdVersion: string; };
+  checkin_triggered: {
+    cooldownRemainingMs: number;
+    features: GazeFeatures;
+    reason: string;
+    shown: true;
+    thresholdVersion: string;
+  };
   gaze_window_observed: GazeFeatures;
   /** Legacy fields of v0.2: kept readable, never collected, never used by a decision. */
   goal_set: unknown;
-  interaction: { detail?: string; type: InteractionType; };
-  item_answered: { confidence: Confidence | null; correct: boolean; followsEventId: null | string; itemId: string; responseMs: number; };
-  learner_response: { choice: "check_in" | "continue_learning"; to: "checkin"; };
+  interaction: { detail?: string; type: InteractionType };
+  item_answered: {
+    confidence: Confidence | null;
+    correct: boolean;
+    followsEventId: null | string;
+    itemId: string;
+    responseMs: number;
+  };
+  learner_response: { choice: "check_in" | "continue_learning"; to: "checkin" };
   prediction_submitted: unknown;
-  probe_deferred: { reason: SuppressionReason; scheduledAtMs: number; };
+  probe_deferred: { reason: SuppressionReason; scheduledAtMs: number };
   probe_dismissed: Record<string, never>;
-  probe_shown: { actualAtMs: number; scheduledAtMs: null | number; };
-  reflection: { helped: "no" | "somewhat" | "yes" | null; refersToEventId: null | string; text: null | string; };
-  section_entered: { index: number; sectionId: string; };
+  probe_shown: { actualAtMs: number; scheduledAtMs: null | number };
+  reflection: { helped: "no" | "somewhat" | "yes" | null; refersToEventId: null | string; text: null | string };
+  section_entered: { index: number; sectionId: string };
   self_caught_drift: Record<string, never>;
-  sensor_calibrated: { meanErrorPx: null | number; points: number; quality: GazeQuality; };
+  sensor_calibrated: { meanErrorPx: null | number; points: number; quality: GazeQuality };
   /** A pause or resume says whose it was: the learner's, or the page's while the learner was away from the tab. */
-  sensor_permission: { adultConfirmed?: boolean; reason?: PauseReason; state: "declined" | "granted" | "paused" | "resumed" | "unavailable"; };
-  session_started: { approvedMaterialVersion: string; decider?: string; lessonId: string; plannedDurationMs: number; thresholds: Record<string, number>; thresholdVersion: string; };
-  session_summary: { counts: Record<string, number>; endedAtMs: number; };
-  strategy_enacted: { actionId: null | string; selectedEventId: string; support: SupportKind; };
+  sensor_permission: {
+    adultConfirmed?: boolean;
+    reason?: PauseReason;
+    state: "declined" | "granted" | "paused" | "resumed" | "unavailable";
+  };
+  session_started: {
+    approvedMaterialVersion: string;
+    decider?: string;
+    lessonId: string;
+    plannedDurationMs: number;
+    thresholds: Record<string, number>;
+    thresholdVersion: string;
+  };
+  session_summary: { counts: Record<string, number>; endedAtMs: number };
+  strategy_enacted: { actionId: null | string; selectedEventId: string; support: SupportKind };
   strategy_planned: unknown;
-  strategy_selected: { actionId: null | string; recommended: boolean; support: SupportKind; };
-  suggestion_response: { accepted: boolean; suggestion: string; };
+  strategy_selected: { actionId: null | string; recommended: boolean; support: SupportKind };
+  suggestion_response: { accepted: boolean; suggestion: string };
   thought_reported: { state: ThoughtState };
-}
+};
 
 export type EventKind = keyof EventPayloads;
 
@@ -113,7 +143,7 @@ export type SessionEvent<K extends EventKind = EventKind> = {
   sectionId?: string;
   sessionId: string;
   tsMs: number;
-}
+};
 
 /** Any event, as a discriminated union on `kind`. */
 export type AnySessionEvent = { [K in EventKind]: SessionEvent<K> }[EventKind];

@@ -5,22 +5,14 @@ import { Overline } from "@/shared/components/ui/Overline";
 
 import type { FieldChange } from "../lib/planDiff";
 
-function Words({
-  side,
-  tone,
-  children,
-}: {
-  children: ReactNode;
-  side: "After" | "Before";
-  tone: "added" | "removed";
-}) {
+function Words({ side, tone, children }: { children: ReactNode; side: "After" | "Before"; tone: "added" | "removed" }) {
   const removed = tone === "removed";
   const boxClass = removed ? "bg-destructive/10 px-3 py-2" : "bg-success/10 px-3 py-2";
   const strike = removed ? " line-through" : "";
   return (
     <div className={boxClass}>
-      <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{side}</p>
-      <p className={`whitespace-pre-wrap text-sm text-foreground${strike}`}>{children}</p>
+      <p className="text-[11px] tracking-[0.12em] text-muted-foreground uppercase">{side}</p>
+      <p className={`text-sm whitespace-pre-wrap text-foreground${strike}`}>{children}</p>
     </div>
   );
 }

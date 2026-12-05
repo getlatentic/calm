@@ -39,7 +39,11 @@ export function AssessmentMain({ children }: { children: ReactNode }) {
 }
 
 export function SignedOutMain({ children }: { children: ReactNode }) {
-  return <main className="mx-auto flex min-h-screen max-w-[40rem] flex-col items-center justify-center gap-4 p-8 text-center">{children}</main>;
+  return (
+    <main className="mx-auto flex min-h-screen max-w-[40rem] flex-col items-center justify-center gap-4 p-8 text-center">
+      {children}
+    </main>
+  );
 }
 
 export function AssessmentHeader({ children }: { children: ReactNode }) {
@@ -47,7 +51,7 @@ export function AssessmentHeader({ children }: { children: ReactNode }) {
 }
 
 export function AssessmentEyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-sm uppercase tracking-wide text-primary">{children}</p>;
+  return <p className="text-sm tracking-wide text-primary uppercase">{children}</p>;
 }
 
 export function AssessmentSection({ children }: { children: ReactNode }) {

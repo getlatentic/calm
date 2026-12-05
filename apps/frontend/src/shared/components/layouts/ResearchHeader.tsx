@@ -11,7 +11,7 @@ const TAB_CLASS = {
   inactive: "border-b-2 pb-1 transition-colors border-transparent text-muted-foreground hover:text-foreground",
 } as const;
 
-function Tab({ href, label, active }: { active: boolean; href: string; label: string; }) {
+function Tab({ href, label, active }: { active: boolean; href: string; label: string }) {
   const className = active ? TAB_CLASS.active : TAB_CLASS.inactive;
   return (
     <Link className={className} href={href}>
@@ -20,12 +20,7 @@ function Tab({ href, label, active }: { active: boolean; href: string; label: st
   );
 }
 
-function Tabs({
-  actor,
-  pathname,
-  isManager,
-  onSignOut,
-}: Omit<ResearchHeaderProps, "actor"> & { actor: AuthMe }) {
+function Tabs({ actor, pathname, isManager, onSignOut }: Omit<ResearchHeaderProps, "actor"> & { actor: AuthMe }) {
   const active = activeNavHref(pathname);
   const tabs = (isManager ? RESEARCH_NAV : []).map((item) => ({ ...item, active: item.href === active }));
   return (

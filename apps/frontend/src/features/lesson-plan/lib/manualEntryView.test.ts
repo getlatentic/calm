@@ -2,12 +2,7 @@ import { expect, it } from "vitest";
 
 import type { ManualPlanContext } from "../api/manualCreate";
 
-import {
-  lessonFacts,
-  manualEntryLoadOf,
-  objectivesToMapNote,
-  readiness,
-} from "./manualEntryView";
+import { lessonFacts, manualEntryLoadOf, objectivesToMapNote, readiness } from "./manualEntryView";
 
 const lesson: ManualPlanContext = {
   session_id: "S-1",
@@ -21,18 +16,10 @@ const lesson: ManualPlanContext = {
 };
 
 it("waits while the lesson loads, fails when it errors or is empty, and is ready with it", () => {
-  expect(
-    manualEntryLoadOf({ isLoading: true, isError: false, data: undefined }),
-  ).toEqual({ kind: "loading" });
-  expect(
-    manualEntryLoadOf({ isLoading: false, isError: true, data: lesson }),
-  ).toEqual({ kind: "failed" });
-  expect(
-    manualEntryLoadOf({ isLoading: false, isError: false, data: undefined }),
-  ).toEqual({ kind: "failed" });
-  expect(
-    manualEntryLoadOf({ isLoading: false, isError: false, data: lesson }),
-  ).toEqual({ kind: "ready", lesson });
+  expect(manualEntryLoadOf({ isLoading: true, isError: false, data: undefined })).toEqual({ kind: "loading" });
+  expect(manualEntryLoadOf({ isLoading: false, isError: true, data: lesson })).toEqual({ kind: "failed" });
+  expect(manualEntryLoadOf({ isLoading: false, isError: false, data: undefined })).toEqual({ kind: "failed" });
+  expect(manualEntryLoadOf({ isLoading: false, isError: false, data: lesson })).toEqual({ kind: "ready", lesson });
 });
 
 it("joins the lesson's facts and leaves out the empty ones", () => {
@@ -40,12 +27,8 @@ it("joins the lesson's facts and leaves out the empty ones", () => {
 });
 
 it("counts the curriculum objectives to map to, in the singular for one", () => {
-  expect(objectivesToMapNote(1)).toBe(
-    "1 curriculum objective to map your objectives to.",
-  );
-  expect(objectivesToMapNote(3)).toBe(
-    "3 curriculum objectives to map your objectives to.",
-  );
+  expect(objectivesToMapNote(1)).toBe("1 curriculum objective to map your objectives to.");
+  expect(objectivesToMapNote(3)).toBe("3 curriculum objectives to map your objectives to.");
 });
 
 it("counts what is left to fill, or says the plan is ready", () => {

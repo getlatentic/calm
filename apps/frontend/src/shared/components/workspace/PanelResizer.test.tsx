@@ -5,7 +5,6 @@ import { expect, it, vi } from "vitest";
 import { PanelResizer } from "./PanelResizer";
 import { DEFAULT_PANEL_WIDTH } from "./panelWidth";
 
-
 const open = (width = 400) => {
   const onChange = vi.fn();
   render(<PanelResizer width={width} onChange={onChange} />);

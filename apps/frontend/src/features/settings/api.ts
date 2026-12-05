@@ -16,8 +16,7 @@ export type Preferences = {
   materials: Material[];
 };
 
-export const getPreferences = (): Promise<Preferences> =>
-  apiFetch<Preferences>("/content/preferences");
+export const getPreferences = (): Promise<Preferences> => apiFetch<Preferences>("/content/preferences");
 
 const put = (path: string, enabled: boolean): Promise<Preferences> =>
   apiFetch<Preferences>(`/content/preferences/${path}`, {
@@ -25,5 +24,4 @@ const put = (path: string, enabled: boolean): Promise<Preferences> =>
     body: JSON.stringify({ enabled }),
   });
 
-export const switchMaterial = (type: string, enabled: boolean) =>
-  put(`materials/${encodeURIComponent(type)}`, enabled);
+export const switchMaterial = (type: string, enabled: boolean) => put(`materials/${encodeURIComponent(type)}`, enabled);

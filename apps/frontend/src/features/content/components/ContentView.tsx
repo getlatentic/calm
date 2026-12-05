@@ -1,12 +1,16 @@
-import { EngineContentView, EngineManifest, ExamQuestionsView, LessonNoteManifest, LessonNoteView, SlideDeckView } from "@calm/react";
+import {
+  EngineContentView,
+  EngineManifest,
+  ExamQuestionsView,
+  LessonNoteManifest,
+  LessonNoteView,
+  SlideDeckView,
+} from "@calm/react";
 
 import { ContentItem } from "@/features/content/types";
 import { DiagnosticItemList } from "@/features/diagnostic-review/components/DiagnosticItemList";
 import { DiagnosticPayload } from "@/features/diagnostic-review/types";
-import {
-  SessionPlanData,
-  SessionPlanView,
-} from "@/features/lesson-plan/components/SessionPlanView";
+import { SessionPlanData, SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { PackManifestPreview } from "@/features/pack-review/components/PackManifestPreview";
@@ -23,12 +27,7 @@ function EngineContent({ item }: { item: ContentItem }) {
   const specification = spec.data ?? null;
   return (
     <McpAppView
-      fallback={
-        <EngineContentView
-          manifest={item.content as unknown as EngineManifest}
-          spec={specification}
-        />
-      }
+      fallback={<EngineContentView manifest={item.content as unknown as EngineManifest} spec={specification} />}
       input={{ content_id: item.id }}
       revision={`${item.version}:${item.review_status}`}
       tool="show_content"
@@ -72,11 +71,7 @@ export function ContentView({
     case "lesson-note":
       return <LessonNoteContent item={item} />;
     case "lesson-plan":
-      return (
-        <SessionPlanView
-          sessionPlan={item.content as unknown as SessionPlanData}
-        />
-      );
+      return <SessionPlanView sessionPlan={item.content as unknown as SessionPlanData} />;
     case "revision-note":
       return (
         <PackManifestPreview
@@ -86,9 +81,7 @@ export function ContentView({
         />
       );
     case "slide-deck":
-      return (
-        <SlideDeckView manifest={item.content as unknown as EngineManifest} />
-      );
+      return <SlideDeckView manifest={item.content as unknown as EngineManifest} />;
     default:
       return <EngineContent item={item} />;
   }

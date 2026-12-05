@@ -17,7 +17,9 @@ export function ConfirmDialog({
 }) {
   const isOpen = question !== null;
   const closeWhenShut = (open: boolean) => {
-    if (!open) onDismiss();
+    if (!open) {
+      onDismiss();
+    }
   };
   return (
     <Dialog open={isOpen} onOpenChange={closeWhenShut}>

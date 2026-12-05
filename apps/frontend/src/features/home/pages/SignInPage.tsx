@@ -1,11 +1,7 @@
 import { type ReactNode, useEffect } from "react";
 
 import { safeNext } from "@/shared/auth/googleSignIn";
-import {
-  SignInDivider,
-  SignInHeading,
-  SignInLayout,
-} from "@/shared/components/site/SignInLayout";
+import { SignInDivider, SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { cn } from "@/shared/lib/utils";
@@ -17,8 +13,7 @@ import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 
 const SIGN_IN_PROBLEMS: Record<string, string> = {
   failed: "Google sign-in did not finish. Try again.",
-  email_in_use:
-    "That email already belongs to another CALM account, so this Google account cannot sign in with it.",
+  email_in_use: "That email already belongs to another CALM account, so this Google account cannot sign in with it.",
 };
 
 function SignInChoices({ children }: { children: ReactNode }) {
@@ -43,7 +38,9 @@ export default function SignInPage() {
   const problem = SIGN_IN_PROBLEMS[params.get("error") ?? ""];
 
   useEffect(() => {
-    if (me && me.role !== "anonymous") router.replace(next);
+    if (me && me.role !== "anonymous") {
+      router.replace(next);
+    }
   }, [me, next, router]);
 
   return (
@@ -58,10 +55,7 @@ export default function SignInPage() {
         />
         {problem && <SignInProblem>{problem}</SignInProblem>}
         <SignInDivider />
-        <Link
-          className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full")}
-          href="/student"
-        >
+        <Link className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full")} href="/student">
           Sign in as a student
         </Link>
       </SignInChoices>

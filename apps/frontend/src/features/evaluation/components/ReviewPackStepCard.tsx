@@ -16,21 +16,14 @@ const toneClassName = {
 } as const;
 
 /** Renders one read-only review-pack step with its learner-facing blocks. */
-export function ReviewPackStepCard({
-  step,
-  tone = "candidate",
-  anchorId,
-}: ReviewPackStepCardProps) {
+export function ReviewPackStepCard({ step, tone = "candidate", anchorId }: ReviewPackStepCardProps) {
   const blocks = step.blocks ?? [];
   const hasBlocks = blocks.length > 0;
   const isEmpty = !hasBlocks;
   const title = step.title ?? "Untitled section";
 
   return (
-    <article
-      className={`rounded-none border border-border p-5 ${toneClassName[tone]}`}
-      id={anchorId}
-    >
+    <article className={`rounded-none border border-border p-5 ${toneClassName[tone]}`} id={anchorId}>
       <StepHeader minutes={step.estimated_minutes} title={title} />
       {hasBlocks && (
         <StepBlocks>

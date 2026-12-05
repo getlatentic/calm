@@ -12,13 +12,26 @@ const none: SyllabusFacts = {
 };
 
 const lesson = (version_id: string, extra: Partial<LessonVersionSummary> = {}) =>
-  ({ plan_id: "p", version_id, session_id: "s", subject: "Maths", track: "t", grade: "g", status: "approved", week: 1, topic: "Fractions", ...extra }) as LessonVersionSummary;
+  ({
+    plan_id: "p",
+    version_id,
+    session_id: "s",
+    subject: "Maths",
+    track: "t",
+    grade: "g",
+    status: "approved",
+    week: 1,
+    topic: "Fractions",
+    ...extra,
+  }) as LessonVersionSummary;
 
 it("reads a lesson's status from its progress, furthest along first", () => {
   expect(lessonStatus("v", null, none)).toBe("not_released");
   expect(lessonStatus("v", null, { ...none, releasedVersions: new Set(["v"]) })).toBe("open");
   expect(lessonStatus("v", null, { ...none, submittedVersions: new Set(["v"]) })).toBe("generating");
-  expect(lessonStatus("v", null, { ...none, packStatusByVersion: new Map([["v", "pending"]]) })).toBe("awaiting_review");
+  expect(lessonStatus("v", null, { ...none, packStatusByVersion: new Map([["v", "pending"]]) })).toBe(
+    "awaiting_review",
+  );
   expect(lessonStatus("v", null, { ...none, packStatusByVersion: new Map([["v", "approved"]]) })).toBe("ready");
 });
 

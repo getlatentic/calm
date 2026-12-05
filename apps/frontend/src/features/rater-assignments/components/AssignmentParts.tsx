@@ -14,7 +14,7 @@ export function FailedPage({ children }: { children: ReactNode }) {
   return <main className="py-10 text-sm text-destructive">{children}</main>;
 }
 
-export function AssignmentSection({ title, children }: { children: ReactNode; title: ReactNode; }) {
+export function AssignmentSection({ title, children }: { children: ReactNode; title: ReactNode }) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold text-foreground">{title}</h2>
@@ -23,7 +23,7 @@ export function AssignmentSection({ title, children }: { children: ReactNode; ti
   );
 }
 
-export function SlotHeader({ count, children }: { children: ReactNode; count: ReactNode; }) {
+export function SlotHeader({ count, children }: { children: ReactNode; count: ReactNode }) {
   return (
     <header className="flex items-baseline justify-between gap-3">
       {children}
@@ -56,7 +56,7 @@ export function Description({ children }: { children: ReactNode }) {
 }
 
 export function Hint({ children }: { children: ReactNode }) {
-  return <p className="text-xs italic text-muted-foreground">{children}</p>;
+  return <p className="text-xs text-muted-foreground italic">{children}</p>;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
@@ -96,7 +96,7 @@ export function SlotName({ children }: { children: ReactNode }) {
 }
 
 export function SlotCaption({ children }: { children: ReactNode }) {
-  return <p className="text-xs uppercase tracking-wide text-muted-foreground">{children}</p>;
+  return <p className="text-xs tracking-wide text-muted-foreground uppercase">{children}</p>;
 }
 
 export function SlotCode({ children }: { children: ReactNode }) {
@@ -104,9 +104,7 @@ export function SlotCode({ children }: { children: ReactNode }) {
 }
 
 export function InlineCode({ children }: { children: ReactNode }) {
-  return (
-    <span className="ml-2 font-mono normal-case tracking-normal text-[11px]">{children}</span>
-  );
+  return <span className="ml-2 font-mono text-[11px] tracking-normal normal-case">{children}</span>;
 }
 
 export function SlotRaters({ children, stacked }: { children: ReactNode; stacked?: boolean }) {

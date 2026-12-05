@@ -38,11 +38,7 @@ export const pendingNotesCountByPlan = (notes: PendingNote[]): Map<string, numbe
   return counts;
 };
 
-const needsAttention = (
-  experiment: ExperimentSummary,
-  assessment: AssessmentState,
-  awaitingNotes: number,
-): boolean => {
+const needsAttention = (experiment: ExperimentSummary, assessment: AssessmentState, awaitingNotes: number): boolean => {
   const approved = Boolean(experiment.baseline_approved_by);
   const planIncomplete = !experiment.plan_version_id || !approved;
   const notePending = approved && !experiment.readiness.base_pack_approved;
@@ -51,19 +47,14 @@ const needsAttention = (
 };
 
 /** One lesson with its prep steps summarised and whether it still needs the teacher. */
-export const prepareLesson = (
-  experiment: ExperimentSummary,
-  inputs: LessonPrepInputs,
-): PreparedLesson => {
+export const prepareLesson = (experiment: ExperimentSummary, inputs: LessonPrepInputs): PreparedLesson => {
   const planId = experiment.plan_version_id;
   const assessment = (planId === null ? undefined : inputs.assessmentByPlan.get(planId)) ?? NO_ASSESSMENT;
   const notes = {
     made: planId ? (inputs.notesMade?.get(planId) ?? 0) : 0,
     awaiting: planId ? (inputs.pendingNotesByPlan.get(planId) ?? 0) : 0,
   };
-  const { doneCount, total, current } = summariseLessonPrep(
-    buildLessonPrepSteps(experiment, notes, assessment),
-  );
+  const { doneCount, total, current } = summariseLessonPrep(buildLessonPrepSteps(experiment, notes, assessment));
   return {
     experiment,
     doneCount,

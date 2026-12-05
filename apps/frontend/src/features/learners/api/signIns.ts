@@ -24,8 +24,7 @@ export const addLearner = (classId: string, learner: { first_name: string; surna
     body: JSON.stringify(learner),
   });
 
-export const getClassSignIns = (classId: string) =>
-  apiFetch<ClassSignIn[]>(`/classes/${classId}/sign-ins`);
+export const getClassSignIns = (classId: string) => apiFetch<ClassSignIn[]>(`/classes/${classId}/sign-ins`);
 
 /** Put the learner's password back to their surname, or give them a sign-in. */
 export const resetSignIn = (learnerId: string) =>

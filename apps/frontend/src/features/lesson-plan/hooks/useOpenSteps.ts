@@ -9,8 +9,11 @@ export function useOpenSteps(stepIds: readonly string[]) {
     setStep: (stepId: string, isOpen: boolean) =>
       setOpen((current) => {
         const next = new Set(current);
-        if (isOpen) next.add(stepId);
-        else next.delete(stepId);
+        if (isOpen) {
+          next.add(stepId);
+        } else {
+          next.delete(stepId);
+        }
         return next;
       }),
     setAll: (isOpen: boolean) => setOpen(isOpen ? new Set(stepIds) : new Set()),

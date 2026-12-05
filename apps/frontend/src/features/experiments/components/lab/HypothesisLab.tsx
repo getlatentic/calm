@@ -41,11 +41,7 @@ export function HypothesisLab({ hypothesis, lab }: HypothesisLabProps) {
       )}
 
       {layout.showLearnerTable && (
-        <H2LearnerTable
-          experimentBaseHref={baseHref}
-          focalCases={layout.focalCases}
-          runs={layout.runs}
-        />
+        <H2LearnerTable experimentBaseHref={baseHref} focalCases={layout.focalCases} runs={layout.runs} />
       )}
 
       <LabConditions

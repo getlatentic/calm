@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { H2PacketDetail } from "../types";
-import {
-  candidate,
-  COMPLETE_DRAFT,
-  drafts,
-  PARTIAL_DRAFT,
-  section,
-} from "./h2PacketFixture";
+import { candidate, COMPLETE_DRAFT, drafts, PARTIAL_DRAFT, section } from "./h2PacketFixture";
 import {
   completion,
   firstUnratedIndex,
@@ -45,18 +39,12 @@ describe("isSectionAllRated", () => {
 
 describe("firstUnratedIndex", () => {
   it("resumes at the first section not fully rated", () => {
-    const seed = drafts(
-      { s0: COMPLETE_DRAFT, s1: PARTIAL_DRAFT },
-      { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT }
-    );
+    const seed = drafts({ s0: COMPLETE_DRAFT, s1: PARTIAL_DRAFT }, { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT });
     expect(firstUnratedIndex(SECTIONS, [A, B], seed)).toBe(1);
   });
 
   it("starts at the first section when all are rated", () => {
-    const seed = drafts(
-      { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT },
-      { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT }
-    );
+    const seed = drafts({ s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT }, { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT });
     expect(firstUnratedIndex(SECTIONS, [A, B], seed)).toBe(0);
   });
 });
@@ -90,10 +78,7 @@ describe("steps", () => {
 
 describe("completion", () => {
   it("counts rated sections and names the missing ones", () => {
-    const seed = drafts(
-      { s0: COMPLETE_DRAFT, s1: PARTIAL_DRAFT },
-      { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT }
-    );
+    const seed = drafts({ s0: COMPLETE_DRAFT, s1: PARTIAL_DRAFT }, { s0: COMPLETE_DRAFT, s1: COMPLETE_DRAFT });
     const result = completion(SECTIONS, [A, B], seed);
     expect(result.ratedCount).toBe(1);
     expect(result.missing.map((s) => s.section_id)).toEqual(["SEC-2"]);

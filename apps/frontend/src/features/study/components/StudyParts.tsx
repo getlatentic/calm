@@ -27,6 +27,6 @@ const GRID_CLASS: Record<2 | 3, string> = {
   3: "grid gap-4 md:grid-cols-3",
 };
 
-export function CardGrid({ columns, children }: { children: ReactNode; columns: 2 | 3; }) {
+export function CardGrid({ columns, children }: { children: ReactNode; columns: 2 | 3 }) {
   return <ul className={GRID_CLASS[columns]}>{children}</ul>;
 }

@@ -29,7 +29,9 @@ export function Pager({
   onIndexChange?: (index: number) => void;
 }) {
   const { index, goTo } = useKeptIndex({ count, controlled, onChange: onIndexChange });
-  if (count === 0) return null;
+  if (count === 0) {
+    return null;
+  }
   const hasControls = count > 1;
   const title = pagerTitle({ index, count, label, heading });
   const atFirst = isFirstIndex(index);

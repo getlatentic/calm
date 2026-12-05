@@ -9,7 +9,7 @@ export function H2SectionStep({ model }: { model: SectionStepModel }) {
   return (
     <>
       <H2PacketHeader {...model.header} />
-      <section className="rounded-none border border-border bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-y-auto">
+      <section className="rounded-none border border-border bg-white p-3 min-[1200px]:min-h-0 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 xl:flex-row">
             {model.versions.map((version) => (

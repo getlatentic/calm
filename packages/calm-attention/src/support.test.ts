@@ -25,18 +25,37 @@ describe("support options", () => {
   });
 
   it("leaves out an option whose approved action was withdrawn", () => {
-    const withdrawn = { ...catalog, actions: catalog.actions.map((a) => (a.kind === "practice" ? { ...a, status: "withdrawn" as const } : a)) };
-    expect(supportOptions(manifest, withdrawn, { sectionId: "s2", decision: none }).map((o) => o.support)).not.toContain("practice");
+    const withdrawn = {
+      ...catalog,
+      actions: catalog.actions.map((a) => (a.kind === "practice" ? { ...a, status: "withdrawn" as const } : a)),
+    };
+    expect(
+      supportOptions(manifest, withdrawn, { sectionId: "s2", decision: none }).map((o) => o.support),
+    ).not.toContain("practice");
   });
 
   it("recommends practice when the policy found an unresolved error", () => {
-    const decision: Decision = { mode: "S2", continueAlwaysAvailable: true, recommendations: [{ kind: "offer_alternative_practice", sectionId: "s2", reason: "x", evidence: [] }] };
-    expect(supportOptions(manifest, catalog, { sectionId: "s2", decision }).find((o) => o.recommended)?.support).toBe("practice");
+    const decision: Decision = {
+      mode: "S2",
+      continueAlwaysAvailable: true,
+      recommendations: [{ kind: "offer_alternative_practice", sectionId: "s2", reason: "x", evidence: [] }],
+    };
+    expect(supportOptions(manifest, catalog, { sectionId: "s2", decision }).find((o) => o.recommended)?.support).toBe(
+      "practice",
+    );
   });
 
   it("offers the noticing scaffold only when the policy recommends it", () => {
-    expect(supportOptions(manifest, catalog, { sectionId: "s2", decision: none }).map((o) => o.support)).not.toContain("noticing");
-    const decision: Decision = { mode: "S2", continueAlwaysAvailable: true, recommendations: [{ kind: "offer_noticing_support", actionId: "noticing-1", reason: "x", evidence: [] }] };
-    expect(supportOptions(manifest, catalog, { sectionId: "s2", decision }).map((o) => o.support)).toContain("noticing");
+    expect(supportOptions(manifest, catalog, { sectionId: "s2", decision: none }).map((o) => o.support)).not.toContain(
+      "noticing",
+    );
+    const decision: Decision = {
+      mode: "S2",
+      continueAlwaysAvailable: true,
+      recommendations: [{ kind: "offer_noticing_support", actionId: "noticing-1", reason: "x", evidence: [] }],
+    };
+    expect(supportOptions(manifest, catalog, { sectionId: "s2", decision }).map((o) => o.support)).toContain(
+      "noticing",
+    );
   });
 });

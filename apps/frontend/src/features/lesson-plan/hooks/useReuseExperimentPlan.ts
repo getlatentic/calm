@@ -8,13 +8,12 @@ import { type PlanSource, reuseExperimentPlan } from "../api/reusePlan";
 export const useReuseExperimentPlan = (experimentId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (variables: {
-      choices: Record<string, string>;
-      source: PlanSource;
-    }) =>
+    mutationFn: (variables: { choices: Record<string, string>; source: PlanSource }) =>
       reuseExperimentPlan(experimentId, variables.source, variables.choices),
     onSuccess: (result) => {
-      if (result.status !== "reused") return;
+      if (result.status !== "reused") {
+        return;
+      }
       void queryClient.invalidateQueries({
         queryKey: experimentKey(experimentId),
       });

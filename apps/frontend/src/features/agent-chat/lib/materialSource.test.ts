@@ -6,7 +6,12 @@ import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSession
 import { approvedVersionOf, madeOfType } from "./materialSource";
 
 const version = (id: string, status: string, at: string) =>
-  ({ version_id: id, status, approved_at: status === "approved" ? at : undefined, created_at: at }) as PlanVersionSummary;
+  ({
+    version_id: id,
+    status,
+    approved_at: status === "approved" ? at : undefined,
+    created_at: at,
+  }) as PlanVersionSummary;
 
 it("materials are made from the latest approved plan version, and none without one", () => {
   expect(

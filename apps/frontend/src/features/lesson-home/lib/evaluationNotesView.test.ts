@@ -24,7 +24,10 @@ it("has none when nothing has loaded or no note fits", () => {
 });
 
 it("offers only the lessons whose note exists and fits, in order", () => {
-  const view = resolveEvaluationNotes([source("1", "n1", true), source("2", "n2", false), source("3", "n3", true)], false);
+  const view = resolveEvaluationNotes(
+    [source("1", "n1", true), source("2", "n2", false), source("3", "n3", true)],
+    false,
+  );
   expect(view).toEqual({
     kind: "choices",
     choices: [

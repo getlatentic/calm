@@ -34,8 +34,8 @@ type ListToolbarProps = {
     onChange: (next: LearnerFilter) => void;
     value: LearnerFilter;
   };
-  search: { onChange: (next: string) => void; value: string; };
-  sort: { onChange: (next: LearnerOrder) => void; value: LearnerOrder; };
+  search: { onChange: (next: string) => void; value: string };
+  sort: { onChange: (next: LearnerOrder) => void; value: LearnerOrder };
 };
 
 /** The class list's filter, search box and sort choice. */
@@ -43,11 +43,7 @@ export function ListToolbar({ filter, search, sort }: ListToolbarProps) {
   return (
     <>
       <LearnerFilters {...filter} />
-      <Input
-        {...SEARCH_FIELD}
-        value={search.value}
-        onChange={(event) => search.onChange(event.target.value)}
-      />
+      <Input {...SEARCH_FIELD} value={search.value} onChange={(event) => search.onChange(event.target.value)} />
       <OptionSelect
         {...SORT_SELECT}
         value={sort.value}

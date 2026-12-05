@@ -22,7 +22,15 @@ function Item({ field, item, Nested }: { field: PartField; item: Row; Nested: Ne
   );
 }
 
-function FieldValue({ field, value, Nested }: { field: PartField; Nested: NestedFields; value: unknown; }): ReactElement {
+function FieldValue({
+  field,
+  value,
+  Nested,
+}: {
+  field: PartField;
+  Nested: NestedFields;
+  value: unknown;
+}): ReactElement {
   const view = fieldValueView(field, value);
   const groupFields = field.fields ?? [];
   switch (view.kind) {
@@ -59,8 +67,10 @@ function FieldValue({ field, value, Nested }: { field: PartField; Nested: Nested
   }
 }
 
-function Field({ field, value, Nested }: { field: PartField; Nested: NestedFields; value: unknown; }) {
-  if (value === undefined || value === null) return null;
+function Field({ field, value, Nested }: { field: PartField; Nested: NestedFields; value: unknown }) {
+  if (value === undefined || value === null) {
+    return null;
+  }
   return (
     <FieldBox title={fieldTitle(field.name)}>
       <FieldValue field={field} Nested={Nested} value={value} />

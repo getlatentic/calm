@@ -2,11 +2,7 @@ import { useState } from "react";
 
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Stack } from "@/shared/components/ui/Layout";
 import { RuledList } from "@/shared/components/ui/RuledList";
 import { MutedText } from "@/shared/components/ui/Text";
@@ -22,13 +18,7 @@ import { HistoryLine } from "./HistoryParts";
 import { PlanDiffView } from "./PlanDiffView";
 
 /** What one version changed, against the version before it. */
-function WhatChanged({
-  version,
-  before,
-}: {
-  before: NumberedVersion;
-  version: NumberedVersion;
-}) {
+function WhatChanged({ version, before }: { before: NumberedVersion; version: NumberedVersion }) {
   const after = usePlanVersion(version.version_id);
   const was = usePlanVersion(before.version_id);
   if (!after.data || !was.data) {
@@ -39,12 +29,7 @@ function WhatChanged({
       <MutedText>
         Version {before.number} to version {version.number}
       </MutedText>
-      <PlanDiffView
-        diff={diffPlans(
-          was.data.session_plan,
-          after.data.session_plan,
-        )}
-      />
+      <PlanDiffView diff={diffPlans(was.data.session_plan, after.data.session_plan)} />
     </Stack>
   );
 }
@@ -54,7 +39,9 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
   const [shown, setShown] = useState<null | number>(null);
   const summaries = useSessionPlans(plan.session_id);
   const versions = versionsOfPlan(summaries.data ?? [], plan.plan_id);
-  if (versions.length < 2) return null;
+  if (versions.length < 2) {
+    return null;
+  }
 
   const rows = historyRowsOf(versions, plan.version_id, shown);
   const change = openedChange(versions, shown);
@@ -62,25 +49,14 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
   return (
     <Collapsible className="text-sm">
       <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-foreground">
-        History{" "}
-        <span className="text-sm font-normal text-muted-foreground">
-          · {versions.length} versions
-        </span>
+        History <span className="text-sm font-normal text-muted-foreground">· {versions.length} versions</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <RuledList filled className="mt-3">
           {rows.map((row) => (
-            <HistoryLine
-              key={row.version.version_id}
-              facts={row.facts}
-              title={row.title}
-            >
+            <HistoryLine key={row.version.version_id} facts={row.facts} title={row.title}>
               {row.canCompare && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setShown(row.nextShown)}
-                >
+                <Button size="sm" variant="secondary" onClick={() => setShown(row.nextShown)}>
                   {row.buttonLabel}
                 </Button>
               )}

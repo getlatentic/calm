@@ -10,12 +10,19 @@ export type PlanMenuItem = { label: string; onSelect: () => void };
 
 /** The "···" button beside a plan's title: the things that change the plan itself. */
 export function PlanMenu({ items }: { items: PlanMenuItem[] }) {
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return null;
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button aria-label="More" className="text-muted-foreground hover:text-foreground" size="icon-sm" variant="outline" />
+          <Button
+            aria-label="More"
+            className="text-muted-foreground hover:text-foreground"
+            size="icon-sm"
+            variant="outline"
+          />
         }
       >
         ···

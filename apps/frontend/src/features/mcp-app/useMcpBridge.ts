@@ -22,7 +22,9 @@ export function useMcpBridge(view: LoadedView, revision: string) {
   useEffect(() => {
     const iframe = frame.current;
     const target = iframe?.contentWindow;
-    if (!iframe || !target) return undefined;
+    if (!iframe || !target) {
+      return undefined;
+    }
     const running = startBridge(target, view, {
       onShown: () => setShown(true),
       onHeight: setHeight,
@@ -41,7 +43,9 @@ export function useMcpBridge(view: LoadedView, revision: string) {
   const drawn = useRef(revision);
   useEffect(() => {
     const bridge = bridgeRef.current;
-    if (drawn.current === revision || !bridge || !shown) return;
+    if (drawn.current === revision || !bridge || !shown) {
+      return;
+    }
     drawn.current = revision;
     void view.client
       .callTool({ name: view.tool, arguments: view.input })

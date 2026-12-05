@@ -28,7 +28,7 @@ function TechnicalDetails({ children }: { children: ReactNode }) {
   return (
     <Collapsible className="text-[11px] text-muted-foreground">
       <CollapsibleTrigger className="cursor-pointer text-left">Technical details</CollapsibleTrigger>
-      <CollapsibleContent className="mt-1 break-words font-mono text-muted-foreground" render={<p />}>
+      <CollapsibleContent className="mt-1 font-mono break-words text-muted-foreground" render={<p />}>
         {children}
       </CollapsibleContent>
     </Collapsible>
@@ -57,7 +57,12 @@ export function ServiceUnavailable({
         <CardContent className="space-y-3 text-sm">
           <p className="text-muted-foreground">{COPY[reason].body}</p>
           <ActionRow>
-            <Button className="h-auto p-0 font-semibold text-primary underline hover:no-underline" disabled={retrying} variant="link" onClick={onRetry}>
+            <Button
+              className="h-auto p-0 font-semibold text-primary underline hover:no-underline"
+              disabled={retrying}
+              variant="link"
+              onClick={onRetry}
+            >
               {retryLabel}
             </Button>
             <Link className="text-muted-foreground underline" href="/sign-in">

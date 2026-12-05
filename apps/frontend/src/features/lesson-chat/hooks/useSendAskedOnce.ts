@@ -9,12 +9,16 @@ export function useSendAskedOnce(lessonId: string, chatId: string, ask: (request
   const asked = useSearchParams().get(ASK);
   const sent = useRef(false);
   const sendAsked = useEffectEvent(() => {
-    if (asked === null || sent.current) return;
+    if (asked === null || sent.current) {
+      return;
+    }
     sent.current = true;
     void ask(asked);
     router.replace(lessonChatsPath(lessonId, chatId));
   });
   useEffect(() => {
-    if (asked !== null) sendAsked();
+    if (asked !== null) {
+      sendAsked();
+    }
   }, [asked]);
 }

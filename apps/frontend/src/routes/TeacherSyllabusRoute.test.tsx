@@ -16,8 +16,9 @@ vi.mock("@/features/curriculum/hooks/useSyllabusMutations", () => ({
 vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
   useTeachingWorkspace: () => ({ currentWorkspace: state.workspace }),
 }));
-vi.mock("@/features/teaching-workspace/lib/labels", () => ({ formatTeachingWorkspaceLabel: () => "JSS1 Gold · Maths" }));
-
+vi.mock("@/features/teaching-workspace/lib/labels", () => ({
+  formatTeachingWorkspaceLabel: () => "JSS1 Gold · Maths",
+}));
 
 const htmlOf = (ui: React.ReactElement) => {
   const view = render(ui);

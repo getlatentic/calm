@@ -25,12 +25,16 @@ const SIGNAL_LABELS: Record<string, string> = {
 };
 
 function friendlyBand(band: null | string | undefined): string {
-  if (!band) return "—";
+  if (!band) {
+    return "—";
+  }
   return BAND_LABELS[band.toLowerCase()] ?? band;
 }
 
 function friendlySignal(value: null | string | undefined): string {
-  if (!value) return "—";
+  if (!value) {
+    return "—";
+  }
   return SIGNAL_LABELS[value.toLowerCase()] ?? value;
 }
 
@@ -39,7 +43,7 @@ function objectiveLabel(state: EvaluationObjectiveState, ordinal: number): strin
   return text ? `Objective ${ordinal}: ${text}` : `Objective ${ordinal}`;
 }
 
-function StateRow({ state, index }: { index: number; state: EvaluationObjectiveState; }) {
+function StateRow({ state, index }: { index: number; state: EvaluationObjectiveState }) {
   const ordinal = index + 1;
   const misconception = misconceptionText(state) ?? "None recorded";
   return (
@@ -53,15 +57,7 @@ function StateRow({ state, index }: { index: number; state: EvaluationObjectiveS
   );
 }
 
-function StatePanel({
-  title,
-  hint,
-  children,
-}: {
-  children: ReactNode;
-  hint: string;
-  title: string;
-}) {
+function StatePanel({ title, hint, children }: { children: ReactNode; hint: string; title: string }) {
   return (
     <div className="space-y-3 rounded-none border border-border bg-muted p-4">
       <div className="space-y-1">
@@ -95,7 +91,9 @@ export function LearnerObjectiveStateTable({
   states: EvaluationObjectiveState[] | undefined;
   title?: string;
 }) {
-  if (!states || states.length === 0) return null;
+  if (!states || states.length === 0) {
+    return null;
+  }
   return (
     <StatePanel hint={hint} title={title}>
       <TableScroll>

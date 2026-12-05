@@ -12,9 +12,7 @@ export type PendingChoice = {
 };
 
 /** The curriculum choices still to make after reusing a plan, or null when there are none. */
-export function pendingChoiceOf(
-  result: LessonPlanReuseResult | PlanReuseResult | undefined,
-): null | PendingChoice {
+export function pendingChoiceOf(result: LessonPlanReuseResult | PlanReuseResult | undefined): null | PendingChoice {
   return result?.status === "needs_curriculum_choice" ? result : null;
 }
 
@@ -24,11 +22,13 @@ export function reuseIsReady(
   pending: null | PendingChoice,
   chosen: Record<string, string>,
 ): boolean {
-  if (source === null) return false;
-  if (pending === null) return true;
-  return pending.unmapped.every(
-    (objective) => chosen[objective.lesson_objective_id],
-  );
+  if (source === null) {
+    return false;
+  }
+  if (pending === null) {
+    return true;
+  }
+  return pending.unmapped.every((objective) => chosen[objective.lesson_objective_id]);
 }
 
 /** What a failed reuse says to the teacher. */

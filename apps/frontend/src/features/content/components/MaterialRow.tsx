@@ -9,7 +9,9 @@ import { RowHeader, RowLayout, RowTitle, SpecHeading, SpecList, SpecNote } from 
 
 function Adaptation({ adaptable }: { adaptable: readonly string[] }) {
   const languages = adaptable.join(", ");
-  if (adaptable.length === 0) return <p>Never adapted to a learner.</p>;
+  if (adaptable.length === 0) {
+    return <p>Never adapted to a learner.</p>;
+  }
   return (
     <p>
       <span className="font-semibold">Adapted to a learner in:</span> {languages}

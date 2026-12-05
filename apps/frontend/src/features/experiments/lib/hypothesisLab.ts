@@ -1,23 +1,12 @@
-import type {
-  ExperimentConditionRun,
-  ExperimentDetail,
-  ExperimentExecution,
-  Hypothesis,
-} from "./experiments";
+import type { ExperimentConditionRun, ExperimentDetail, ExperimentExecution, Hypothesis } from "./experiments";
 
 import { studyDraws, studyRunOf } from "./studyRecord";
 
 /** What fills the lab's main slot. */
-export type Lane =
-  | { kind: "concluded"; note: null | string }
-  | { kind: "panel" }
-  | { kind: "planGate" };
+export type Lane = { kind: "concluded"; note: null | string } | { kind: "panel" } | { kind: "planGate" };
 
 /** How the lab shows the produced condition packs. */
-export type ConditionsView =
-  | { draws: ExperimentExecution[]; kind: "study"; }
-  | { kind: "grid" }
-  | { kind: "none" };
+export type ConditionsView = { draws: ExperimentExecution[]; kind: "study" } | { kind: "grid" } | { kind: "none" };
 
 /** The hypothesis's executions, latest attempt first, so `[0]` is the current generation. */
 export function executionsOf(
@@ -44,16 +33,14 @@ function concludedNote(
   latest: ExperimentExecution | null,
   experiment: ExperimentDetail,
 ): null | string {
-  if (hypothesis !== "H2" || latest) return null;
+  if (hypothesis !== "H2" || latest) {
+    return null;
+  }
   const fromTheStudy = (experiment.executions ?? []).some((item) => studyRunOf(item) !== null);
   return fromTheStudy ? "Not in the study's Part 2." : "H2 was not run before this experiment ended.";
 }
 
-export function laneOf(
-  hypothesis: Hypothesis,
-  experiment: ExperimentDetail,
-  latest: ExperimentExecution | null,
-): Lane {
+export function laneOf(hypothesis: Hypothesis, experiment: ExperimentDetail, latest: ExperimentExecution | null): Lane {
   if (experiment.lifecycle_status === "ended") {
     return { kind: "concluded", note: concludedNote(hypothesis, latest, experiment) };
   }
@@ -65,8 +52,12 @@ export function conditionsViewOf(
   executions: readonly ExperimentExecution[],
   conditionRuns: readonly ExperimentConditionRun[],
 ): ConditionsView {
-  if (hypothesis !== "H1") return { kind: "none" };
+  if (hypothesis !== "H1") {
+    return { kind: "none" };
+  }
   const draws = studyDraws([...executions]);
-  if (draws) return { kind: "study", draws };
+  if (draws) {
+    return { kind: "study", draws };
+  }
   return conditionRuns.length > 0 ? { kind: "grid" } : { kind: "none" };
 }

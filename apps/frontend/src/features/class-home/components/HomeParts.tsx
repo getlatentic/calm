@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-export function HomeLayout({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement>; }) {
+export function HomeLayout({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement> }) {
   return (
     <div ref={scope} className="mx-auto flex w-full max-w-2xl flex-col gap-6 pt-6 sm:pt-14">
       {children}
@@ -8,7 +8,7 @@ export function HomeLayout({ scope, children }: { children: ReactNode; scope: Re
   );
 }
 
-export function HomeHeading({ title, children }: { children: ReactNode; title: string; }) {
+export function HomeHeading({ title, children }: { children: ReactNode; title: string }) {
   return (
     <header className="flex flex-col gap-1.5 sm:items-center sm:text-center" data-home="head">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
@@ -41,7 +41,7 @@ export function AskLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-2">{children}</div>;
 }
 
-export function AskProblem({ id, children }: { children: ReactNode; id: string; }) {
+export function AskProblem({ id, children }: { children: ReactNode; id: string }) {
   return (
     <p className="px-1 text-sm text-destructive" id={id} role="alert">
       {children}

@@ -15,14 +15,18 @@ export const useSyntheticLog = (experimentId: null | string) => {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!experimentId) return undefined;
+    if (!experimentId) {
+      return undefined;
+    }
     const socket = new WebSocket(syntheticProgressWsUrl(experimentId));
     socket.onopen = () => setConnected(true);
     socket.onclose = () => setConnected(false);
     socket.onerror = () => setConnected(false);
     socket.onmessage = (event) => {
       try {
-        if (typeof event.data !== "string") return;
+        if (typeof event.data !== "string") {
+          return;
+        }
         const payload = JSON.parse(event.data) as SyntheticProgressEvent;
         setEntries((prev) => [...prev.slice(-199), { ...payload, at: Date.now() }]);
       } catch {

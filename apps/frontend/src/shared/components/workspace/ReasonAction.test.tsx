@@ -4,7 +4,6 @@ import { expect, it, vi } from "vitest";
 
 import { ReasonAction } from "./ReasonAction";
 
-
 it("asks why before it acts, and sends the reason trimmed", () => {
   const onSubmit = vi.fn();
   render(<ReasonAction isPending={false} verb="Reject" onSubmit={onSubmit} />);
@@ -24,10 +23,7 @@ it("does not act on a reason too short to say anything", () => {
   fireEvent.click(screen.getByRole("button", { name: "Reject" }));
   fireEvent.change(screen.getByLabelText(/Why\?/), { target: { value: "No" } });
 
-  expect(
-    (screen.getByRole("button", { name: "Reject" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect((screen.getByRole("button", { name: "Reject" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("says what the action changes, and why it failed", () => {

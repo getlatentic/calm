@@ -16,10 +16,16 @@ const rectOf = (element: Element): Rect => {
  * check-in is never raised while the learner is answering. Gaze on a neutral region (the chat
  * beside the note) counts as neither on the note nor away from it.
  */
-export function useContentContext(session: Session, content: RefObject<HTMLElement | null>, neutral: readonly RefObject<HTMLElement | null>[] = NO_REGIONS): void {
+export function useContentContext(
+  session: Session,
+  content: RefObject<HTMLElement | null>,
+  neutral: readonly RefObject<HTMLElement | null>[] = NO_REGIONS,
+): void {
   useEffect(() => {
     const element = content.current;
-    if (element === null) return undefined;
+    if (element === null) {
+      return undefined;
+    }
     const update = () => {
       const r = rectOf(element);
       const visible = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
@@ -27,7 +33,9 @@ export function useContentContext(session: Session, content: RefObject<HTMLEleme
       session.setContext({ contentRect: r, neutralRects, sectionVisible: visible });
     };
     const onFocus = (event: FocusEvent, active: boolean) => {
-      if (event.target instanceof Element && event.target.matches(ANSWER_FIELDS)) session.setContext({ answerEntryActive: active });
+      if (event.target instanceof Element && event.target.matches(ANSWER_FIELDS)) {
+        session.setContext({ answerEntryActive: active });
+      }
     };
     const focusIn = (event: FocusEvent) => onFocus(event, true);
     const focusOut = (event: FocusEvent) => onFocus(event, false);
@@ -35,7 +43,9 @@ export function useContentContext(session: Session, content: RefObject<HTMLEleme
     const observer = new ResizeObserver(update);
     observer.observe(element);
     neutral.forEach((ref) => {
-      if (ref.current !== null) observer.observe(ref.current);
+      if (ref.current !== null) {
+        observer.observe(ref.current);
+      }
     });
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);

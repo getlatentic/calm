@@ -26,11 +26,7 @@ function ClassworkForm({ editor, experimentId }: { editor: ManualClassworkEditor
       {hasIssues && <SaveIssuesCard issues={issues} />}
       {saveError && <p className="text-sm text-destructive">{saveError}</p>}
       {coverage && (
-        <ClassworkCoverageReport
-          coverage={coverage}
-          experimentId={experimentId}
-          objectiveText={editor.objectiveText}
-        />
+        <ClassworkCoverageReport coverage={coverage} experimentId={experimentId} objectiveText={editor.objectiveText} />
       )}
       {showSave && (
         <Button disabled={hasIssues} isLoading={editor.isSaving} onClick={editor.save}>

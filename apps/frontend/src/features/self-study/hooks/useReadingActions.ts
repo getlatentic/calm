@@ -22,7 +22,9 @@ export function useReadingActions(reading: Reading) {
     );
 
   const askAboutSection = (text: string) => {
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     questions.send(text, current.step_id, current.title ?? "this section", helper.recorder.events.length);
   };
 
@@ -42,5 +44,13 @@ export function useReadingActions(reading: Reading) {
     reading.setWithout(true);
   };
 
-  return { stopSupport, toggleSessionData, downloadSession, askAboutSection, chooseCamera, chooseRecorded, chooseWithout };
+  return {
+    stopSupport,
+    toggleSessionData,
+    downloadSession,
+    askAboutSection,
+    chooseCamera,
+    chooseRecorded,
+    chooseWithout,
+  };
 }

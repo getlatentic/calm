@@ -19,11 +19,7 @@ function HeadlineFigures({ charts }: { charts: HeadlineCharts }) {
   const { statistics, caption, h2Pairs } = charts;
   return (
     <>
-      <FigureCard
-        caption={caption}
-        filename="h1-composite"
-        title="H1 composite quality by condition"
-      >
+      <FigureCard caption={caption} filename="h1-composite" title="H1 composite quality by condition">
         <H1CompositeChart conditions={statistics.h1.conditions} />
       </FigureCard>
       <FigureCard caption={caption} filename="h2-paired" title="H2 personalisation lift (P0 → P1)">
@@ -41,18 +37,10 @@ function FullDashboard({ charts }: { charts: HeadlineCharts }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <HeadlineFigures charts={charts} />
-      <FigureCard
-        caption={caption}
-        filename="h1-dimensions"
-        title="H1 dimension scores by condition"
-      >
+      <FigureCard caption={caption} filename="h1-dimensions" title="H1 dimension scores by condition">
         <H1DimensionChart dimensions={statistics.h1.dimensions} />
       </FigureCard>
-      <FigureCard
-        caption={caption}
-        filename="pairwise-effects"
-        title="Adjacent-condition effects"
-      >
+      <FigureCard caption={caption} filename="pairwise-effects" title="Adjacent-condition effects">
         <PairwiseEffectChart contrasts={statistics.h1.contrasts} />
       </FigureCard>
     </div>

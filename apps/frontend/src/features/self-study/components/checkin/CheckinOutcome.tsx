@@ -16,7 +16,7 @@ type Props = {
   underway: boolean;
   /** Where the chosen support sits in the note, such as "section 3". */
   where: null | string;
-}
+};
 
 /**
  * A check-in once the learner has answered it, kept in the chat as a short summary: what they
@@ -30,8 +30,19 @@ export function CheckinOutcome({ record, number, where, underway, onSeeHow }: Pr
     case "done":
       return (
         <>
-          <CheckinFrame active={false} header={{ label: view.label, meta: view.meta }} rows={view.rows} testId="checkin-outcome">
-            <Button className="justify-self-start" data-testid="see-how-calm-decided" size="sm" variant="outline" onClick={onSeeHow}>
+          <CheckinFrame
+            active={false}
+            header={{ label: view.label, meta: view.meta }}
+            rows={view.rows}
+            testId="checkin-outcome"
+          >
+            <Button
+              className="justify-self-start"
+              data-testid="see-how-calm-decided"
+              size="sm"
+              variant="outline"
+              onClick={onSeeHow}
+            >
               See how CALM decided ›
             </Button>
           </CheckinFrame>

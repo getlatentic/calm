@@ -7,11 +7,7 @@ export type CompactLearnerTrait = {
   value: string;
 };
 
-const PRIMARY_TRAIT_KEYS = [
-  "language_level",
-  "pace_preference",
-  "time_budget_minutes",
-] as const;
+const PRIMARY_TRAIT_KEYS = ["language_level", "pace_preference", "time_budget_minutes"] as const;
 
 const MAX_COMPACT_TRAITS = 3;
 
@@ -67,13 +63,11 @@ export function formatRaterDisplayName(displayName: string) {
 
 /** Selects the most important learner traits for compact packet navigation. */
 export function getCompactLearnerTraits(
-  preferences: null | Record<string, unknown> | undefined
-) : CompactLearnerTrait[] {
-  const entries = Object.entries(preferences ?? {}).filter(
-    ([, value]) => value !== null && value !== ""
-  );
+  preferences: null | Record<string, unknown> | undefined,
+): CompactLearnerTrait[] {
+  const entries = Object.entries(preferences ?? {}).filter(([, value]) => value !== null && value !== "");
   const primary = PRIMARY_TRAIT_KEYS.map((key) => entries.find(([entryKey]) => entryKey === key)).filter(
-    (entry) => entry !== undefined
+    (entry) => entry !== undefined,
   );
   const others = entries.filter(([key]) => !PRIMARY_TRAIT_KEYS.some((primaryKey) => primaryKey === key));
   const room = Math.max(MAX_COMPACT_TRAITS - primary.length, 0);
@@ -92,8 +86,14 @@ export const misconceptionText = (state?: {
   misconception_code?: null | string;
   misconception_description?: null | string;
 }): null | string => {
-  if (!state) return null;
-  if (state.misconception_description) return state.misconception_description;
-  if (state.misconception_code) return humaniseMisconceptionCode(state.misconception_code);
+  if (!state) {
+    return null;
+  }
+  if (state.misconception_description) {
+    return state.misconception_description;
+  }
+  if (state.misconception_code) {
+    return humaniseMisconceptionCode(state.misconception_code);
+  }
   return null;
 };

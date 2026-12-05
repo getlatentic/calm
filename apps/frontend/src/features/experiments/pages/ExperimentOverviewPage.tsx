@@ -51,10 +51,7 @@ function ReadyExperimentOverview({ overview }: { overview: ReadyOverview }) {
         <ProvenanceSection experimentId={experiment.experiment_id} />
         {isLive && (
           <Section title="Settings">
-            <SandboxToggle
-              experimentId={experiment.experiment_id}
-              isSandbox={Boolean(experiment.is_sandbox)}
-            />
+            <SandboxToggle experimentId={experiment.experiment_id} isSandbox={Boolean(experiment.is_sandbox)} />
           </Section>
         )}
       </DetailSections>

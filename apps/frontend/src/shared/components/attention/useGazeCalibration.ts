@@ -1,4 +1,11 @@
-import { calibrationPoints, DEFAULT_TRIGGER, meanErrorPx, qualityFor, verificationPoints, type VerificationRun } from "@calm/attention";
+import {
+  calibrationPoints,
+  DEFAULT_TRIGGER,
+  meanErrorPx,
+  qualityFor,
+  verificationPoints,
+  type VerificationRun,
+} from "@calm/attention";
 import { useEffect, useState } from "react";
 
 import type { CalibrationResult } from "@/shared/hooks/attention/useCameraSetup";
@@ -25,12 +32,16 @@ type Verification = {
 
 /** Looks at each target in turn; null when the screen was closed before the last one. */
 async function verify(run: Verification, index = 0, done: VerificationRun[] = []): Promise<null | VerificationRun[]> {
-  if (index >= run.targets.length) return done;
+  if (index >= run.targets.length) {
+    return done;
+  }
   const target = run.targets[index];
   run.onTarget(index);
   await pause(SETTLE_MS);
   const samples = await run.sensor.collect(COLLECT_MS);
-  if (!run.isLive()) return null;
+  if (!run.isLive()) {
+    return null;
+  }
   return verify(run, index + 1, [...done, { target, samples }]);
 }
 
@@ -55,10 +66,14 @@ export function useGazeCalibration(sensor: WebGazerSensor, onDone: (result: Cali
   const [checkIndex, setCheckIndex] = useState(0);
 
   useEffect(() => {
-    if (!verifying) return undefined;
+    if (!verifying) {
+      return undefined;
+    }
     let live = true;
     const report = (runs: null | VerificationRun[]) => {
-      if (runs) onDone(calibrationResult(runs));
+      if (runs) {
+        onDone(calibrationResult(runs));
+      }
     };
     void verify({ sensor, targets: checking, onTarget: setCheckIndex, isLive: () => live }).then(report);
     return () => {
@@ -68,19 +83,30 @@ export function useGazeCalibration(sensor: WebGazerSensor, onDone: (result: Cali
 
   const view: CalibrationView = verifying
     ? { kind: "verifying", point: checking[checkIndex], dot: checkIndex + 1, dots: checking.length }
-    : { kind: "training", point: training[index], dot: index + 1, dots: training.length, clicksLeft: CLICKS_PER_POINT - clicks };
+    : {
+        kind: "training",
+        point: training[index],
+        dot: index + 1,
+        dots: training.length,
+        clicksLeft: CLICKS_PER_POINT - clicks,
+      };
 
   const clickDot = () => {
-    const {point} = view;
-    if (view.kind === "verifying" || point === undefined) return;
+    const { point } = view;
+    if (view.kind === "verifying" || point === undefined) {
+      return;
+    }
     sensor.train(point.x, point.y);
     if (clicks + 1 < CLICKS_PER_POINT) {
       setClicks(clicks + 1);
       return;
     }
     setClicks(0);
-    if (index + 1 < training.length) setIndex(index + 1);
-    else setVerifying(true);
+    if (index + 1 < training.length) {
+      setIndex(index + 1);
+    } else {
+      setVerifying(true);
+    }
   };
 
   return { view, clickDot };

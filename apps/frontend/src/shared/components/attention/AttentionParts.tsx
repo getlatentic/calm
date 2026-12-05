@@ -12,7 +12,7 @@ const PANEL_ICON_TONE = {
   idle: "bg-accent-soft text-accent-deep",
 } as const;
 
-export function DialogIcon({ tone, children }: { children: ReactNode; tone: keyof typeof ICON_TONE; }) {
+export function DialogIcon({ tone, children }: { children: ReactNode; tone: keyof typeof ICON_TONE }) {
   return (
     <span aria-hidden className={`grid size-10 place-items-center rounded-full ${ICON_TONE[tone]}`}>
       {children}
@@ -24,34 +24,44 @@ export function StatGrid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-3 gap-2">{children}</div>;
 }
 
-export function Stat({ value, label }: { label: string; value: number; }) {
+export function Stat({ value, label }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-sunken px-3 py-2">
-      <p className="text-xl leading-none font-semibold text-ink">{value}</p>
-      <p className="mt-1 text-xs text-ink-2">{label}</p>
+    <div className="bg-sunken rounded-lg px-3 py-2">
+      <p className="text-ink text-xl leading-none font-semibold">{value}</p>
+      <p className="text-ink-2 mt-1 text-xs">{label}</p>
     </div>
   );
 }
 
 export function SummaryLine({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-ink-2">{children}</p>;
+  return <p className="text-ink-2 text-sm">{children}</p>;
 }
 
-export function SuggestionList({ heading, children }: { children: ReactNode; heading: ReactNode; }) {
+export function SuggestionList({ heading, children }: { children: ReactNode; heading: ReactNode }) {
   return (
     <section aria-label="Suggestions for next time" className="grid gap-2">
-      <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink">{heading}</h3>
+      <h3 className="text-ink flex items-center gap-1.5 text-sm font-medium">{heading}</h3>
       {children}
     </section>
   );
 }
 
-export function SuggestionCard({ id, title, detail, children }: { children: ReactNode; detail: string; id: string; title: string; }) {
+export function SuggestionCard({
+  id,
+  title,
+  detail,
+  children,
+}: {
+  children: ReactNode;
+  detail: string;
+  id: string;
+  title: string;
+}) {
   return (
-    <div className="grid gap-2 rounded-lg border border-line bg-accent-soft/40 p-3" data-testid={`suggestion-${id}`}>
+    <div className="border-line bg-accent-soft/40 grid gap-2 rounded-lg border p-3" data-testid={`suggestion-${id}`}>
       <div>
-        <p className="text-sm font-medium text-ink">{title}</p>
-        <p className="text-sm text-ink-2">{detail}</p>
+        <p className="text-ink text-sm font-medium">{title}</p>
+        <p className="text-ink-2 text-sm">{detail}</p>
       </div>
       <div className="flex justify-end gap-2">{children}</div>
     </div>
@@ -63,7 +73,7 @@ export function PromiseList({ children }: { children: ReactNode }) {
 }
 
 export function PromiseItem({ children }: { children: ReactNode }) {
-  return <li className="flex items-start gap-2.5 text-sm text-ink-2">{children}</li>;
+  return <li className="text-ink-2 flex items-start gap-2.5 text-sm">{children}</li>;
 }
 
 export function ConsentField({ children }: { children: ReactNode }) {
@@ -72,16 +82,16 @@ export function ConsentField({ children }: { children: ReactNode }) {
 
 export function ConsentHint({ children }: { children: ReactNode }) {
   return (
-    <p className="px-1 text-[13px] font-semibold text-warning-ink" id="adult-hint" role="alert">
+    <p className="text-warning-ink px-1 text-[13px] font-semibold" id="adult-hint" role="alert">
       {children}
     </p>
   );
 }
 
-function RecordedGazeButton({ onChoose, children }: { children: ReactNode; onChoose: () => void; }) {
+function RecordedGazeButton({ onChoose, children }: { children: ReactNode; onChoose: () => void }) {
   return (
     <button
-      className="flex items-start gap-2.5 rounded-lg border border-dashed border-line-2 p-3 text-left text-sm hover:bg-sunken"
+      className="border-line-2 hover:bg-sunken flex items-start gap-2.5 rounded-lg border border-dashed p-3 text-left text-sm"
       data-testid="recorded-gaze"
       type="button"
       onClick={onChoose}
@@ -91,13 +101,21 @@ function RecordedGazeButton({ onChoose, children }: { children: ReactNode; onCho
   );
 }
 
-export function RecordedGazeChoice({ title, detail, onChoose }: { detail: string; onChoose: () => void; title: string; }) {
+export function RecordedGazeChoice({
+  title,
+  detail,
+  onChoose,
+}: {
+  detail: string;
+  onChoose: () => void;
+  title: string;
+}) {
   return (
     <RecordedGazeButton onChoose={onChoose}>
-      <PlayCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-deep" />
+      <PlayCircleIcon aria-hidden className="text-accent-deep mt-0.5 size-4 shrink-0" />
       <span>
-        <span className="font-medium text-ink">{title}</span>
-        <span className="block text-ink-2">{detail}</span>
+        <span className="text-ink font-medium">{title}</span>
+        <span className="text-ink-2 block">{detail}</span>
       </span>
     </RecordedGazeButton>
   );
@@ -109,7 +127,10 @@ export function DockHeader({ children }: { children: ReactNode }) {
 
 export function DockIcon({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-deep">
+    <span
+      aria-hidden
+      className="bg-accent-soft text-accent-deep mt-0.5 grid size-8 shrink-0 place-items-center rounded-full"
+    >
       {children}
     </span>
   );
@@ -125,7 +146,11 @@ export function DockActions({ children }: { children: ReactNode }) {
 
 export function PanelLayout({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Learning support" className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3.5 py-2.5" data-testid="attention-panel">
+    <section
+      aria-label="Learning support"
+      className="bg-sunken flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+      data-testid="attention-panel"
+    >
       {children}
     </section>
   );
@@ -149,12 +174,12 @@ export function PanelText({ children }: { children: ReactNode }) {
 }
 
 export function PanelTitle({ children }: { children: ReactNode }) {
-  return <p className="text-sm font-medium text-ink">{children}</p>;
+  return <p className="text-ink text-sm font-medium">{children}</p>;
 }
 
 export function PanelStatus({ children }: { children: ReactNode }) {
   return (
-    <p className="truncate text-xs text-ink-2" role="status">
+    <p className="text-ink-2 truncate text-xs" role="status">
       {children}
     </p>
   );
@@ -164,12 +189,12 @@ export function PanelActions({ children }: { children: ReactNode }) {
   return <div className="flex shrink-0 gap-1.5">{children}</div>;
 }
 
-export function ChoiceOption({ label, detail }: { detail: string | undefined; label: string; }) {
+export function ChoiceOption({ label, detail }: { detail: string | undefined; label: string }) {
   const hasDetail = detail !== undefined;
   return (
     <span className="flex flex-col">
-      <span className="font-medium text-ink">{label}</span>
-      {hasDetail && <span className="text-xs font-normal text-ink-2">{detail}</span>}
+      <span className="text-ink font-medium">{label}</span>
+      {hasDetail && <span className="text-ink-2 text-xs font-normal">{detail}</span>}
     </span>
   );
 }
@@ -183,9 +208,11 @@ export function SuggestedMark() {
 }
 
 export function SupportTitle({ children }: { children: ReactNode }) {
-  return <span className="flex w-full items-center justify-between gap-2 text-sm font-medium text-ink">{children}</span>;
+  return (
+    <span className="text-ink flex w-full items-center justify-between gap-2 text-sm font-medium">{children}</span>
+  );
 }
 
 export function SupportDetail({ children }: { children: ReactNode }) {
-  return <span className="text-xs text-ink-2">{children}</span>;
+  return <span className="text-ink-2 text-xs">{children}</span>;
 }

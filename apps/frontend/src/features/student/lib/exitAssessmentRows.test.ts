@@ -4,7 +4,8 @@ import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessm
 
 import { lessonChoiceLabel, numberedQuestions, objectiveTitle, submittedView } from "./exitAssessmentRows";
 
-const item = (id: string) => ({ item_id: id, stem: `stem ${id}`, options: { A: "a", B: "b" } }) as ExitAssessmentObjective["items"][number];
+const item = (id: string) =>
+  ({ item_id: id, stem: `stem ${id}`, options: { A: "a", B: "b" } }) as ExitAssessmentObjective["items"][number];
 const objectives: ExitAssessmentObjective[] = [
   { lesson_objective_id: "o1", objective_text: "Add fractions", items: [item("i1"), item("i2")] },
   { lesson_objective_id: "o2", objective_text: null, items: [item("i3")] },
@@ -23,8 +24,15 @@ it("names an objective by its text, else its id", () => {
 
 it("numbers questions continuously across objectives from the form's offsets", () => {
   const questions = numberedQuestions(objectives, [0, 2]);
-  expect(questions.map((q) => [q.itemId, q.fieldIndex, q.number])).toEqual([["i1", 0, 1], ["i2", 1, 2], ["i3", 2, 3]]);
-  expect(questions[0]?.options).toEqual([["A", "a"], ["B", "b"]]);
+  expect(questions.map((q) => [q.itemId, q.fieldIndex, q.number])).toEqual([
+    ["i1", 0, 1],
+    ["i2", 1, 2],
+    ["i3", 2, 3],
+  ]);
+  expect(questions[0]?.options).toEqual([
+    ["A", "a"],
+    ["B", "b"],
+  ]);
 });
 
 it("tallies only objectives that have an answer count, numbering by position", () => {

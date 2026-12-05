@@ -18,27 +18,11 @@ export function ReviewNotePager({
   showBand?: boolean;
 }) {
   if (sections.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        This revision note has no sections yet.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">This revision note has no sections yet.</p>;
   }
   return (
-    <Pager
-      count={sections.length}
-      index={section}
-      label="Section"
-      onIndexChange={onSectionChange}
-    >
-      {(index) => (
-        <ReviewNoteSectionCard
-          capped={capped}
-          index={index}
-          section={sections[index]}
-          showBand={showBand}
-        />
-      )}
+    <Pager count={sections.length} index={section} label="Section" onIndexChange={onSectionChange}>
+      {(index) => <ReviewNoteSectionCard capped={capped} index={index} section={sections[index]} showBand={showBand} />}
     </Pager>
   );
 }

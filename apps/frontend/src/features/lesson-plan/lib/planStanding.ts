@@ -23,10 +23,7 @@ export function approvedNotice(approvedAt?: null | string): string {
   return `Approved${dayOf(approvedAt)}. The class materials are unlocked.`;
 }
 
-export function closedNotice(
-  standing: "rejected" | "withdrawn",
-  closedAt?: null | string,
-): string {
+export function closedNotice(standing: "rejected" | "withdrawn", closedAt?: null | string): string {
   const when = dayOf(closedAt);
   return standing === "withdrawn"
     ? `Approval withdrawn${when}. Nothing new can be made from this version. Materials already made from it stay as they are.`
@@ -34,10 +31,7 @@ export function closedNotice(
 }
 
 /** What the "···" menu offers: approval can be taken back, and a lesson can have a new plan written until the plan is closed. */
-export function planMenuActions(
-  standing: PlanStanding,
-  hasLesson: boolean,
-): PlanMenuAction[] {
+export function planMenuActions(standing: PlanStanding, hasLesson: boolean): PlanMenuAction[] {
   const closed = standing === "rejected" || standing === "withdrawn";
   return [
     ...(standing === "approved" ? ["withdraw" as const] : []),

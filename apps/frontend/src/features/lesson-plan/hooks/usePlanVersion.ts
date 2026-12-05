@@ -8,10 +8,7 @@ import type { PlanGenerationResponse } from "./usePlanGenerator";
 export function usePlanVersion(planVersionId: null | string | undefined) {
   return useQuery({
     queryKey: ["plan", planVersionId],
-    queryFn: () =>
-      apiFetch<PlanGenerationResponse>(
-        `/artefacts/lesson-plans/${planVersionId}`,
-      ),
+    queryFn: () => apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${planVersionId}`),
     enabled: Boolean(planVersionId),
   });
 }

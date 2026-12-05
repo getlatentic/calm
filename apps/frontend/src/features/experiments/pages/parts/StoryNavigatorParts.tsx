@@ -20,9 +20,7 @@ export function NoExperiments() {
   return (
     <Panel cardClassName="border-dashed [--card-spacing:--spacing(8)]" className="text-center">
       <h2 className="text-lg font-semibold text-foreground">No experiments yet.</h2>
-      <MutedText className="mt-2">
-        Create one from an approved baseline, then return to walk its story.
-      </MutedText>
+      <MutedText className="mt-2">Create one from an approved baseline, then return to walk its story.</MutedText>
       <Link
         className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
         href="/research/experiments/new"
@@ -38,9 +36,7 @@ function ExperimentRow({ experiment }: { experiment: ExperimentSummary }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-foreground">
-          {lessonName}
-        </p>
+        <p className="truncate text-sm font-medium text-foreground">{lessonName}</p>
         <p className="text-xs text-muted-foreground">{experiment.experiment_code}</p>
       </div>
       <div className="flex items-center gap-2">

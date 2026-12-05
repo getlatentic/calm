@@ -4,15 +4,10 @@ import { type Option, OptionSelect } from "@/shared/components/ui/option-select"
 
 import type { LearnerFormState } from "../types";
 
-type SelectField =
-  | "class_id"
-  | "field_of_study"
-  | "language_level"
-  | "pace_preference"
-  | "trade_subject";
+type SelectField = "class_id" | "field_of_study" | "language_level" | "pace_preference" | "trade_subject";
 
 /** Which form field a select edits, the id its label points at, and what its empty choice says. */
-export type SelectSpec = { emptyLabel: string; id: string; name: SelectField; };
+export type SelectSpec = { emptyLabel: string; id: string; name: SelectField };
 
 // A Select item cannot carry an empty value, so the "nothing chosen" option uses this one.
 const NONE = "none";
@@ -33,8 +28,11 @@ function FormSelectControl({
 }) {
   const pick = (next: string) => {
     const value = fromSelectValue(next);
-    if (onChange) onChange(value);
-    else field.onChange(value);
+    if (onChange) {
+      onChange(value);
+    } else {
+      field.onChange(value);
+    }
   };
   return (
     <OptionSelect
@@ -66,5 +64,4 @@ export function FormSelect({
   );
 }
 
-export const asOptions = (values: string[]): Option[] =>
-  values.map((value) => ({ value, label: value }));
+export const asOptions = (values: string[]): Option[] => values.map((value) => ({ value, label: value }));

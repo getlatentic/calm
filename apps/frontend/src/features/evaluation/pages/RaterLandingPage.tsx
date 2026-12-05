@@ -17,7 +17,7 @@ export function RaterLandingPage() {
   const { session, isHydrated } = useRaterSession();
   const meta = useEvaluationMeta();
   const queue = useWorkQueuePage(session?.rater_id, null);
-  const {data} = queue.query;
+  const { data } = queue.query;
 
   return (
     <ListPage

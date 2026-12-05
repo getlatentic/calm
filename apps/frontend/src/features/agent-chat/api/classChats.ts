@@ -2,7 +2,7 @@ import { apiFetch } from "@/shared/api/client";
 
 /** A lesson she talked to the agent about. `about` names what, the most recent first. */
 export type ClassChat = {
-  about: { label: string; type: string; }[];
+  about: { label: string; type: string }[];
   last_at: string;
   lesson_period_id: string;
   title: string;

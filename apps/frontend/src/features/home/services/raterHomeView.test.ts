@@ -15,7 +15,9 @@ describe("resolveRaterHome", () => {
   it("words each card with its count, singular or plural", () => {
     const view = resolveRaterHome(false, { h1: [1], h2: [1, 2], audit: [{}] });
     expect(view.kind).toBe("queues");
-    if (view.kind !== "queues") return;
+    if (view.kind !== "queues") {
+      return;
+    }
     expect(view.cards.map((card) => card.body.split(" · ")[0])).toEqual([
       "1 lesson assigned",
       "2 focal learners assigned",

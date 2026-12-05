@@ -1,12 +1,29 @@
 /** CALM's adaptive attention agent, for any host that can supply gaze samples and draw a few prompts. */
 
 export { AdaptiveDecider } from "./adaptive";
-export { calibrationPoints, meanErrorPx, MIN_SAMPLES_PER_POINT, qualityFor, verificationPoints, type VerificationRun } from "./calibration";
+export {
+  calibrationPoints,
+  meanErrorPx,
+  MIN_SAMPLES_PER_POINT,
+  qualityFor,
+  verificationPoints,
+  type VerificationRun,
+} from "./calibration";
 export type { ApprovedAction } from "./catalog";
 export { DEFAULT_PROBES, DEFAULT_TRIGGER, type ProbeConfig, type TriggerConfig } from "./config";
 export { type Decider, HeuristicDecider } from "./decider";
 export { evaluate, type Evaluation, observationsOf } from "./evaluate";
-export type { AnySessionEvent, EventKind, GazeFeatures, GazeQuality, InteractionType, PauseReason, ProbeOrigin, SupportKind, ThoughtState } from "./events";
+export type {
+  AnySessionEvent,
+  EventKind,
+  GazeFeatures,
+  GazeQuality,
+  InteractionType,
+  PauseReason,
+  ProbeOrigin,
+  SupportKind,
+  ThoughtState,
+} from "./events";
 export { center, classify, type GazeSample, type GazeSensor, noopSensor, type Point, type Rect } from "./gaze";
 export { LearnerModel } from "./learner";
 export { type ItemAnsweredDetail, type LessonManifest, plannedDurationMs } from "./lesson";

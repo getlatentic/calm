@@ -15,12 +15,12 @@ vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => 
   useTeachingWorkspace: () => ({ workspaces: [], currentWorkspace: null, setWorkspace: vi.fn() }),
 }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
 const ADA: Member = { user_id: "u-ada", name: "Ada Obi", email: null, role: "owner", joined_at: "" };
 const BISI: Member = { user_id: "u-bisi", name: "Bisi Ade", email: null, role: "teacher", joined_at: "" };
-const gold = (teachers: { name: string; user_id: string; }[]) => ({
+const gold = (teachers: { name: string; user_id: string }[]) => ({
   class_id: "cl-gold",
   name: "JSS1 Gold",
   grade_level_id: "g1",
@@ -37,7 +37,12 @@ beforeEach(() => vi.clearAllMocks());
 it("lets the owner tick a member to teach a subject of a class", async () => {
   api.getTeaching.mockResolvedValue({ classes: [gold([{ user_id: "u-ada", name: "Ada Obi" }])], can_change: true });
   api.setTeaching.mockResolvedValue({
-    classes: [gold([{ user_id: "u-ada", name: "Ada Obi" }, { user_id: "u-bisi", name: "Bisi Ade" }])],
+    classes: [
+      gold([
+        { user_id: "u-ada", name: "Ada Obi" },
+        { user_id: "u-bisi", name: "Bisi Ade" },
+      ]),
+    ],
     can_change: true,
   });
   render(<WorkspaceClassList members={[ADA, BISI]} workspaceId="ws-1" />, { wrapper });

@@ -74,7 +74,9 @@ export class LocalEventStore implements EventStore {
       write(this.store, `${SESSION_PREFIX}${id}`, events);
       index.push(id);
     });
-    index.splice(0, Math.max(0, index.length - MAX_SESSIONS)).forEach((dropped) => this.store.removeItem(`${SESSION_PREFIX}${dropped}`));
+    index
+      .splice(0, Math.max(0, index.length - MAX_SESSIONS))
+      .forEach((dropped) => this.store.removeItem(`${SESSION_PREFIX}${dropped}`));
     write(this.store, INDEX_KEY, index);
   }
 }

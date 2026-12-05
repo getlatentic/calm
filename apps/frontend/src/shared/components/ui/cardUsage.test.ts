@@ -13,14 +13,18 @@ const PADDED_CARD = /<Card(\s[^>]*?)?\sclassName="[^"]*\b(p|px|py)-\d/g;
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : sources(path);
+    if (entry.isDirectory()) {
+      return entry.name === "node_modules" ? [] : sources(path);
+    }
     return entry.name.endsWith(".tsx") && !entry.name.includes(".test.") ? [path] : [];
   });
 }
 
 function misuses(path: string): string[] {
   const text = readFileSync(path, "utf8");
-  if (!text.includes(CARD_IMPORT)) return [];
+  if (!text.includes(CARD_IMPORT)) {
+    return [];
+  }
   const where = (index: number) => `${relative(SRC, path)}:${text.slice(0, index).split("\n").length}`;
   const outside = [...text.matchAll(CARD_OPEN)]
     .filter((match) => !match[0].endsWith("/>"))

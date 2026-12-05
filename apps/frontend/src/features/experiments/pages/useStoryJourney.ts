@@ -16,8 +16,7 @@ import { curriculumPlace, focalCaseOf, storyObjectives } from "./storyJourney";
 type Comparison = NonNullable<ReturnType<typeof useExperimentComparison>["data"]>;
 type Band = Comparison["h2_bands"][number];
 
-const learnerBandLabel = (band: Band | undefined): string =>
-  band ? bandLabel(band.band) : "the learner";
+const learnerBandLabel = (band: Band | undefined): string => (band ? bandLabel(band.band) : "the learner");
 
 const lessonTitleOf = (experiment: ExperimentDetail | undefined, band: Band | undefined): string =>
   experiment?.lesson_title ?? band?.base?.topic ?? "Lesson";

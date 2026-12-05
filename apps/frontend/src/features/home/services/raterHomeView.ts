@@ -5,12 +5,9 @@ export type RaterQueue = {
   audit: readonly { is_adjudicator?: boolean | null }[];
   h1: readonly unknown[];
   h2: readonly unknown[];
-}
+};
 
-export type RaterHomeView =
-  | { cards: LandingCard[]; kind: "queues"; }
-  | { kind: "loading" }
-  | { kind: "noAssignments" };
+export type RaterHomeView = { cards: LandingCard[]; kind: "queues" } | { kind: "loading" } | { kind: "noAssignments" };
 
 // Rater-facing task wording only — no hypothesis ids, condition codes (C0–C3 /
 // P0–P1), or base/personalised roles: those would unblind the study design.
@@ -41,7 +38,9 @@ function auditCard(audit: RaterQueue["audit"]): LandingCard {
 
 /** One card for each queue that has assignments. */
 function raterCards(queue: RaterQueue | undefined): LandingCard[] {
-  if (!queue) return [];
+  if (!queue) {
+    return [];
+  }
   const cards: LandingCard[] = [];
   if (queue.h1.length > 0) {
     cards.push({ ...H1_CARD, body: `${plural(queue.h1.length, "lesson")} assigned · ${H1_CARD.body}` });
@@ -49,12 +48,16 @@ function raterCards(queue: RaterQueue | undefined): LandingCard[] {
   if (queue.h2.length > 0) {
     cards.push({ ...H2_CARD, body: `${plural(queue.h2.length, "focal learner")} assigned · ${H2_CARD.body}` });
   }
-  if (queue.audit.length > 0) cards.push(auditCard(queue.audit));
+  if (queue.audit.length > 0) {
+    cards.push(auditCard(queue.audit));
+  }
   return cards;
 }
 
 export function resolveRaterHome(isLoading: boolean, queue: RaterQueue | undefined): RaterHomeView {
-  if (isLoading) return { kind: "loading" };
+  if (isLoading) {
+    return { kind: "loading" };
+  }
   const cards = raterCards(queue);
   return cards.length === 0 ? { kind: "noAssignments" } : { kind: "queues", cards };
 }

@@ -19,18 +19,8 @@ const BACK_LINK_TONE = {
 } as const;
 
 /** The centred column a form-like page sits in. */
-export function NarrowPage({
-  spacing = "normal",
-  children,
-}: {
-  children: ReactNode;
-  spacing?: keyof typeof SPACING;
-}) {
-  return (
-    <main className={cn("mx-auto flex w-full max-w-2xl flex-col", SPACING[spacing])}>
-      {children}
-    </main>
-  );
+export function NarrowPage({ spacing = "normal", children }: { children: ReactNode; spacing?: keyof typeof SPACING }) {
+  return <main className={cn("mx-auto flex w-full max-w-2xl flex-col", SPACING[spacing])}>{children}</main>;
 }
 
 /** A page's title with one line of explanation under it. */

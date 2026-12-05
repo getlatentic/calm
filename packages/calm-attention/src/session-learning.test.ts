@@ -37,13 +37,16 @@ function start(learner: LearnerModel, script: readonly ReplaySegment[] = READING
   session.setContext({ contentRect: RECT });
   session.useSensor(new ReplaySensor(script, GEOMETRY), { quality: "valid", meanErrorPx: null, points: 0 }, true);
   session.startLesson();
-  const find = <K extends EventKind>(kind: K) => session.recorder.events.filter((e): e is Extract<AnySessionEvent, { kind: K }> => e.kind === kind);
+  const find = <K extends EventKind>(kind: K) =>
+    session.recorder.events.filter((e): e is Extract<AnySessionEvent, { kind: K }> => e.kind === kind);
   /** Half-second ticks; a thought probe on screen is answered with `answer`. */
   const run = (ms: number, answer: "task_related" | "task_unrelated" = "task_related") => {
     for (let spent = 0; spent < ms; spent += 500) {
       t += 500;
       session.tick();
-      if (session.getState().overlay?.kind === "probe") session.submitThought(answer);
+      if (session.getState().overlay?.kind === "probe") {
+        session.submitThought(answer);
+      }
     }
   };
   return { session, find, run, overlay: () => session.getState().overlay };
@@ -78,7 +81,11 @@ describe("learning from what the learner reports", () => {
     h.run(5_000);
     h.session.selfCaught();
     expect(learner.profile.examples).toHaveLength(0);
-    expect(h.find("attention_label").at(-1)?.payload).toMatchObject({ thought: "task_unrelated", features: null, learned: false });
+    expect(h.find("attention_label").at(-1)?.payload).toMatchObject({
+      thought: "task_unrelated",
+      features: null,
+      learned: false,
+    });
   });
 
   it("counts a check-in the learner confirms, and one they do not", () => {
@@ -98,7 +105,9 @@ describe("learning from what the learner reports", () => {
 
   it("starts from a sensible rule: a learner who looks away still gets a check-in with no history", () => {
     const h = start(new LearnerModel(), REPLAYS.looksAway);
-    for (let i = 0; i < 160 && h.find("checkin_triggered").length === 0; i += 1) h.run(500);
+    for (let i = 0; i < 160 && h.find("checkin_triggered").length === 0; i += 1) {
+      h.run(500);
+    }
     expect(h.find("checkin_triggered")).toHaveLength(1);
     expect(h.find("session_started")[0]?.payload.decider).toMatch(/^adaptive-0.1\+0labels$/);
   });
@@ -116,7 +125,9 @@ describe("recommending what has helped this learner", () => {
     h.run(30_000);
     h.session.selfCaught();
     const overlay = h.overlay();
-    if (overlay?.kind !== "support") throw new Error("expected support options");
+    if (overlay?.kind !== "support") {
+      throw new Error("expected support options");
+    }
     return overlay.options;
   };
 
@@ -137,10 +148,22 @@ describe("recommending what has helped this learner", () => {
     h.run(30_000);
     h.session.selfCaught();
     const overlay = h.overlay();
-    if (overlay?.kind !== "support") throw new Error("expected support options");
-    h.session.chooseSupport(must(overlay.options.find((o) => o.support === "reread_section"), "reread_section option"));
+    if (overlay?.kind !== "support") {
+      throw new Error("expected support options");
+    }
+    h.session.chooseSupport(
+      must(
+        overlay.options.find((o) => o.support === "reread_section"),
+        "reread_section option",
+      ),
+    );
     h.run(10_000);
-    h.session.itemAnswered({ itemId: must(manifest.practice[0], "first practice item").id, correct: false, confidence: null, responseMs: 3_000 });
+    h.session.itemAnswered({
+      itemId: must(manifest.practice[0], "first practice item").id,
+      correct: false,
+      confidence: null,
+      responseMs: 3_000,
+    });
     expect(h.overlay()?.kind).toBe("reflection");
     h.session.submitReflection("yes", null);
     expect(learner.profile.supports.reread_section).toEqual({ tried: 1, helped: 1 });
@@ -155,8 +178,13 @@ describe("learning from a note, where nothing is answered", () => {
     h.run(30_000);
     h.session.selfCaught();
     const overlay = h.overlay();
-    if (overlay?.kind !== "support") throw new Error("expected support options");
-    const reread = must(overlay.options.find((o) => o.support === "reread_section"), "reread_section option");
+    if (overlay?.kind !== "support") {
+      throw new Error("expected support options");
+    }
+    const reread = must(
+      overlay.options.find((o) => o.support === "reread_section"),
+      "reread_section option",
+    );
     h.session.chooseSupport(reread);
     h.session.enterSection(must(reread.sectionId, "reread section id"));
     h.run(10_000);
@@ -174,8 +202,15 @@ describe("learning from a note, where nothing is answered", () => {
     h.run(30_000);
     h.session.selfCaught();
     const overlay = h.overlay();
-    if (overlay?.kind !== "support") throw new Error("expected support options");
-    h.session.chooseSupport(must(overlay.options.find((o) => o.support === "continue"), "continue option"));
+    if (overlay?.kind !== "support") {
+      throw new Error("expected support options");
+    }
+    h.session.chooseSupport(
+      must(
+        overlay.options.find((o) => o.support === "continue"),
+        "continue option",
+      ),
+    );
     h.session.enterSection("s2");
     h.session.enterSection("s3");
     expect(h.overlay()).toBeNull();
@@ -187,8 +222,13 @@ describe("learning from a note, where nothing is answered", () => {
     h.run(30_000);
     h.session.selfCaught();
     const overlay = h.overlay();
-    if (overlay?.kind !== "support") throw new Error("expected support options");
-    const reread = must(overlay.options.find((o) => o.support === "reread_section"), "reread_section option");
+    if (overlay?.kind !== "support") {
+      throw new Error("expected support options");
+    }
+    const reread = must(
+      overlay.options.find((o) => o.support === "reread_section"),
+      "reread_section option",
+    );
     h.session.chooseSupport(reread);
     h.session.enterSection(must(reread.sectionId, "reread section id"));
     h.run(10_000);
@@ -204,10 +244,18 @@ describe("setting up", () => {
   it("can be closed without starting, and opened again without a second session start", () => {
     const learner = new LearnerModel();
     let t = 0;
-    const session = new Session({ manifest, sessionId: "s", now: () => t, newId: () => {
-      t += 1;
-      return String(t);
-    }, random: seeded(1), store: new MemoryStore(), learner });
+    const session = new Session({
+      manifest,
+      sessionId: "s",
+      now: () => t,
+      newId: () => {
+        t += 1;
+        return String(t);
+      },
+      random: seeded(1),
+      store: new MemoryStore(),
+      learner,
+    });
     session.begin();
     session.cancelSetup();
     expect(session.getState().phase).toBe("idle");
@@ -249,7 +297,9 @@ describe("a break at the learner's own time", () => {
 describe("suggestions from the learner's history", () => {
   it("are offered at the end, applied only on request, and change what happens next", () => {
     const learner = new LearnerModel();
-    for (let i = 0; i < 4; i += 1) learner.observeSupport("worked_example", 1);
+    for (let i = 0; i < 4; i += 1) {
+      learner.observeSupport("worked_example", 1);
+    }
     const h = start(learner);
     h.run(10_000);
     h.session.finish();
@@ -264,7 +314,9 @@ describe("suggestions from the learner's history", () => {
 
   it("change nothing when declined", () => {
     const learner = new LearnerModel();
-    for (let i = 0; i < 4; i += 1) learner.observeSupport("worked_example", 1);
+    for (let i = 0; i < 4; i += 1) {
+      learner.observeSupport("worked_example", 1);
+    }
     const h = start(learner);
     h.run(10_000);
     h.session.finish();

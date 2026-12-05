@@ -3,30 +3,17 @@ import { useId } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 
 import type { OnboardableRole } from "../types";
 
-import {
-  FieldGrid,
-  FormActions,
-  FormError,
-  FormField,
-  Help,
-  UserFormLayout,
-} from "../components/UserFormParts";
+import { FieldGrid, FormActions, FormError, FormField, Help, UserFormLayout } from "../components/UserFormParts";
 import { useCreateUserForm } from "../hooks/useCreateUserForm";
 import { createButtonLabel, learnerPlaceholder } from "../services/userView";
 
 type Form = ReturnType<typeof useCreateUserForm>;
 
-type FieldProps = { form: Form; id: string }
+type FieldProps = { form: Form; id: string };
 
 const EMAIL_INPUT = {
   required: true,
@@ -60,7 +47,12 @@ function EmailField({ form, id }: FieldProps) {
 function NameField({ form, id }: FieldProps) {
   return (
     <FormField id={id} label="Full name (optional)">
-      <Input className="h-10" id={id} value={form.fullName} onChange={(event) => form.setFullName(event.target.value)} />
+      <Input
+        className="h-10"
+        id={id}
+        value={form.fullName}
+        onChange={(event) => form.setFullName(event.target.value)}
+      />
     </FormField>
   );
 }
@@ -86,12 +78,7 @@ function LearnerField({ form, id }: FieldProps) {
       id={id}
       label="Student profile"
     >
-      <Select
-        required
-        items={form.learnerChoices}
-        value={form.selectedLearner}
-        onValueChange={form.chooseLearner}
-      >
+      <Select required items={form.learnerChoices} value={form.selectedLearner} onValueChange={form.chooseLearner}>
         <SelectTrigger className="h-10 w-full" id={id}>
           <SelectValue placeholder={learnerPlaceholder(form.learners.isLoading)} />
         </SelectTrigger>
@@ -111,13 +98,7 @@ function LearnerField({ form, id }: FieldProps) {
  * Add a person: email, name and role. They sign in with the Google account of that email;
  *  an access code is only for a study account or a plugin, and a student login needs one.
  */
-export function CreateUserForm({
-  onSuccess,
-  onCancel,
-}: {
-  onCancel: () => void;
-  onSuccess: () => void;
-}) {
+export function CreateUserForm({ onSuccess, onCancel }: { onCancel: () => void; onSuccess: () => void }) {
   const form = useCreateUserForm(onSuccess);
   const fieldId = useId();
 
@@ -137,8 +118,8 @@ export function CreateUserForm({
       {form.copy.showLearnerPicker && <LearnerField form={form} id={`${fieldId}-student`} />}
       {form.copy.showRaterHelp && (
         <Help>
-          Raters get an evaluation profile automatically. A researcher can then
-          assign them to H1 lessons, H2 focal learners or audit items.
+          Raters get an evaluation profile automatically. A researcher can then assign them to H1 lessons, H2 focal
+          learners or audit items.
         </Help>
       )}
       {form.createError && <FormError>{form.createError}</FormError>}
@@ -146,7 +127,12 @@ export function CreateUserForm({
         <Button className="font-semibold" disabled={form.isCreating} type="submit">
           {createButtonLabel(form.isCreating)}
         </Button>
-        <Button className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground" type="button" variant="link" onClick={onCancel}>
+        <Button
+          className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground"
+          type="button"
+          variant="link"
+          onClick={onCancel}
+        >
           Cancel
         </Button>
       </FormActions>

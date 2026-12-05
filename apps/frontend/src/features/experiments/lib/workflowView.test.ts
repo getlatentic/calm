@@ -21,7 +21,10 @@ describe("workflowPhaseView", () => {
   });
 
   it("links a row under the base and previews a done row's action", () => {
-    const [row] = workflowPhaseView(phase([item({ status: "done", href: "/plan", action_label: "Preview" })]), "/b").rows;
+    const [row] = workflowPhaseView(
+      phase([item({ status: "done", href: "/plan", action_label: "Preview" })]),
+      "/b",
+    ).rows;
     expect(row).toMatchObject({ linkHref: "/b/plan", actionLabel: "Preview", actionVariant: "preview" });
   });
 

@@ -13,7 +13,15 @@ import { InlineRow } from "./WorkspaceParts";
 type Rename = ReturnType<typeof useWorkspaceTeaching>["rename"];
 
 /** The class's name, which its owner changes, such as "JSS1" to "JSS1 Gold". */
-export function RenameClass({ classroom, rename, onDone }: { classroom: WorkspaceClass; onDone: () => void; rename: Rename; }) {
+export function RenameClass({
+  classroom,
+  rename,
+  onDone,
+}: {
+  classroom: WorkspaceClass;
+  onDone: () => void;
+  rename: Rename;
+}) {
   const [name, setName] = useState(classroom.name);
   const id = `class-name-${classroom.class_id}`;
   const save = (event: FormEvent) => {

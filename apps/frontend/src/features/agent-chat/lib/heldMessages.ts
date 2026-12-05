@@ -39,8 +39,11 @@ export function holdMessage(lessonId: string, text: string, type?: string): stri
 export function dropHeld(lessonId: string, index: number, type?: string): string[] {
   const held = readHeld(lessonId, type).filter((_, at) => at !== index);
   try {
-    if (held.length === 0) store()?.removeItem(key(lessonId, type));
-    else store()?.setItem(key(lessonId, type), JSON.stringify(held));
+    if (held.length === 0) {
+      store()?.removeItem(key(lessonId, type));
+    } else {
+      store()?.setItem(key(lessonId, type), JSON.stringify(held));
+    }
   } catch {
     // The page still drops it.
   }

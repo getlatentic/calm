@@ -16,7 +16,7 @@ const replace = vi.hoisted(() => vi.fn());
 const downloadPdf = vi.hoisted(() => vi.fn());
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
   usePathname: () => "/research/experiments/EXP/c1",
   useRouter: () => ({ replace }),
   useSearchParams: () => new URLSearchParams(state.search),

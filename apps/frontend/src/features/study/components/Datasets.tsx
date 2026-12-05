@@ -28,7 +28,7 @@ const DATASETS = [
   },
 ];
 
-function DatasetLink({ name, children }: { children: ReactNode; name: string; }) {
+function DatasetLink({ name, children }: { children: ReactNode; name: string }) {
   return (
     <a className="group block h-full no-underline" href={DATASET_URL(name)} rel="noreferrer" target="_blank">
       {children}
@@ -50,7 +50,12 @@ function DatasetName({ children }: { children: ReactNode }) {
 
 function AllDatasetsLink() {
   return (
-    <a className="mt-6 inline-flex text-sm font-semibold text-primary underline underline-offset-4" href={OPEN_DATA_URL} rel="noreferrer" target="_blank">
+    <a
+      className="mt-6 inline-flex text-sm font-semibold text-primary underline underline-offset-4"
+      href={OPEN_DATA_URL}
+      rel="noreferrer"
+      target="_blank"
+    >
       All datasets on Hugging Face
     </a>
   );

@@ -18,7 +18,9 @@ function MadeMaterials({
   onChange: (contentId: string, version: number) => void;
   onOpen: (contentId: string, version: number) => void;
 }) {
-  if (materials.length === 0) return <MutedText>{emptyText}</MutedText>;
+  if (materials.length === 0) {
+    return <MutedText>{emptyText}</MutedText>;
+  }
   return (
     <MaterialList>
       {materials.map((material) => (

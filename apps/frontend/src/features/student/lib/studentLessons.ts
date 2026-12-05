@@ -58,7 +58,6 @@ export const sortArtefactsByCreatedAt = (artefacts: ArtefactSummary[]) =>
     return bTime - aTime;
   });
 
-
 /** What a learner sees first: one lesson to act on, the notes to read, and older tests set aside. */
 export type LearnerToday = {
   /** Open tests from before the newest: a learner who joins late starts with this week's. */

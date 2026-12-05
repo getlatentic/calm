@@ -16,7 +16,7 @@ export type TeachingWorkspaceState = {
   setWorkspace: (workspace: Pick<TeachingWorkspace, "id">) => void;
   teacherId: null | string;
   workspaces: TeachingWorkspace[];
-}
+};
 
 /** The signed-in person's classes and the one open: the one they picked, else the one they last used, else the primary class. */
 export function useTeachingWorkspaceState(): TeachingWorkspaceState {
@@ -35,7 +35,9 @@ export function useTeachingWorkspaceState(): TeachingWorkspaceState {
   const currentWorkspace = useMemo(() => currentWorkspaceOf(workspaces, selectedId), [selectedId, workspaces]);
 
   const setWorkspace = (workspace: Pick<TeachingWorkspace, "id">) => {
-    if (!userId) return;
+    if (!userId) {
+      return;
+    }
     setPicked({ userId, workspaceId: workspace.id });
     rememberWorkspace(userId, workspace.id);
   };

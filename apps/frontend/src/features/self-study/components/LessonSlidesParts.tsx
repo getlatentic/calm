@@ -7,14 +7,16 @@ type DotState = "ahead" | "current" | "done";
 const DOT_COLOUR: Record<DotState, string> = { current: "bg-accent", done: "bg-accent/40", ahead: "bg-line-2" };
 
 function dotState(dotIndex: number, current: number): DotState {
-  if (dotIndex === current) return "current";
+  if (dotIndex === current) {
+    return "current";
+  }
   return dotIndex < current ? "done" : "ahead";
 }
 
 type SlideLayoutProps = {
   children: ReactNode;
   sectionIndex: number;
-}
+};
 
 export function SlideLayout({ sectionIndex, children }: SlideLayoutProps) {
   return (
@@ -30,13 +32,13 @@ export function SlideHeader({ children }: { children: ReactNode }) {
 
 export function SlideProgress({ children }: { children: ReactNode }) {
   return (
-    <p aria-live="polite" className="text-xs font-semibold text-ink-2">
+    <p aria-live="polite" className="text-ink-2 text-xs font-semibold">
       {children}
     </p>
   );
 }
 
-export function SlideDots({ keys, index }: { index: number; keys: readonly string[]; }) {
+export function SlideDots({ keys, index }: { index: number; keys: readonly string[] }) {
   return (
     <div aria-hidden className="flex gap-1.5">
       {keys.map((key, dotIndex) => (
@@ -48,9 +50,7 @@ export function SlideDots({ keys, index }: { index: number; keys: readonly strin
 
 export function SlideBody({ children }: { children: ReactNode }) {
   return (
-    <div className="animate-in duration-300 fade-in slide-in-from-right-2 motion-reduce:animate-none">
-      {children}
-    </div>
+    <div className="animate-in duration-300 fade-in slide-in-from-right-2 motion-reduce:animate-none">{children}</div>
   );
 }
 

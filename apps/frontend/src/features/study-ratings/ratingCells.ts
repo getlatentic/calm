@@ -2,7 +2,7 @@ import type { ComparativeJudgement, CriterionScore, RatingDocument } from "./typ
 
 import { judgementLabel } from "./ratingGrid";
 
-export type RatingCell = { comment: null | string; title: string | undefined; verdict: string; };
+export type RatingCell = { comment: null | string; title: string | undefined; verdict: string };
 
 const NO_ANSWER = "—";
 

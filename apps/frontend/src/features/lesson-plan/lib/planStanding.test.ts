@@ -1,12 +1,6 @@
 import { expect, it } from "vitest";
 
-import {
-  approvedNotice,
-  closedNotice,
-  dayOf,
-  planMenuActions,
-  standingOf,
-} from "./planStanding";
+import { approvedNotice, closedNotice, dayOf, planMenuActions, standingOf } from "./planStanding";
 
 it("reads approved, rejected and withdrawn as they are, and every other status as still open", () => {
   expect(standingOf("approved")).toBe("approved");
@@ -23,12 +17,8 @@ it("gives the day of a time after a space, and nothing when there is no time", (
 });
 
 it("says when a plan was approved, and unlocks the class materials", () => {
-  expect(approvedNotice("2026-11-04T10:00:00Z")).toBe(
-    "Approved 2026-11-04. The class materials are unlocked.",
-  );
-  expect(approvedNotice(null)).toBe(
-    "Approved. The class materials are unlocked.",
-  );
+  expect(approvedNotice("2026-11-04T10:00:00Z")).toBe("Approved 2026-11-04. The class materials are unlocked.");
+  expect(approvedNotice(null)).toBe("Approved. The class materials are unlocked.");
 });
 
 it("says a rejected plan makes nothing, and a withdrawn one leaves what was made", () => {

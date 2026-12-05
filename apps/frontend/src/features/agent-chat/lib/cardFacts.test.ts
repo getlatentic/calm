@@ -18,11 +18,21 @@ describe("endedFacts", () => {
   const making = { noun: "plan", verb: "write", doing: "writing" } as const;
 
   it("alerts on a failure", () => {
-    expect(endedFacts("failed", making)).toEqual({ failed: true, role: "alert", tone: "alert", title: "Couldn't write the plan" });
+    expect(endedFacts("failed", making)).toEqual({
+      failed: true,
+      role: "alert",
+      tone: "alert",
+      title: "Couldn't write the plan",
+    });
   });
 
   it("only reports a stop", () => {
-    expect(endedFacts("stopped", making)).toEqual({ failed: false, role: "status", tone: "muted", title: "Stopped writing the plan" });
+    expect(endedFacts("stopped", making)).toEqual({
+      failed: false,
+      role: "status",
+      tone: "muted",
+      title: "Stopped writing the plan",
+    });
   });
 });
 

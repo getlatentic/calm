@@ -15,9 +15,7 @@ export function RaterChips({ raters }: { raters: AssignedRater[] }) {
         <li key={rater.assignment_id} className={PILL_CLASS}>
           <span className="font-medium text-foreground">{rater.display_name}</span>
           {rater.is_adjudicator && (
-            <span className="text-[10px] uppercase tracking-wide text-primary">
-              · adjudicator
-            </span>
+            <span className="text-[10px] tracking-wide text-primary uppercase">· adjudicator</span>
           )}
         </li>
       ))}

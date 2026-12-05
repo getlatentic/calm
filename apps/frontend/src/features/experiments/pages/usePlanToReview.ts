@@ -8,7 +8,7 @@ import { useExperimentSummary } from "../hooks/useExperiments";
 import { lessonHeading, type LessonHeading } from "../lib/lessonHeading";
 
 export type PlanToReview =
-  | { heading: LessonHeading; isAccepted: boolean; kind: "ready"; planId: null | string; }
+  | { heading: LessonHeading; isAccepted: boolean; kind: "ready"; planId: null | string }
   | { kind: "loading" }
   | { kind: "no-draft" }
   | { kind: "not-found" };
@@ -26,9 +26,15 @@ export function usePlanToReview(experimentId: string): PlanToReview {
     enabled: Boolean(planVersionId),
   });
 
-  if (experimentQuery.isLoading) return { kind: "loading" };
-  if (!experiment) return { kind: "not-found" };
-  if (!planVersionId) return { kind: "no-draft" };
+  if (experimentQuery.isLoading) {
+    return { kind: "loading" };
+  }
+  if (!experiment) {
+    return { kind: "not-found" };
+  }
+  if (!planVersionId) {
+    return { kind: "no-draft" };
+  }
   return {
     kind: "ready",
     heading: lessonHeading(experiment),

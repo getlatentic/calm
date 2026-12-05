@@ -26,8 +26,11 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
   // What she asked for is said in the lesson's chat about it, which shows her words.
   const open = (lesson: LessonMatch, making: Making) => {
     const said = text.trim();
-    if (making.kind === "plan") rememberAsk(lesson.id, said || `Plan ${lesson.title}`);
-    else rememberAsk(lesson.id, said || `Make the ${making.label.toLowerCase()}`, making.type);
+    if (making.kind === "plan") {
+      rememberAsk(lesson.id, said || `Plan ${lesson.title}`);
+    } else {
+      rememberAsk(lesson.id, said || `Make the ${making.label.toLowerCase()}`, making.type);
+    }
     leave(askHref(lesson, making));
   };
 
@@ -37,13 +40,18 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
       return;
     }
     const result = resolveAsk(text, weeks, teachingWeek?.number ?? null, materials);
-    if (result.kind === "lesson") open(result.lesson, result.making);
-    else setOutcome(result);
+    if (result.kind === "lesson") {
+      open(result.lesson, result.making);
+    } else {
+      setOutcome(result);
+    }
   };
 
   const type = (next: string) => {
     setText(next);
-    if (outcome.kind !== "idle") setOutcome({ kind: "idle" });
+    if (outcome.kind !== "idle") {
+      setOutcome({ kind: "idle" });
+    }
   };
 
   const submit = (event: FormEvent) => {
@@ -52,7 +60,9 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
   };
 
   const submitOnEnter = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" || event.shiftKey) return;
+    if (event.key !== "Enter" || event.shiftKey) {
+      return;
+    }
     event.preventDefault();
     send();
   };

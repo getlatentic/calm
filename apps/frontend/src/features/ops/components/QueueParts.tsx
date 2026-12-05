@@ -12,7 +12,7 @@ export function StateCards({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-2 gap-4 md:grid-cols-5">{children}</div>;
 }
 
-export function StateCard({ state, count }: { count: number; state: string; }) {
+export function StateCard({ state, count }: { count: number; state: string }) {
   return (
     <Card size="sm">
       <CardHeader className="gap-1">
@@ -23,7 +23,7 @@ export function StateCard({ state, count }: { count: number; state: string; }) {
   );
 }
 
-export function VerdictTitle({ tone, children }: { children: ReactNode; tone: keyof typeof DOT; }) {
+export function VerdictTitle({ tone, children }: { children: ReactNode; tone: keyof typeof DOT }) {
   return (
     <CardTitle className="flex items-center gap-2">
       <span aria-hidden="true" className={`size-2 rounded-full ${DOT[tone]}`} />

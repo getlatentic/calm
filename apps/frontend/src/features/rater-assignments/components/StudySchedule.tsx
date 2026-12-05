@@ -37,13 +37,15 @@ const SHORT: Record<RatedSet["state"], null | string> = {
 
 function Returned({ set }: { set: RatedSet }) {
   const short = SHORT[set.state];
-  if (!short) return null;
+  if (!short) {
+    return null;
+  }
   return <Warning> · {short}</Warning>;
 }
 
-type RaterLoadRow = ReturnType<typeof raterLoads>[number] & { completed: string; hasShort: boolean; };
+type RaterLoadRow = ReturnType<typeof raterLoads>[number] & { completed: string; hasShort: boolean };
 
-function ConditionGrid({ grid, base }: { base: string; grid: Part1Grid; }) {
+function ConditionGrid({ grid, base }: { base: string; grid: Part1Grid }) {
   return (
     <TableScroll>
       <Table>
@@ -51,9 +53,7 @@ function ConditionGrid({ grid, base }: { base: string; grid: Part1Grid; }) {
           <TableRow>
             <TableHead>Condition</TableHead>
             {grid.draws.map((draw) => (
-              <TableHead key={draw} >
-                Draw {draw}
-              </TableHead>
+              <TableHead key={draw}>Draw {draw}</TableHead>
             ))}
           </TableRow>
         </TableHeader>
@@ -111,7 +111,7 @@ function LoadTable({ loads }: { loads: RaterLoadRow[] }) {
 }
 
 /** Part 1: every note by condition and draw, the two raters who scored it, and each rater's load. */
-export function Part1Schedule({ sets, base }: { base: string; sets: RatedSet[]; }) {
+export function Part1Schedule({ sets, base }: { base: string; sets: RatedSet[] }) {
   const grid = part1Grid(sets);
   const loads = raterLoads(sets).map((load) => ({
     ...load,
@@ -139,15 +139,7 @@ function ComparedBy({ set }: { set: RatedSet }) {
 }
 
 /** Part 2: each learner, and the two raters who compared their P0 and P1. */
-export function Part2Schedule({
-  sets,
-  slots,
-  base,
-}: {
-  base: string;
-  sets: RatedSet[];
-  slots: H2AssignmentSlot[];
-}) {
+export function Part2Schedule({ sets, slots, base }: { base: string; sets: RatedSet[]; slots: H2AssignmentSlot[] }) {
   const learners = part2ByLearner(sets);
   const rows = learnersByStudentId(slots).map((slot) => ({
     slot,
@@ -162,7 +154,7 @@ export function Part2Schedule({
             <TableHead>Learner</TableHead>
             <TableHead>Case</TableHead>
             <TableHead>Compared by</TableHead>
-            <TableHead  />
+            <TableHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -201,10 +193,7 @@ export function NotInPart2({ compared }: { compared: RaterSchedule["compared_les
           {compared.map((lesson, index) => (
             <span key={lesson.experiment_id}>
               {listJoiner(index, comparedCount)}
-              <Link
-                className={`${LINK} font-mono`}
-                href={`/research/experiments/${lesson.experiment_id}/raters`}
-              >
+              <Link className={`${LINK} font-mono`} href={`/research/experiments/${lesson.experiment_id}/raters`}>
                 {lesson.experiment_code}
               </Link>
             </span>

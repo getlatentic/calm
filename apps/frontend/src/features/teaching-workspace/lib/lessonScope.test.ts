@@ -26,7 +26,10 @@ it("finds the plan version from the address, the pack or the content", () => {
 
 it("is in the lesson an address names, with nothing left to find", () => {
   const lesson: LessonRoute = { kind: "lesson", lessonPeriodId: "l1" };
-  expect(lessonScope(lesson, { planLessonId: undefined, versionLessonId: undefined, loading: true })).toEqual({ lessonPeriodId: "l1", resolving: false });
+  expect(lessonScope(lesson, { planLessonId: undefined, versionLessonId: undefined, loading: true })).toEqual({
+    lessonPeriodId: "l1",
+    resolving: false,
+  });
 });
 
 it("takes the lesson from the plan on a plan page and from the version otherwise", () => {

@@ -4,7 +4,10 @@ import { adultTickMissing, focusChoices, resolveFocusStart } from "./focusChoice
 
 describe("focusChoices", () => {
   it("marks only the picked source as selected", () => {
-    expect(focusChoices("recorded").map((c) => [c.source, c.selected])).toEqual([["camera", false], ["recorded", true]]);
+    expect(focusChoices("recorded").map((c) => [c.source, c.selected])).toEqual([
+      ["camera", false],
+      ["recorded", true],
+    ]);
   });
 });
 

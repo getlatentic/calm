@@ -9,7 +9,15 @@ const checkinRecords = (events: AnySessionEvent[]) => readCheckins(events).done;
 let n = 0;
 function event(kind: AnySessionEvent["kind"], tsMs: number, payload: object = {}, origin?: string): AnySessionEvent {
   n += 1;
-  return { eventId: `e${n}`, sessionId: "s", tsMs, objectiveId: "o", kind, payload, ...(origin ? { origin } : {}) } as AnySessionEvent;
+  return {
+    eventId: `e${n}`,
+    sessionId: "s",
+    tsMs,
+    objectiveId: "o",
+    kind,
+    payload,
+    ...(origin ? { origin } : {}),
+  } as AnySessionEvent;
 }
 
 describe("readCheckins", () => {
@@ -24,7 +32,13 @@ describe("readCheckins", () => {
       event("strategy_selected", 48_000, { support: "reread_section", actionId: null, recommended: true }),
     ]);
     expect(records).toMatchObject([
-      { start: "gaze", atMs: 38_000, thought: "task_unrelated", noticed: false, outcome: { kind: "chose", support: "reread_section", helped: null } },
+      {
+        start: "gaze",
+        atMs: 38_000,
+        thought: "task_unrelated",
+        noticed: false,
+        outcome: { kind: "chose", support: "reread_section", helped: null },
+      },
     ]);
   });
 
@@ -45,8 +59,16 @@ describe("readCheckins", () => {
   });
 
   it("attaches a later 'did it help?' answer to the check-in whose support it rates", () => {
-    const selected = event("strategy_selected", 20_000, { support: "worked_example", actionId: "worked-example", recommended: false });
-    const enacted = event("strategy_enacted", 30_000, { support: "worked_example", actionId: "worked-example", selectedEventId: selected.eventId });
+    const selected = event("strategy_selected", 20_000, {
+      support: "worked_example",
+      actionId: "worked-example",
+      recommended: false,
+    });
+    const enacted = event("strategy_enacted", 30_000, {
+      support: "worked_example",
+      actionId: "worked-example",
+      selectedEventId: selected.eventId,
+    });
     const records = checkinRecords([
       event("session_started", 0),
       event("self_caught_drift", 10_000),

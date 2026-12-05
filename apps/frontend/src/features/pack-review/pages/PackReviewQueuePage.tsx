@@ -28,9 +28,7 @@ export default function PackReviewQueuePage() {
   return (
     <WorkspacePage panel={panel}>
       <QueueLayout>
-        <QueueHeader title="Personalised notes">
-          {summary}
-        </QueueHeader>
+        <QueueHeader title="Personalised notes">{summary}</QueueHeader>
 
         {isError && <ErrorNote>We couldn&apos;t load the notes. Please refresh in a moment.</ErrorNote>}
 

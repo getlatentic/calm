@@ -14,13 +14,13 @@ type Metadata = {
 
 const FACT_CLASS = "rounded-none bg-white border border-border px-3 py-1";
 
-function Fact({ strong = false, children }: { children: ReactNode; strong?: boolean; }) {
+function Fact({ strong = false, children }: { children: ReactNode; strong?: boolean }) {
   const className = strong ? `${FACT_CLASS} font-medium` : FACT_CLASS;
   return <span className={className}>{children}</span>;
 }
 
 function FactsBox({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl bg-muted border border-border p-4">{children}</div>;
+  return <div className="rounded-xl border border-border bg-muted p-4">{children}</div>;
 }
 
 function FactRow({ children }: { children: ReactNode }) {
@@ -45,9 +45,7 @@ export function PlanFacts({ metadata }: { metadata: Metadata }) {
       </FactRow>
       {hasTopicLines && (
         <TopicLines>
-          {metadata.topic && (
-            <p className="text-sm font-semibold text-foreground">{metadata.topic}</p>
-          )}
+          {metadata.topic && <p className="text-sm font-semibold text-foreground">{metadata.topic}</p>}
           {metadata.subtopic && <MutedText>{metadata.subtopic}</MutedText>}
         </TopicLines>
       )}

@@ -6,10 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/co
 import { Link } from "@/shared/router";
 
 import { executionStatusTone, ExperimentExecution } from "../lib/experiments";
-import {
-  executionErrorMessage,
-  shortExecutionId,
-} from "../services/executionError";
+import { executionErrorMessage, shortExecutionId } from "../services/executionError";
 import { StatusPill, type StatusTone } from "./Chip";
 import { Stack } from "./ExperimentLayout";
 import { CardHeading, Eyebrow, Note } from "./ExperimentText";
@@ -28,7 +25,7 @@ type ExperimentExecutionHistoryProps = {
   title?: string;
 };
 
-function HistoryHeader({ title, count }: { count: number; title: string; }) {
+function HistoryHeader({ title, count }: { count: number; title: string }) {
   return (
     <header className="mb-4 flex items-center justify-between gap-3">
       <div>
@@ -55,7 +52,7 @@ function SelectExecution({
   const tone = STATUS_TONE[executionStatusTone(execution.status)] ?? "muted";
   return (
     <Button
-      className="h-auto w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left font-normal"
+      className="h-auto w-full flex-wrap justify-between gap-3 rounded-2xl px-4 py-3 text-left font-normal whitespace-normal"
       variant="ghost"
       onClick={() => onSelect(execution.execution_id)}
     >
@@ -81,7 +78,7 @@ function TechnicalDetails({ message }: { message: string }) {
         Technical details
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-none border border-border bg-muted p-2 font-mono text-[11px] text-muted-foreground">
+        <pre className="mt-1 max-h-48 overflow-auto rounded-none border border-border bg-muted p-2 font-mono text-[11px] break-words whitespace-pre-wrap text-muted-foreground">
           {message}
         </pre>
       </CollapsibleContent>

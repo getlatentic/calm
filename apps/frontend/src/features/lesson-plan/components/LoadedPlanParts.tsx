@@ -12,7 +12,7 @@ import { WithdrawApproval } from "./WithdrawApproval";
 type Loaded = ReturnType<typeof useLoadedPlan>;
 
 /** Beside the plan: what waits for the teacher, and the agent. */
-export function LoadedPlanPanel({ plan, loaded }: { loaded: Loaded; plan: PlanGenerationResponse; }) {
+export function LoadedPlanPanel({ plan, loaded }: { loaded: Loaded; plan: PlanGenerationResponse }) {
   const { interaction } = loaded;
   return (
     <RightPanel
@@ -38,7 +38,9 @@ export function LoadedPlanPanel({ plan, loaded }: { loaded: Loaded; plan: PlanGe
 /** What the agent's last revision changed, with the way to undo it; nothing when it has not changed the plan. */
 export function LoadedPlanBanner({ loaded }: { loaded: Loaded }) {
   const { banner } = loaded;
-  if (!banner) return null;
+  if (!banner) {
+    return null;
+  }
   return (
     <AgentChangeBanner
       diff={banner.diff}
@@ -53,7 +55,9 @@ export function LoadedPlanBanner({ loaded }: { loaded: Loaded }) {
 /** The bubble that follows the text the teacher selected. */
 export function LoadedPlanBubble({ loaded }: { loaded: Loaded }) {
   const { interaction, bubbleRect } = loaded;
-  if (!bubbleRect) return null;
+  if (!bubbleRect) {
+    return null;
+  }
   return (
     <SelectionBubble
       rect={bubbleRect}
@@ -65,8 +69,10 @@ export function LoadedPlanBubble({ loaded }: { loaded: Loaded }) {
 }
 
 /** The form that takes an approval back; nothing until the teacher asks for it. */
-export function LoadedPlanWithdraw({ plan, loaded }: { loaded: Loaded; plan: PlanGenerationResponse; }) {
-  if (!loaded.showWithdraw) return null;
+export function LoadedPlanWithdraw({ plan, loaded }: { loaded: Loaded; plan: PlanGenerationResponse }) {
+  if (!loaded.showWithdraw) {
+    return null;
+  }
   const withdrawal = {
     planVersionId: plan.version_id,
     isOpen: true,

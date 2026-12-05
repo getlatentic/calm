@@ -23,7 +23,7 @@ import { failureReference } from "../lib/failureText";
 import { approvedVersionOf, madeOfType } from "../lib/materialSource";
 import { useChatsRefresh, useHeldMessages, useSawWriting, useStartOnce } from "./useChatSession";
 
-const labelOfType = (types: undefined | { label: string; type: string; }[], type: string): string =>
+const labelOfType = (types: undefined | { label: string; type: string }[], type: string): string =>
   types?.find((info) => info.type === type)?.label ?? type;
 
 /** What the material is made from and what has been made: the lesson, its approved plan, the material. */
@@ -35,7 +35,9 @@ function useMaterialSource(lessonPeriodId: string, type: string, classSubjectId:
   const made = useLessonContent(versionId);
   const summary = madeOfType(made.data ?? [], type);
   const item = useContent(summary?.id ?? "");
-  const isLoading = [plans.isLoading, scheme.isLoading, types.isLoading, versionId !== null && made.isLoading].some(Boolean);
+  const isLoading = [plans.isLoading, scheme.isLoading, types.isLoading, versionId !== null && made.isLoading].some(
+    Boolean,
+  );
   return {
     lesson: lessonOf(scheme.data, lessonPeriodId),
     label: labelOfType(types.data, type),
@@ -47,6 +49,26 @@ function useMaterialSource(lessonPeriodId: string, type: string, classSubjectId:
     item: item.data ?? null,
     isLoading,
   };
+}
+
+/** Stopping the agent making the material, and refreshing how its job stands once it has stopped. */
+function useStopWriting(versionId: null | string, type: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      if (versionId) {
+        await stopGeneration(versionId, type);
+      }
+    },
+    onSettled: () => {
+      if (!versionId) {
+        return;
+      }
+      void queryClient.invalidateQueries({
+        queryKey: followedJobKey(GENERATE_CONTENT, contentGenerationSubject(versionId, type)),
+      });
+    },
+  });
 }
 
 /** The agent making the material: its progress, how it stands, and the ways to start and stop it. */
@@ -61,24 +83,15 @@ function useMaterialWriter({
   type: string;
   versionId: null | string;
 }) {
-  const queryClient = useQueryClient();
   const generate = useGenerateContent(versionId, type);
   const writing = generate.isPending;
   const lines = useGenerationProgress(versionId, type, writing);
   const wrote = useSawWriting(writing);
-  const stop = useMutation({
-    mutationFn: async () => {
-      if (versionId) await stopGeneration(versionId, type);
-    },
-    onSettled: () => {
-      if (!versionId) return;
-      void queryClient.invalidateQueries({
-        queryKey: followedJobKey(GENERATE_CONTENT, contentGenerationSubject(versionId, type)),
-      });
-    },
-  });
+  const stop = useStopWriting(versionId, type);
   const start = () => {
-    if (!versionId) return;
+    if (!versionId) {
+      return;
+    }
     markStarted(lessonPeriodId, type);
     stop.reset();
     generate.create({});
@@ -101,7 +114,9 @@ function useMaterialApproval(summary: ContentSummary | null) {
   return {
     approved: summary?.review_status === "approved",
     approve: () => {
-      if (summary) approval.mutate(summary.version);
+      if (summary) {
+        approval.mutate(summary.version);
+      }
     },
     isApproving: approval.isPending,
   };
@@ -115,7 +130,12 @@ function useMaterialApproval(summary: ContentSummary | null) {
 export function useMaterialChat(lessonPeriodId: string, type: string) {
   const { currentWorkspace } = useTeachingWorkspace();
   const source = useMaterialSource(lessonPeriodId, type, currentWorkspace?.term_class_subject_id);
-  const writer = useMaterialWriter({ lessonPeriodId, type, versionId: source.versionId, hasMade: source.made !== null });
+  const writer = useMaterialWriter({
+    lessonPeriodId,
+    type,
+    versionId: source.versionId,
+    hasMade: source.made !== null,
+  });
   const approval = useMaterialApproval(source.made);
   const held = useHeldMessages(lessonPeriodId, type);
   const chatted = useChatsRefresh(currentWorkspace?.id ?? null, writer.writing);

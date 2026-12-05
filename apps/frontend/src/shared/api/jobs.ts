@@ -23,14 +23,11 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-const getJob = (jobId: string): Promise<JobStatus> =>
-  apiFetch<JobStatus>(`/jobs/${encodeURIComponent(jobId)}`);
+const getJob = (jobId: string): Promise<JobStatus> => apiFetch<JobStatus>(`/jobs/${encodeURIComponent(jobId)}`);
 
 /** The newest job of this kind for the subject that the caller asked for, or null. */
 export const latestJob = (kind: string, subject: string): Promise<JobStatus | null> =>
-  apiFetch<JobStatus | null>(
-    `/jobs?${new URLSearchParams({ kind, subject }).toString()}`,
-  );
+  apiFetch<JobStatus | null>(`/jobs?${new URLSearchParams({ kind, subject }).toString()}`);
 
 export function isUnfinished(job: JobStatus | null | undefined): boolean {
   return job?.state === "queued" || job?.state === "running";
@@ -44,7 +41,9 @@ export function isUnfinished(job: JobStatus | null | undefined): boolean {
  */
 async function awaitJob<R>(jobId: string): Promise<R> {
   const job = await getJob(jobId);
-  if (job.state === "succeeded") return job.result as R;
+  if (job.state === "succeeded") {
+    return job.result as R;
+  }
   if (job.state === "failed" || job.state === "cancelled") {
     throw new Error(JSON.stringify({ detail: job.error ?? `job_${job.state}` }));
   }

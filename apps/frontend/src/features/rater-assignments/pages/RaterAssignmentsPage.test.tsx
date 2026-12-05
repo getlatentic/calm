@@ -20,7 +20,6 @@ vi.mock("@/features/experiments/hooks/useExperiments", () => ({
   useExperiment: hooks.useExperiment,
 }));
 
-
 const idle = { isPending: false, isSuccess: false, isError: false, mutate: vi.fn() };
 const ada = { assignment_id: "a1", rater_id: "r1", display_name: "Ada", is_adjudicator: false };
 const judge = { assignment_id: "a2", rater_id: "r2", display_name: "Judge", is_adjudicator: true };
@@ -57,7 +56,7 @@ const FULL: ExperimentAssignments = {
   ],
 };
 
-function arrange(view: ExperimentAssignments | undefined, flags: { isError?: boolean; isLoading?: boolean; } = {}) {
+function arrange(view: ExperimentAssignments | undefined, flags: { isError?: boolean; isLoading?: boolean } = {}) {
   hooks.useExperimentAssignments.mockReturnValue({ data: view, isLoading: false, isError: false, ...flags });
   hooks.useRaters.mockReturnValue({
     data: [

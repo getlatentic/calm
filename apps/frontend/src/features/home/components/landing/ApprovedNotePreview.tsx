@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { CheckIcon } from "lucide-react";
 
-function NoteFigure({ className, children }: { children: ReactNode; className: string; }) {
+function NoteFigure({ className, children }: { children: ReactNode; className: string }) {
   return (
     <figure
       aria-label="A learner's revision note on the lesson's objective, approved by the teacher"
@@ -22,7 +22,11 @@ function NoteOwner({ children }: { children: ReactNode }) {
 }
 
 function StatusBadge({ children }: { children: ReactNode }) {
-  return <span className="rounded-full border border-primary/25 bg-accent px-2.5 py-0.5 text-xs font-medium text-primary">{children}</span>;
+  return (
+    <span className="rounded-full border border-primary/25 bg-accent px-2.5 py-0.5 text-xs font-medium text-primary">
+      {children}
+    </span>
+  );
 }
 
 function NoteTitle({ children }: { children: ReactNode }) {
@@ -34,7 +38,11 @@ function NoteSubject({ children }: { children: ReactNode }) {
 }
 
 function NoteObjective({ children }: { children: ReactNode }) {
-  return <p className="mt-3 rounded-lg border border-primary/25 bg-accent px-3 py-2 text-[13px] leading-snug text-foreground">{children}</p>;
+  return (
+    <p className="mt-3 rounded-lg border border-primary/25 bg-accent px-3 py-2 text-[13px] leading-snug text-foreground">
+      {children}
+    </p>
+  );
 }
 
 function ApprovedMark() {
@@ -47,11 +55,7 @@ function ApprovedMark() {
 }
 
 /** What a teacher ends up with: one learner's revision note on the lesson's objective, approved. */
-export function ApprovedNotePreview({
-  className = "",
-}: {
-  className?: string;
-}) {
+export function ApprovedNotePreview({ className = "" }: { className?: string }) {
   return (
     <NoteFigure className={className}>
       <NoteHeader>

@@ -17,19 +17,15 @@ import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExper
 import { useExperiment } from "../hooks/useExperiments";
 import { Stack, TabPage } from "./parts/Layout";
 import { NothingYet, NotYetEvaluated } from "./parts/ResultsParts";
-import {
-  hasRun,
-  isConcluded,
-  reportFlags,
-  resolveResultsView,
-  studyPlanIds,
-} from "./resultsView";
+import { hasRun, isConcluded, reportFlags, resolveResultsView, studyPlanIds } from "./resultsView";
 
-type ExpertEvaluationProps = { children: ReactNode; concluded: boolean; hasExpert: boolean; };
+type ExpertEvaluationProps = { children: ReactNode; concluded: boolean; hasExpert: boolean };
 
 /** The reported figures once an expert has rated; before that, what to do next. */
 function ExpertEvaluation({ hasExpert, concluded, children }: ExpertEvaluationProps) {
-  if (hasExpert) return <Stack gap={6}>{children}</Stack>;
+  if (hasExpert) {
+    return <Stack gap={6}>{children}</Stack>;
+  }
   return <NotYetEvaluated concluded={concluded} />;
 }
 

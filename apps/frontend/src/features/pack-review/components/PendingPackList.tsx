@@ -21,7 +21,12 @@ const packTitle = (pack: PackArtefact) =>
 
 /** Names the lesson a note belongs to, since each learner has one note per lesson. */
 const packMeta = (pack: PackArtefact) =>
-  [pack.manifest.week ? `Week ${pack.manifest.week}` : null, packTitle(pack), pack.manifest.subject, pack.manifest.grade]
+  [
+    pack.manifest.week ? `Week ${pack.manifest.week}` : null,
+    packTitle(pack),
+    pack.manifest.subject,
+    pack.manifest.grade,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -30,7 +35,7 @@ const ROW_BY_KIND = {
   waiting: { mark: "needsYou", markLabel: "Waiting for your review", action: "Review" },
 } as const;
 
-function PackRow({ pack, kind }: { kind: PackListKind; pack: PackArtefact; }) {
+function PackRow({ pack, kind }: { kind: PackListKind; pack: PackArtefact }) {
   const row = ROW_BY_KIND[kind];
   const learnerName = pack.learner_name ?? pack.learner_id ?? "A learner";
   const meta = packMeta(pack);
@@ -38,9 +43,7 @@ function PackRow({ pack, kind }: { kind: PackListKind; pack: PackArtefact; }) {
     <li className="flex items-center gap-4 border-t border-border px-4 py-3 first:border-t-0">
       <StatusMark kind={row.mark} label={row.markLabel} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-semibold text-foreground">
-          {learnerName}
-        </span>
+        <span className="text-sm font-semibold text-foreground">{learnerName}</span>
         <span className="text-xs text-muted-foreground">{meta}</span>
       </span>
       <Link
@@ -62,11 +65,7 @@ export function PendingPackList({ packs, isLoading, kind = "waiting" }: PendingP
     case "nothingApproved":
       return <Notice>No note has been approved yet.</Notice>;
     case "nothingWaiting":
-      return (
-        <Notice>
-          No notes are waiting. A learner&apos;s note arrives here once they answer the class test.
-        </Notice>
-      );
+      return <Notice>No notes are waiting. A learner&apos;s note arrives here once they answer the class test.</Notice>;
     case "packs":
       return (
         <ul className="border border-border bg-card">

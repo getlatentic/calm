@@ -31,7 +31,7 @@ export type WorkflowPhaseView = {
   total: number;
 };
 
-export type WorkflowProgress = { done: number; percent: number; total: number; };
+export type WorkflowProgress = { done: number; percent: number; total: number };
 
 function workflowRow(item: WorkflowItem, base: string): WorkflowRowView {
   const bits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(Boolean);
@@ -68,9 +68,7 @@ export function workflowProgress(
   summary: undefined | WorkflowSummary,
 ): WorkflowProgress {
   const total = summary?.total ?? phases.reduce((sum, phase) => sum + phase.items.length, 0);
-  const done =
-    summary?.done ??
-    phases.flatMap((phase) => phase.items).filter((item) => item.status === "done").length;
+  const done = summary?.done ?? phases.flatMap((phase) => phase.items).filter((item) => item.status === "done").length;
   const percent = summary?.pct ?? (total === 0 ? 0 : Math.round((done / total) * PERCENT));
   return { done, total, percent };
 }

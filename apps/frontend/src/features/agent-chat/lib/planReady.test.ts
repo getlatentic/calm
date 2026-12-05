@@ -2,11 +2,15 @@ import { expect, it } from "vitest";
 
 import { planHeldLine, planReadyLine } from "./planReady";
 
-const step = (minutes: null | number) => ({ step_id: `s${minutes}`, title: "Step", duration_minutes: minutes }) as never;
+const step = (minutes: null | number) =>
+  ({ step_id: `s${minutes}`, title: "Step", duration_minutes: minutes }) as never;
 
 it("says what the written plan holds", () => {
   expect(
-    planReadyLine({ steps: [step(10), step(30)], lesson_plan_objectives: [{ objective_text: "a" }, { objective_text: "b" }] }),
+    planReadyLine({
+      steps: [step(10), step(30)],
+      lesson_plan_objectives: [{ objective_text: "a" }, { objective_text: "b" }],
+    }),
   ).toBe("The plan is ready: 2 objectives, 2 steps, 40 minutes.");
 });
 

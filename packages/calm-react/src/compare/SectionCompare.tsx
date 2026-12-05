@@ -25,7 +25,9 @@ type Backing = {
 type SectionCompareProps = Backing & LeftColumn & RightColumn;
 
 function CellBlocks({ step }: { step: ComparePackStep | null }) {
-  if (!step) return <EmptyNote>No section here.</EmptyNote>;
+  if (!step) {
+    return <EmptyNote>No section here.</EmptyNote>;
+  }
   return (
     <>
       {step.blocks.map((block, index) => (
@@ -35,7 +37,7 @@ function CellBlocks({ step }: { step: ComparePackStep | null }) {
   );
 }
 
-function Cell({ step, label }: { label: string; step: ComparePackStep | null; }) {
+function Cell({ step, label }: { label: string; step: ComparePackStep | null }) {
   return (
     <CellLayout>
       {/* Stacked on a narrow screen, each note names itself; side by side, the sticky row does. */}
@@ -59,7 +61,9 @@ export function SectionCompare({
   onSurface = false,
 }: SectionCompareProps) {
   const rows = alignSections(left, right);
-  if (rows.length === 0) return <EmptyNote>Nothing to compare.</EmptyNote>;
+  if (rows.length === 0) {
+    return <EmptyNote>Nothing to compare.</EmptyNote>;
+  }
 
   return (
     <CompareLayout>

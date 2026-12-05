@@ -16,7 +16,7 @@ const TITLE: Record<EvaluationHypothesis, string> = { H1: "Revision-note reviews
 export function RaterQueuePage({ hypothesis }: { hypothesis: EvaluationHypothesis }) {
   const { session, isHydrated } = useRaterSession();
   const queue = useWorkQueuePage(session?.rater_id, workKindOf(hypothesis));
-  const {data} = queue.query;
+  const { data } = queue.query;
 
   return (
     <ListPage

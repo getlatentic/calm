@@ -26,7 +26,9 @@ export function AttachMenu({
   materials: readonly Material[];
   onToggle: (item: Attached) => void;
 }) {
-  if (materials.length === 0) return null;
+  if (materials.length === 0) {
+    return null;
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

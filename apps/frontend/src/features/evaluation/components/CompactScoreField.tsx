@@ -17,15 +17,7 @@ function FieldBox({ children }: { children: ReactNode }) {
   return <div className="space-y-2 rounded-none border border-border bg-white px-3 py-2.5">{children}</div>;
 }
 
-function FieldHeading({
-  label,
-  description,
-  selected,
-}: {
-  description?: string;
-  label: string;
-  selected: string;
-}) {
+function FieldHeading({ label, description, selected }: { description?: string; label: string; selected: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 space-y-1">
@@ -43,7 +35,7 @@ function ScoreButtons({ children }: { children: ReactNode }) {
   return <div className="flex gap-1.5">{children}</div>;
 }
 
-function ScaleEnds({ start, end }: { end: string; start: string; }) {
+function ScaleEnds({ start, end }: { end: string; start: string }) {
   return (
     <div className="flex items-center justify-between text-[11px] text-muted-foreground">
       <span>{start}</span>
@@ -53,23 +45,13 @@ function ScaleEnds({ start, end }: { end: string; start: string; }) {
 }
 
 /** Renders a compact discrete ordinal scale for dense rating sidebars. */
-export function CompactScoreField({
-  label,
-  description,
-  value,
-  options,
-  onChange,
-}: CompactScoreFieldProps) {
+export function CompactScoreField({ label, description, value, options, onChange }: CompactScoreFieldProps) {
   const choices = scoreChoices(options, value);
   const ends = scaleEnds(options);
 
   return (
     <FieldBox>
-      <FieldHeading
-        description={description}
-        label={label}
-        selected={selectedLabel(options, value)}
-      />
+      <FieldHeading description={description} label={label} selected={selectedLabel(options, value)} />
 
       <ScoreButtons>
         {choices.map(({ option, isSelected, variant }) => (

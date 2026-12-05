@@ -6,7 +6,11 @@ export function resolveSchoolPage<School>(input: {
   isLoading: boolean;
   school: School | undefined;
 }): SchoolPageView<School> {
-  if (input.isLoading) return { kind: "loading" };
-  if (input.isError || !input.school) return { kind: "notFound" };
+  if (input.isLoading) {
+    return { kind: "loading" };
+  }
+  if (input.isError || !input.school) {
+    return { kind: "notFound" };
+  }
   return { kind: "school", school: input.school };
 }

@@ -9,12 +9,7 @@ import type { ManualEntryLoad } from "../lib/manualEntryView";
 
 import { CreateBar, IssuesCard } from "./ManualPlanFooter";
 import { ExperimentLessonSection } from "./ManualPlanLessonCard";
-import {
-  EvaluationSummaryCard,
-  IntroCard,
-  ListFieldsCard,
-  ObjectivesCard,
-} from "./ManualPlanSections";
+import { EvaluationSummaryCard, IntroCard, ListFieldsCard, ObjectivesCard } from "./ManualPlanSections";
 
 type ManualPlanForm = ReturnType<typeof useManualPlanForm>;
 
@@ -28,9 +23,7 @@ export function ManualPlanHeading({ title }: { title: string }) {
   return (
     <header className="space-y-1">
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-      <p className="text-xs text-muted-foreground">
-        The lesson and its curriculum objective are fixed.
-      </p>
+      <p className="text-xs text-muted-foreground">The lesson and its curriculum objective are fixed.</p>
     </header>
   );
 }
@@ -80,12 +73,7 @@ function ManualPlanFields({
       <ListFieldsCard draft={draft} patch={patch} />
       {showIssues && <IssuesCard issues={issues} />}
       {form.createError && <ErrorLine>{form.createError}</ErrorLine>}
-      <CreateBar
-        creating={form.creating}
-        issues={issues}
-        label={createLabel}
-        onCreate={form.submit}
-      />
+      <CreateBar creating={form.creating} issues={issues} label={createLabel} onCreate={form.submit} />
     </>
   );
 }

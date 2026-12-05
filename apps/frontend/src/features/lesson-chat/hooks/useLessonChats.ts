@@ -31,15 +31,8 @@ export function useStartLessonChat(lessonId: string) {
 export function useSendLessonMessage(lessonId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      chatId,
-      text,
-      attached,
-    }: {
-      attached: readonly Attachment[];
-      chatId: string;
-      text: string;
-    }) => sendLessonMessage(lessonId, chatId, text, attached),
+    mutationFn: ({ chatId, text, attached }: { attached: readonly Attachment[]; chatId: string; text: string }) =>
+      sendLessonMessage(lessonId, chatId, text, attached),
     // The first message names the chat.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: lessonChatsKey(lessonId) });

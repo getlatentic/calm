@@ -12,7 +12,9 @@ export type HomeAnswer =
   | { kind: "notAskedYet" };
 
 export function resolveHomeAnswer(asked: null | string, topics: readonly Topic[]): HomeAnswer {
-  if (!asked) return { kind: "notAskedYet" };
+  if (!asked) {
+    return { kind: "notAskedYet" };
+  }
   const matched = matchTopics(asked, topics);
   if (matched.length === 0) {
     return {

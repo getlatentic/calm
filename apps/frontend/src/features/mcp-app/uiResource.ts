@@ -16,7 +16,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** The `ui://` resource a tool draws its result in, from the tool's metadata. */
 export function viewUriOf(tool: { _meta?: Record<string, unknown> }): null | string {
   const { _meta: meta } = tool;
-  if (!meta) return null;
+  if (!meta) {
+    return null;
+  }
   const nested = isRecord(meta.ui) ? meta.ui.resourceUri : undefined;
   const uri = typeof nested === "string" ? nested : meta["ui/resourceUri"];
   return typeof uri === "string" && uri.startsWith("ui://") ? uri : null;
@@ -70,7 +72,9 @@ export function contentSecurityPolicy(csp: ViewCsp): string {
 export function viewDocument(html: string, csp: ViewCsp): string {
   const meta = `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(csp)}">`;
   const head = /<head[^>]*>/i.exec(html);
-  if (!head) return `${meta}${html}`;
+  if (!head) {
+    return `${meta}${html}`;
+  }
   const end = head.index + head[0].length;
   return `${html.slice(0, end)}${meta}${html.slice(end)}`;
 }

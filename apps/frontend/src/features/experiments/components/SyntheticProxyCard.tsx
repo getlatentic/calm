@@ -8,9 +8,7 @@ const fmt = (value: null | number) => (value === null ? "—" : value.toFixed(2)
 
 function ProxyPanel({ children }: { children: ReactNode }) {
   return (
-    <div className="space-y-3 rounded-2xl border border-dashed border-primary/50 bg-accent/20 p-4">
-      {children}
-    </div>
+    <div className="space-y-3 rounded-2xl border border-dashed border-primary/50 bg-accent/20 p-4">{children}</div>
   );
 }
 
@@ -64,9 +62,7 @@ export function SyntheticProxyCard({ synthetic }: { synthetic: SyntheticRatingsS
       <ProxyHeader />
       <ProxyMean synthetic={synthetic} />
       {hasConditions && <ConditionMeans conditions={conditions} />}
-      <SmallNote italic>
-        A development dry run to pre-flight the pipeline. Not part of reported findings.
-      </SmallNote>
+      <SmallNote italic>A development dry run to pre-flight the pipeline. Not part of reported findings.</SmallNote>
     </ProxyPanel>
   );
 }

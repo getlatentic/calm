@@ -14,11 +14,15 @@ function StageOrder({ children }: { children: ReactNode }) {
 function StageRow({ row }: { row: StageRowView }) {
   return (
     <li className="flex gap-3">
-      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${row.ring}`}>{row.mark}</span>
+      <span
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${row.ring}`}
+      >
+        {row.mark}
+      </span>
       <div className="flex-1 border-b border-border/60 pb-3 last:border-b-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold text-foreground">{row.title}</p>
-          <span className={`text-[11px] font-semibold uppercase tracking-wide ${row.labelClass}`}>{row.label}</span>
+          <span className={`text-[11px] font-semibold tracking-wide uppercase ${row.labelClass}`}>{row.label}</span>
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{row.detail}</p>
         {row.action && (

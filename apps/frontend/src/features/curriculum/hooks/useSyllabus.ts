@@ -23,10 +23,7 @@ export type SyllabusView =
  * The syllabus of a class and subject for the browser to draw. Until the person opens or closes a
  * week for the selected lesson, the week of that lesson is open, and week 1 when none is selected.
  */
-export function useSyllabus(
-  tcsId: string | undefined,
-  selectedSessionId: string | undefined
-): SyllabusView {
+export function useSyllabus(tcsId: string | undefined, selectedSessionId: string | undefined): SyllabusView {
   const { currentWorkspace, teacherId } = useTeachingWorkspace();
   const { data: scheme, isLoading } = useSchemeOfWork(nonEmpty(tcsId) ?? currentWorkspace?.term_class_subject_id);
   const { data: plans } = useCoursePlanStatuses({
@@ -35,8 +32,12 @@ export function useSyllabus(
   });
   const [choice, setChoice] = useState<null | WeekChoice>(null);
 
-  if (isLoading) return { kind: "loading" };
-  if (!scheme || scheme.weeks.length === 0) return { kind: "empty" };
+  if (isLoading) {
+    return { kind: "loading" };
+  }
+  if (!scheme || scheme.weeks.length === 0) {
+    return { kind: "empty" };
+  }
 
   const plan = planBySession(plans);
   const open = openWeek(scheme.weeks, selectedSessionId, choice);
@@ -46,7 +47,6 @@ export function useSyllabus(
     weeks: scheme.weeks,
     planOf: (sessionId) => plan.get(sessionId),
     isOpen: (weekNumber) => open === weekNumber,
-    toggle: (weekNumber) =>
-      setChoice({ session: selectedSessionId, week: open === weekNumber ? null : weekNumber }),
+    toggle: (weekNumber) => setChoice({ session: selectedSessionId, week: open === weekNumber ? null : weekNumber }),
   };
 }

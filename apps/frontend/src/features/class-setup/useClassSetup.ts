@@ -30,7 +30,9 @@ function useSetUpClass({
   const { setWorkspace } = useTeachingWorkspace();
   return useMutation({
     mutationFn: () => {
-      if (!curriculum) throw new Error("Pick a curriculum.");
+      if (!curriculum) {
+        throw new Error("Pick a curriculum.");
+      }
       const subject = { course_id: curriculum.course_id, term: chosenTerm };
       return classroom
         ? addSubject(workspaceId, classroom.class_id, subject)

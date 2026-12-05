@@ -6,18 +6,12 @@ describe("madeMaterialRowsOf", () => {
   const labels = new Map([["quiz", "Quiz"]]);
 
   it("names each material and says where its review stands", () => {
-    const rows = madeMaterialRowsOf(
-      [{ id: "1", type: "quiz", review_status: "pending" }],
-      labels,
-    );
+    const rows = madeMaterialRowsOf([{ id: "1", type: "quiz", review_status: "pending" }], labels);
     expect(rows).toEqual([{ id: "1", name: "Quiz", standing: "Waiting for your review" }]);
   });
 
   it("falls back to the raw type when it has no label", () => {
-    const [row] = madeMaterialRowsOf(
-      [{ id: "2", type: "worksheet", review_status: "approved" }],
-      labels,
-    );
+    const [row] = madeMaterialRowsOf([{ id: "2", type: "worksheet", review_status: "approved" }], labels);
     expect(row.name).toBe("worksheet");
   });
 });

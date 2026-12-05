@@ -16,22 +16,14 @@ export type LessonContext = LessonContextParts;
  * (school · class · subject · grade · term — subtopic), plus the configured default
  * subtopic. Display-only — the context itself is chosen when the experiment is created.
  */
-export function SyntheticContextStep({
-  context,
-  defaults,
-}: {
-  context?: LessonContext;
-  defaults?: ResearchDefaults;
-}) {
+export function SyntheticContextStep({ context, defaults }: { context?: LessonContext; defaults?: ResearchDefaults }) {
   const line = contextLine(context);
   return (
     <div className="flex items-start gap-3">
       <StepNumber number={1} />
       <div className="space-y-0.5">
         <p className="text-xs font-semibold text-foreground">Lesson context (subtopic)</p>
-        <ContextLine>
-          {line}
-        </ContextLine>
+        <ContextLine>{line}</ContextLine>
         {defaults && (
           <ContextLine>
             Configured default: {defaults.term} · {defaults.subtopic}

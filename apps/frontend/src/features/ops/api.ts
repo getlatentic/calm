@@ -58,13 +58,10 @@ export type OpsActionResponse = {
   status?: null | string;
 };
 
-const post = (path: string) =>
-  apiFetch<OpsActionResponse>(path, { method: "POST" });
+const post = (path: string) => apiFetch<OpsActionResponse>(path, { method: "POST" });
 
 function query(params: Record<string, null | string | undefined>): string {
-  const present = Object.entries(params).filter(
-    (entry): entry is [string, string] => Boolean(entry[1]),
-  );
+  const present = Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]));
   return new URLSearchParams(present).toString();
 }
 
@@ -77,8 +74,6 @@ export const opsApi = {
       `/ops/executions?${query({ status, page: String(page), page_size: String(PAGE_SIZE) })}`,
     ),
   cancelJob: (jobId: string) => post(`/ops/jobs/${encodeURIComponent(jobId)}/cancel`),
-  redispatch: (executionId: string) =>
-    post(`/ops/executions/${encodeURIComponent(executionId)}/redispatch`),
-  cancel: (executionId: string) =>
-    post(`/ops/executions/${encodeURIComponent(executionId)}/cancel`),
+  redispatch: (executionId: string) => post(`/ops/executions/${encodeURIComponent(executionId)}/redispatch`),
+  cancel: (executionId: string) => post(`/ops/executions/${encodeURIComponent(executionId)}/cancel`),
 };

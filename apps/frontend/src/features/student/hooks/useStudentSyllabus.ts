@@ -9,16 +9,9 @@ import {
   listPackStatuses,
   listSubmissions,
 } from "@/features/student/api/exitAssessment";
-import {
-  buildSubjects,
-  type SyllabusFacts,
-} from "@/features/student/lib/syllabus";
+import { buildSubjects, type SyllabusFacts } from "@/features/student/lib/syllabus";
 
-export type {
-  LessonStatus,
-  SubjectSyllabus,
-  SyllabusLesson,
-} from "@/features/student/lib/syllabus";
+export type { LessonStatus, SubjectSyllabus, SyllabusLesson } from "@/features/student/lib/syllabus";
 
 /**
  * The student's syllabus, grouped by subject. Lessons come from the approved lesson
@@ -53,33 +46,26 @@ function useReleasedVersions(versionIds: readonly string[]) {
     enabled: versionIds.length > 0,
   });
   return useMemo(
-    () =>
-      new Set(
-        (releaseQuery.data ?? []).filter((row) => row.released).map((row) => row.plan_version_id)
-      ),
-    [releaseQuery.data]
+    () => new Set((releaseQuery.data ?? []).filter((row) => row.released).map((row) => row.plan_version_id)),
+    [releaseQuery.data],
   );
 }
 
-export const useStudentSyllabus = (
-  studentId: null | string,
-  packs: ArtefactSummary[]
-) => {
+export const useStudentSyllabus = (studentId: null | string, packs: ArtefactSummary[]) => {
   const { lessonsQuery, submissionsQuery, packStatusesQuery } = useSyllabusQueries(studentId);
-  const versionIds = useMemo(
-    () => (lessonsQuery.data ?? []).map((lesson) => lesson.version_id),
-    [lessonsQuery.data]
-  );
+  const versionIds = useMemo(() => (lessonsQuery.data ?? []).map((lesson) => lesson.version_id), [lessonsQuery.data]);
   const releasedVersions = useReleasedVersions(versionIds);
 
   const facts = useMemo<SyllabusFacts>(
     () => ({
       packByVersion: new Map(packs.filter((pack) => pack.plan_version_id).map((pack) => [pack.plan_version_id, pack])),
-      packStatusByVersion: new Map((packStatusesQuery.data ?? []).map((row) => [row.plan_version_id, row.review_status])),
+      packStatusByVersion: new Map(
+        (packStatusesQuery.data ?? []).map((row) => [row.plan_version_id, row.review_status]),
+      ),
       submittedVersions: new Set((submissionsQuery.data ?? []).map((row) => row.plan_version_id)),
       releasedVersions,
     }),
-    [packs, packStatusesQuery.data, submissionsQuery.data, releasedVersions]
+    [packs, packStatusesQuery.data, submissionsQuery.data, releasedVersions],
   );
   const subjects = useMemo(() => buildSubjects(lessonsQuery.data ?? [], facts), [lessonsQuery.data, facts]);
 

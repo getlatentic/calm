@@ -12,10 +12,10 @@ export function RoleMain({ children }: { children: ReactNode }) {
   return <main className="flex w-full flex-col gap-8 py-8">{children}</main>;
 }
 
-export function RoleHeader({ eyebrow, title, lede }: { eyebrow: string; lede: string; title: string; }) {
+export function RoleHeader({ eyebrow, title, lede }: { eyebrow: string; lede: string; title: string }) {
   return (
     <header className="space-y-2">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</div>
+      <div className="text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">{eyebrow}</div>
       <h1 className="text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{lede}</p>
     </header>

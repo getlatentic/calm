@@ -1,12 +1,7 @@
 import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import {
-  buildInitialDrafts,
-  H2CandidateDrafts,
-  H2RubricFormValues,
-  sectionFormKey,
-} from "../services/h2Rating";
+import { buildInitialDrafts, H2CandidateDrafts, H2RubricFormValues, sectionFormKey } from "../services/h2Rating";
 import { getCompactLearnerTraits } from "../services/raterPresentation";
 import { EvaluationNoteFields, H2CandidateScoresSaveRequest, H2PacketDetail } from "../types";
 import { h2FormDefaults } from "./h2Payload";
@@ -33,7 +28,7 @@ function useH2Packet(detail: H2PacketDetail) {
     seed: useMemo(() => buildInitialDrafts(detail), [detail]),
     traits: useMemo(
       () => getCompactLearnerTraits(detail.focal_learner.preferences),
-      [detail.focal_learner.preferences]
+      [detail.focal_learner.preferences],
     ),
   };
 }
@@ -63,9 +58,7 @@ export function useH2Rating(args: UseH2RatingArgs): {
   const navigation = useH2Navigation(detail.sections, candidates, seed);
   const current = stepAt(detail.sections, navigation.activeIndex);
   const liveSection = () =>
-    current.kind === "section"
-      ? drafts.withLiveSection(sectionFormKey(current.index))
-      : drafts.accumulated;
+    current.kind === "section" ? drafts.withLiveSection(sectionFormKey(current.index)) : drafts.accumulated;
 
   const goToStep = (index: number) => {
     drafts.commit(liveSection());

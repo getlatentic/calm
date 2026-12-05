@@ -29,7 +29,7 @@ export type StudySession = {
 };
 
 /** A guest's earlier session, for the sidebar. */
-export type SessionSummary = { created_at: string; session_id: string; status: SessionStatus; title: string; };
+export type SessionSummary = { created_at: string; session_id: string; status: SessionStatus; title: string };
 
 /** The tutor's answer about one section. */
 export type TutorReply = { answer: string; refused: boolean };
@@ -39,9 +39,11 @@ const GUEST_HEADER = "x-self-study-guest";
 
 /** The reason a refused request gives (`too_many_requests`, `guest_unknown`, …), if any. */
 export function refusalOf(error: unknown): null | string {
-  if (!(error instanceof Error)) return null;
+  if (!(error instanceof Error)) {
+    return null;
+  }
   try {
-    const {detail} = (JSON.parse(error.message) as { detail?: unknown });
+    const { detail } = JSON.parse(error.message) as { detail?: unknown };
     return typeof detail === "string" ? detail : null;
   } catch {
     return null;
@@ -50,7 +52,9 @@ export function refusalOf(error: unknown): null | string {
 
 async function guestToken(): Promise<string> {
   const kept = localStorage.getItem(GUEST_KEY);
-  if (kept) return kept;
+  if (kept) {
+    return kept;
+  }
   const { guest_token: token } = await apiFetch<{ guest_token: string }>("/self-study/guests", { method: "POST" });
   localStorage.setItem(GUEST_KEY, token);
   return token;
@@ -66,7 +70,9 @@ async function asGuest<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     return await send();
   } catch (error) {
-    if (refusalOf(error) !== "guest_unknown") throw error;
+    if (refusalOf(error) !== "guest_unknown") {
+      throw error;
+    }
     localStorage.removeItem(GUEST_KEY);
     return send();
   }

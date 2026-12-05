@@ -13,7 +13,7 @@ export function sideView(clearly: number, slightly: number, of: number): SideVie
   return { share: shareOf(chosen, of), clearly, showClearly: chosen > 0 };
 }
 
-export type Part2Row = { id: string; name: string; p0: SideView; p1: SideView; same: Share; };
+export type Part2Row = { id: string; name: string; p0: SideView; p1: SideView; same: Share };
 
 /** Part 2: each criterion's comparisons split by the note preferred. */
 export function part2Rows(results: LessonResults, criteria: readonly InstrumentCriterion[]): Part2Row[] {

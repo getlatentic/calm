@@ -19,7 +19,9 @@ export function useChangePassword() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setMismatch(next !== again);
-    if (next === again) change.mutate();
+    if (next === again) {
+      change.mutate();
+    }
   };
   return { current, setCurrent, next, setNext, again, setAgain, mismatch, change, submit };
 }

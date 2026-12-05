@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-type EditDay = { id: string; period_number: number; subtopic_title: null | string; };
+type EditDay = { id: string; period_number: number; subtopic_title: null | string };
 
 export type EditState =
-  | { currentTopic: string; type: "WEEK"; weekId: string; }
-  | { day: EditDay; type: "EDIT_DAY"; }
+  | { currentTopic: string; type: "WEEK"; weekId: string }
+  | { day: EditDay; type: "EDIT_DAY" }
   | { type: "ADD_DAY"; weekId: string }
   | { type: "IDLE" };
 

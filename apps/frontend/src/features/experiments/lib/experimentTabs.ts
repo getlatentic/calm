@@ -75,9 +75,13 @@ const ENDED_TAB_LABEL: Record<string, null | string> = {
 };
 
 export function tabsFor(isEnded: boolean): Tab[] {
-  if (!isEnded) return [...TABS];
+  if (!isEnded) {
+    return [...TABS];
+  }
   return TABS.flatMap((tab) => {
-    if (!(tab.slug in ENDED_TAB_LABEL)) return [tab];
+    if (!(tab.slug in ENDED_TAB_LABEL)) {
+      return [tab];
+    }
     const label = ENDED_TAB_LABEL[tab.slug];
     return label ? [{ ...tab, label }] : [];
   });
@@ -104,23 +108,34 @@ const PREVIEW_ROUTE_LABEL: Record<string, string> = {
  * advance it; that shows as the orthogonal "Rehearsed" chip instead.
  */
 export function lifecycleIndex(experiment: ExperimentDetail | undefined): number {
-  if (experiment?.lifecycle_status === "ended") return 4;
+  if (experiment?.lifecycle_status === "ended") {
+    return 4;
+  }
   const mode = experiment?.evaluation_mode;
-  if (mode === "live" || mode === "mixed") return 3;
+  if (mode === "live" || mode === "mixed") {
+    return 3;
+  }
   const executions = experiment?.executions ?? [];
-  if (executions.some((e) => /run|queue|pending|progress/i.test(e.status))) return 1;
-  if (executions.some((e) => /succeed|complete|done/i.test(e.status))) return 2;
+  if (executions.some((e) => /run|queue|pending|progress/i.test(e.status))) {
+    return 1;
+  }
+  if (executions.some((e) => /succeed|complete|done/i.test(e.status))) {
+    return 2;
+  }
   return 0;
 }
-
 
 /** The tab that owns the path: the most specific match, or null for a preview sub-route. */
 export function activeTabSlug(tabs: readonly Tab[], base: string, pathname: string): null | string {
   return tabs.reduce<null | string>((best, tab) => {
     const href = base + tab.slug;
     const match = tab.slug === "" ? pathname === base : pathname.startsWith(href);
-    if (!match) return best;
-    if (best === null) return tab.slug;
+    if (!match) {
+      return best;
+    }
+    if (best === null) {
+      return tab.slug;
+    }
     return tab.slug.length >= best.length ? tab.slug : best;
   }, null);
 }

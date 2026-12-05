@@ -13,7 +13,9 @@ gsap.registerPlugin(useGSAP);
 export function useChatEntrance(scope: RefObject<HTMLElement | null>, arriving: boolean) {
   useGSAP(
     () => {
-      if (!arriving) return undefined;
+      if (!arriving) {
+        return undefined;
+      }
       const media = gsap.matchMedia();
       media.add("(prefers-reduced-motion: no-preference)", () => {
         gsap

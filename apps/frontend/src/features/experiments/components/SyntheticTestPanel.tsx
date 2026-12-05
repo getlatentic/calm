@@ -17,12 +17,10 @@ function FinePrint({ children }: { children: ReactNode }) {
 function PanelIntro() {
   return (
     <div className="space-y-1">
-      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-        Pre-test (synthetic) — dry run
-      </p>
+      <p className="text-xs font-semibold tracking-wide text-primary uppercase">Pre-test (synthetic) — dry run</p>
       <FinePrint>
-        A teacher-in-the-loop rehearsal of the pipeline with synthetic students + expert-teacher
-        raters. Independent of the real focal learners and real raters.
+        A teacher-in-the-loop rehearsal of the pipeline with synthetic students + expert-teacher raters. Independent of
+        the real focal learners and real raters.
       </FinePrint>
     </div>
   );
@@ -34,9 +32,7 @@ function FullLoop({ children }: { children: ReactNode }) {
 
 function StatusMessage({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-      {children}
-    </p>
+    <p className="rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{children}</p>
   );
 }
 
@@ -76,9 +72,7 @@ function GenerateSteps({ harness }: { harness: Harness }) {
         pending={harness.launching}
         onClick={harness.generateH1}
       />
-      <StepHint>
-        Compiles C0–C3 from the approved lesson plan and stages C4 (a copy of C3) for review.
-      </StepHint>
+      <StepHint>Compiles C0–C3 from the approved lesson plan and stages C4 (a copy of C3) for review.</StepHint>
 
       <HarnessStep
         disabled={harness.busy}
@@ -105,9 +99,7 @@ function PersonaliseSteps({ harness }: { harness: Harness }) {
         onClick={harness.answerDiagnostic}
       />
       {needsBasePack && (
-        <StepHint tone="warning">
-          Approve the class-level base pack first to unlock the synthetic class.
-        </StepHint>
+        <StepHint tone="warning">Approve the class-level base pack first to unlock the synthetic class.</StepHint>
       )}
 
       <HarnessStep
@@ -155,29 +147,31 @@ export function SyntheticTestPanel({
   const harness = useSyntheticHarness(experimentId, readiness);
 
   return (
-    <Card className="[--card-spacing:--spacing(4)]"><CardContent className="space-y-4">
-      <PanelIntro />
+    <Card className="[--card-spacing:--spacing(4)]">
+      <CardContent className="space-y-4">
+        <PanelIntro />
 
-      <SyntheticRunStatus progress={harness.progress} />
+        <SyntheticRunStatus progress={harness.progress} />
 
-      <Stack gap={3}>
-        <SyntheticContextStep context={context} defaults={harness.defaults} />
-        <GenerateSteps harness={harness} />
-        <PersonaliseSteps harness={harness} />
-        <EvaluateStep harness={harness} />
-      </Stack>
+        <Stack gap={3}>
+          <SyntheticContextStep context={context} defaults={harness.defaults} />
+          <GenerateSteps harness={harness} />
+          <PersonaliseSteps harness={harness} />
+          <EvaluateStep harness={harness} />
+        </Stack>
 
-      <FullLoop>
-        <Button disabled={harness.busy} isLoading={harness.looping} size="sm" onClick={harness.runFullLoop}>
-          Run full synthetic loop (teacher → export → rate)
-        </Button>
-        <FinePrint>
-          One click runs the teacher review + rating and auto-exports packets (C0–C3 ship
-          immediately; C4 ships once the teacher approves it). Generate the packs (step 2) first.
-        </FinePrint>
-      </FullLoop>
+        <FullLoop>
+          <Button disabled={harness.busy} isLoading={harness.looping} size="sm" onClick={harness.runFullLoop}>
+            Run full synthetic loop (teacher → export → rate)
+          </Button>
+          <FinePrint>
+            One click runs the teacher review + rating and auto-exports packets (C0–C3 ship immediately; C4 ships once
+            the teacher approves it). Generate the packs (step 2) first.
+          </FinePrint>
+        </FullLoop>
 
-      {harness.status && <StatusMessage>{harness.status}</StatusMessage>}
-    </CardContent></Card>
+        {harness.status && <StatusMessage>{harness.status}</StatusMessage>}
+      </CardContent>
+    </Card>
   );
 }

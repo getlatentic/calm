@@ -19,7 +19,8 @@ describe("experimentsPageView", () => {
   });
 
   it("shows the active filter count only when there is one", () => {
-    const view = (filterCount: number) => experimentsPageView({ title: "t", hypothesis: undefined, total: 1, filterCount });
+    const view = (filterCount: number) =>
+      experimentsPageView({ title: "t", hypothesis: undefined, total: 1, filterCount });
     expect(view(0).filtersLabel).toBe("");
     expect(view(3).filtersLabel).toBe(" (3)");
   });

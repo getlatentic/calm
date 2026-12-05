@@ -26,7 +26,11 @@ export function useExperimentOverview(experimentId: string): ExperimentOverview 
   const stats = useExperimentStatistics(experiment?.experiment_id ?? null).data ?? undefined;
   const snapshot = useExperimentWorkflow(experiment?.experiment_id ?? null).data;
 
-  if (experimentQuery.isLoading) return { kind: "loading" };
-  if (experimentQuery.isError || !experiment) return { kind: "missing" };
+  if (experimentQuery.isLoading) {
+    return { kind: "loading" };
+  }
+  if (experimentQuery.isError || !experiment) {
+    return { kind: "missing" };
+  }
   return { kind: "ready", experiment, stats, snapshot };
 }

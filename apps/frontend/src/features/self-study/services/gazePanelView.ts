@@ -1,10 +1,10 @@
 import { type GazeSlot, type SessionState, TRAIL_SPAN_MS } from "@calm/attention";
 
-export type GazeLook = { dot: string; label: string; };
+export type GazeLook = { dot: string; label: string };
 
-type PauseControl = { camera: boolean; label: string; paused: boolean; };
+type PauseControl = { camera: boolean; label: string; paused: boolean };
 
-export type GazeControls = { canStop: boolean; dataLabel: string; pause: null | PauseControl; };
+export type GazeControls = { canStop: boolean; dataLabel: string; pause: null | PauseControl };
 
 export type TrailView = {
   awaySeconds: number;
@@ -37,32 +37,58 @@ export const SLOT_COLOUR: Record<GazeSlot, string> = {
 
 /** What the panel says gaze is doing now. A check-in on screen pauses counting. */
 export function lookOf(state: SessionState, last: GazeSlot | undefined): GazeLook {
-  if (state.phase === "review") return { label: "Focus support stopped", dot: "bg-faint" };
-  if (state.phase !== "active") return { label: "Focus support off", dot: "bg-faint" };
-  if (state.sensor.consent === "paused") return { label: "Focus support paused", dot: "bg-faint" };
-  if (state.overlay !== null) return { label: "Paused during the check-in", dot: "bg-faint" };
-  if (last === "away") return { label: "Looking away from the lesson", dot: "bg-warning" };
-  if (last === "noface") return { label: "No face in view", dot: "bg-warning" };
-  if (last === "on") return { label: "Looking at the lesson", dot: "bg-success" };
-  if (last === "neutral") return { label: "Looking at the chat", dot: "bg-faint" };
+  if (state.phase === "review") {
+    return { label: "Focus support stopped", dot: "bg-faint" };
+  }
+  if (state.phase !== "active") {
+    return { label: "Focus support off", dot: "bg-faint" };
+  }
+  if (state.sensor.consent === "paused") {
+    return { label: "Focus support paused", dot: "bg-faint" };
+  }
+  if (state.overlay !== null) {
+    return { label: "Paused during the check-in", dot: "bg-faint" };
+  }
+  if (last === "away") {
+    return { label: "Looking away from the lesson", dot: "bg-warning" };
+  }
+  if (last === "noface") {
+    return { label: "No face in view", dot: "bg-warning" };
+  }
+  if (last === "on") {
+    return { label: "Looking at the lesson", dot: "bg-success" };
+  }
+  if (last === "neutral") {
+    return { label: "Looking at the chat", dot: "bg-faint" };
+  }
   return { label: "Not sure where you’re looking", dot: "bg-faint" };
 }
 
 export function sourceOf(state: SessionState): null | string {
-  if (state.phase !== "active") return null;
+  if (state.phase !== "active") {
+    return null;
+  }
   const paused = state.sensor.consent === "paused";
-  if (state.sensor.kind === "replay") return paused ? "Recorded gaze · paused" : "Recorded gaze";
-  if (state.sensor.kind === "camera") return paused ? "Camera off while paused" : "Camera on";
+  if (state.sensor.kind === "replay") {
+    return paused ? "Recorded gaze · paused" : "Recorded gaze";
+  }
+  if (state.sensor.kind === "camera") {
+    return paused ? "Camera off while paused" : "Camera on";
+  }
   return null;
 }
 
 export function pauseLabel(camera: boolean, paused: boolean): string {
-  if (camera) return paused ? "Resume camera" : "Pause camera";
+  if (camera) {
+    return paused ? "Resume camera" : "Pause camera";
+  }
   return paused ? "Resume" : "Pause";
 }
 
 function controlsOf(state: SessionState, unseen: number): GazeControls | null {
-  if (state.phase === "idle") return null;
+  if (state.phase === "idle") {
+    return null;
+  }
   const paused = state.sensor.consent === "paused";
   const sensing = state.phase === "active" && (state.sensor.consent === "granted" || paused);
   const camera = state.sensor.kind === "camera";
@@ -75,7 +101,8 @@ function controlsOf(state: SessionState, unseen: number): GazeControls | null {
 
 function trailOf(trail: readonly GazeSlot[], counting: boolean, dwellMs: number): TrailView {
   const span = Math.round(TRAIL_SPAN_MS / 1000);
-  const seconds = (...kinds: GazeSlot[]) => Math.round((trail.filter((slot) => kinds.includes(slot)).length * span) / trail.length);
+  const seconds = (...kinds: GazeSlot[]) =>
+    Math.round((trail.filter((slot) => kinds.includes(slot)).length * span) / trail.length);
   return {
     colours: trail.map((slot) => SLOT_COLOUR[slot]),
     dimmed: !counting,
@@ -83,12 +110,14 @@ function trailOf(trail: readonly GazeSlot[], counting: boolean, dwellMs: number)
     onLessonSeconds: seconds("on"),
     awaySeconds: seconds("away", "noface"),
     unsureSeconds: seconds("unknown"),
-    note: counting ? `Check-in offered after about ${Math.round(dwellMs / 1000)} s looking away.` : "Not counted while you answer.",
+    note: counting
+      ? `Check-in offered after about ${Math.round(dwellMs / 1000)} s looking away.`
+      : "Not counted while you answer.",
   };
 }
 
 export function gazePanelView(state: SessionState, unseen: number, dwellMs: number): GazePanelView {
-  const {trail} = state;
+  const { trail } = state;
   const active = state.phase === "active";
   const counting = state.overlay === null && state.sensor.consent === "granted";
   return {

@@ -19,12 +19,7 @@ export function RaterMobileBar({
 }) {
   return (
     <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3 backdrop-blur min-[1200px]:hidden">
-      <Button
-        aria-expanded={isDrawerOpen}
-        className={BAR_CLASS}
-        variant="outline"
-        onClick={onOpenDrawer}
-      >
+      <Button aria-expanded={isDrawerOpen} className={BAR_CLASS} variant="outline" onClick={onOpenDrawer}>
         Menu
       </Button>
       <span className="text-sm font-semibold text-muted-foreground">{laneLabel[hypothesis]}</span>

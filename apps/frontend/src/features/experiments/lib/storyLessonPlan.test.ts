@@ -16,9 +16,7 @@ describe("lessonPlanView", () => {
   });
 
   it("shows each part that has content", () => {
-    const view = lessonPlanView(
-      plan({ lesson_plan_objectives: [{}], references: ["r"], steps: [{}] }),
-    );
+    const view = lessonPlanView(plan({ lesson_plan_objectives: [{}], references: ["r"], steps: [{}] }));
     expect(view).toMatchObject({ showObjectives: true, showReferences: true, showSteps: true });
   });
 });

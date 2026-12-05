@@ -19,10 +19,7 @@ export function MaterialCard({
 }) {
   const isApproved = material.approvedVersion !== null;
   return (
-    <li
-      className="rounded-xl border border-border bg-card px-4 py-3"
-      data-material={material.contentId}
-    >
+    <li className="rounded-xl border border-border bg-card px-4 py-3" data-material={material.contentId}>
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="mr-auto text-sm font-semibold text-foreground">{material.label}</h3>
         <ApprovalBadge approved={isApproved} />

@@ -4,7 +4,9 @@ export type ClassStanding = "empty" | "filled" | "unknown";
 
 /** Unknown until the first page arrives, so the table's skeleton shows meanwhile. */
 export function classStanding(classSize: number | undefined): ClassStanding {
-  if (classSize === undefined) return "unknown";
+  if (classSize === undefined) {
+    return "unknown";
+  }
   return classSize > 0 ? "filled" : "empty";
 }
 

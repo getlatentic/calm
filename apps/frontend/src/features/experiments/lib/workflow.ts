@@ -6,13 +6,7 @@
  * the Python `workflow_service.py` — this file only types the wire payload.
  */
 
-export type WorkflowStatusKind =
-  | "done"
-  | "failed"
-  | "in_progress"
-  | "not_applicable"
-  | "pending"
-  | "ready";
+export type WorkflowStatusKind = "done" | "failed" | "in_progress" | "not_applicable" | "pending" | "ready";
 
 /** One row inside a phase. */
 export type WorkflowItem = {

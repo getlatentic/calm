@@ -55,7 +55,7 @@ const CHECK_LOOK = {
   unmet: { tone: "text-destructive", glyph: "✕", word: "Not met" },
 } as const;
 
-export function CheckRow({ passed, label, message }: { label: string; message?: string; passed: boolean; }) {
+export function CheckRow({ passed, label, message }: { label: string; message?: string; passed: boolean }) {
   const look = CHECK_LOOK[passed ? "passed" : "unmet"];
   const unmetMessage = passed ? undefined : message;
   return (
@@ -80,7 +80,7 @@ export function PassageList({ children }: { children: ReactNode }) {
   return <div className="mt-1.5 space-y-1.5">{children}</div>;
 }
 
-export function PassageGroup({ label, children }: { children: ReactNode; label: string; }) {
+export function PassageGroup({ label, children }: { children: ReactNode; label: string }) {
   return (
     <Collapsible className="border-l-2 border-border pl-2">
       <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground">{label}</CollapsibleTrigger>

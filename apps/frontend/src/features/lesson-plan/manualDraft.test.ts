@@ -15,13 +15,13 @@ const CURRICULUM: CurriculumObjectiveOption[] = [
     objective_order: 1,
   },
 ];
-const byId = new Map(
-  CURRICULUM.map((option) => [option.curriculum_objective_id, option]),
-);
+const byId = new Map(CURRICULUM.map((option) => [option.curriculum_objective_id, option]));
 
 function stepOfKind(steps: Record<string, unknown>[], kind: string) {
   const found = steps.find((step) => step.step_kind === kind);
-  if (!found) throw new Error(`The plan has no ${kind} step.`);
+  if (!found) {
+    throw new Error(`The plan has no ${kind} step.`);
+  }
   return found;
 }
 
@@ -71,9 +71,7 @@ describe("buildManualSessionPlanContent", () => {
       expect(step.activities).toEqual([]);
       expect(step.blocks).toBeDefined();
     });
-    expect(
-      stepOfKind(steps, "evaluation").instructional_type,
-    ).toBe("check");
+    expect(stepOfKind(steps, "evaluation").instructional_type).toBe("check");
   });
 
   it("a procedure core step has explanation + worked_example + practice", () => {
@@ -88,11 +86,7 @@ describe("buildManualSessionPlanContent", () => {
     const steps = content.steps as Record<string, unknown>[];
     const core = stepOfKind(steps, "core");
     const blocks = core.blocks as Record<string, unknown>[];
-    expect(blocks.map((block) => block.type)).toEqual([
-      "explanation",
-      "worked_example",
-      "practice",
-    ]);
+    expect(blocks.map((block) => block.type)).toEqual(["explanation", "worked_example", "practice"]);
     expect(core.instructional_type).toBe("explain_example_practice");
   });
 
@@ -117,9 +111,7 @@ describe("manualDraftIssues", () => {
     draft.objectives[0].curriculumObjectiveId = "";
     draft.objectives[0].kcType = "procedure";
     const issues = manualDraftIssues(draft);
-    expect(issues.some((issue) => issue.includes("curriculum objective"))).toBe(
-      true,
-    );
+    expect(issues.some((issue) => issue.includes("curriculum objective"))).toBe(true);
     expect(issues.some((issue) => issue.includes("worked example"))).toBe(true);
   });
 });

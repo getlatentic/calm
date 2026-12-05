@@ -4,11 +4,7 @@ import type { PlanVersionSummary } from "../hooks/useSessionPlans";
 
 import { sourceLabel, statusWord, versionsOfPlan } from "./planVersions";
 
-const summary = (
-  version_id: string,
-  plan_id: string,
-  created_at: string,
-): PlanVersionSummary =>
+const summary = (version_id: string, plan_id: string, created_at: string): PlanVersionSummary =>
   ({ version_id, plan_id, created_at, status: "draft" }) as PlanVersionSummary;
 
 it("numbers one plan's versions from the oldest, leaving out another plan's", () => {
@@ -18,9 +14,7 @@ it("numbers one plan's versions from the oldest, leaving out another plan's", ()
     summary("V1", "P1", "2026-11-01T00:00:00Z"),
   ];
 
-  expect(
-    versionsOfPlan(all, "P1").map((v) => [v.version_id, v.number]),
-  ).toEqual([
+  expect(versionsOfPlan(all, "P1").map((v) => [v.version_id, v.number])).toEqual([
     ["V1", 1],
     ["V3", 2],
   ]);

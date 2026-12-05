@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 
-import {
-  COMMENT_EVENT,
-  type ViewComment,
-} from "@/features/mcp-app/viewMessage";
+import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
 import { ChatComposer } from "@/shared/components/chat/ChatComposer";
 import { Button } from "@/shared/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
@@ -13,7 +10,15 @@ import type { ChatHighlight } from "./chatApi";
 
 import { ChatPicker } from "./ChatPicker";
 import { ChatTranscript } from "./ChatTranscript";
-import { ComposerDock, ConversationLayout, PointingBar, PointingLabel, PointingText, SheetBody, StopPointingButton } from "./ConversationParts";
+import {
+  ComposerDock,
+  ConversationLayout,
+  PointingBar,
+  PointingLabel,
+  PointingText,
+  SheetBody,
+  StopPointingButton,
+} from "./ConversationParts";
 import { useContentConversation } from "./useContentConversation";
 
 type ContentConversationInput = {
@@ -101,9 +106,13 @@ function useOpenOnComment({
   useEffect(() => {
     const onComment = (event: Event) => {
       const comment = (event as CustomEvent<ViewComment>).detail;
-      if (comment.contentId !== contentId) return;
+      if (comment.contentId !== contentId) {
+        return;
+      }
       comment.taken = true;
-      if (!open) setHeld(comment);
+      if (!open) {
+        setHeld(comment);
+      }
       setOpen(true);
     };
     window.addEventListener(COMMENT_EVENT, onComment);
@@ -130,7 +139,14 @@ export function ContentChat({
   // held here and handed to the conversation once it is on screen.
   const [held, setHeld] = useState<null | ViewComment>(null);
   useOpenOnComment({ contentId, open, setOpen, setHeld });
-  const conversation = { contentId, open, highlight, onSent, heldComment: held, onHeldCommentTaken: () => setHeld(null) };
+  const conversation = {
+    contentId,
+    open,
+    highlight,
+    onSent,
+    heldComment: held,
+    onHeldCommentTaken: () => setHeld(null),
+  };
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
@@ -142,7 +158,7 @@ export function ContentChat({
           side="right"
         >
           <SheetHeader className="border-b border-border px-5 py-4">
-            <SheetTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
+            <SheetTitle className="text-xs font-semibold tracking-[0.16em] text-muted-foreground/70 uppercase">
               Chat
             </SheetTitle>
           </SheetHeader>

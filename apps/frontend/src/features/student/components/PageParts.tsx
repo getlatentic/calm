@@ -11,7 +11,7 @@ export function PageHeading({ children }: { children: ReactNode }) {
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">{children}</p>;
+  return <p className="text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">{children}</p>;
 }
 
 export function Title({ children }: { children: ReactNode }) {
@@ -38,7 +38,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   return <p className="text-sm text-destructive">{children}</p>;
 }
 
-export function BackLink({ href, children }: { children: ReactNode; href: string; }) {
+export function BackLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link className="text-sm text-primary hover:underline" href={href}>
       {children}

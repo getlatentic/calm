@@ -9,10 +9,7 @@ type H1RubricFormProps = {
   detail: H1PacketDetail;
   isSaving: boolean;
   nextPacketHref?: string;
-  onSubmit: (payload: {
-    notes?: EvaluationNoteFields | null;
-    rubric_scores: Record<string, number>;
-  }) => Promise<void>;
+  onSubmit: (payload: { notes?: EvaluationNoteFields | null; rubric_scores: Record<string, number> }) => Promise<void>;
 };
 
 /**

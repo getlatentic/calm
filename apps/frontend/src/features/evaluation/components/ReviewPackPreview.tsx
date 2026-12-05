@@ -23,7 +23,7 @@ export function ReviewPackPreview({
   showStepNavigator = false,
   anchorPrefix = "review-pack",
 }: ReviewPackPreviewProps) {
-  const {manifest} = pack;
+  const { manifest } = pack;
   const view = reviewPackView(manifest, showStepNavigator);
   const anchorOf = (index: number) => stepAnchor(anchorPrefix, index);
 
@@ -35,12 +35,7 @@ export function ReviewPackPreview({
         {view.hasMisconceptions && <MisconceptionList items={view.misconceptions} />}
         <StepList>
           {manifest.steps.map((step, index) => (
-            <ReviewPackStepCard
-              key={step.step_id}
-              anchorId={anchorOf(index)}
-              step={step}
-              tone={tone}
-            />
+            <ReviewPackStepCard key={step.step_id} anchorId={anchorOf(index)} step={step} tone={tone} />
           ))}
         </StepList>
       </CardContent>

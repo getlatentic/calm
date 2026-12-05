@@ -33,7 +33,9 @@ export function DiagnosticRevisionChatPanel({
   const cannotSend = !canSubmit || isBlank;
 
   const submit = () => {
-    if (cannotSend) return;
+    if (cannotSend) {
+      return;
+    }
     onSubmit(instruction.trim(), () => setInstruction(""));
   };
 
@@ -50,12 +52,7 @@ export function DiagnosticRevisionChatPanel({
           onChange={(event) => setInstruction(event.target.value)}
         />
         <ChatFooter error={hasError}>
-          <Button
-            disabled={cannotSend}
-            isLoading={isSubmitting}
-            size="sm"
-            onClick={submit}
-          >
+          <Button disabled={cannotSend} isLoading={isSubmitting} size="sm" onClick={submit}>
             Send revision
           </Button>
         </ChatFooter>

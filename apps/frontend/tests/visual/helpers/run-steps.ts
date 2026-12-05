@@ -6,11 +6,14 @@ import { clickReadOnly } from "./read-only";
 export type Capture = (state: string, fit: boolean) => Promise<void>;
 
 const locate = (page: Page, target: Target): Locator =>
-  ("button" in target ? page.getByRole("button", { name: target.button }) : page.getByText(target.text, { exact: true }))
+  ("button" in target
+    ? page.getByRole("button", { name: target.button })
+    : page.getByText(target.text, { exact: true })
+  )
     .filter({ visible: true })
     .first();
 
-async function runStep(page: Page, step: Step, capture: Capture): Promise<void> {
+export async function runStep(page: Page, step: Step, capture: Capture): Promise<void> {
   if ("click" in step) return clickReadOnly(locate(page, step.click));
   if ("hover" in step) return locate(page, step.hover).hover();
   if ("press" in step) return page.keyboard.press(step.press);

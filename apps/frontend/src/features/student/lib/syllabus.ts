@@ -5,12 +5,7 @@ import { firstText } from "@/shared/lib/firstText";
 import type { ArtefactSummary } from "./studentLessons";
 
 /** Where a lesson sits in the student's flow. */
-export type LessonStatus =
-  | "awaiting_review"
-  | "generating"
-  | "not_released"
-  | "open"
-  | "ready";
+export type LessonStatus = "awaiting_review" | "generating" | "not_released" | "open" | "ready";
 
 /** One lesson in the student's syllabus map, with its assessment + pack state. */
 export type SyllabusLesson = {
@@ -46,9 +41,15 @@ export type SyllabusFacts = {
  */
 export function lessonStatus(versionId: string, pack: ArtefactSummary | null, facts: SyllabusFacts): LessonStatus {
   const packStatus = facts.packStatusByVersion.get(versionId);
-  if (pack || packStatus === "approved") return "ready";
-  if (packStatus) return "awaiting_review";
-  if (facts.submittedVersions.has(versionId)) return "generating";
+  if (pack || packStatus === "approved") {
+    return "ready";
+  }
+  if (packStatus) {
+    return "awaiting_review";
+  }
+  if (facts.submittedVersions.has(versionId)) {
+    return "generating";
+  }
   return facts.releasedVersions.has(versionId) ? "open" : "not_released";
 }
 
@@ -75,7 +76,9 @@ export function buildSubjects(lessons: readonly LessonVersionSummary[], facts: S
     .reduce((subjects, lesson) => {
       const found = subjects.get(lesson.subject) ?? new Map<string, SyllabusLesson>();
       const key = `${lesson.week ?? "?"}::${lesson.title}`;
-      if (!found.has(key)) found.set(key, lesson);
+      if (!found.has(key)) {
+        found.set(key, lesson);
+      }
       return subjects.set(lesson.subject, found);
     }, new Map<string, Map<string, SyllabusLesson>>());
   return [...bySubject.entries()]

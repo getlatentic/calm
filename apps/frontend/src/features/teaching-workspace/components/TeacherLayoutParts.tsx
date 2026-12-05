@@ -4,9 +4,7 @@ import { SidebarGroup, SidebarMenu, SidebarMenuItem } from "@/shared/components/
 import { Skeleton } from "@/shared/components/ui/skeleton";
 
 export function TopBar({ children }: { children: ReactNode }) {
-  return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">{children}</header>
-  );
+  return <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">{children}</header>;
 }
 
 export function FullPage({ children }: { children: ReactNode }) {

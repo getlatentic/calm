@@ -14,7 +14,9 @@ const load = (over: Partial<Parameters<typeof resolveReviewNotePage>[0]>) => ({
 });
 
 it("asks for a note when none is named, before anything else", () => {
-  expect(resolveReviewNotePage(load({ artefactId: null, isLoading: true, manifest }))).toEqual({ kind: "noNoteChosen" });
+  expect(resolveReviewNotePage(load({ artefactId: null, isLoading: true, manifest }))).toEqual({
+    kind: "noNoteChosen",
+  });
   expect(resolveReviewNotePage(load({ artefactId: "" }))).toEqual({ kind: "noNoteChosen" });
 });
 

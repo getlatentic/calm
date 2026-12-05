@@ -16,10 +16,10 @@ import {
 } from "./StudentFormSections";
 
 /** Whether a save is running, which learner is edited (null for a new one) and what went wrong. */
-type FormStatus = { formError: null | string; isBusy: boolean; selectedLearnerId: null | string; };
+type FormStatus = { formError: null | string; isBusy: boolean; selectedLearnerId: null | string };
 
 type StudentFormProps = {
-  classOptions: { label: string; value: string; }[];
+  classOptions: { label: string; value: string }[];
   form: UseFormReturn<LearnerFormState>;
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
   status: FormStatus;
@@ -27,7 +27,9 @@ type StudentFormProps = {
 };
 
 function submitLabel({ isBusy, selectedLearnerId }: FormStatus): string {
-  if (isBusy) return "Saving...";
+  if (isBusy) {
+    return "Saving...";
+  }
   return selectedLearnerId ? "Save changes" : "Add learner";
 }
 
@@ -39,9 +41,7 @@ export function StudentForm({ form, onSubmit, status, classOptions, subjects }: 
       header={
         <>
           <CardTitle>{title}</CardTitle>
-          <CardDescription>
-            Subjects and how the learner likes to learn.
-          </CardDescription>
+          <CardDescription>Subjects and how the learner likes to learn.</CardDescription>
         </>
       }
     >

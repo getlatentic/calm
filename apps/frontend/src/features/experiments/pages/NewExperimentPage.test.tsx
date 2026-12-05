@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>
@@ -36,7 +36,7 @@ vi.mock("@/shared/components/ui/option-select", () => ({
     disabled?: boolean;
     id: string;
     onValueChange: (value: string) => void;
-    options: { label: string; value: string; }[];
+    options: { label: string; value: string }[];
     placeholder: string;
     value: null | string;
   }) => (

@@ -11,6 +11,12 @@ const INPUT = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] a
 type Noter = Pick<Session, "noteInteraction">;
 type Timer = ReturnType<typeof setTimeout>;
 
+function cancel(timer: null | Timer) {
+  if (timer !== null) {
+    clearTimeout(timer);
+  }
+}
+
 function createIdleTracker(session: Noter) {
   let timer: null | Timer = null;
   let idleSince: null | number = null;
@@ -23,12 +29,10 @@ function createIdleTracker(session: Noter) {
       session.noteInteraction("idle", `end:${Date.now() - idleSince}ms`);
       idleSince = null;
     }
-    if (timer !== null) clearTimeout(timer);
+    cancel(timer);
     timer = setTimeout(goIdle, IDLE_MS);
   };
-  const stop = () => {
-    if (timer !== null) clearTimeout(timer);
-  };
+  const stop = () => cancel(timer);
   return { onInput, stop };
 }
 
@@ -37,7 +41,9 @@ function createScrollTracker(session: Noter, onInput: () => void) {
   let scrolled = 0;
   const lastTop = new WeakMap<EventTarget, number>();
   const settle = () => {
-    if (scrolled > 0) session.noteInteraction("scroll", `${Math.round(scrolled)}px`);
+    if (scrolled > 0) {
+      session.noteInteraction("scroll", `${Math.round(scrolled)}px`);
+    }
     scrolled = 0;
   };
   const onScroll = (event: Event) => {
@@ -47,12 +53,10 @@ function createScrollTracker(session: Noter, onInput: () => void) {
     scrolled += Math.abs(top - (lastTop.get(key) ?? top));
     lastTop.set(key, top);
     onInput();
-    if (timer !== null) clearTimeout(timer);
+    cancel(timer);
     timer = setTimeout(settle, SCROLL_SETTLE_MS);
   };
-  const stop = () => {
-    if (timer !== null) clearTimeout(timer);
-  };
+  const stop = () => cancel(timer);
   return { onScroll, stop };
 }
 
@@ -84,7 +88,9 @@ function attachInteractionSignals(session: Noter): () => void {
  */
 export function useInteractionSignals(session: Noter, active: boolean): void {
   useEffect(() => {
-    if (!active) return undefined;
+    if (!active) {
+      return undefined;
+    }
     return attachInteractionSignals(session);
   }, [session, active]);
 }

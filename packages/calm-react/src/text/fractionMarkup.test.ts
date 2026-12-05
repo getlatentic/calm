@@ -7,9 +7,7 @@ import { withFractionsAsMath } from "./fractionMarkup";
 
 describe("withFractionsAsMath", () => {
   it("marks a slashed fraction", () => {
-    expect(withFractionsAsMath("Calculate 2/3 + 3/8.")).toBe(
-      "Calculate \\(\\frac{2}{3}\\) + \\(\\frac{3}{8}\\).",
-    );
+    expect(withFractionsAsMath("Calculate 2/3 + 3/8.")).toBe("Calculate \\(\\frac{2}{3}\\) + \\(\\frac{3}{8}\\).");
   });
 
   it("marks the fraction of a mixed number", () => {

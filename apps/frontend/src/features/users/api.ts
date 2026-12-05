@@ -6,8 +6,12 @@ import type { PickableLearner, StaffRole, UserCreateRequest, UserSummary } from 
 /** One page of users by name; optional ``role`` and ``experimentId`` narrow it server-side. */
 export const listUsers = async (role: null | string, experimentId: null | string, page: number) => {
   const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
-  if (role) params.set("role", role);
-  if (experimentId) params.set("experiment_id", experimentId);
+  if (role) {
+    params.set("role", role);
+  }
+  if (experimentId) {
+    params.set("experiment_id", experimentId);
+  }
   return apiFetch<Page<UserSummary>>(`/auth/users?${params.toString()}`);
 };
 

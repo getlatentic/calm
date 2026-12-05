@@ -14,7 +14,8 @@ const lesson = (status: LessonStatus, withPack = false) =>
     pack: withPack ? { artefact_id: "a1", plan_version_id: "v1" } : null,
   }) as SyllabusLesson;
 
-const states = (status: LessonStatus, withPack = false) => lessonStages(lesson(status, withPack)).map((stage) => stage.state);
+const states = (status: LessonStatus, withPack = false) =>
+  lessonStages(lesson(status, withPack)).map((stage) => stage.state);
 
 it("walks the three stages as the lesson moves on", () => {
   expect(states("not_released")).toEqual(["locked", "locked", "locked"]);

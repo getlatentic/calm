@@ -46,7 +46,12 @@ export const INTERACTIONS: readonly Interaction[] = [
     path: "/app/syllabus",
     steps: [{ click: syllabusLesson }, { capture: "lesson", fit: true }],
   },
-  { name: "syllabus-hover", role: "teacher", path: "/app/syllabus", steps: [{ hover: syllabusLesson }, { capture: "lesson" }] },
+  {
+    name: "syllabus-hover",
+    role: "teacher",
+    path: "/app/syllabus",
+    steps: [{ hover: syllabusLesson }, { capture: "lesson" }],
+  },
   dialog("lesson-plan-more", "teacher", `/app/lesson-plan/${S.lessonPlan}`, "More"),
   dialog("class-actions", "teacher", "/app/learners", "More class actions"),
   dialog("attach-material", "teacher", `/app/lessons/${S.lessonWithChats}/chats/${S.chat}`, "Attach a material"),

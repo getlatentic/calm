@@ -2,7 +2,7 @@ import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 
 import { InlineMathView } from "./InlineMathView";
 
-type InlineMathToken = { attrs: [string, string][]; content: string; markup: string; };
+type InlineMathToken = { attrs: [string, string][]; content: string; markup: string };
 
 type InlineState = {
   pos: number;
@@ -18,17 +18,23 @@ type MarkdownIt = {
 
 /** Where the `$...$` span at the parser's position ends, or -1 when there is none. */
 function mathSpanEnd(state: InlineState): number {
-  if (state.src[state.pos] !== "$") return -1;
+  if (state.src[state.pos] !== "$") {
+    return -1;
+  }
   const start = state.pos + 1;
   const close = state.src.indexOf("$", start);
-  if (close === -1 || close >= state.posMax || close === start) return -1;
+  if (close === -1 || close >= state.posMax || close === start) {
+    return -1;
+  }
   return close;
 }
 
 /** A markdown-it inline rule: recognises `$latex$` and turns it into an inlineMath token. */
 function inlineMathRule(state: InlineState, silent: boolean): boolean {
   const end = mathSpanEnd(state);
-  if (end === -1) return false;
+  if (end === -1) {
+    return false;
+  }
   if (!silent) {
     const latex = state.src.slice(state.pos + 1, end);
     const token = state.push("inlineMath", "span", 0);
@@ -40,10 +46,7 @@ function inlineMathRule(state: InlineState, silent: boolean): boolean {
 }
 
 function renderInlineMath(tokens: { content: string }[], idx: number): string {
-  const latex = tokens[idx].content
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/"/g, "&quot;");
+  const latex = tokens[idx].content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   return `<span data-inline-math data-latex="${latex}"></span>`;
 }
 

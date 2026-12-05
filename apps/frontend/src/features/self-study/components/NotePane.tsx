@@ -12,7 +12,7 @@ type Props = {
   /** Focus support's panel, kept above the lesson while studying. */
   panel?: ReactNode;
   session: StudySession;
-}
+};
 
 /** The lesson's page: its title, then either what comes before it or the lesson with the panel above. */
 export const NotePane = forwardRef<HTMLDivElement, Props>(({ session, before, panel, children }, ref) => {

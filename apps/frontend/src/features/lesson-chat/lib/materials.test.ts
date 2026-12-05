@@ -4,22 +4,21 @@ import type { ContentSummary } from "@/features/content/types";
 
 import { materialsOf, typeLabeller } from "./materials";
 
-const made = (over: Partial<ContentSummary>): ContentSummary =>
-  ({
-    id: "AT-1",
-    type: "slide-deck",
-    level: "class",
-    plan_version_id: "LPV-1",
-    student_id: null,
-    version: 1,
-    approved_version: null,
-    review_status: "pending",
-    review_reason: null,
-    created_at: null,
-    read_only: false,
-    provenance: {},
-    ...over,
-  });
+const made = (over: Partial<ContentSummary>): ContentSummary => ({
+  id: "AT-1",
+  type: "slide-deck",
+  level: "class",
+  plan_version_id: "LPV-1",
+  student_id: null,
+  version: 1,
+  approved_version: null,
+  review_status: "pending",
+  review_reason: null,
+  created_at: null,
+  read_only: false,
+  provenance: {},
+  ...over,
+});
 
 const label = (type: string) => (type === "slide-deck" ? "Slide deck" : type);
 

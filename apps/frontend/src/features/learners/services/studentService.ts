@@ -1,8 +1,6 @@
 import { LearnerFormState, LearnerProfile } from "../types";
 
-export const emptyForm = (
-  defaults?: Partial<LearnerFormState>
-): LearnerFormState => ({
+export const emptyForm = (defaults?: Partial<LearnerFormState>): LearnerFormState => ({
   student_id: "",
   code: "",
   full_name: "",
@@ -28,19 +26,13 @@ export const toApiPayload = (payload: LearnerFormState) => ({
   class_id: payload.class_id || null,
   field_of_study: payload.field_of_study || null,
   trade_subject: payload.trade_subject || null,
-  field_core_subjects: payload.field_core_subjects.length
-    ? payload.field_core_subjects
-    : null,
+  field_core_subjects: payload.field_core_subjects.length ? payload.field_core_subjects : null,
   language_level: payload.language_level || null,
   pace_preference: payload.pace_preference || null,
-  time_budget_minutes: payload.time_budget_minutes
-    ? Number(payload.time_budget_minutes)
-    : null,
+  time_budget_minutes: payload.time_budget_minutes ? Number(payload.time_budget_minutes) : null,
 });
 
-export const mapProfileToForm = (
-  learner: LearnerProfile
-): LearnerFormState => ({
+export const mapProfileToForm = (learner: LearnerProfile): LearnerFormState => ({
   student_id: learner.student_id,
   code: learner.code ?? "",
   full_name: learner.full_name,

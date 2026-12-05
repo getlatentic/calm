@@ -31,7 +31,10 @@ describe("setupSteps", () => {
 });
 
 describe("class and learner facts", () => {
-  const classes = [{ id: "a", name: "JSS1", grade: "7" }, { id: "b", name: "JSS2" }] as SchoolClass[];
+  const classes = [
+    { id: "a", name: "JSS1", grade: "7" },
+    { id: "b", name: "JSS2" },
+  ] as SchoolClass[];
   it("picks the chosen class, else the first, else none", () => {
     expect(selectedClassIdOf("b", classes)).toBe("b");
     expect(selectedClassIdOf("", classes)).toBe("a");
@@ -51,7 +54,12 @@ describe("class and learner facts", () => {
 
 describe("workspaces", () => {
   it("describes a workspace and defaults the teacher name", () => {
-    const workspace = { class_name: "A", subject_name: "Math", term: "T1", academic_year: "2026" } as SchoolSetupWorkspace;
+    const workspace = {
+      class_name: "A",
+      subject_name: "Math",
+      term: "T1",
+      academic_year: "2026",
+    } as SchoolSetupWorkspace;
     expect(workspaceLines(workspace)).toEqual(["A · Math · T1 · 2026", "Teacher"]);
   });
   it("offers no choices before the catalog loads", () => {

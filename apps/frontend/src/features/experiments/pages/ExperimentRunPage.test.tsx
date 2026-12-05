@@ -12,7 +12,6 @@ vi.mock("../components/SyntheticTestPanel", () => ({
   SyntheticTestPanel: () => <div data-stub="panel" />,
 }));
 
-
 it("draws an ended experiment and a running one", () => {
   state.experiment = { data: { lifecycle_status: "ended" } };
   const view = render(<ExperimentRunPage experimentId="EXP-1" />);

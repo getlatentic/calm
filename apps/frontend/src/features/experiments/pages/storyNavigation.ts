@@ -10,8 +10,12 @@ export type SchemeGroup = {
 /** Maps an experiment status string to a Badge variant. */
 export function statusVariant(status: string): "destructive" | "secondary" | "success" | "warning" {
   const value = status.toLowerCase();
-  if (value.includes("fail")) return "destructive";
-  if (value.includes("run") || value.includes("queue")) return "warning";
+  if (value.includes("fail")) {
+    return "destructive";
+  }
+  if (value.includes("run") || value.includes("queue")) {
+    return "warning";
+  }
   if (value.includes("succeed") || value.includes("complete") || value.includes("ready")) {
     return "success";
   }
@@ -26,9 +30,7 @@ export function groupBySchemeOfWork(experiments: ExperimentSummary[]): SchemeGro
       [experiment.subject_name, experiment.grade_level, experiment.class_name, experiment.term]
         .filter(Boolean)
         .join(" · ") || "Other experiments";
-    const label =
-      [experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ") ||
-      "Experiments";
+    const label = [experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ") || "Experiments";
     const subtitle = [experiment.term, experiment.school_name].filter(Boolean).join(" · ");
     const group = groups.get(key) ?? { key, label, subtitle, experiments: [] };
     group.experiments.push(experiment);

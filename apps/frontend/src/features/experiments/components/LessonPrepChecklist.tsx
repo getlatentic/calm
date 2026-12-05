@@ -6,16 +6,24 @@ import { ExperimentSummary } from "../lib/experiments";
 import { numbered } from "../lib/journeyDeck";
 import { buildLessonPrepSteps, LessonPrepStatus, StudentNoteProgress } from "../services/lessonPrep";
 
-const STATUS_STYLE: Record<LessonPrepStatus, { label: string; labelClass: string; ring: string; }> = {
+const STATUS_STYLE: Record<LessonPrepStatus, { label: string; labelClass: string; ring: string }> = {
   done: { ring: "border-success bg-success/10 text-success", label: "Done", labelClass: "text-success" },
   current: { ring: "border-primary bg-accent text-primary", label: "Now", labelClass: "text-primary" },
-  auto: { ring: "border-border bg-card text-muted-foreground", label: "Preparing…", labelClass: "text-muted-foreground" },
-  upcoming: { ring: "border-border bg-card text-muted-foreground/70", label: "Later", labelClass: "text-muted-foreground/70" },
+  auto: {
+    ring: "border-border bg-card text-muted-foreground",
+    label: "Preparing…",
+    labelClass: "text-muted-foreground",
+  },
+  upcoming: {
+    ring: "border-border bg-card text-muted-foreground/70",
+    label: "Later",
+    labelClass: "text-muted-foreground/70",
+  },
 };
 
 type Step = ReturnType<typeof buildLessonPrepSteps>[number];
 
-function StepNumber({ step, number }: { number: number; step: Step; }) {
+function StepNumber({ step, number }: { number: number; step: Step }) {
   const marker = step.status === "done" ? "✓" : number;
   return (
     <span
@@ -35,9 +43,7 @@ function StepHeading({ step }: { step: Step }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-sm font-semibold text-foreground">{step.title}</p>
-      <span className={`text-[11px] font-semibold uppercase tracking-wide ${style.labelClass}`}>
-        {style.label}
-      </span>
+      <span className={`text-[11px] font-semibold tracking-wide uppercase ${style.labelClass}`}>{style.label}</span>
     </div>
   );
 }
@@ -54,7 +60,7 @@ function OpenStepLink({ href }: { href: string }) {
   );
 }
 
-function StepRow({ step, number }: { number: number; step: Step; }) {
+function StepRow({ step, number }: { number: number; step: Step }) {
   return (
     <li className="flex gap-3">
       <StepNumber number={number} step={step} />

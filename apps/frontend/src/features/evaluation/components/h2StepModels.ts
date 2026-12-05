@@ -32,12 +32,7 @@ import {
   previousStepIndex,
   sectionRowTitle,
 } from "./h2Progress";
-import {
-  firstMasteredSection,
-  learnerProfileText,
-  objectiveMisconception,
-  objectiveText,
-} from "./h2SectionContext";
+import { firstMasteredSection, learnerProfileText, objectiveMisconception, objectiveText } from "./h2SectionContext";
 import { commentSummary, SaveFooter, saveFooter, SaveFooterFacts } from "./ratingSave";
 
 export type CandidateVersion = {
@@ -62,7 +57,7 @@ export type RatingBandModel = {
 export type SectionStepModel = {
   band: RatingBandModel;
   control: Control<H2RubricFormValues>;
-  groups: { id: string; label: string; namePrefix: H2SectionFieldPrefix; status: string; }[];
+  groups: { id: string; label: string; namePrefix: H2SectionFieldPrefix; status: string }[];
   header: ComponentProps<typeof H2PacketHeader>;
   kind: "section";
   versions: CandidateVersion[];
@@ -70,7 +65,7 @@ export type SectionStepModel = {
 
 export type FinalStepModel = {
   canSave: boolean;
-  checklist: { complete: boolean; id: string; objective: string; open: () => void; title: string; }[];
+  checklist: { complete: boolean; id: string; objective: string; open: () => void; title: string }[];
   comments: {
     concerns: UseFormRegisterReturn;
     recommendation: UseFormRegisterReturn;
@@ -102,10 +97,7 @@ type SectionStepInputs = {
 
 type CandidateDraft = { candidate: H2Candidate; draft: H2SectionDraft };
 
-const sectionHeader = (
-  inputs: SectionStepInputs,
-  status: string
-): SectionStepModel["header"] => {
+const sectionHeader = (inputs: SectionStepInputs, status: string): SectionStepModel["header"] => {
   const { detail, section, index } = inputs;
   return {
     facts: {
@@ -128,11 +120,7 @@ const sectionHeader = (
   };
 };
 
-const sectionBand = (
-  inputs: SectionStepInputs,
-  drafts: CandidateDraft[],
-  status: string
-): RatingBandModel => {
+const sectionBand = (inputs: SectionStepInputs, drafts: CandidateDraft[], status: string): RatingBandModel => {
   const { section, index, navigation, goToStep } = inputs;
   const sectionCount = inputs.detail.sections.length;
   return {
@@ -161,9 +149,7 @@ const sectionStepModel = (inputs: SectionStepInputs): SectionStepModel => {
     candidate,
     draft: inputs.liveDraft(candidateFormKey(candidate.display_order), sectionKey),
   }));
-  const status = sectionCandidatesStatus(
-    drafts.map(({ candidate, draft }) => ({ label: candidate.label, draft }))
-  );
+  const status = sectionCandidatesStatus(drafts.map(({ candidate, draft }) => ({ label: candidate.label, draft })));
   const profile = learnerProfileText(detail, inputs.traits);
 
   return {

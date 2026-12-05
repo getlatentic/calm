@@ -8,7 +8,7 @@ export type Helped = "no" | "somewhat" | "yes";
 
 /** How a check-in ended: declined, skipped, or with a support chosen (and later, maybe, rated). */
 type CheckinOutcome =
-  | { actionId: null | string; helped: Helped | null; kind: "chose"; selectedEventId: string; support: SupportKind; }
+  | { actionId: null | string; helped: Helped | null; kind: "chose"; selectedEventId: string; support: SupportKind }
   | { kind: "declined" }
   | { kind: "skipped" };
 
@@ -25,23 +25,43 @@ export type CheckinRecord = {
   sectionId: null | string;
   start: CheckinStart;
   thought: null | ThoughtState;
-}
+};
 
 /** A check-in still under way: what has been answered so far. */
 export type OpenCheckin = Omit<CheckinRecord, "outcome">;
 
 function startOf(event: AnySessionEvent): CheckinStart | null {
-  if (event.kind === "checkin_triggered") return "gaze";
-  if (event.kind === "self_caught_drift") return "self";
-  if (event.kind === "probe_shown" && event.origin === "random") return "scheduled";
+  if (event.kind === "checkin_triggered") {
+    return "gaze";
+  }
+  if (event.kind === "self_caught_drift") {
+    return "self";
+  }
+  if (event.kind === "probe_shown" && event.origin === "random") {
+    return "scheduled";
+  }
   return null;
 }
 
 function outcomeOf(event: AnySessionEvent): CheckinOutcome | null {
-  if (event.kind === "checkin_dismissed") return { kind: "declined" };
-  if (event.kind === "learner_response" && event.payload.choice === "continue_learning") return { kind: "declined" };
-  if (event.kind === "probe_dismissed") return { kind: "skipped" };
-  if (event.kind === "strategy_selected") return { kind: "chose", support: event.payload.support, actionId: event.payload.actionId, selectedEventId: event.eventId, helped: null };
+  if (event.kind === "checkin_dismissed") {
+    return { kind: "declined" };
+  }
+  if (event.kind === "learner_response" && event.payload.choice === "continue_learning") {
+    return { kind: "declined" };
+  }
+  if (event.kind === "probe_dismissed") {
+    return { kind: "skipped" };
+  }
+  if (event.kind === "strategy_selected") {
+    return {
+      kind: "chose",
+      support: event.payload.support,
+      actionId: event.payload.actionId,
+      selectedEventId: event.eventId,
+      helped: null,
+    };
+  }
   return null;
 }
 
@@ -57,32 +77,56 @@ class CheckinReader {
   constructor(private readonly startedAt: number) {}
 
   read(event: AnySessionEvent, logIndex: number): void {
-    if (event.kind === "strategy_enacted") this.selectedOfEnacted.set(event.eventId, event.payload.selectedEventId);
+    if (event.kind === "strategy_enacted") {
+      this.selectedOfEnacted.set(event.eventId, event.payload.selectedEventId);
+    }
     this.rateChoice(event);
     const start = startOf(event);
     if (start === null) {
       this.advance(event);
       return;
     }
-    this.open = { id: event.eventId, start, atMs: event.tsMs - this.startedAt, logIndex, sectionId: event.sectionId ?? null, thought: null, noticed: null };
+    this.open = {
+      id: event.eventId,
+      start,
+      atMs: event.tsMs - this.startedAt,
+      logIndex,
+      sectionId: event.sectionId ?? null,
+      thought: null,
+      noticed: null,
+    };
   }
 
   private advance(event: AnySessionEvent): void {
-    if (this.open === null) return;
-    if (event.kind === "thought_reported") this.open.thought = event.payload.state;
-    if (event.kind === "awareness_reported") this.open.noticed = event.payload.priorAwareness;
+    if (this.open === null) {
+      return;
+    }
+    if (event.kind === "thought_reported") {
+      this.open.thought = event.payload.state;
+    }
+    if (event.kind === "awareness_reported") {
+      this.open.noticed = event.payload.priorAwareness;
+    }
     const outcome = outcomeOf(event);
-    if (outcome === null) return;
-    if (outcome.kind === "chose") this.bySelected.set(outcome.selectedEventId, this.done.length);
+    if (outcome === null) {
+      return;
+    }
+    if (outcome.kind === "chose") {
+      this.bySelected.set(outcome.selectedEventId, this.done.length);
+    }
     this.done.push({ ...this.open, outcome });
     this.open = null;
   }
 
   private rateChoice(event: AnySessionEvent): void {
-    if (event.kind !== "reflection" || event.payload.refersToEventId === null) return;
+    if (event.kind !== "reflection" || event.payload.refersToEventId === null) {
+      return;
+    }
     const index = this.bySelected.get(this.selectedOfEnacted.get(event.payload.refersToEventId) ?? "");
     const record = index === undefined ? undefined : this.done[index];
-    if (record?.outcome.kind === "chose") record.outcome = { ...record.outcome, helped: event.payload.helped };
+    if (record?.outcome.kind === "chose") {
+      record.outcome = { ...record.outcome, helped: event.payload.helped };
+    }
   }
 }
 

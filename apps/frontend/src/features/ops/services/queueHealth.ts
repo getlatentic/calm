@@ -17,15 +17,21 @@ const STUCK_AFTER_SECONDS = 30;
 /** Coarse, because the distinction that matters is seconds versus hours. */
 function formatAge(seconds: number): string {
   const whole = Math.max(Math.round(seconds), 0);
-  if (whole < 90) return `${whole}s`;
+  if (whole < 90) {
+    return `${whole}s`;
+  }
   const minutes = Math.round(whole / 60);
-  if (minutes < 90) return `${minutes}m`;
+  if (minutes < 90) {
+    return `${minutes}m`;
+  }
   return `${Math.round(minutes / 60)}h`;
 }
 
 function describeWaiting(health: OpsHealth): string {
   const age = health.oldest_queued_age_seconds;
-  if (age === null) return "Nothing is waiting.";
+  if (age === null) {
+    return "Nothing is waiting.";
+  }
   return `${health.counts.queued} waiting; the oldest for ${formatAge(age)}.`;
 }
 
@@ -80,7 +86,9 @@ export function readQueueHealth(health: OpsHealth): QueueHealth {
 
 /** The note under the runners table when runners stopped in the last day; empty when none did. */
 export function stoppedRunnersNote(stopped: number): string {
-  if (stopped <= 0) return "";
+  if (stopped <= 0) {
+    return "";
+  }
   const noun = stopped === 1 ? "runner" : "runners";
   return `${stopped} ${noun} stopped in the last day, each left by a restart of the API.`;
 }

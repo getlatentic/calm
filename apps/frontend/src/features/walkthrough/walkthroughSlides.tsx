@@ -4,28 +4,13 @@ import type { JourneySlide } from "@/features/experiments/components/JourneySlid
 
 import type { WalkthroughExample } from "./useWalkthroughExample";
 
-import {
-  CleanedStep,
-  PagesStep,
-  ScriptStep,
-  TranscribedStep,
-} from "./dataSteps";
-import {
-  ComparedStep,
-  GroundingStep,
-  LearnerStep,
-  LessonStep,
-  RatedNoteStep,
-  RatersStep,
-} from "./lessonSteps";
+import { CleanedStep, PagesStep, ScriptStep, TranscribedStep } from "./dataSteps";
+import { ComparedStep, GroundingStep, LearnerStep, LessonStep, RatedNoteStep, RatersStep } from "./lessonSteps";
 import { MutedNote } from "./StepParts";
 import { DesignStep, ProvenanceStep, ResultsStep } from "./studySteps";
 
 const NotInPart2 = () => (
-  <MutedNote>
-    This lesson was not in the study&apos;s Part 2. Choose a lesson with
-    learners to see this step.
-  </MutedNote>
+  <MutedNote>This lesson was not in the study&apos;s Part 2. Choose a lesson with learners to see this step.</MutedNote>
 );
 
 const learnerIdOf = ({ learner }: WalkthroughExample) => learner?.learner_id ?? "";
@@ -41,22 +26,19 @@ function dataSlides({ lesson, transcripts }: WalkthroughExample): JourneySlide[]
     {
       chapter: "From classroom to data",
       title: "Transcribed as written",
-      subtitle:
-        "The teacher's pages word for word; this record is never edited",
+      subtitle: "The teacher's pages word for word; this record is never edited",
       body: <TranscribedStep transcripts={transcripts} />,
     },
     {
       chapter: "From classroom to data",
       title: "Cleaned, with reasons",
-      subtitle:
-        "What changed in the copy the study used, and what licensed each change",
+      subtitle: "What changed in the copy the study used, and what licensed each change",
       body: <CleanedStep transcripts={transcripts} />,
     },
     {
       chapter: "From classroom to data",
       title: "The structured plan",
-      subtitle:
-        "The cleaned pages as the lesson plan every note was written from",
+      subtitle: "The cleaned pages as the lesson plan every note was written from",
       body: <LessonStep experimentId={lesson.experiment_id} />,
     },
   ];
@@ -89,39 +71,24 @@ function part2Slides(example: WalkthroughExample): JourneySlide[] {
       chapter: "Part 2 · H2",
       title: "A learner's class work",
       subtitle: "Their script as written, and as marked by objective",
-      body: learnerStep(
-        <ScriptStep
-          learnerId={learnerId}
-          record={record}
-          transcripts={transcripts}
-        />,
-      ),
+      body: learnerStep(<ScriptStep learnerId={learnerId} record={record} transcripts={transcripts} />),
     },
     {
       chapter: "Part 2 · H2",
       title: "The learner's bands",
       subtitle: "Their band on each objective, read from the marked work",
-      body: learnerStep(
-        <LearnerStep learnerId={learnerId} record={record} />,
-      ),
+      body: learnerStep(<LearnerStep learnerId={learnerId} record={record} />),
     },
     {
       chapter: "Part 2 · H2",
       title: "P0 beside P1, rated",
       subtitle: "The two notes as the raters compared them",
-      body: learnerStep(
-        <ComparedStep learnerId={learnerId} record={record} />,
-      ),
+      body: learnerStep(<ComparedStep learnerId={learnerId} record={record} />),
     },
   ];
 }
 
-function findingsSlides({
-  investigation,
-  investigationId,
-  tallies,
-  record,
-}: WalkthroughExample): JourneySlide[] {
+function findingsSlides({ investigation, investigationId, tallies, record }: WalkthroughExample): JourneySlide[] {
   return [
     {
       chapter: "Findings",
@@ -139,13 +106,7 @@ function findingsSlides({
       chapter: "Findings",
       title: "Provenance and limits",
       subtitle: "Where the record came from, and what it does not cover",
-      body: (
-        <ProvenanceStep
-          investigation={investigation}
-          record={record}
-          tallies={tallies}
-        />
-      ),
+      body: <ProvenanceStep investigation={investigation} record={record} tallies={tallies} />,
     },
   ];
 }

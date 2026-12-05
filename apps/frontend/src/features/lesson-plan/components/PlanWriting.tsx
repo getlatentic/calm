@@ -4,24 +4,13 @@ import { Overline, OverlineSection } from "@/shared/components/ui/Overline";
 import type { PlanOutline } from "../hooks/useDraftingProgress";
 
 import { TitleBar } from "./PlanParts";
-import {
-  WritingBadge,
-  WritingSteps,
-  WrittenObjectives,
-  WrittenStep,
-} from "./WritingParts";
+import { WritingBadge, WritingSteps, WrittenObjectives, WrittenStep } from "./WritingParts";
 
 /**
  * The plan being written: the objectives and steps already written, with bars where the rest will
  * come. The agent's own work is in the panel.
  */
-export function PlanWriting({
-  title,
-  outline,
-}: {
-  outline: null | PlanOutline;
-  title: string;
-}) {
+export function PlanWriting({ title, outline }: { outline: null | PlanOutline; title: string }) {
   const objectives = outline?.objectives ?? [];
   const steps = outline?.steps ?? [];
   const hasObjectives = objectives.length > 0;
@@ -39,12 +28,7 @@ export function PlanWriting({
         {hasSteps && <Overline>Steps</Overline>}
         <WritingSteps>
           {rows.map(({ step, number, key }) => (
-            <WrittenStep
-              key={key}
-              minutes={step.minutes}
-              number={number}
-              title={step.title}
-            />
+            <WrittenStep key={key} minutes={step.minutes} number={number} title={step.title} />
           ))}
         </WritingSteps>
       </Stack>

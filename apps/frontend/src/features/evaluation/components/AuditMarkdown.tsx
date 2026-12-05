@@ -11,13 +11,7 @@ import { RichText } from "@calm/react";
  * Source citations are kept — this is the source-grounding surface, so raters need
  * to see the `REF-N` markers.
  */
-export function AuditMarkdown({
-  text,
-  tone = "ink",
-}: {
-  text: string;
-  tone?: "ink" | "muted";
-}) {
+export function AuditMarkdown({ text, tone = "ink" }: { text: string; tone?: "ink" | "muted" }) {
   const color = tone === "muted" ? "var(--muted-foreground)" : "var(--foreground)";
   return (
     <div

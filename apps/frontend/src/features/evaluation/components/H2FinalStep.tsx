@@ -12,9 +12,7 @@ function Completion({ model }: { model: FinalStepModel }) {
     : "You need to finish every section before saving.";
   return (
     <div className="rounded-none border border-border bg-muted px-4 py-3 xl:w-[22rem] xl:shrink-0">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Completion
-      </h2>
+      <h2 className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">Completion</h2>
       <p className="mt-2 text-base font-semibold text-foreground">
         {model.ratedCount} of {model.sectionCount} sections rated
       </p>
@@ -29,9 +27,7 @@ function FinalizeIntro({ model }: { model: FinalStepModel }) {
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-sm font-medium text-muted-foreground">Finalize this revision note</p>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Finish the candidate comparison
-          </h1>
+          <h1 className="text-2xl font-semibold text-foreground">Finish the candidate comparison</h1>
           <p className="text-sm leading-6 text-muted-foreground">
             Review any missing sections, then save the revision note.
           </p>
@@ -49,7 +45,7 @@ function ChecklistItem({ row }: { row: ChecklistRow }) {
   return (
     <li>
       <Button
-        className="h-auto w-full justify-between whitespace-normal rounded-none border-border bg-white px-4 py-3 text-left font-normal hover:border-primary hover:bg-white"
+        className="h-auto w-full justify-between rounded-none border-border bg-white px-4 py-3 text-left font-normal whitespace-normal hover:border-primary hover:bg-white"
         variant="ghost"
         onClick={row.open}
       >
@@ -78,15 +74,7 @@ function SectionChecklist({ rows }: { rows: ChecklistRow[] }) {
   );
 }
 
-function SaveSidebar({
-  model,
-  isSaving,
-  onSave,
-}: {
-  isSaving: boolean;
-  model: FinalStepModel;
-  onSave: () => void;
-}) {
+function SaveSidebar({ model, isSaving, onSave }: { isSaving: boolean; model: FinalStepModel; onSave: () => void }) {
   const showMissing = !model.isComplete;
   return (
     <aside className="min-h-0 shrink-0 rounded-none border border-border bg-muted p-4 min-[1200px]:w-[22rem] min-[1200px]:overflow-y-auto">
@@ -123,7 +111,7 @@ export function H2FinalStep({
   return (
     <>
       <FinalizeIntro model={model} />
-      <section className="rounded-none border border-border bg-white p-4 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+      <section className="rounded-none border border-border bg-white p-4 min-[1200px]:min-h-0 min-[1200px]:flex-1 min-[1200px]:overflow-hidden">
         <div className="flex flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
           <SectionChecklist rows={model.checklist} />
           <SaveSidebar isSaving={isSaving} model={model} onSave={onSave} />

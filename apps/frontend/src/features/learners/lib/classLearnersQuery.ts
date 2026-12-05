@@ -20,11 +20,14 @@ export type LearnerFilter = "all" | "to-review" | Standing;
 /** One page of the class, searched by name and kept to the filter, in the order asked for. */
 export const listClassLearnerPage = (
   workspaceId: string,
-  { search, order, filter }: { filter: LearnerFilter; order: LearnerOrder; search: string; },
+  { search, order, filter }: { filter: LearnerFilter; order: LearnerOrder; search: string },
   page: number,
 ) => {
   const params = new URLSearchParams({ search, order, page: String(page), page_size: String(PAGE_SIZE) });
-  if (filter === "to-review") params.set("to_review", "true");
-  else if (filter !== "all") params.set("standing", filter);
+  if (filter === "to-review") {
+    params.set("to_review", "true");
+  } else if (filter !== "all") {
+    params.set("standing", filter);
+  }
   return apiFetch<ClassLearnerPage>(`/teaching/workspaces/${workspaceId}/learners/page?${params.toString()}`);
 };

@@ -55,10 +55,10 @@ export function AnswerDetails({ children }: { children: ReactNode }) {
   );
 }
 
-export function AnswerPart({ label, children }: { children: ReactNode; label: string; }) {
+export function AnswerPart({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">{label}</p>
+      <p className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">{label}</p>
       {children}
     </div>
   );

@@ -15,7 +15,9 @@ function openedBefore(sessionId: string): boolean {
 function markOpened(sessionId: string): void {
   try {
     const opened = (sessionStorage.getItem(SEEN_KEY) ?? "").split(",").filter(Boolean);
-    if (!opened.includes(sessionId)) sessionStorage.setItem(SEEN_KEY, [...opened, sessionId].slice(-20).join(","));
+    if (!opened.includes(sessionId)) {
+      sessionStorage.setItem(SEEN_KEY, [...opened, sessionId].slice(-20).join(","));
+    }
   } catch {
     // Without storage the entrance plays again on a reload, which is harmless.
   }
@@ -34,8 +36,18 @@ export function useReadingEntrance(scope: RefObject<HTMLElement | null>, session
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION.full, () => {
-        if (!started && play) gsap.from('[data-enter="start"]', { y: 16, autoAlpha: 0, duration: 0.4, stagger: 0.08, ease: "power2.out" });
-        if (started) gsap.from('[data-enter="section"]', { y: 18, autoAlpha: 0, duration: 0.35, stagger: 0.12, ease: "power2.out" });
+        if (!started && play) {
+          gsap.from('[data-enter="start"]', { y: 16, autoAlpha: 0, duration: 0.4, stagger: 0.08, ease: "power2.out" });
+        }
+        if (started) {
+          gsap.from('[data-enter="section"]', {
+            y: 18,
+            autoAlpha: 0,
+            duration: 0.35,
+            stagger: 0.12,
+            ease: "power2.out",
+          });
+        }
       });
       return () => mm.revert();
     },

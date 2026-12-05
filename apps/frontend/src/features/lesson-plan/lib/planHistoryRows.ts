@@ -1,8 +1,4 @@
-import {
-  type NumberedVersion,
-  sourceLabel,
-  statusWord,
-} from "./planVersions";
+import { type NumberedVersion, sourceLabel, statusWord } from "./planVersions";
 
 export type HistoryRow = {
   buttonLabel: string;
@@ -27,11 +23,7 @@ export function historyRowsOf(
     return {
       version,
       title: `Version ${version.number}${currentNote}`,
-      facts: [
-        sourceLabel(version.source_type),
-        statusWord(version.status),
-        version.created_at.slice(0, 10),
-      ]
+      facts: [sourceLabel(version.source_type), statusWord(version.status), version.created_at.slice(0, 10)]
         .filter(Boolean)
         .join(" · "),
       canCompare: version.number > 1,
@@ -45,9 +37,11 @@ export function historyRowsOf(
 export function openedChange(
   versions: readonly NumberedVersion[],
   shown: null | number,
-): null | { before: NumberedVersion; open: NumberedVersion; } {
+): null | { before: NumberedVersion; open: NumberedVersion } {
   const open = versions.find((version) => version.number === shown);
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
   const before = open.number >= 2 ? versions.at(open.number - 2) : undefined;
   return before ? { open, before } : null;
 }

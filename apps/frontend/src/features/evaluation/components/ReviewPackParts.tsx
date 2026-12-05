@@ -3,15 +3,7 @@ import type { ReactNode } from "react";
 import { stepJumpLabel } from "../services/wording";
 import { EvaluationReviewPackStep } from "../types";
 
-export function PackHeader({
-  label,
-  heading,
-  meta,
-}: {
-  heading: string;
-  label?: string;
-  meta: string;
-}) {
+export function PackHeader({ label, heading, meta }: { heading: string; label?: string; meta: string }) {
   return (
     <div className="space-y-2">
       {label && <p className="text-sm font-medium text-muted-foreground">{label}</p>}
@@ -65,15 +57,13 @@ export function StepList({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>;
 }
 
-export function StepHeader({ title, minutes }: { minutes?: null | number; title: string; }) {
+export function StepHeader({ title, minutes }: { minutes?: null | number; title: string }) {
   const hasMinutes = Boolean(minutes);
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="space-y-1">
         <h4 className="text-lg font-semibold text-foreground">{title}</h4>
-        {hasMinutes && (
-          <p className="text-sm text-muted-foreground">Estimated reading time: {minutes} min</p>
-        )}
+        {hasMinutes && <p className="text-sm text-muted-foreground">Estimated reading time: {minutes} min</p>}
       </div>
     </div>
   );
@@ -88,9 +78,5 @@ export function StepBlock({ children }: { children: ReactNode }) {
 }
 
 export function EmptyStep() {
-  return (
-    <p className="mt-4 text-sm text-muted-foreground">
-      No learner-facing blocks were recorded for this section.
-    </p>
-  );
+  return <p className="mt-4 text-sm text-muted-foreground">No learner-facing blocks were recorded for this section.</p>;
 }

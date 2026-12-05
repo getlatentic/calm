@@ -20,7 +20,7 @@ type H2RubricFormProps = {
   }) => Promise<void>;
 };
 
-type StepBodyProps = { isSaving: boolean; onSave: () => void; step: H2StepModel; };
+type StepBodyProps = { isSaving: boolean; onSave: () => void; step: H2StepModel };
 
 function StepBody({ step, isSaving, onSave }: StepBodyProps) {
   switch (step.kind) {
@@ -39,13 +39,7 @@ function StepBody({ step, isSaving, onSave }: StepBodyProps) {
  * candidate is the class pack and which is personalised; scores are keyed by
  * `candidate_id` and de-anonymised server-side.
  */
-export function H2RubricForm({
-  detail,
-  isSaving,
-  onOpenPacketBrief,
-  nextPacketHref,
-  onSubmit,
-}: H2RubricFormProps) {
+export function H2RubricForm({ detail, isSaving, onOpenPacketBrief, nextPacketHref, onSubmit }: H2RubricFormProps) {
   const { step, submit } = useH2Rating({ detail, nextPacketHref, onOpenPacketBrief, onSubmit });
   const save = () => {
     void submit();

@@ -38,7 +38,11 @@ import {
 import { TeacherSidebar } from "./TeacherSidebar";
 
 const home = (
-  <Link aria-label="CALM home" className="flex h-8 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring" href="/app">
+  <Link
+    aria-label="CALM home"
+    className="flex h-8 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+    href="/app"
+  >
     <Wordmark size="sm" />
   </Link>
 );
@@ -47,12 +51,16 @@ const home = (
 export type ShellSession = "loading" | "signed-in" | "signed-out";
 
 function SidebarBody({ session }: { session: ShellSession }) {
-  if (session === "signed-in") return <TeacherSidebar />;
+  if (session === "signed-in") {
+    return <TeacherSidebar />;
+  }
   return <SidebarLoading />;
 }
 
 function SidebarFooterBody({ session, userMenu }: { session: ShellSession; userMenu: ReactNode }) {
-  if (session === "signed-in") return <>{userMenu}</>;
+  if (session === "signed-in") {
+    return <>{userMenu}</>;
+  }
   return <FooterSkeleton />;
 }
 
@@ -102,7 +110,7 @@ type AgentPanelProps = {
   onPanelOpen: (open: boolean) => void;
   panelOpen: boolean;
   /** The width of the panel beside the page, and how dragging its edge changes it. */
-  resize: { onChange: (width: number) => void; width: number; };
+  resize: { onChange: (width: number) => void; width: number };
   setPanelColumn: (element: HTMLElement | null) => void;
 };
 

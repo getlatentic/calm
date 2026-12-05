@@ -19,7 +19,19 @@ it("sends a signed-out visitor to sign in, returning to the page asked for", () 
 });
 
 it("tells a refused connection from an answered failure", () => {
-  expect(gateView({ ...base, isError: true, error: new TypeError("Failed to fetch") })).toEqual({ kind: "unreachable", reason: "network", detail: "Failed to fetch" });
-  expect(gateView({ ...base, isError: true, error: new Error("HTTP 500") })).toEqual({ kind: "unreachable", reason: "http", detail: "HTTP 500" });
-  expect(gateView({ ...base, isError: true, error: "odd" })).toEqual({ kind: "unreachable", reason: "http", detail: "Unknown error." });
+  expect(gateView({ ...base, isError: true, error: new TypeError("Failed to fetch") })).toEqual({
+    kind: "unreachable",
+    reason: "network",
+    detail: "Failed to fetch",
+  });
+  expect(gateView({ ...base, isError: true, error: new Error("HTTP 500") })).toEqual({
+    kind: "unreachable",
+    reason: "http",
+    detail: "HTTP 500",
+  });
+  expect(gateView({ ...base, isError: true, error: "odd" })).toEqual({
+    kind: "unreachable",
+    reason: "http",
+    detail: "Unknown error.",
+  });
 });

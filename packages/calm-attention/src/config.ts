@@ -19,7 +19,7 @@ export type TriggerConfig = {
   /** How long gaze must stay out of the content before a neutral check-in is considered. */
   offContentDwellMs: number;
   thresholdVersion: string;
-}
+};
 
 export const DEFAULT_TRIGGER: TriggerConfig = {
   offContentDwellMs: 20_000,
@@ -41,7 +41,7 @@ export type ProbeConfig = {
   minSpacingMs: number;
   /** How long a due probe waits before it is tried again after a deferral. */
   retryMs: number;
-}
+};
 
 export const DEFAULT_PROBES: ProbeConfig = {
   count: 3,

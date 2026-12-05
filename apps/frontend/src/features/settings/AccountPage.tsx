@@ -8,7 +8,9 @@ import { SettingsSection } from "./components/SettingsSection";
 /** ``/app/settings/account``: who is signed in and how they sign in. */
 export function AccountPage() {
   const { data: me } = useAuthMe();
-  if (!me) return null;
+  if (!me) {
+    return null;
+  }
   const rows: [string, string][] = [
     ["Name", me.full_name ?? "—"],
     ["Email", me.email ?? "—"],

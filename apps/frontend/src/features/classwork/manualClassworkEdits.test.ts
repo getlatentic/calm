@@ -55,7 +55,13 @@ describe("derivableItems", () => {
         { ...complete("no correct"), correctOption: "" },
         complete("ok"),
         { ...complete("   "), stem: "   " },
-        { ...complete("one option"), options: [{ key: "A", text: "1" }, { key: "B", text: " " }] },
+        {
+          ...complete("one option"),
+          options: [
+            { key: "A", text: "1" },
+            { key: "B", text: " " },
+          ],
+        },
       ],
     };
     expect(derivableItems(draft).map(({ item, index }) => [item.stem, index])).toEqual([["ok", 1]]);
@@ -119,7 +125,13 @@ describe("option edits", () => {
   });
 
   it("adds an option under the first free key", () => {
-    const next = withOptionAdded({ ...item, options: [{ key: "A", text: "1" }, { key: "C", text: "3" }] });
+    const next = withOptionAdded({
+      ...item,
+      options: [
+        { key: "A", text: "1" },
+        { key: "C", text: "3" },
+      ],
+    });
     expect(next.options.map((option) => option.key)).toEqual(["A", "C", "B"]);
   });
 

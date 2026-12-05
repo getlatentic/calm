@@ -1,9 +1,5 @@
 import { type ReactNode, useId } from "react";
-import {
-  Controller,
-  type FieldPath,
-  type UseFormReturn,
-} from "react-hook-form";
+import { Controller, type FieldPath, type UseFormReturn } from "react-hook-form";
 
 import type { SurveyScale } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";

@@ -28,9 +28,7 @@ export const h1Schema = z.object({
 
 export type H1FormValues = z.infer<typeof h1Schema>;
 
-export type H1View =
-  | { kind: "locked"; rows: H1LockedRow[] }
-  | { kind: "open" };
+export type H1View = { kind: "locked"; rows: H1LockedRow[] } | { kind: "open" };
 
 export type H1LockedRow = { criterionId: string; label: string; score: null | number };
 
@@ -62,10 +60,8 @@ export const h1View = (detail: H1PacketDetail): H1View => {
   };
 };
 
-export const canSaveH1 = (
-  detail: H1PacketDetail,
-  scores: Record<string, number | undefined> | undefined
-): boolean => detail.rubric.every((criterion) => isValidH1Score(scores?.[criterion.criterion_id]));
+export const canSaveH1 = (detail: H1PacketDetail, scores: Record<string, number | undefined> | undefined): boolean =>
+  detail.rubric.every((criterion) => isValidH1Score(scores?.[criterion.criterion_id]));
 
 type ExistingNotes = NonNullable<H1PacketDetail["existing_rating"]>["notes"];
 
@@ -83,7 +79,7 @@ const h1NoteDefaults = (notes: ExistingNotes): H1FormValues["notes"] => {
 const h1ScoreDefaults = (detail: H1PacketDetail): H1FormValues["rubric_scores"] => {
   const scores = detail.existing_rating?.rubric_scores;
   return Object.fromEntries(
-    detail.rubric.map((criterion) => [criterion.criterion_id, scores?.[criterion.criterion_id] ?? undefined])
+    detail.rubric.map((criterion) => [criterion.criterion_id, scores?.[criterion.criterion_id] ?? undefined]),
   );
 };
 
@@ -102,16 +98,15 @@ export const h1NotesPayload = (notes: H1FormValues["notes"]): EvaluationNoteFiel
   };
 };
 
-export const h1ScoresPayload = (
-  detail: H1PacketDetail,
-  values: H1FormValues
-): Record<string, number> =>
+export const h1ScoresPayload = (detail: H1PacketDetail, values: H1FormValues): Record<string, number> =>
   Object.fromEntries(
     detail.rubric.map((criterion): [string, number] => {
       const score = values.rubric_scores[criterion.criterion_id];
-      if (score === undefined) throw new Error(`No score for the criterion "${criterion.criterion_id}".`);
+      if (score === undefined) {
+        throw new Error(`No score for the criterion "${criterion.criterion_id}".`);
+      }
       return [criterion.criterion_id, score];
-    })
+    }),
   );
 
 export const toggled = (selected: string[], key: string): string[] =>

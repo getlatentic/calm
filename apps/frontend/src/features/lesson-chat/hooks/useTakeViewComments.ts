@@ -12,7 +12,9 @@ type Say = (text: string, attachments: readonly Attached[]) => Promise<void>;
 export function useTakeViewComments(say: Say, materials: readonly Material[], open: Attached | null) {
   const takeComment = useEffectEvent((comment: ViewComment) => {
     const message = commentAsMessage(comment, materials, open);
-    if (message === null) return;
+    if (message === null) {
+      return;
+    }
     markTaken(comment);
     void say(message.text, message.attached).catch(() => undefined);
   });

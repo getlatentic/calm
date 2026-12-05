@@ -7,7 +7,9 @@ export function useAddLearner(classId: null | string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: { first_name: string; surname: string }) => {
-      if (!classId) throw new Error("Open a class first.");
+      if (!classId) {
+        throw new Error("Open a class first.");
+      }
       return addLearner(classId, { first_name: name.first_name.trim(), surname: name.surname.trim() });
     },
     onSuccess: () => {

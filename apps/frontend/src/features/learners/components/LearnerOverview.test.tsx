@@ -8,13 +8,26 @@ import type { LearnerResults } from "../types";
 import { learnerOverview } from "../lib/learnerOverview";
 import { LearnerOverview } from "./LearnerOverview";
 
-
 const RESULTS: LearnerResults = {
   student_id: "ST-1",
   full_name: "Chinedu Eze",
   tests: [
-    { lesson_period_id: "p2", lesson_title: "Fractions 3", band: "remediate", correct: 3, out_of: 10, taken_at: "2026-11-10T00:00:00Z" },
-    { lesson_period_id: "p1", lesson_title: "Fractions 2", band: "reinforce", correct: 6, out_of: 10, taken_at: "2026-11-03T00:00:00Z" },
+    {
+      lesson_period_id: "p2",
+      lesson_title: "Fractions 3",
+      band: "remediate",
+      correct: 3,
+      out_of: 10,
+      taken_at: "2026-11-10T00:00:00Z",
+    },
+    {
+      lesson_period_id: "p1",
+      lesson_title: "Fractions 2",
+      band: "reinforce",
+      correct: 6,
+      out_of: 10,
+      taken_at: "2026-11-03T00:00:00Z",
+    },
   ],
   objectives: [
     {
@@ -27,7 +40,15 @@ const RESULTS: LearnerResults = {
     },
   ],
   lessons: [
-    { lesson_period_id: "p2", lesson_title: "Fractions 3", correct: 3, out_of: 10, band: "remediate", revision_note: "to_review", revision_note_id: "N-2" },
+    {
+      lesson_period_id: "p2",
+      lesson_title: "Fractions 3",
+      correct: 3,
+      out_of: 10,
+      band: "remediate",
+      revision_note: "to_review",
+      revision_note_id: "N-2",
+    },
   ],
 };
 

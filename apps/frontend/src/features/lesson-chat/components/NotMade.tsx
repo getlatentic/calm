@@ -5,14 +5,10 @@ import { Link } from "@/shared/router";
 import type { ToMake } from "../lib/notMade";
 
 /** The materials the lesson can have and has not, each with a button that asks the agent to make it. */
-export function NotMade({
-  toMake,
-  onMake,
-}: {
-  onMake: (item: ToMake) => void;
-  toMake: readonly ToMake[];
-}) {
-  if (toMake.length === 0) return null;
+export function NotMade({ toMake, onMake }: { onMake: (item: ToMake) => void; toMake: readonly ToMake[] }) {
+  if (toMake.length === 0) {
+    return null;
+  }
   return (
     <OverlineSection className="mt-5" label="Not made" level="h3" title="Not made">
       <ul className="flex flex-col">

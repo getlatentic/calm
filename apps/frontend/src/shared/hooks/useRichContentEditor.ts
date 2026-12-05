@@ -23,16 +23,11 @@ export function useRichContentEditor({
 }) {
   const minHeight = rows ? rows * LINE_HEIGHT_PX + EDITOR_PADDING_PX : EMPTY_MIN_HEIGHT_PX;
   return useEditor({
-    extensions: [
-      StarterKit,
-      Markdown.configure({ html: false, transformPastedText: true, breaks: true }),
-      InlineMath,
-    ],
+    extensions: [StarterKit, Markdown.configure({ html: false, transformPastedText: true, breaks: true }), InlineMath],
     content: value,
     editorProps: {
       attributes: {
-        class:
-          "prose prose-sm max-w-none focus:outline-none text-foreground px-3 py-2",
+        class: "prose prose-sm max-w-none focus:outline-none text-foreground px-3 py-2",
         style: `min-height:${minHeight}px`,
         ...(placeholder ? { "data-placeholder": placeholder } : {}),
       },

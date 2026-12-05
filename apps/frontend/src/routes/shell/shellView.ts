@@ -26,10 +26,16 @@ const TEACHER_PATH = /^\/app(?:\/|$)/;
  * otherwise the research frame.
  */
 export function chooseShell(facts: ShellFacts): ShellView {
-  if (facts.passwordChangeRequired) return { kind: "change-password" };
-  if (IMMERSIVE_PACKET.test(facts.pathname)) return { kind: "immersive" };
+  if (facts.passwordChangeRequired) {
+    return { kind: "change-password" };
+  }
+  if (IMMERSIVE_PACKET.test(facts.pathname)) {
+    return { kind: "immersive" };
+  }
   const isTeacherPath = TEACHER_PATH.test(facts.pathname);
   const isAdminTool = (facts.actorLoading || facts.isAdmin) && isAdminPath(facts.pathname);
-  if (isTeacherPath || isAdminTool) return { kind: "teacher", needsAClass: isTeacherPath };
+  if (isTeacherPath || isAdminTool) {
+    return { kind: "teacher", needsAClass: isTeacherPath };
+  }
   return { kind: "research" };
 }

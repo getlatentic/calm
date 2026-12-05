@@ -17,7 +17,10 @@ const base: ExitAssessmentViewInput = {
 };
 
 it("shows the lesson picker on the select step and the assessment on the assess step", () => {
-  expect(resolveExitAssessmentView({ ...base, step: "select" })).toMatchObject({ showLessonPicker: true, showAssess: false });
+  expect(resolveExitAssessmentView({ ...base, step: "select" })).toMatchObject({
+    showLessonPicker: true,
+    showAssess: false,
+  });
   expect(resolveExitAssessmentView(base)).toMatchObject({ showLessonPicker: false, showAssess: true });
 });
 
@@ -35,7 +38,17 @@ it("says no test was sent only for a loaded assessment without items", () => {
 it("words the buttons by what is being sent, and holds the survey until complete", () => {
   expect(resolveExitAssessmentView({ ...base, isSubmitting: true }).submitLabel).toBe("Submitting…");
   const survey = resolveExitAssessmentView({ ...base, phase: "survey" });
-  expect(survey).toMatchObject({ showSurvey: true, surveyDisabled: true, showSurveyHint: true, surveyLabel: "Send my survey" });
-  expect(resolveExitAssessmentView({ ...base, phase: "survey", surveyComplete: true })).toMatchObject({ surveyDisabled: false, showSurveyHint: false });
-  expect(resolveExitAssessmentView({ ...base, phase: "survey", surveyComplete: true, isSubmittingSurvey: true })).toMatchObject({ surveyDisabled: true, surveyLabel: "Sending…" });
+  expect(survey).toMatchObject({
+    showSurvey: true,
+    surveyDisabled: true,
+    showSurveyHint: true,
+    surveyLabel: "Send my survey",
+  });
+  expect(resolveExitAssessmentView({ ...base, phase: "survey", surveyComplete: true })).toMatchObject({
+    surveyDisabled: false,
+    showSurveyHint: false,
+  });
+  expect(
+    resolveExitAssessmentView({ ...base, phase: "survey", surveyComplete: true, isSubmittingSurvey: true }),
+  ).toMatchObject({ surveyDisabled: true, surveyLabel: "Sending…" });
 });

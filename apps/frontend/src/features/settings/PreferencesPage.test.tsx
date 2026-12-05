@@ -53,14 +53,8 @@ it("shows the built-in materials without a switch, and the others with one", () 
   expect(screen.getByText("Lesson note")).toBeTruthy();
   expect(screen.getByText("Built in")).toBeTruthy();
   expect(screen.queryByRole("switch", { name: "Lesson note" })).toBeNull();
-  expect(
-    screen.getByRole("switch", { name: "Slides" }).getAttribute("aria-checked"),
-  ).toBe("false");
-  expect(
-    screen
-      .getByRole("switch", { name: "Exam questions" })
-      .getAttribute("aria-checked"),
-  ).toBe("true");
+  expect(screen.getByRole("switch", { name: "Slides" }).getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByRole("switch", { name: "Exam questions" }).getAttribute("aria-checked")).toBe("true");
 });
 
 it("turns a material on", () => {

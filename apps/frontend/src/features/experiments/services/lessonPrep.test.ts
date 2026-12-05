@@ -48,9 +48,7 @@ describe("buildLessonPrepSteps", () => {
   });
 
   it("opens the class revision note once the lesson note is accepted", () => {
-    const steps = buildLessonPrepSteps(
-      lesson({ lesson_note_artefact_id: "AT-note", lesson_note_approved: true }),
-    );
+    const steps = buildLessonPrepSteps(lesson({ lesson_note_artefact_id: "AT-note", lesson_note_approved: true }));
 
     expect(statusOf(steps, "Review & accept the lesson note")?.status).toBe("done");
     expect(statusOf(steps, "Create the class revision note")?.status).toBe("current");

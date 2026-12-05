@@ -5,7 +5,7 @@ import type { ExperimentStatistics } from "./experiments";
 import { resolveEvaluationCharts } from "./evaluationChartsView";
 
 const pair = (label: string) => ({ label, p0: 1, p1: 2 });
-const statistics = (over: { byFocal?: string[]; synthetic?: boolean; } = {}) =>
+const statistics = (over: { byFocal?: string[]; synthetic?: boolean } = {}) =>
   ({
     synthetic: over.synthetic,
     h2: { pairs: [pair("legacy")], paired_p0_p1: { by_focal: (over.byFocal ?? []).map(pair) } },

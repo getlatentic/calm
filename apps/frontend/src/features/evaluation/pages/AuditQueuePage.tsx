@@ -14,14 +14,16 @@ type QueueView =
   | { kind: "loading" }
   | { kind: "signed-out" };
 
-function queueView(
-  isHydrated: boolean,
-  signedIn: boolean,
-  items: SourceAuditQueueItem[],
-): QueueView {
-  if (!isHydrated) return { kind: "loading" };
-  if (!signedIn) return { kind: "signed-out" };
-  if (items.length === 0) return { kind: "empty" };
+function queueView(isHydrated: boolean, signedIn: boolean, items: SourceAuditQueueItem[]): QueueView {
+  if (!isHydrated) {
+    return { kind: "loading" };
+  }
+  if (!signedIn) {
+    return { kind: "signed-out" };
+  }
+  if (items.length === 0) {
+    return { kind: "empty" };
+  }
   return {
     kind: "items",
     toScore: items.filter((item) => !item.rated),
@@ -37,8 +39,7 @@ function QueueBody({ view }: { view: QueueView }) {
         <AuditCard gap="large">
           <Notice>0 of 0 audit items still need a score.</Notice>
           <Notice>
-            No audit items yet. They appear once an experiment has been run and the audit pack has
-            been built.
+            No audit items yet. They appear once an experiment has been run and the audit pack has been built.
           </Notice>
         </AuditCard>
       );
@@ -72,8 +73,8 @@ export function AuditQueuePage() {
   return (
     <AuditLayout spacing="roomy">
       <AuditHeader kicker="Source-grounding audit" title="Source-grounding audit queue">
-        Check whether each cited textbook source actually supports the generated excerpt. This is a
-        separate evidence layer from the revision-note quality ratings.
+        Check whether each cited textbook source actually supports the generated excerpt. This is a separate evidence
+        layer from the revision-note quality ratings.
       </AuditHeader>
       <QueueBody view={view} />
     </AuditLayout>

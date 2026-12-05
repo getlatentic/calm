@@ -12,13 +12,17 @@ export function useChatScroll(open: boolean) {
   useEffect(() => {
     const box = scroller.current;
     const inner = content.current;
-    if (!open || box === null || inner === null) return undefined;
+    if (!open || box === null || inner === null) {
+      return undefined;
+    }
     box.scrollTop = box.scrollHeight;
     const onScroll = () => {
       pinned.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM_PX;
     };
     const follow = new ResizeObserver(() => {
-      if (pinned.current) box.scrollTop = box.scrollHeight;
+      if (pinned.current) {
+        box.scrollTop = box.scrollHeight;
+      }
     });
     follow.observe(inner);
     box.addEventListener("scroll", onScroll, { passive: true });

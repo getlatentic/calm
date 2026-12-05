@@ -31,23 +31,14 @@ export function PackManifestPreview({
 }) {
   const heading = firstText(manifest.subtopic, manifest.topic) ?? "Revision note";
   const sectionCount = manifest.steps.length;
-  const meta = [
-    manifest.subject,
-    manifest.grade,
-    `${sectionCount} section${sectionCount === 1 ? "" : "s"}`,
-  ]
+  const meta = [manifest.subject, manifest.grade, `${sectionCount} section${sectionCount === 1 ? "" : "s"}`]
     .filter(Boolean)
     .join(" · ");
 
   return (
     <PreviewLayout>
       <PreviewHeading heading={heading} meta={meta} />
-      <ReviewNotePager
-        capped
-        section={section}
-        sections={manifest.steps}
-        onSectionChange={onSectionChange}
-      />
+      <ReviewNotePager capped section={section} sections={manifest.steps} onSectionChange={onSectionChange} />
     </PreviewLayout>
   );
 }

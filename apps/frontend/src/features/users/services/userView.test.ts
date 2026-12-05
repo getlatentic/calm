@@ -44,7 +44,11 @@ describe("createUserCopy", () => {
   });
 
   it("makes the code optional for others and explains raters", () => {
-    expect(createUserCopy("rater")).toMatchObject({ codeLabel: "Access code (optional)", codeRequired: false, showRaterHelp: true });
+    expect(createUserCopy("rater")).toMatchObject({
+      codeLabel: "Access code (optional)",
+      codeRequired: false,
+      showRaterHelp: true,
+    });
     expect(createUserCopy("teacher").showRaterHelp).toBe(false);
   });
 });

@@ -19,15 +19,9 @@ const PAGES = [
 const CHATS_SHOWN = 10;
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
-const LISTS_THAT_FOLLOW_THE_CLASS = [
-  "/app/home",
-  "/app/lessons",
-  "/app/lesson-plan",
-  "/app/lesson-preview",
-];
+const LISTS_THAT_FOLLOW_THE_CLASS = ["/app/home", "/app/lessons", "/app/lesson-plan", "/app/lesson-preview"];
 
-const isUnder = (pathname: string, path: string): boolean =>
-  pathname === path || pathname.startsWith(`${path}/`);
+const isUnder = (pathname: string, path: string): boolean => pathname === path || pathname.startsWith(`${path}/`);
 
 const classHeading = (workspace: TeachingWorkspace): string =>
   [workspace.class_name, workspace.subject_name].filter(Boolean).join(" · ");
@@ -36,9 +30,7 @@ const classHeading = (workspace: TeachingWorkspace): string =>
 export function adminGroup(pathname: string): NavGroup {
   const pages = [{ href: ADMIN_HOME, label: "Admin home" }, ...ADMIN_PAGES];
   // The longest matching page is the one open: "/admin/users" is Users, not School setup.
-  const open = pages
-    .filter((page) => isUnder(pathname, page.href))
-    .sort((a, b) => b.href.length - a.href.length)[0];
+  const open = pages.filter((page) => isUnder(pathname, page.href)).sort((a, b) => b.href.length - a.href.length)[0];
   return {
     heading: "Administration",
     items: pages.map((page) => ({ label: page.label, href: page.href, active: page === open })),
@@ -47,9 +39,7 @@ export function adminGroup(pathname: string): NavGroup {
 }
 
 /** The admin's sidebar when they have no class: the admin pages, open. */
-export const adminOnlyGroups = (pathname: string): NavGroup[] => [
-  { ...adminGroup(pathname), folded: false },
-];
+export const adminOnlyGroups = (pathname: string): NavGroup[] => [{ ...adminGroup(pathname), folded: false }];
 
 /** This class's pages. In a chat the chat is the row open, not the page its address sits under. */
 export function pageGroup(
@@ -72,7 +62,9 @@ export function pageGroup(
 /** The class's latest chats; a lesson's row opens the chat about what was talked of last. */
 export function chatGroup(chats: ClassChat[], pathname: string): NavGroup | null {
   const recent = chats.slice(0, CHATS_SHOWN);
-  if (recent.length === 0) return null;
+  if (recent.length === 0) {
+    return null;
+  }
   return {
     heading: "Chats",
     items: recent.map((chat) => {
@@ -89,7 +81,9 @@ export function otherClassesGroup(
   pathname: string,
   choose: (workspace: TeachingWorkspace, stayOn: string | undefined) => void,
 ): NavGroup | null {
-  if (others.length === 0) return null;
+  if (others.length === 0) {
+    return null;
+  }
   return {
     heading: "Other classes",
     items: others.map((workspace) => ({
@@ -106,11 +100,7 @@ export function otherClassesGroup(
 }
 
 /** Other terms of this class and subject are chosen on the class page, not listed as classes. */
-export const otherClasses = (
-  workspaces: TeachingWorkspace[],
-  current: null | TeachingWorkspace,
-): TeachingWorkspace[] =>
+export const otherClasses = (workspaces: TeachingWorkspace[], current: null | TeachingWorkspace): TeachingWorkspace[] =>
   workspaces.filter(
-    (workspace) =>
-      workspace.class_id !== current?.class_id || workspace.subject_code !== current?.subject_code,
+    (workspace) => workspace.class_id !== current?.class_id || workspace.subject_code !== current?.subject_code,
   );

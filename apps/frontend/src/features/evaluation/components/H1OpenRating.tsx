@@ -77,11 +77,13 @@ function MajorIssues({ model }: { model: H1OpenModel }) {
  * The H1 rating form as a fill-height column: the fields scroll while the save
  * footer stays pinned below them, so the footer never covers a score button.
  */
-export function H1OpenRating({ model, isSaving }: { isSaving: boolean; model: H1OpenModel; }) {
+export function H1OpenRating({ model, isSaving }: { isSaving: boolean; model: H1OpenModel }) {
   const { form } = model;
   const hasGuidance = model.guidance.length > 0;
   return (
-    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
+    <form
+      className="flex min-h-0 flex-1 flex-col"
+      onSubmit={(event) => {
         void model.submit(event);
       }}
     >
@@ -96,7 +98,7 @@ export function H1OpenRating({ model, isSaving }: { isSaving: boolean; model: H1
           summary={model.commentsSummary}
         />
       </div>
-      <footer className="shrink-0 border-t border-border bg-card px-4 pb-3 pt-3">
+      <footer className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-3">
         <div className="space-y-3">
           <RatingSaveControls
             canSave={model.canSave}

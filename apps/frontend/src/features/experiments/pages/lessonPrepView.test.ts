@@ -5,7 +5,11 @@ import type { ExperimentSummary } from "../lib/experiments";
 import { lessonPrepView } from "./lessonPrepView";
 
 const experiment = (extra: object) =>
-  ({ experiment_id: "e1", experiment_title: "JSS1 Mathematics Week 9 Session 4: Primes", ...extra }) as unknown as ExperimentSummary;
+  ({
+    experiment_id: "e1",
+    experiment_title: "JSS1 Mathematics Week 9 Session 4: Primes",
+    ...extra,
+  }) as unknown as ExperimentSummary;
 
 describe("lessonPrepView", () => {
   it("is loading while loading or before the lesson arrives", () => {

@@ -17,5 +17,5 @@ export default mergeConfig(
       // storage file is given; turning it off leaves jsdom's.
       execArgv: ["--no-experimental-webstorage"],
     },
-  })
+  }),
 );

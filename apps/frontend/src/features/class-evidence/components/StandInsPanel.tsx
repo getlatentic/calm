@@ -20,7 +20,7 @@ import {
 } from "../lib/standIns";
 import { Body, Pair, PairList, Panel, SmallMutedText, UnderlinedLink } from "./EvidenceParts";
 
-type ClassLearner = { answered: boolean; full_name: string; student_id: string; };
+type ClassLearner = { answered: boolean; full_name: string; student_id: string };
 
 type Choice = { student?: string; study?: string };
 
@@ -29,11 +29,7 @@ const SELECT = "w-auto min-w-0 max-w-full";
 type Row = { student: string; study: string };
 
 /** The pairs of class learner and study learner, the suggested ones until the teacher changes them. */
-function useStandInPairing(
-  lessonPeriodId: string,
-  classLearners: ClassLearner[],
-  studyLearners: StudyLearnerResult[],
-) {
+function useStandInPairing(lessonPeriodId: string, classLearners: ClassLearner[], studyLearners: StudyLearnerResult[]) {
   const standIns = useStandIns(lessonPeriodId);
   const [chosen, setChosen] = useState<Partial<Record<number, Choice>>>({});
   const rows: Row[] = suggestStandIns(classLearners, studyLearners).map((suggested, at) => ({
@@ -60,7 +56,8 @@ function StandInsForm({
   return (
     <Panel>
       <Body>
-        Make a learner&apos;s own revision note from a study learner&apos;s marks. The learner takes those results as theirs.
+        Make a learner&apos;s own revision note from a study learner&apos;s marks. The learner takes those results as
+        theirs.
       </Body>
       <PairList>
         {rows.map((row, at) => (
@@ -107,7 +104,10 @@ export function StandInsPanel({
   studyLearners: StudyLearnerResult[];
 }): null | ReactElement {
   const pairing = useStandInPairing(lessonPeriodId, classLearners, studyLearners);
-  const view = resolveStandInsView({ rowCount: pairing.rows.length, made: pairing.standIns.isSuccess ? pairing.standIns.data.made : undefined });
+  const view = resolveStandInsView({
+    rowCount: pairing.rows.length,
+    made: pairing.standIns.isSuccess ? pairing.standIns.data.made : undefined,
+  });
 
   switch (view.kind) {
     case "form":

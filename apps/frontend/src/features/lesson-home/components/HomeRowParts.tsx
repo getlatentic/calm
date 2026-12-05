@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Link } from "@/shared/router";
 
-const ROW =
-  "flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 first:border-t-0";
+const ROW = "flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 first:border-t-0";
 
 /** One line of a lesson's home. */
 export function HomeRowItem({ children }: { children: ReactNode }) {
@@ -12,7 +11,7 @@ export function HomeRowItem({ children }: { children: ReactNode }) {
 }
 
 /** A line that is itself a link to the thing it names. */
-export function HomeRowLink({ href, children }: { children: ReactNode; href: string; }) {
+export function HomeRowLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <li>
       <Link className={cn(ROW, "hover:bg-muted")} href={href}>
@@ -23,15 +22,7 @@ export function HomeRowLink({ href, children }: { children: ReactNode; href: str
 }
 
 /** What the line is, with one line of detail under it. A locked line is quieter. */
-export function HomeRowText({
-  title,
-  detail,
-  muted = false,
-}: {
-  detail?: string;
-  muted?: boolean;
-  title: string;
-}) {
+export function HomeRowText({ title, detail, muted = false }: { detail?: string; muted?: boolean; title: string }) {
   const tone = muted ? "text-muted-foreground/70" : "font-semibold text-foreground";
   return (
     <span className="flex min-w-40 flex-1 flex-col">
@@ -47,12 +38,9 @@ export function HomeRowActions({ children }: { children: ReactNode }) {
 }
 
 /** The quiet second way to do what the line's button does. */
-export function AlternativeLink({ href, children }: { children: string; href: string; }) {
+export function AlternativeLink({ href, children }: { children: string; href: string }) {
   return (
-    <Link
-      className="whitespace-nowrap text-xs text-muted-foreground underline hover:text-foreground"
-      href={href}
-    >
+    <Link className="text-xs whitespace-nowrap text-muted-foreground underline hover:text-foreground" href={href}>
       {children}
     </Link>
   );

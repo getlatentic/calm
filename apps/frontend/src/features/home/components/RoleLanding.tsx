@@ -21,13 +21,7 @@ type RoleLandingProps = {
 };
 
 /** Shared layout for the non-researcher role homes — a header + a card grid. */
-export function RoleLanding({
-  eyebrow,
-  title,
-  lede,
-  cards,
-  topContent,
-}: RoleLandingProps) {
+export function RoleLanding({ eyebrow, title, lede, cards, topContent }: RoleLandingProps) {
   return (
     <RoleMain>
       <RoleHeader eyebrow={eyebrow} lede={lede} title={title} />

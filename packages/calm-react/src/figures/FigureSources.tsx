@@ -11,13 +11,7 @@ export type FigureSources = {
 const FiguresContext = createContext<FigureSources>({});
 
 /** Tells the renderers inside it where the host serves figures. */
-export function FigureSourcesProvider({
-  sources,
-  children,
-}: {
-  children: ReactNode;
-  sources: FigureSources;
-}) {
+export function FigureSourcesProvider({ sources, children }: { children: ReactNode; sources: FigureSources }) {
   return <FiguresContext value={sources}>{children}</FiguresContext>;
 }
 

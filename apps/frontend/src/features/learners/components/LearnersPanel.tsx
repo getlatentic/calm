@@ -5,8 +5,7 @@ import { learnerNeeds } from "./learnerNeeds";
 function AgentHint() {
   return (
     <p className="text-xs text-muted-foreground/70">
-      Each material has its own chat with the agent. Open a lesson to find
-      them.
+      Each material has its own chat with the agent. Open a lesson to find them.
     </p>
   );
 }

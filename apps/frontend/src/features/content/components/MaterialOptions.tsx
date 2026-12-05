@@ -52,7 +52,7 @@ const INSTRUCTIONS_FIELD = {
 };
 
 /** A box for what the teacher wants from the agent, in her own words. */
-export function InstructionsBox({ value, onChange }: { onChange: (text: string) => void; value: string; }) {
+export function InstructionsBox({ value, onChange }: { onChange: (text: string) => void; value: string }) {
   return (
     <Label className="block space-y-1 text-xs font-normal text-muted-foreground">
       Tell the agent what you want

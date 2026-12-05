@@ -29,27 +29,18 @@ describe("engine content fields", () => {
   });
 
   it("draws the part's own keys while the spec loads", () => {
-    expect(
-      fieldsOf({ title: "T", tips: ["a"] }, null).map((f) => [f.name, f.type]),
-    ).toEqual([
+    expect(fieldsOf({ title: "T", tips: ["a"] }, null).map((f) => [f.name, f.type])).toEqual([
       ["title", "markdown"],
       ["tips", "list"],
     ]);
   });
 
   it("draws the lesson's section from the lesson's own schema", () => {
-    const lesson: PartField[] = [
-      { name: "intro", description: "d", type: "group", required: true },
-    ];
+    const lesson: PartField[] = [{ name: "intro", description: "d", type: "group", required: true }];
     const spec = { parts: PARTS, lesson_parts: lesson } as Spec;
     const section = { unit_id: "lesson", label: "L", part: {} };
     expect(partsFor({ ...section, unit: "lesson" }, spec)).toBe(lesson);
-    expect(
-      partsFor(
-        { ...section, unit_id: "c1", unit: "curriculum_objective" },
-        spec,
-      ),
-    ).toBe(PARTS);
+    expect(partsFor({ ...section, unit_id: "c1", unit: "curriculum_objective" }, spec)).toBe(PARTS);
     expect(partsFor(section, null)).toBeNull();
   });
 

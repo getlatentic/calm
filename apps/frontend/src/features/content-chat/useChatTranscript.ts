@@ -9,7 +9,7 @@ import { withoutLast } from "./queuedMessages";
 import { followWithReconnect } from "./reconnect";
 import { empty, reduce, type Transcript } from "./transcript";
 
-type Action = { event: ServerEvent; type: "event"; } | { type: "reset" };
+type Action = { event: ServerEvent; type: "event" } | { type: "reset" };
 
 const step = (state: Transcript, action: Action): Transcript =>
   action.type === "reset" ? empty : reduce(state, action.event);
@@ -28,11 +28,7 @@ function useQueuedMessages() {
  * dropped connection is followed again from the last kept event, so nothing is missed or
  * repeated. A message sent and not yet started is shown as queued.
  */
-export function useChatTranscript(
-  scopeId: string,
-  chatId: null | string,
-  source: ChatSource = contentChats,
-) {
+export function useChatTranscript(scopeId: string, chatId: null | string, source: ChatSource = contentChats) {
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(step, empty);
   const { setQueued, ...shown } = useQueuedMessages();
@@ -40,7 +36,9 @@ export function useChatTranscript(
   useEffect(() => {
     dispatch({ type: "reset" });
     setQueued([]);
-    if (chatId === null) return undefined;
+    if (chatId === null) {
+      return undefined;
+    }
     const controller = new AbortController();
     const reaction = { queryClient, chatsKey: source.chatsKey(scopeId), setQueued };
     followWithReconnect({

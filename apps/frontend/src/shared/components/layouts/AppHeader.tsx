@@ -9,7 +9,9 @@ import { type AppHeaderLink, appHeaderView } from "./appHeaderView";
 function HeaderBar({ children }: { children: ReactNode }) {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-3">{children}</div>
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-3">
+        {children}
+      </div>
     </header>
   );
 }
@@ -17,7 +19,10 @@ function HeaderBar({ children }: { children: ReactNode }) {
 function BrandLink() {
   return (
     <div className="flex items-center gap-4">
-      <Link className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-foreground no-underline" href="/">
+      <Link
+        className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-foreground no-underline"
+        href="/"
+      >
         <Wordmark size="sm" />
       </Link>
     </div>
@@ -25,7 +30,9 @@ function BrandLink() {
 }
 
 function NavLink({ link }: { link: AppHeaderLink }) {
-  const tone = link.active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground";
+  const tone = link.active
+    ? "border-primary font-medium text-foreground"
+    : "border-transparent text-muted-foreground hover:text-foreground";
   return (
     <Link className={`border-b-2 pb-1 transition-colors ${tone}`} href={link.href}>
       {link.title}

@@ -10,8 +10,7 @@ const FACTS: PreviewFacts<string, string, string> = {
   manifestLoading: false,
   manifest: "manifest",
 };
-const stageOf = (over: Partial<PreviewFacts<string, string, string>>) =>
-  previewStage({ ...FACTS, ...over }).stage;
+const stageOf = (over: Partial<PreviewFacts<string, string, string>>) => previewStage({ ...FACTS, ...over }).stage;
 
 describe("isH1Condition", () => {
   it("accepts C0 to C3 in any case and nothing else", () => {

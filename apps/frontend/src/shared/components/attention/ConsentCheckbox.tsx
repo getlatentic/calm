@@ -21,7 +21,7 @@ export function ConsentCheckbox({ control, missing }: { control: Control<{ adult
         <ConsentField>
           <Label
             className={cn(
-              "items-start gap-2 rounded-lg border p-3 text-sm font-normal text-ink-2 has-data-checked:border-accent has-data-checked:bg-accent-soft",
+              "text-ink-2 has-data-checked:bg-accent-soft items-start gap-2 rounded-lg border p-3 text-sm font-normal has-data-checked:border-accent",
               border,
             )}
           >

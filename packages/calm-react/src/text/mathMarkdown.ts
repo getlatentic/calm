@@ -26,8 +26,12 @@ function withDisplayFencesAlone(markdown: string): string {
       const indent = /^\s*/.exec(line)?.[0] ?? "";
       const fences = line.split("$$").length - 1;
       const oneLiner = /^\s*\$\$([^$]+)\$\$\s*$/.exec(line);
-      if (oneLiner) return [`${indent}$$`, `${indent}${oneLiner[1].trim()}`, `${indent}$$`].join("\n");
-      if (fences !== 1 || line.trim() === "$$") return line;
+      if (oneLiner) {
+        return [`${indent}$$`, `${indent}${oneLiner[1].trim()}`, `${indent}$$`].join("\n");
+      }
+      if (fences !== 1 || line.trim() === "$$") {
+        return line;
+      }
       const [before, after] = line.split("$$");
       return [before, "$$", after]
         .filter((part) => part.trim() !== "")
@@ -47,7 +51,9 @@ function withoutEmptyDisplays(markdown: string): string {
   let out = parts[0];
   for (let index = 1; index < parts.length; index += 2) {
     const inside = parts[index];
-    if (index + 1 === parts.length) return `${out}$$${inside}`;
+    if (index + 1 === parts.length) {
+      return `${out}$$${inside}`;
+    }
     const after = parts[index + 1];
     out += inside.trim() === "" ? after : `$$${inside}$$${after}`;
   }
@@ -66,11 +72,15 @@ function withDisplaysIndentedAsOpened(markdown: string): string {
     .map((line) => {
       const fence = line.trim() === "$$";
       if (opened === null) {
-        if (fence) opened = /^\s*/.exec(line)?.[0] ?? "";
+        if (fence) {
+          opened = /^\s*/.exec(line)?.[0] ?? "";
+        }
         return line;
       }
       const indent = opened;
-      if (fence) opened = null;
+      if (fence) {
+        opened = null;
+      }
       return line.trim() === "" ? line : `${indent}${line.trimStart()}`;
     })
     .join("\n");
@@ -99,9 +109,7 @@ function displayBareEnvironments(markdown: string): string {
 export function tidyMathMarkdown(markdown: string): string {
   return displayBareEnvironments(
     withDisplaysIndentedAsOpened(
-      withoutEmptyDisplays(
-        withDisplayFencesAlone(withDollarDelimiters(withoutCurrencyEscapes(markdown))),
-      ),
+      withoutEmptyDisplays(withDisplayFencesAlone(withDollarDelimiters(withoutCurrencyEscapes(markdown)))),
     ),
   );
 }

@@ -8,10 +8,9 @@ import { ModeChoice } from "../components/ModeChoice";
 import { NoteSources } from "../components/NoteSources";
 import { type NoteOrigin, type ReuseLessonNote, useReuseLessonNote } from "../hooks/useReuseLessonNote";
 
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong.";
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Something went wrong.");
 
-const ORIGINS: { hint: string; label: string; value: NoteOrigin; }[] = [
+const ORIGINS: { hint: string; label: string; value: NoteOrigin }[] = [
   {
     value: "lesson",
     label: "Another lesson's note",
@@ -24,19 +23,16 @@ const ORIGINS: { hint: string; label: string; value: NoteOrigin; }[] = [
   },
 ];
 
-function ReuseChoices({ reuse, lessonPeriodId }: { lessonPeriodId: string; reuse: ReuseLessonNote; }) {
+function ReuseChoices({ reuse, lessonPeriodId }: { lessonPeriodId: string; reuse: ReuseLessonNote }) {
   const { copy, chosen } = reuse;
   const nothingChosen = chosen === null;
   const useChosen = () => {
-    if (chosen) copy.mutate(chosen);
+    if (chosen) {
+      copy.mutate(chosen);
+    }
   };
   if (reuse.needsApprovedPlan) {
-    return (
-      <MutedText>
-        Approve this lesson&apos;s plan first. A note is made from an approved
-        plan.
-      </MutedText>
-    );
+    return <MutedText>Approve this lesson&apos;s plan first. A note is made from an approved plan.</MutedText>;
   }
   return (
     <>
@@ -62,25 +58,18 @@ function ReuseChoices({ reuse, lessonPeriodId }: { lessonPeriodId: string; reuse
  * Use the lesson note of another lesson's plan as this plan's note. It can be copied where the
  * plans have the same steps, as when this plan was reused from that one.
  */
-export function ReuseLessonNotePage({
-  lessonPeriodId,
-}: {
-  lessonPeriodId: string;
-}) {
+export function ReuseLessonNotePage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const reuse = useReuseLessonNote(lessonPeriodId);
 
   return (
     <NarrowPage>
-      <BackLink href={`/app/lessons/${lessonPeriodId}`}>
-        ‹ Back to the lesson
-      </BackLink>
+      <BackLink href={`/app/lessons/${lessonPeriodId}`}>‹ Back to the lesson</BackLink>
       <PageTitle
         size="sm"
         subtitle={
           <>
-            Choose the lesson whose note you want. It is copied onto this
-            lesson&apos;s plan, so the two plans need the same steps. You read
-            it through and approve it as you would any note.
+            Choose the lesson whose note you want. It is copied onto this lesson&apos;s plan, so the two plans need the
+            same steps. You read it through and approve it as you would any note.
           </>
         }
         title="Use an existing lesson note"

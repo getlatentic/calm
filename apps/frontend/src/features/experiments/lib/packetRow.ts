@@ -17,7 +17,9 @@ export type PacketRow = {
 
 /** Friendly truncation of an id like `EPK-xxxxxxxx…` (the full id stays in the title). */
 export function shortId(id: string): string {
-  if (id.length <= SHORT_ID_LIMIT) return id;
+  if (id.length <= SHORT_ID_LIMIT) {
+    return id;
+  }
   return `${id.slice(0, 10)}…${id.slice(-4)}`;
 }
 
@@ -32,8 +34,12 @@ function readExportRefs(refs: null | Record<string, unknown> | undefined) {
 }
 
 function previewHref(base: string | undefined, conditionCode: null | string): null | string {
-  if (!base || !conditionCode) return null;
-  if (!PREVIEWABLE.has(conditionCode.toUpperCase())) return null;
+  if (!base || !conditionCode) {
+    return null;
+  }
+  if (!PREVIEWABLE.has(conditionCode.toUpperCase())) {
+    return null;
+  }
   return `${base}/${conditionCode.toLowerCase()}`;
 }
 

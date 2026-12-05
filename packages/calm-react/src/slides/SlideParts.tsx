@@ -9,7 +9,7 @@ export function CoverCard({ children }: { children: ReactNode }) {
 }
 
 export function CoverTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-5xl font-semibold leading-tight [&_p]:inline">{children}</h2>;
+  return <h2 className="text-5xl leading-tight font-semibold [&_p]:inline">{children}</h2>;
 }
 
 export function CoverPoint({ children }: { children: ReactNode }) {
@@ -28,7 +28,7 @@ export function CoverObjectives({ items }: { items: readonly string[] }) {
 
 export function SlideCard({ children }: { children: ReactNode }) {
   return (
-    <article className="relative max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border border-l-[14px] border-l-primary bg-white p-10 md:max-h-none md:min-h-0 md:flex-1">
+    <article className="relative max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-l-[14px] border-border border-l-primary bg-white p-10 md:max-h-none md:min-h-0 md:flex-1">
       {children}
     </article>
   );
@@ -59,8 +59,11 @@ export function DeckColumn({ children }: { children: ReactNode }) {
 
 export function SpeakerNotes({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Speaker notes" className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Speaker notes</p>
+    <section
+      aria-label="Speaker notes"
+      className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4"
+    >
+      <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">Speaker notes</p>
       <div className="prose prose-sm mt-1 max-w-none text-muted-foreground">{children}</div>
     </section>
   );

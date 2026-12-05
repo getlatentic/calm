@@ -23,19 +23,23 @@ export type Recommendation = {
   /** Why, for the audit trail. Not learner-facing copy. */
   reason: string;
   sectionId?: string;
-}
+};
 
 export type Decision = {
   /** Every recommendation is optional: the learner can always carry on. */
   continueAlwaysAvailable: true;
   mode: View["mode"];
   recommendations: Recommendation[];
-}
+};
 
 /** CALM mastery bands: below 50% remediate, 50% to below 75% reinforce, 75% and above extend. */
 export function masteryBand(accuracy: number): "extend" | "reinforce" | "remediate" {
-  if (accuracy < 0.5) return "remediate";
-  if (accuracy < 0.75) return "reinforce";
+  if (accuracy < 0.5) {
+    return "remediate";
+  }
+  if (accuracy < 0.75) {
+    return "reinforce";
+  }
   return "extend";
 }
 
@@ -52,7 +56,9 @@ function masteryRecommendations(view: View, catalog: ApprovedCatalog): Recommend
   return view.objectives.flatMap((objective) => {
     const band = masteryBand(objective.accuracy);
     const action = findAction(catalog, { kind: KINDS_FOR_BAND[band], objectiveId: objective.objectiveId });
-    if (action === undefined) return [];
+    if (action === undefined) {
+      return [];
+    }
     return [
       {
         kind: band,
@@ -70,9 +76,14 @@ function masteryRecommendations(view: View, catalog: ApprovedCatalog): Recommend
 function unresolvedErrors(view: Exclude<View, { mode: "S0" }>): ItemEvidence[] {
   const latest = new Map<string, ItemEvidence>();
   view.items.forEach((item) => {
-    if (item.sectionId === undefined) return;
-    if (item.correct) {latest.delete(item.sectionId);}
-    else {latest.set(item.sectionId, item);}
+    if (item.sectionId === undefined) {
+      return;
+    }
+    if (item.correct) {
+      latest.delete(item.sectionId);
+    } else {
+      latest.set(item.sectionId, item);
+    }
   });
   return [...latest.values()].filter(
     (item) => !view.strategies.enacted.some((s) => s.sectionId === item.sectionId && s.tsMs > item.tsMs),
@@ -84,9 +95,17 @@ type DuringTaskView = Exclude<View, { mode: "S0" }>;
 function alternativePracticeRecommendations(view: DuringTaskView, catalog: ApprovedCatalog): Recommendation[] {
   return unresolvedErrors(view).flatMap((item) => {
     const action =
-      findAction(catalog, { kind: ["practice", "hint"], ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }) }) ??
-      findAction(catalog, { kind: ["recap", "reread"], ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }) });
-    if (action === undefined) return [];
+      findAction(catalog, {
+        kind: ["practice", "hint"],
+        ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }),
+      }) ??
+      findAction(catalog, {
+        kind: ["recap", "reread"],
+        ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }),
+      });
+    if (action === undefined) {
+      return [];
+    }
     return [
       {
         kind: "offer_alternative_practice" as const,
@@ -107,7 +126,9 @@ function reflectionRecommendations(view: DuringTaskView): Recommendation[] {
     // move to another section. Practice sits in its own section, apart from the section a reread
     // sent them back to. Choosing to carry on gives nothing to ask about.
     const after = [...view.items, ...view.strategies.moves].filter((e) => e.tsMs > act.tsMs);
-    if (act.support === "continue" || reflected || after.length === 0) return [];
+    if (act.support === "continue" || reflected || after.length === 0) {
+      return [];
+    }
     return [
       {
         kind: "offer_reflection" as const,
@@ -129,14 +150,18 @@ const isDefined = (value: string | undefined): value is string => value !== unde
 
 function recapRecommendations(view: AttentionView, catalog: ApprovedCatalog): Recommendation[] {
   const { thoughtReports, selfCaught } = view.attention;
-  const driftSections = new Set([
-    ...thoughtReports.filter((r) => r.state === "task_unrelated").map((r) => r.sectionId),
-    ...selfCaught.map((c) => c.sectionId),
-  ].filter(isDefined));
+  const driftSections = new Set(
+    [
+      ...thoughtReports.filter((r) => r.state === "task_unrelated").map((r) => r.sectionId),
+      ...selfCaught.map((c) => c.sectionId),
+    ].filter(isDefined),
+  );
   return [...driftSections].flatMap((sectionId) => {
     const errors = view.items.filter((i) => i.sectionId === sectionId && !i.correct);
     const action = findAction(catalog, { kind: ["recap", "reread"], sectionId });
-    if (errors.length === 0 || action === undefined) return [];
+    if (errors.length === 0 || action === undefined) {
+      return [];
+    }
     const reports = [
       ...thoughtReports.filter((r) => r.sectionId === sectionId && r.state === "task_unrelated").map((r) => r.eventId),
       ...selfCaught.filter((c) => c.sectionId === sectionId).map((c) => c.eventId),
@@ -158,7 +183,9 @@ function noticingRecommendations(view: AttentionView, catalog: ApprovedCatalog):
     (r) => r.origin === "random" && r.state === "task_unrelated" && r.priorAwareness === false,
   );
   const noticing = findAction(catalog, { kind: "noticing_support" });
-  if (unaware.length < REPEATED_UNAWARE_REPORTS || noticing === undefined) return [];
+  if (unaware.length < REPEATED_UNAWARE_REPORTS || noticing === undefined) {
+    return [];
+  }
   return [
     {
       kind: "offer_noticing_support",
@@ -181,7 +208,11 @@ function refocusRecommendations(view: AttentionView): Recommendation[] {
 }
 
 function attentionRecommendations(view: AttentionView, catalog: ApprovedCatalog): Recommendation[] {
-  return [...recapRecommendations(view, catalog), ...noticingRecommendations(view, catalog), ...refocusRecommendations(view)];
+  return [
+    ...recapRecommendations(view, catalog),
+    ...noticingRecommendations(view, catalog),
+    ...refocusRecommendations(view),
+  ];
 }
 
 /**
@@ -189,9 +220,15 @@ function attentionRecommendations(view: AttentionView, catalog: ApprovedCatalog)
  * a trigger asks a neutral question, and only what the learner reports can shape a recommendation.
  */
 export function decide(mode: View["mode"], view: View, catalog: ApprovedCatalog): Decision {
-  if (view.mode !== mode) throw new Error(`a ${view.mode} view cannot be decided as ${mode}`);
+  if (view.mode !== mode) {
+    throw new Error(`a ${view.mode} view cannot be decided as ${mode}`);
+  }
   const recommendations = masteryRecommendations(view, catalog);
-  if (view.mode !== "S0") recommendations.push(...duringTaskRecommendations(view, catalog));
-  if (view.mode === "S2") recommendations.push(...attentionRecommendations(view, catalog));
+  if (view.mode !== "S0") {
+    recommendations.push(...duringTaskRecommendations(view, catalog));
+  }
+  if (view.mode === "S2") {
+    recommendations.push(...attentionRecommendations(view, catalog));
+  }
   return { mode, recommendations, continueAlwaysAvailable: true };
 }

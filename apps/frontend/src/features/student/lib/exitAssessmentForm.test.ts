@@ -2,7 +2,13 @@ import { expect, it } from "vitest";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 
-import { answeredByObjectiveOf, assessmentPhase, emptyFormValues, itemOffsetsOf, resolveDiagnostic } from "./exitAssessmentForm";
+import {
+  answeredByObjectiveOf,
+  assessmentPhase,
+  emptyFormValues,
+  itemOffsetsOf,
+  resolveDiagnostic,
+} from "./exitAssessmentForm";
 
 const objective = (id: string, items: number) =>
   ({
@@ -26,7 +32,10 @@ it("places each objective's first answer after the ones before it", () => {
 });
 
 it("tallies answered and total per objective", () => {
-  const answers = emptyFormValues(objectives).answers.map((answer, index) => ({ ...answer, selected_option: index % 2 === 0 ? "A" : "" }));
+  const answers = emptyFormValues(objectives).answers.map((answer, index) => ({
+    ...answer,
+    selected_option: index % 2 === 0 ? "A" : "",
+  }));
   expect(answeredByObjectiveOf(answers)).toEqual({
     a: { answered: 1, total: 2 },
     b: { answered: 1, total: 1 },
@@ -45,8 +54,20 @@ it("moves from questions to survey to done", () => {
 
 it("prefers the diagnostic just graded, then one an earlier visit left for this lesson", () => {
   const rows = [{ plan_version_id: "p", diagnostic_id: "old", survey_pending: true }];
-  expect(resolveDiagnostic(rows, "p", null)).toEqual({ diagnosticId: "old", alreadySubmitted: true, surveyPending: true });
-  expect(resolveDiagnostic(rows, "p", "new")).toEqual({ diagnosticId: "new", alreadySubmitted: false, surveyPending: true });
-  expect(resolveDiagnostic(rows, "other", null)).toEqual({ diagnosticId: null, alreadySubmitted: false, surveyPending: false });
+  expect(resolveDiagnostic(rows, "p", null)).toEqual({
+    diagnosticId: "old",
+    alreadySubmitted: true,
+    surveyPending: true,
+  });
+  expect(resolveDiagnostic(rows, "p", "new")).toEqual({
+    diagnosticId: "new",
+    alreadySubmitted: false,
+    surveyPending: true,
+  });
+  expect(resolveDiagnostic(rows, "other", null)).toEqual({
+    diagnosticId: null,
+    alreadySubmitted: false,
+    surveyPending: false,
+  });
   expect(resolveDiagnostic(undefined, null, null).diagnosticId).toBeNull();
 });

@@ -3,7 +3,15 @@ import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import { DiagnosticItemList } from "../components/DiagnosticItemList";
-import { ChatColumn, DiagnosticColumns, DiagnosticHeader, DiagnosticPage, FailureNote, ItemsColumn, LoadFailure } from "../components/DiagnosticPageParts";
+import {
+  ChatColumn,
+  DiagnosticColumns,
+  DiagnosticHeader,
+  DiagnosticPage,
+  FailureNote,
+  ItemsColumn,
+  LoadFailure,
+} from "../components/DiagnosticPageParts";
 import { DiagnosticRevisionChatPanel } from "../components/DiagnosticRevisionChatPanel";
 import { type DiagnosticReviewState, useDiagnosticReview } from "../hooks/useDiagnosticReview";
 import { useReviewedPlan } from "../hooks/useReviewedPlan";

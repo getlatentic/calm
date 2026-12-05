@@ -39,12 +39,19 @@ export function TeacherLessonPreviewListRoute() {
 
   return (
     <ListPage
-      header={<PageHeader lede="Open a lesson's compiled pack, its review or its assessment." title="Lesson previews" />}
+      header={
+        <PageHeader lede="Open a lesson's compiled pack, its review or its assessment." title="Lesson previews" />
+      }
       toolbar={FILTERS.map((filter) => (
         <FilterSelect key={filter.key} filter={filter} filters={list.filters} onChange={list.changeFilter} />
       ))}
     >
-      <DataTable columns={LESSON_PREVIEW_COLUMNS} getRowId={(lesson) => lesson.version_id} label="Lesson previews" view={list.view} />
+      <DataTable
+        columns={LESSON_PREVIEW_COLUMNS}
+        getRowId={(lesson) => lesson.version_id}
+        label="Lesson previews"
+        view={list.view}
+      />
       <DataTablePager page={list.page} pageSize={PAGE_SIZE} total={list.total} onPage={list.setPage} />
     </ListPage>
   );

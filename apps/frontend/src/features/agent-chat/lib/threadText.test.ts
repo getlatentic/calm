@@ -4,7 +4,9 @@ import { askedFallback, materialIntroLead, needsPlanNote, planIntroLead } from "
 
 describe("needsPlanNote", () => {
   it("agrees the verb with a plural label and names the lesson", () => {
-    expect(needsPlanNote("slides", "Slides", "Fractions")).toBe("The slides use the approved lesson plan for Fractions.");
+    expect(needsPlanNote("slides", "Slides", "Fractions")).toBe(
+      "The slides use the approved lesson plan for Fractions.",
+    );
   });
 
   it("uses the singular verb and leaves out an unknown lesson", () => {

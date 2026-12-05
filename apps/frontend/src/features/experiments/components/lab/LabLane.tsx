@@ -20,13 +20,7 @@ type LabLaneProps = {
 };
 
 /** The lab's main slot: a concluded note, the plan the teacher must freeze first, or generation. */
-export function LabLane({
-  lane,
-  experimentId,
-  planVersionId,
-  baselineApprovedBy,
-  generation,
-}: LabLaneProps) {
+export function LabLane({ lane, experimentId, planVersionId, baselineApprovedBy, generation }: LabLaneProps) {
   switch (lane.kind) {
     case "concluded":
       return lane.note ? <p className="text-sm text-muted-foreground">{lane.note}</p> : null;

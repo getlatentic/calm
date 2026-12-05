@@ -29,7 +29,13 @@ const htmlOf = (ui: React.ReactElement) => {
 
 it("route pages", () => {
   const out: string[] = [];
-  out.push(htmlOf(<MemoryRouter><NotFoundRoute /></MemoryRouter>));
+  out.push(
+    htmlOf(
+      <MemoryRouter>
+        <NotFoundRoute />
+      </MemoryRouter>,
+    ),
+  );
   out.push(htmlOf(<StudentRootRoute />));
   const router = createMemoryRouter([{ path: "*", element: <Crash />, errorElement: <RouteErrorPage /> }], {
     initialEntries: ["/app/content/C-1/review"],

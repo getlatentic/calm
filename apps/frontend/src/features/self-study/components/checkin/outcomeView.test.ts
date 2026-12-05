@@ -4,12 +4,28 @@ import type { CheckinRecord } from "@/shared/lib/attention/checkinRecords";
 
 import { outcomeView } from "./outcomeView";
 
-const record = (outcome: CheckinRecord["outcome"]): CheckinRecord => ({ id: "1", start: "gaze", atMs: 0, logIndex: 0, sectionId: null, thought: "task_related", noticed: null, outcome });
-const chose = (helped: "no" | "somewhat" | "yes" | null) => record({ kind: "chose", support: "hint", actionId: null, selectedEventId: "e", helped });
+const record = (outcome: CheckinRecord["outcome"]): CheckinRecord => ({
+  id: "1",
+  start: "gaze",
+  atMs: 0,
+  logIndex: 0,
+  sectionId: null,
+  thought: "task_related",
+  noticed: null,
+  outcome,
+});
+const chose = (helped: "no" | "somewhat" | "yes" | null) =>
+  record({ kind: "chose", support: "hint", actionId: null, selectedEventId: "e", helped });
 
 it("keeps a declined or skipped check-in to one line", () => {
-  expect(outcomeView(record({ kind: "declined" }), 2, null, false)).toEqual({ kind: "closed", text: "Check-in 2 · you said not now" });
-  expect(outcomeView(record({ kind: "skipped" }), 2, null, false)).toEqual({ kind: "closed", text: "Check-in 2 · skipped" });
+  expect(outcomeView(record({ kind: "declined" }), 2, null, false)).toEqual({
+    kind: "closed",
+    text: "Check-in 2 · you said not now",
+  });
+  expect(outcomeView(record({ kind: "skipped" }), 2, null, false)).toEqual({
+    kind: "closed",
+    text: "Check-in 2 · skipped",
+  });
 });
 
 it("shows a chosen support still being worked through as in progress", () => {

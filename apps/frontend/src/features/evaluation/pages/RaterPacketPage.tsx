@@ -4,12 +4,7 @@ import type { EvaluationHypothesis } from "../types";
 
 import { H1PacketScreen } from "../components/H1PacketScreen";
 import { H2PacketScreen } from "../components/H2PacketScreen";
-import {
-  PacketLoading,
-  PacketMissing,
-  RestoringWorkspace,
-  SignedOutNotice,
-} from "../components/RaterPacketMessages";
+import { PacketLoading, PacketMissing, RestoringWorkspace, SignedOutNotice } from "../components/RaterPacketMessages";
 import { type RaterPacket, useRaterPacket } from "../hooks/useRaterPacket";
 
 type RaterPacketPageProps = {

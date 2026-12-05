@@ -32,7 +32,7 @@ export function useStartSession() {
   const router = useRouter();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ planVersionId }: { guided: boolean; planVersionId: string; }) => startSession(planVersionId),
+    mutationFn: ({ planVersionId }: { guided: boolean; planVersionId: string }) => startSession(planVersionId),
     onSuccess: (session, { guided }) => {
       client.setQueryData([...KEY, "session", session.session_id], session);
       void client.invalidateQueries({ queryKey: [...KEY, "sessions"] });
@@ -43,4 +43,7 @@ export function useStartSession() {
 
 /** Ask the tutor about one section of the note. */
 export const useAskAboutSection = (sessionId: string) =>
-  useMutation({ mutationFn: ({ stepId, question }: { question: string; stepId: string; }) => askAboutSection(sessionId, stepId, question) });
+  useMutation({
+    mutationFn: ({ stepId, question }: { question: string; stepId: string }) =>
+      askAboutSection(sessionId, stepId, question),
+  });

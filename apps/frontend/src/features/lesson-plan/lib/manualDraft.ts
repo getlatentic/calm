@@ -9,10 +9,13 @@ export const withStepChange = (steps: readonly Step[], index: number, change: Pa
   steps.map((step, i) => (i === index ? { ...step, ...change } : step));
 
 /** A step's activities with what one of them says replaced. */
-export const withActivityText = (activities: readonly Activity[] | undefined, index: number, what: string): Activity[] =>
-  (activities ?? []).map((activity, i) => (i === index ? { ...activity, what } : activity));
+export const withActivityText = (
+  activities: readonly Activity[] | undefined,
+  index: number,
+  what: string,
+): Activity[] => (activities ?? []).map((activity, i) => (i === index ? { ...activity, what } : activity));
 
-export type StepRow = { index: number; isEdited: boolean; number: number; step: Step; };
+export type StepRow = { index: number; isEdited: boolean; number: number; step: Step };
 
 /** The steps in order, each with its place, its number for the teacher, and whether it was edited. */
 export const stepRowsOf = (steps: readonly Step[], edited: ReadonlySet<string>): StepRow[] =>
@@ -20,7 +23,9 @@ export const stepRowsOf = (steps: readonly Step[], edited: ReadonlySet<string>):
 
 /** The status line of the editor: how many things differ from the saved plan. */
 export function changeLine(changes: number): string {
-  if (changes === 0) return "No changes";
+  if (changes === 0) {
+    return "No changes";
+  }
   const noun = changes === 1 ? "change" : "changes";
   return `${changes} ${noun}`;
 }

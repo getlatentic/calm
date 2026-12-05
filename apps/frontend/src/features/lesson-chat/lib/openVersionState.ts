@@ -7,7 +7,7 @@ export function openVersionState(
   versions: MaterialVersions | undefined,
   version: number,
   newestVersion: number,
-): { canApprove: boolean; count: number; isApproved: boolean; } {
+): { canApprove: boolean; count: number; isApproved: boolean } {
   const row = versions ? versionRows(versions).find((r) => r.number === version) : undefined;
   const isApproved = row?.state === "approved";
   return {

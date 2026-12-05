@@ -18,7 +18,9 @@ describe("lessonNoteView", () => {
 describe("noteSummaryLine", () => {
   it("says where the note came from and whether it is approved", () => {
     expect(noteSummaryLine("teacher", true)).toBe("The subject content each step teaches, written by the teacher.");
-    expect(noteSummaryLine("generated", false)).toBe("The subject content each step teaches, drafted by the app (not yet approved).");
+    expect(noteSummaryLine("generated", false)).toBe(
+      "The subject content each step teaches, drafted by the app (not yet approved).",
+    );
     expect(noteSummaryLine("study_record", true)).toContain("from the study's record");
   });
   it("leaves the origin out when there is none", () => {

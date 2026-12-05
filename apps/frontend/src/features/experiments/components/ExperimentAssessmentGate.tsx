@@ -18,17 +18,15 @@ function CreateAssessmentCard({
   return (
     <GateCard eyebrow="Assessment · ready to create" eyebrowTone="primary" tone="plain">
       <GateText>
-        Create the short assessment your students will take. Their answers shape each
-        student&apos;s personalised revision note.
+        Create the short assessment your students will take. Their answers shape each student&apos;s personalised
+        revision note.
       </GateText>
       {create.isError && <ErrorNote>Couldn&apos;t create it — please try again.</ErrorNote>}
       <GateActions>
         <Button isLoading={create.isPending} variant="secondary" onClick={() => create.mutate()}>
           Create the assessment
         </Button>
-        <TextLink href={`/app/experiment-plans/${experimentId}/classwork`}>
-          or enter the real classwork →
-        </TextLink>
+        <TextLink href={`/app/experiment-plans/${experimentId}/classwork`}>or enter the real classwork →</TextLink>
       </GateActions>
     </GateCard>
   );
@@ -44,17 +42,15 @@ function SendAssessmentCard({
   return (
     <GateCard eyebrow="Assessment · ready to send" eyebrowTone="warning" tone="warning">
       <GateText>
-        Your assessment is ready. Send it to your students when you want them to take it —
-        until then it stays hidden from them.
+        Your assessment is ready. Send it to your students when you want them to take it — until then it stays hidden
+        from them.
       </GateText>
       {send.isError && <ErrorNote>Couldn&apos;t send it — please try again.</ErrorNote>}
       <GateActions>
         <Button isLoading={send.isPending} onClick={() => send.mutate()}>
           Send the assessment to students
         </Button>
-        <TextLink href={`/app/experiment-plans/${experimentId}/responses`}>
-          or record results on paper →
-        </TextLink>
+        <TextLink href={`/app/experiment-plans/${experimentId}/responses`}>or record results on paper →</TextLink>
       </GateActions>
     </GateCard>
   );

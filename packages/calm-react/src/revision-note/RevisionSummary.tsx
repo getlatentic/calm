@@ -21,11 +21,7 @@ export function RevisionSummary({
   const shape = blocks ? BLOCKS : "prose max-w-none [&_p]:inline";
   return (
     <div className={`${shape} ${className}`}>
-      <RichText
-        breaks={false}
-        tables={blocks}
-        text={withoutInternalIds(text)}
-      />
+      <RichText breaks={false} tables={blocks} text={withoutInternalIds(text)} />
     </div>
   );
 }

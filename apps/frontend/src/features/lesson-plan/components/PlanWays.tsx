@@ -7,7 +7,7 @@ import { Link } from "@/shared/router";
 
 import { importPlanPath, reusePlanPath, writePlanPath } from "../lib/planPaths";
 
-function WayText({ title, detail }: { detail: string; title: string; }) {
+function WayText({ title, detail }: { detail: string; title: string }) {
   return (
     <div className="min-w-0 flex-1">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
@@ -16,15 +16,7 @@ function WayText({ title, detail }: { detail: string; title: string; }) {
   );
 }
 
-function Way({
-  title,
-  detail,
-  action,
-}: {
-  action: ReactNode;
-  detail: string;
-  title: string;
-}) {
+function Way({ title, detail, action }: { action: ReactNode; detail: string; title: string }) {
   return (
     <RuledItem className="flex items-center gap-4 px-4 py-4">
       <WayText detail={detail} title={title} />
@@ -34,13 +26,7 @@ function Way({
 }
 
 /** The four ways to make a lesson's plan: the agent writes it, or the teacher brings it. */
-export function PlanWays({
-  lessonPeriodId,
-  onGenerate,
-}: {
-  lessonPeriodId: string;
-  onGenerate: () => void;
-}) {
+export function PlanWays({ lessonPeriodId, onGenerate }: { lessonPeriodId: string; onGenerate: () => void }) {
   const quiet = buttonVariants({ variant: "secondary" });
   return (
     <RuledList filled>

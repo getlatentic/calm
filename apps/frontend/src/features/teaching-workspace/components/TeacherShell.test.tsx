@@ -11,7 +11,7 @@ vi.mock("@/shared/hooks/useMediaQuery", () => ({ LG_UP: "lg", useMediaQuery: () 
 vi.mock("./TeacherSidebar", () => ({ TeacherSidebar: () => <nav>sidebar</nav> }));
 vi.mock("./TeacherCrumbs", () => ({ TeacherCrumbs: () => <span>crumbs</span> }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, ...rest }: { children: ReactNode; href: string; }) => (
+  Link: ({ href, children, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
       {children}
     </a>

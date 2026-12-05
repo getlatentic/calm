@@ -31,18 +31,32 @@ vi.mock("@/features/student/pages/ChangePasswordPage", () => ({
   default: () => <p>choose a password</p>,
 }));
 vi.mock("@/features/class-setup/NeedsAClass", () => ({
-  NeedsAClass: ({ children }: { children: ReactNode }) => <div data-needs-a-class data-testid="needs-a-class">{children}</div>,
+  NeedsAClass: ({ children }: { children: ReactNode }) => (
+    <div data-needs-a-class data-testid="needs-a-class">
+      {children}
+    </div>
+  ),
 }));
 vi.mock("@/shared/components/layouts/ResearchManagerGate", () => ({
-  ResearchManagerGate: ({ children }: { children: ReactNode }) => <div data-gate data-testid="gate">{children}</div>,
+  ResearchManagerGate: ({ children }: { children: ReactNode }) => (
+    <div data-gate data-testid="gate">
+      {children}
+    </div>
+  ),
 }));
 vi.mock("@/shared/components/layouts/ResearchRoleGuard", () => ({
-  ResearchRoleGuard: ({ children }: { children: ReactNode }) => <div data-guard data-testid="guard">{children}</div>,
+  ResearchRoleGuard: ({ children }: { children: ReactNode }) => (
+    <div data-guard data-testid="guard">
+      {children}
+    </div>
+  ),
 }));
 vi.mock("@/features/teaching-workspace/components/TeacherShell", () => ({
-  TeacherShell: (props: { children: ReactNode; frame: string; session: string; userMenu: ReactNode; }) => (
+  TeacherShell: (props: { children: ReactNode; frame: string; session: string; userMenu: ReactNode }) => (
     <div data-teacher-shell data-frame={props.frame} data-session={props.session} data-testid="teacher-shell">
-      <div data-user-menu data-testid="user-menu">{props.userMenu}</div>
+      <div data-user-menu data-testid="user-menu">
+        {props.userMenu}
+      </div>
       {props.children}
     </div>
   ),
@@ -91,7 +105,9 @@ function shell(path: string) {
 /** The shell's markup, written to MARKUP_OUT when set so a refactor can be diffed against it. */
 function markup(name: string, container: HTMLElement): string {
   const html = container.innerHTML;
-  if (process.env.MARKUP_OUT) appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${html}\n`);
+  if (process.env.MARKUP_OUT) {
+    appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${html}\n`);
+  }
   return html;
 }
 
@@ -134,9 +150,7 @@ it("frames a teacher page in the teacher's shell, with the person's menu and a c
   const frame = screen.getByTestId("teacher-shell");
   expect(frame.getAttribute("data-session")).toBe("signed-in");
   expect(frame.getAttribute("data-frame")).toBe("panel");
-  expect(screen.getByRole("button", { name: "nav user Bisi" }).getAttribute("data-settings")).toBe(
-    "/app/settings",
-  );
+  expect(screen.getByRole("button", { name: "nav user Bisi" }).getAttribute("data-settings")).toBe("/app/settings");
   expect(within(screen.getByTestId("needs-a-class")).getByText("the page").tagName).toBe("P");
 });
 

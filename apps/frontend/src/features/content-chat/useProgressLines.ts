@@ -22,10 +22,7 @@ const KEPT = 300;
  * The lines already read with the fresh ones after them, newest last, none twice. A run that
  * starts is not a continuation of the one before, so what came before its start is dropped.
  */
-export function appendLines(
-  kept: ProgressLine[],
-  fresh: ProgressLine[],
-): ProgressLine[] {
+export function appendLines(kept: ProgressLine[], fresh: ProgressLine[]): ProgressLine[] {
   const seen = new Set(kept.map((line) => line.id));
   const added = fresh.filter((line) => !seen.has(line.id));
   const starts = added.map((line) => line.kind).lastIndexOf("start");
@@ -68,7 +65,7 @@ export function useProgress<E extends object = object>(
   params: Record<string, string>,
   running: boolean,
   keep = false,
-): { extra: Extra<E> | null; lines: ProgressLine[]; } {
+): { extra: Extra<E> | null; lines: ProgressLine[] } {
   const [lines, setLines] = useState<ProgressLine[]>([]);
   const [extra, setExtra] = useState<Extra<E> | null>(null);
   const [wasRunning, setWasRunning] = useState(running);
@@ -84,7 +81,9 @@ export function useProgress<E extends object = object>(
   }
 
   useEffect(() => {
-    if (!(running || keep) || !path) return undefined;
+    if (!(running || keep) || !path) {
+      return undefined;
+    }
     const controller = new AbortController();
     const read = progressReader<E>({
       path,

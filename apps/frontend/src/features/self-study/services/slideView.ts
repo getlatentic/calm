@@ -6,7 +6,7 @@ import type { LessonSlide } from "./lessonSlides";
 export type SlideMarks = {
   lastRead: null | string;
   strategy: null | StrategyInNote;
-}
+};
 
 export type SlideView = {
   backDisabled: boolean;
@@ -22,21 +22,32 @@ export type SlideView = {
 };
 
 export function nextLabel(current: LessonSlide, next: LessonSlide | undefined): string {
-  if (next?.part !== "practice") return "Next";
+  if (next?.part !== "practice") {
+    return "Next";
+  }
   return current.part === "practice" ? "Next question" : "Next: your turn";
 }
 
 function progressLabel(slide: LessonSlide, sections: number): string {
   const section = `Section ${slide.sectionIndex + 1} of ${sections}`;
-  if (!slide.question) return section;
+  if (!slide.question) {
+    return section;
+  }
   return `${section} · Your turn, question ${slide.question.number} of ${slide.question.total}`;
 }
 
 /** What the open slide shows and which way the learner can move; null when the index points at no slide. */
-export function slideView(slides: readonly LessonSlide[], index: number, sections: number, marks: SlideMarks): null | SlideView {
+export function slideView(
+  slides: readonly LessonSlide[],
+  index: number,
+  sections: number,
+  marks: SlideMarks,
+): null | SlideView {
   const { lastRead, strategy } = marks;
   const slide = slides.at(index);
-  if (slide === undefined) return null;
+  if (slide === undefined) {
+    return null;
+  }
   const stepId = slide.section.step_id;
   return {
     slide,

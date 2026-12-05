@@ -16,13 +16,17 @@ export type VersionRow = {
 };
 
 function leavesOutLine(leftOut: readonly number[]): null | string {
-  if (leftOut.length === 0) return null;
+  if (leftOut.length === 0) {
+    return null;
+  }
   const versionNames = leftOut.map((n) => `v${n}`).join(", ");
   return `Leaves out ${versionNames}`;
 }
 
 function versionState(number: number, approved: null | number, newest: number): VersionState {
-  if (number === approved) return "approved";
+  if (number === approved) {
+    return "approved";
+  }
   const isAfterApproved = approved !== null && number > approved;
   const isNewestUnapproved = approved === null && number === newest;
   return isAfterApproved || isNewestUnapproved ? "draft" : "earlier";

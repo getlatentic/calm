@@ -15,7 +15,7 @@ export function RegenerateLink({ onAsk }: { onAsk: () => void }) {
 }
 
 /** The question that stands in the link's place until the replace is confirmed or cancelled. */
-export function ReplaceQuestion({ onConfirm, onCancel }: { onCancel: () => void; onConfirm: () => void; }) {
+export function ReplaceQuestion({ onConfirm, onCancel }: { onCancel: () => void; onConfirm: () => void }) {
   return (
     <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
       Replace the current generation?
@@ -27,12 +27,7 @@ export function ReplaceQuestion({ onConfirm, onCancel }: { onCancel: () => void;
       >
         Re-generate
       </Button>
-      <Button
-        className="h-auto px-0 text-xs font-normal text-inherit"
-        size="sm"
-        variant="link"
-        onClick={onCancel}
-      >
+      <Button className="h-auto px-0 text-xs font-normal text-inherit" size="sm" variant="link" onClick={onCancel}>
         Cancel
       </Button>
     </span>

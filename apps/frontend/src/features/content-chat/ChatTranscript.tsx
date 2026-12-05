@@ -38,7 +38,7 @@ import { transcriptLayout } from "./transcriptLayout";
 import { useScrollToEnd } from "./useScrollToEnd";
 import { contentIdOf, viewMode } from "./viewMode";
 
-function MaterialCard({ name, version, onOpen }: { name: string; onOpen: () => void; version: null | number; }) {
+function MaterialCard({ name, version, onOpen }: { name: string; onOpen: () => void; version: null | number }) {
   const hasVersion = version !== null;
   return (
     <MaterialCardButton onOpen={onOpen}>
@@ -70,7 +70,9 @@ function View({
   const mode = viewMode({ line, open, shown, name, canOpenBeside: onOpen !== undefined });
   switch (mode.kind) {
     case "card":
-      return <MaterialCard name={mode.name} version={mode.version} onOpen={() => onOpen?.(mode.contentId, mode.version)} />;
+      return (
+        <MaterialCard name={mode.name} version={mode.version} onOpen={() => onOpen?.(mode.contentId, mode.version)} />
+      );
     case "collapsed":
       return <ShowButton onShow={() => setShown(true)}>{mode.label}</ShowButton>;
     case "content":
@@ -131,14 +133,20 @@ type LineContext = {
   onOpen?: (contentId: string, version: null | number) => void;
 };
 
-function LatestAwareView({ line, context }: { context: LineContext; line: Extract<Line, { from: "view" }>; }) {
+function LatestAwareView({ line, context }: { context: LineContext; line: Extract<Line, { from: "view" }> }) {
   const { latestView, nameOf, onOpen } = context;
   const isLatest = line.id === latestView;
   const name = nameOf?.(contentIdOf(line.input));
   return <View line={line} name={name} open={isLatest} onOpen={onOpen} />;
 }
 
-function LineView({ line, context }: { context: LineContext; line: Extract<Block, { kind: "line" }>["line"]; }): ReactElement {
+function LineView({
+  line,
+  context,
+}: {
+  context: LineContext;
+  line: Extract<Block, { kind: "line" }>["line"];
+}): ReactElement {
   switch (line.from) {
     case "agent":
       return line.minor ? (

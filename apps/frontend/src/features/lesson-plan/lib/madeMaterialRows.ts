@@ -29,7 +29,7 @@ type LessonContentItem = MadeItem & { level: string };
 /** The class-level materials made from a plan, which an approval's withdrawal leaves as they are. */
 export function classMaterialRowsOf(
   items: readonly LessonContentItem[],
-  types: readonly { label: string; type: string; }[],
+  types: readonly { label: string; type: string }[],
 ): MadeMaterialRow[] {
   const labels = new Map(types.map((info) => [info.type, info.label]));
   return madeMaterialRowsOf(

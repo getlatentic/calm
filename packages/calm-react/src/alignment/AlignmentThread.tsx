@@ -10,7 +10,7 @@ type Stage = {
   approved: boolean;
   item: string;
   kind: string;
-}
+};
 
 const STAGES: Stage[] = [
   { kind: "Curriculum", item: "JSS1 Mathematics · Fractions", approved: false },

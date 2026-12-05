@@ -21,9 +21,7 @@ export type SaveFooterFacts = {
 };
 
 export const commentSummary = (notes: CommentFields, emptyLabel: string): string => {
-  const count = [notes.strengths, notes.concerns, notes.recommendation].filter((value) =>
-    value?.trim()
-  ).length;
+  const count = [notes.strengths, notes.concerns, notes.recommendation].filter((value) => value?.trim()).length;
   if (count === 0) {
     return emptyLabel;
   }
@@ -34,9 +32,7 @@ export const formatSavedLabel = (timestamp: null | string): string => {
   if (!timestamp) {
     return "No changes saved yet";
   }
-  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
-    new Date(timestamp)
-  );
+  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(timestamp));
   return `Saved at ${time}`;
 };
 

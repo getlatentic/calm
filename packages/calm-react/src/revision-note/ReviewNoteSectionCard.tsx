@@ -5,12 +5,22 @@ import { ContentBlockRenderer } from "../blocks/ContentBlockRenderer";
 import { Tag } from "../controls/Tag";
 import { SectionLabel } from "../layout/NoteParts";
 import { humanNumber } from "../lib/humanNumber";
-import { BandInsight, BlockStack, CardHeader, CardHeading, CardTitle, NoBlocksNote, SectionCardLayout } from "./NoteCardParts";
+import {
+  BandInsight,
+  BlockStack,
+  CardHeader,
+  CardHeading,
+  CardTitle,
+  NoBlocksNote,
+  SectionCardLayout,
+} from "./NoteCardParts";
 import { ReviewNoteSection } from "./review-note";
 
-function SectionBlocks({ section, capped }: { capped: boolean; section: ReviewNoteSection; }) {
+function SectionBlocks({ section, capped }: { capped: boolean; section: ReviewNoteSection }) {
   const hasBlocks = section.blocks.length > 0;
-  if (!hasBlocks) return <NoBlocksNote>No content blocks in this section.</NoBlocksNote>;
+  if (!hasBlocks) {
+    return <NoBlocksNote>No content blocks in this section.</NoBlocksNote>;
+  }
   return (
     <BlockStack capped={capped}>
       {section.blocks.map((block, blockIndex) => (

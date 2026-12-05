@@ -19,10 +19,7 @@ export const useGenerationStatuses = (planVersionId: null | string) => {
     queryKey: ["generationStatuses", planVersionId ?? "none"],
     queryFn: () => listGenerationStatuses(planVersionId ?? ""),
     enabled: Boolean(planVersionId),
-    refetchInterval: (q) =>
-      (q.state.data ?? []).some((row) => isGenerationInFlight(row.status))
-        ? 4000
-        : false,
+    refetchInterval: (q) => ((q.state.data ?? []).some((row) => isGenerationInFlight(row.status)) ? 4000 : false),
   });
 
   const byStudent = new Map<string, StudentPackGenerationStatusRow>(

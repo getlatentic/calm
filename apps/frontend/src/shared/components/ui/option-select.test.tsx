@@ -6,7 +6,6 @@ import { pickOption } from "@/shared/testing/pickOption";
 
 import { Picker } from "./Picker";
 
-
 const OPTIONS = [
   { value: "c0", label: "Plain prompt" },
   { value: "c3", label: "Full framework" },

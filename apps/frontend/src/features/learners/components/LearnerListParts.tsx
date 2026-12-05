@@ -42,10 +42,17 @@ export function ClassListToolbar({ page }: { page: Page }) {
 
 /** The table and its pager, or the prompt to add a first learner. */
 export function ClassListBody({ page }: { page: Page }) {
-  if (page.isEmptyClass) return <EmptyClass onAdd={page.startAdding} />;
+  if (page.isEmptyClass) {
+    return <EmptyClass onAdd={page.startAdding} />;
+  }
   return (
     <>
-      <DataTable columns={LEARNER_COLUMNS} getRowId={(learner) => learner.student_id} label="Learners" view={page.view} />
+      <DataTable
+        columns={LEARNER_COLUMNS}
+        getRowId={(learner) => learner.student_id}
+        label="Learners"
+        view={page.view}
+      />
       <DataTablePager page={page.list.page} pageSize={PAGE_SIZE} total={page.total} onPage={page.list.setPage} />
     </>
   );

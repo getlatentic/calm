@@ -1,24 +1,12 @@
 import { type ChangeEvent, type FormEvent, type ReactNode, useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 
 import { useSyllabusMutations } from "../hooks/useSyllabusMutations";
-import {
-  type DayFields,
-  type DayForm,
-  daySubmission,
-  initialDayFields,
-  parseDayNumber,
-} from "../lib/daySubmission";
+import { type DayFields, type DayForm, daySubmission, initialDayFields, parseDayNumber } from "../lib/daySubmission";
 
 function FormFields({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>;
@@ -38,7 +26,9 @@ const DAY_TITLE = { ADD: "Add Session", EDIT: "Edit Session" } as const;
 
 /** A dialog's change handler that closes it when the dialog is dismissed. */
 const closeWhenDismissed = (onClose: () => void) => (open: boolean) => {
-  if (!open) onClose();
+  if (!open) {
+    onClose();
+  }
 };
 
 const TEXT_FIELD = { type: "text", autoFocus: true } as const;
@@ -49,7 +39,7 @@ type EditWeekModalProps = {
   isOpen: boolean;
   onClose: () => void;
   weekId: string;
-}
+};
 
 // Inner component that resets state when key changes
 const EditWeekModalContent = ({
@@ -87,12 +77,7 @@ const EditWeekModalContent = ({
   );
 };
 
-export const EditWeekModal = ({
-  isOpen,
-  onClose,
-  weekId,
-  currentTopic,
-}: EditWeekModalProps) => {
+export const EditWeekModal = ({ isOpen, onClose, weekId, currentTopic }: EditWeekModalProps) => {
   const { updateWeek } = useSyllabusMutations();
   const label = saveLabel(updateWeek.isPending, "Save Changes");
 
@@ -113,11 +98,7 @@ export const EditWeekModal = ({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            disabled={updateWeek.isPending}
-            form="edit-week-form"
-            type="submit"
-          >
+          <Button disabled={updateWeek.isPending} form="edit-week-form" type="submit">
             {label}
           </Button>
         </DialogFooter>
@@ -154,11 +135,11 @@ function DayFieldGroups({ fields, onChange }: { fields: DayFields; onChange: (ne
           id="edit-day-sequence"
           type="number"
           value={fields.dayNumber}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange({ ...fields, dayNumber: parseDayNumber(e.target.value) })}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            onChange({ ...fields, dayNumber: parseDayNumber(e.target.value) })
+          }
         />
-        <p className="text-xs text-muted-foreground">
-          Used for ordering within the week.
-        </p>
+        <p className="text-xs text-muted-foreground">Used for ordering within the week.</p>
       </FieldGroup>
     </FormFields>
   );
@@ -178,7 +159,9 @@ const EditDayModalContent = ({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const submission = daySubmission(form, fields);
-    if (!submission) return;
+    if (!submission) {
+      return;
+    }
     if (submission.kind === "add") {
       mutations.addDay.mutate({ weekId: submission.weekId, payload: submission.payload }, { onSuccess: onClose });
     } else {
@@ -193,21 +176,12 @@ const EditDayModalContent = ({
   );
 };
 
-export const EditDayModal = ({
-  isOpen,
-  onClose,
-  mode,
-  weekId,
-  day,
-}: EditDayModalProps) => {
+export const EditDayModal = ({ isOpen, onClose, mode, weekId, day }: EditDayModalProps) => {
   const mutations = useSyllabusMutations();
   const isPending = mutations.addDay.isPending || mutations.updateDay.isPending;
 
   // Create a stable key based on mode and day data
-  const contentKey =
-    mode === "EDIT" && day
-      ? `edit-${day.id}-${day.subtopic_title}`
-      : `add-${weekId}`;
+  const contentKey = mode === "EDIT" && day ? `edit-${day.id}-${day.subtopic_title}` : `add-${weekId}`;
   const title = DAY_TITLE[mode];
   const label = saveLabel(isPending, DAY_SAVE_LABEL[mode]);
 

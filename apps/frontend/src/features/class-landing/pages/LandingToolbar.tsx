@@ -26,7 +26,9 @@ export function LandingToolbar({ termPicker, weekJump, nothingPlanned }: Landing
   const options = termOptions(terms);
   const pickTerm = (id: string) => {
     const next = termWithId(terms, id);
-    if (next) onSwitch(next);
+    if (next) {
+      onSwitch(next);
+    }
   };
   return (
     <div className="flex flex-wrap items-center gap-3">

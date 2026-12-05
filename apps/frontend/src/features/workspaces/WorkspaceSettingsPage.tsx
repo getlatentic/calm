@@ -9,7 +9,11 @@ import { WorkspaceMembers } from "./WorkspaceMembers";
 import { WorkspacePluginList } from "./WorkspacePluginList";
 
 export const WORKSPACE_TABS = [
-  { tab: "members", label: "Members", description: "The teachers in this workspace. Its owner invites and removes them." },
+  {
+    tab: "members",
+    label: "Members",
+    description: "The teachers in this workspace. Its owner invites and removes them.",
+  },
   { tab: "classes", label: "Classes", description: "The workspace's classes, and who teaches each subject." },
   { tab: "plugins", label: "Plugins", description: "The library plugins this workspace's lessons can use." },
 ] as const;
@@ -43,7 +47,7 @@ function TabPanel({ tab, workspaceId }: { tab: WorkspaceTab; workspaceId: string
 }
 
 /** ``/app/settings/workspaces/:id/:tab``: one workspace's members, classes or plugins, a tab each. */
-export function WorkspaceSettingsPage({ workspaceId, tab }: { tab: WorkspaceTab; workspaceId: string; }) {
+export function WorkspaceSettingsPage({ workspaceId, tab }: { tab: WorkspaceTab; workspaceId: string }) {
   const { data: workspaces } = useMyWorkspaces();
   const summary = workspaces?.find((workspace) => workspace.id === workspaceId);
   const open = WORKSPACE_TABS.find((each) => each.tab === tab) ?? WORKSPACE_TABS[0];

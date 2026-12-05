@@ -13,8 +13,10 @@ import { NoRecent, NotTested } from "./LearnerParts";
 
 /** The learner's band from their latest test, or that they have not been tested. */
 export function StandingBadge({ learner }: { learner: ClassLearner }) {
-  if (!learner.last_test) return <NotTested />;
-  const {band} = learner.last_test;
+  if (!learner.last_test) {
+    return <NotTested />;
+  }
+  const { band } = learner.last_test;
   return <Badge variant={BAND_BADGE[band]}>{BAND_LABEL[band]}</Badge>;
 }
 
@@ -34,7 +36,7 @@ export function ScoreBar({ score }: { score: TestScore }) {
   );
 }
 
-const TREND: Record<Trend, { className: string; Icon: typeof ArrowUpIcon; label: string; }> = {
+const TREND: Record<Trend, { className: string; Icon: typeof ArrowUpIcon; label: string }> = {
   up: { label: "Going up", Icon: ArrowUpIcon, className: "text-primary" },
   down: { label: "Going down", Icon: ArrowDownIcon, className: "text-destructive" },
   level: { label: "Holding level", Icon: ArrowRightIcon, className: "text-muted-foreground" },
@@ -48,7 +50,9 @@ function TrendArrow({ trend }: { trend: Trend }) {
 
 /** The newest tests as small bars, oldest first, and which way the latest went. */
 export function RecentTrend({ recent }: { recent: TestScore[] }) {
-  if (recent.length === 0) return <NoRecent />;
+  if (recent.length === 0) {
+    return <NoRecent />;
+  }
   const trend = trendOf(recent);
   const bars = recent.map((score) => ({ band: score.band, height: barHeight(shareOf(score), 10) }));
   return (

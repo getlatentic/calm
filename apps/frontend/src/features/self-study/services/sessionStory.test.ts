@@ -16,19 +16,40 @@ const manifest = {
     { id: "s2", title: "Two", minutes: 1 },
     { id: "s3", title: "Three", minutes: 1 },
   ],
-  actions: [{ id: "worked-example", kind: "worked_example", label: "A worked example", sectionId: "s3", approvedVersion: "v", status: "approved" }],
+  actions: [
+    {
+      id: "worked-example",
+      kind: "worked_example",
+      label: "A worked example",
+      sectionId: "s3",
+      approvedVersion: "v",
+      status: "approved",
+    },
+  ],
 } as unknown as LessonManifest;
 
 const features = { windowMs: 20_000, sampleCount: 400, validProportion: 1, outsideProportion: 0.95, quality: "valid" };
 
 describe("sessionStory", () => {
   it("tells a gaze check-in from the window that started it to what the learner said afterwards", () => {
-    const selected = event("strategy_selected", 46_000, { support: "worked_example", actionId: "worked-example", recommended: false });
-    const enacted = event("strategy_enacted", 80_000, { support: "worked_example", actionId: "worked-example", selectedEventId: selected.eventId });
+    const selected = event("strategy_selected", 46_000, {
+      support: "worked_example",
+      actionId: "worked-example",
+      recommended: false,
+    });
+    const enacted = event("strategy_enacted", 80_000, {
+      support: "worked_example",
+      actionId: "worked-example",
+      selectedEventId: selected.eventId,
+    });
     const story = sessionStory(
       [
         event("session_started", 0, { thresholds: { offContentDwellMs: 20_000, minOutsideProportion: 0.9 } }),
-        event("checkin_considered", 38_000, { features, outcome: "trigger", decider: { id: "heuristic-0.1", score: null } }),
+        event("checkin_considered", 38_000, {
+          features,
+          outcome: "trigger",
+          decider: { id: "heuristic-0.1", score: null },
+        }),
         event("checkin_triggered", 38_000, { features }),
         event("learner_response", 40_000, { to: "checkin", choice: "check_in" }),
         event("thought_reported", 41_000, { state: "task_unrelated" }),
@@ -42,7 +63,13 @@ describe("sessionStory", () => {
       manifest,
       true,
     ).at(0);
-    expect(story?.steps.map((step) => step.title)).toEqual(["Observed", "Decided", "Reflected", "Chose and acted", "Afterwards"]);
+    expect(story?.steps.map((step) => step.title)).toEqual([
+      "Observed",
+      "Decided",
+      "Reflected",
+      "Chose and acted",
+      "Afterwards",
+    ]);
     const text = story?.steps.flatMap((step) => step.lines.map((line) => line.text));
     expect(text).toEqual([
       "Away from the lesson for 95% of the last 20 s",
@@ -62,7 +89,11 @@ describe("sessionStory", () => {
     const story = sessionStory(
       [
         event("session_started", 0, { thresholds: {} }),
-        event("checkin_considered", 30_000, { features, outcome: "trigger", decider: { id: "adaptive-0.1+4labels", score: 0.72 } }),
+        event("checkin_considered", 30_000, {
+          features,
+          outcome: "trigger",
+          decider: { id: "adaptive-0.1+4labels", score: 0.72 },
+        }),
         event("checkin_triggered", 30_000, { features }),
         event("checkin_dismissed", 75_000, { reason: "timeout" }),
       ],
@@ -77,8 +108,14 @@ describe("sessionStory", () => {
   });
 
   it("tells a learner's own request for help without any sensor step", () => {
-    const story = sessionStory([event("session_started", 0, { thresholds: {} }), event("self_caught_drift", 9_000)], manifest, false).at(0);
-    expect(story?.steps).toEqual([{ title: "Observed", source: "learner", lines: [{ atMs: 9_000, text: "You asked for help to refocus" }] }]);
+    const story = sessionStory(
+      [event("session_started", 0, { thresholds: {} }), event("self_caught_drift", 9_000)],
+      manifest,
+      false,
+    ).at(0);
+    expect(story?.steps).toEqual([
+      { title: "Observed", source: "learner", lines: [{ atMs: 9_000, text: "You asked for help to refocus" }] },
+    ]);
   });
 
   it("writes session time as minutes and seconds", () => {

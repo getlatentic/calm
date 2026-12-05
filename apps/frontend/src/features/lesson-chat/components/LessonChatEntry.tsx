@@ -33,11 +33,7 @@ export function LessonChatEntry({ lessonId }: { lessonId: string }) {
             title={lessonChatName(chat)}
           />
         ))}
-        <RuledLink
-          hint={startHint}
-          href={lessonChatsPath(lessonId)}
-          title="Chat about the lesson"
-        />
+        <RuledLink hint={startHint} href={lessonChatsPath(lessonId)} title="Chat about the lesson" />
       </RuledList>
     </OverlineSection>
   );

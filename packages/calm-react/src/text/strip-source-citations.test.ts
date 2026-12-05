@@ -5,9 +5,7 @@ import { stripSourceCitations } from "./strip-source-citations";
 describe("stripSourceCitations", () => {
   it("drops whole `Sources: …` lines, with and without markdown emphasis", () => {
     const out = stripSourceCitations(
-      "The LCM is the smallest shared multiple.\n" +
-        "Sources: REF-1, REF-2\n" +
-        "_Sources: REF-3_",
+      "The LCM is the smallest shared multiple.\nSources: REF-1, REF-2\n_Sources: REF-3_",
     );
     expect(out).toContain("The LCM is the smallest shared multiple.");
     expect(out).not.toContain("Sources");

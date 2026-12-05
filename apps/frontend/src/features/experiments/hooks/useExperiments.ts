@@ -24,11 +24,7 @@ import {
   setExperimentSandbox,
   updateExperimentFocalLearners,
 } from "../lib/api";
-import {
-  ExperimentCreateRequest,
-  ExperimentExecutionCreateRequest,
-  ExperimentFilters,
-} from "../lib/experiments";
+import { ExperimentCreateRequest, ExperimentExecutionCreateRequest, ExperimentFilters } from "../lib/experiments";
 
 export const experimentKey = (experimentId: string) => ["experiment", experimentId] as const;
 const executionKey = (executionId: string) => ["experimentExecution", executionId] as const;
@@ -152,8 +148,7 @@ export const useAuthorExperimentPlan = (experimentId: string) => {
 export const useFreezeExperimentPlan = (experimentId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (acceptedVersionId?: null | string) =>
-      freezeExperimentPlan(experimentId, acceptedVersionId),
+    mutationFn: (acceptedVersionId?: null | string) => freezeExperimentPlan(experimentId, acceptedVersionId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });

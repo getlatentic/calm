@@ -34,14 +34,9 @@ export const misconceptionCode = (words: string): null | string => {
 };
 
 /** The marks to send: one entry for each question that has text. */
-export const toMarkedWork = (
-  questions: WorkedQuestion[],
-  marks: Record<string, WorkMark>,
-): MarkedWork[] =>
+export const toMarkedWork = (questions: WorkedQuestion[], marks: Record<string, WorkMark>): MarkedWork[] =>
   questions
-    .filter(
-      (question) => question.question.trim() && question.lesson_objective_id,
-    )
+    .filter((question) => question.question.trim() && question.lesson_objective_id)
     .map((question) => {
       const given = marks[question.id] ?? NOT_MARKED;
       const missed = given.mark === "incorrect";
@@ -51,14 +46,10 @@ export const toMarkedWork = (
         model_answer: question.model_answer.trim(),
         mark: given.mark,
         working: given.working.trim(),
-        misconception_code: missed
-          ? misconceptionCode(given.misconception)
-          : null,
-        misconception_why:
-          missed && given.explanation.trim() ? given.explanation.trim() : null,
+        misconception_code: missed ? misconceptionCode(given.misconception) : null,
+        misconception_why: missed && given.explanation.trim() ? given.explanation.trim() : null,
       };
     });
 
 /** Marked work can be saved once a question has been marked right or wrong. */
-export const hasMarks = (work: MarkedWork[]): boolean =>
-  work.some((entry) => entry.mark !== "unmarked");
+export const hasMarks = (work: MarkedWork[]): boolean => work.some((entry) => entry.mark !== "unmarked");

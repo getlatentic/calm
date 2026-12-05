@@ -16,7 +16,7 @@ type Props = {
   onFinish: (() => void) | undefined;
   /** The support chosen in a check-in, when it is carried out in this section. */
   strategy: null | StrategyInNote;
-}
+};
 
 function StrategyEnd({ footer, onFinish }: { footer: StrategyFooter; onFinish: (() => void) | undefined }) {
   switch (footer.kind) {

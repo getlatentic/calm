@@ -13,9 +13,7 @@ const auth = vi.hoisted(() => ({ setSessionToken: vi.fn() }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
   useSearchParams: () => new URLSearchParams(window.location.search),
-  Link: ({ href, children }: { children: React.ReactNode; href: string; }) => (
-    <a href={href}>{children}</a>
-  ),
+  Link: ({ href, children }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/shared/api/client", () => ({ apiFetch: api.apiFetch }));
 vi.mock("@/shared/lib/auth", () => auth);
@@ -44,9 +42,7 @@ it("trades the code once for a session, takes it out of the address, and opens t
 
   show("/sign-in/done?next=/invites/tok-1#code=one-time-code");
 
-  await waitFor(() =>
-    expect(router.replace).toHaveBeenCalledWith("/invites/tok-1"),
-  );
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/invites/tok-1"));
   expect(api.apiFetch).toHaveBeenCalledTimes(1);
   expect(api.apiFetch).toHaveBeenCalledWith("/auth/oidc/handoff", {
     method: "POST",
@@ -74,9 +70,7 @@ it("offers to sign in again when the code is missing or used", async () => {
 
   const alertBox = await screen.findByRole("alert");
 
-  expect(alertBox.textContent).toBe(
-    "This sign-in expired.",
-  );
+  expect(alertBox.textContent).toBe("This sign-in expired.");
   expect(auth.setSessionToken).not.toHaveBeenCalled();
   expect(router.replace).not.toHaveBeenCalled();
 });

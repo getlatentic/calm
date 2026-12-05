@@ -9,7 +9,7 @@ const TONE: Record<TagTone, { box: string; dot: string }> = {
   accent: { box: "bg-surface text-accent-deep", dot: "bg-accent" },
 };
 
-export function Tag({ tone, children }: { children: ReactNode; tone: TagTone; }) {
+export function Tag({ tone, children }: { children: ReactNode; tone: TagTone }) {
   return (
     <span
       className={cn(

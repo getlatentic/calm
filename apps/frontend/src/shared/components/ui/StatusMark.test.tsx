@@ -4,7 +4,6 @@ import { expect, it } from "vitest";
 
 import { Status, StatusMark } from "./StatusMark";
 
-
 it("names a lone mark so a screen reader can read the state", () => {
   render(<StatusMark kind="needsYou" />);
 

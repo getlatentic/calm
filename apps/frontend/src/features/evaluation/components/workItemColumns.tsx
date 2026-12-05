@@ -25,8 +25,18 @@ function OpenLink({ item }: { item: WorkItem }) {
 
 /** The rater's queue columns; each row opens its item. */
 export const WORK_ITEM_COLUMNS: ColumnDef<WorkItem>[] = [
-  { id: "item", header: "Item", meta: { className: "max-w-sm", cellClassName: "font-medium text-foreground" }, cell: ({ row }) => row.original.label },
-  { id: "type", header: "Type", meta: { cellClassName: "text-muted-foreground" }, cell: ({ row }) => WORK_KIND_LABEL[row.original.kind] },
+  {
+    id: "item",
+    header: "Item",
+    meta: { className: "max-w-sm", cellClassName: "font-medium text-foreground" },
+    cell: ({ row }) => row.original.label,
+  },
+  {
+    id: "type",
+    header: "Type",
+    meta: { cellClassName: "text-muted-foreground" },
+    cell: ({ row }) => WORK_KIND_LABEL[row.original.kind],
+  },
   {
     id: "status",
     header: "Status",

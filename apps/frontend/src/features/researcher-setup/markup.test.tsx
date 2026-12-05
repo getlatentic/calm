@@ -19,7 +19,9 @@ const idle = { isPending: false, isError: false, mutateAsync: vi.fn(), mutate: v
 
 vi.mock("./hooks/useSchoolSetup", () => ({
   useResearchSchool: () => state.school,
-  useSchoolSetupCatalog: () => ({ data: { grade_levels: [], subjects: [], teachers: [], academic_years: [], suggested_terms: [] } }),
+  useSchoolSetupCatalog: () => ({
+    data: { grade_levels: [], subjects: [], teachers: [], academic_years: [], suggested_terms: [] },
+  }),
   useSchoolSetupWorkspaces: () => ({ data: state.workspaces }),
   useUpdateResearchSchool: () => idle,
   useCreateSchoolSetupWorkspace: () => idle,
@@ -33,14 +35,13 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
   useAuthMe: () => ({ data: { is_research_manager: true } }),
 }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>
   ),
   useRouter: () => ({ push: vi.fn() }),
 }));
-
 
 const shot = (ui: React.ReactElement) => {
   const view = render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
@@ -62,7 +63,15 @@ it("detail page states", () => {
   state.workspaces = [];
   out.push(shot(<ResearchSchoolSetupDetailPage schoolId="s1" section="classes" />));
   state.workspaces = [
-    { workspace_id: "w1", workspace_name: "JSS1 Maths", class_name: "JSS1", subject_name: "Maths", term: "T1", academic_year: "2026", teacher_name: null },
+    {
+      workspace_id: "w1",
+      workspace_name: "JSS1 Maths",
+      class_name: "JSS1",
+      subject_name: "Maths",
+      term: "T1",
+      academic_year: "2026",
+      teacher_name: null,
+    },
   ];
   out.push(shot(<ResearchSchoolSetupDetailPage schoolId="s1" section="classes" />));
   state.classes = [];

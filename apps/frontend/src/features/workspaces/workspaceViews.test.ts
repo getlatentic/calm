@@ -41,7 +41,9 @@ describe("resolveMembersView", () => {
     expect(resolveMembersView({ isError: true, workspace }).kind).toBe("failed");
     expect(resolveMembersView({ isError: false, workspace: undefined }).kind).toBe("loading");
     expect(resolveMembersView({ isError: false, workspace })).toEqual({ kind: "members", workspace, owner: true });
-    expect(resolveMembersView({ isError: false, workspace: { role: "teacher" } as Workspace })).toMatchObject({ owner: false });
+    expect(resolveMembersView({ isError: false, workspace: { role: "teacher" } as Workspace })).toMatchObject({
+      owner: false,
+    });
   });
 });
 

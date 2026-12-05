@@ -1,7 +1,4 @@
-import type {
-  NavGroup,
-  NavItem,
-} from "@/shared/components/workspace/SidebarNav";
+import type { NavGroup, NavItem } from "@/shared/components/workspace/SidebarNav";
 
 import type { HomeRow } from "./lessonHome";
 
@@ -13,16 +10,16 @@ const pathOf = (href: string): string => href.split("?")[0];
  */
 export function lessonSidebarGroups(
   lessonHome: string,
-  rows: { learners: HomeRow[]; materials: HomeRow[]; plan: HomeRow; },
+  rows: { learners: HomeRow[]; materials: HomeRow[]; plan: HomeRow },
   pathname: string,
   working: ReadonlySet<string> = new Set(),
 ): NavGroup[] {
   const item = (row: HomeRow, opensPlan = false): NavItem => {
-    if (row.status === "locked") return { label: row.title, disabled: true };
+    if (row.status === "locked") {
+      return { label: row.title, disabled: true };
+    }
     const href = row.href ?? row.action?.href ?? lessonHome;
-    const here =
-      pathOf(href) === pathname ||
-      (opensPlan && pathname.startsWith("/app/lesson-plan/"));
+    const here = pathOf(href) === pathname || (opensPlan && pathname.startsWith("/app/lesson-plan/"));
     return {
       label: row.title,
       href,

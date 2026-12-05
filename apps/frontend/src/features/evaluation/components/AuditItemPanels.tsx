@@ -11,9 +11,7 @@ export function ObjectiveCard({ detail }: { detail: SourceAuditItemDetail }) {
     <AuditCard gap="small">
       <Eyebrow>Lesson objective</Eyebrow>
       <p className="text-sm text-foreground">{objectiveText(detail)}</p>
-      {detail.scope_boundary && (
-        <p className="text-xs text-muted-foreground/70">Scope: {detail.scope_boundary}</p>
-      )}
+      {detail.scope_boundary && <p className="text-xs text-muted-foreground/70">Scope: {detail.scope_boundary}</p>}
     </AuditCard>
   );
 }
@@ -27,13 +25,11 @@ export function ExcerptCard({ text }: { text: string }) {
   );
 }
 
-function SourceFigure({ url, caption }: { caption?: null | string; url: string; }) {
+function SourceFigure({ url, caption }: { caption?: null | string; url: string }) {
   return (
     <figure className="mt-2 flex flex-col items-center rounded-md border border-border bg-[color:var(--surface-sunken)] p-3">
       <TextbookImage alt={figureAlt(caption)} className="max-h-64 rounded" src={url} />
-      {caption && (
-        <figcaption className="mt-2 text-xs italic text-muted-foreground">{caption}</figcaption>
-      )}
+      {caption && <figcaption className="mt-2 text-xs text-muted-foreground italic">{caption}</figcaption>}
     </figure>
   );
 }

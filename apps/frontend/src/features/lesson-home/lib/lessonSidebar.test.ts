@@ -38,19 +38,11 @@ it("keeps a locked line in the list, dimmed and not a link", () => {
 });
 
 it("selects the material whose page is open, and the plan on any plan page", () => {
-  const onMaterial = lessonSidebarGroups(
-    HOME,
-    rows,
-    "/app/content/C-1",
-  );
+  const onMaterial = lessonSidebarGroups(HOME, rows, "/app/content/C-1");
   expect(onMaterial[1].items[0].active).toBe(true);
   expect(onMaterial[0].items[1].active).toBe(false);
 
-  const onPlan = lessonSidebarGroups(
-    HOME,
-    rows,
-    "/app/lesson-plan/LP-1",
-  );
+  const onPlan = lessonSidebarGroups(HOME, rows, "/app/lesson-plan/LP-1");
   expect(onPlan[0].items[1].active).toBe(true);
   expect(onPlan[0].items[0].active).toBe(false);
 });
@@ -59,11 +51,7 @@ it("selects the overview on the lesson's own page, and a way back to it from any
   const onHome = lessonSidebarGroups(HOME, rows, HOME)[0].items[0];
   expect(onHome).toEqual({ label: "Overview", href: HOME, active: true });
 
-  const onMaterial = lessonSidebarGroups(
-    HOME,
-    rows,
-    "/app/content/C-1",
-  )[0].items[0];
+  const onMaterial = lessonSidebarGroups(HOME, rows, "/app/content/C-1")[0].items[0];
   expect(onMaterial).toMatchObject({ href: HOME, active: false });
 });
 

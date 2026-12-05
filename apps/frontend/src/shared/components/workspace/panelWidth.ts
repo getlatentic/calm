@@ -11,9 +11,7 @@ export const clampPanelWidth = (width: number): number =>
 function stored(): number {
   try {
     const value = Number(window.localStorage.getItem(KEY));
-    return Number.isFinite(value) && value > 0
-      ? clampPanelWidth(value)
-      : DEFAULT_PANEL_WIDTH;
+    return Number.isFinite(value) && value > 0 ? clampPanelWidth(value) : DEFAULT_PANEL_WIDTH;
   } catch {
     return DEFAULT_PANEL_WIDTH;
   }

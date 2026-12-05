@@ -1,14 +1,20 @@
-import { type AnySessionEvent, type EventKind, type EventPayloads, type ProbeOrigin, type SessionEvent } from "./events";
+import {
+  type AnySessionEvent,
+  type EventKind,
+  type EventPayloads,
+  type ProbeOrigin,
+  type SessionEvent,
+} from "./events";
 
 /** Where events are kept. The browser keeps them in extension storage; tests keep them in memory. */
 export type EventStore = {
   append(sessionId: string, event: AnySessionEvent): void;
-}
+};
 
 export type RecordOptions = {
   origin?: ProbeOrigin;
   sectionId?: string;
-}
+};
 
 export type RecorderDeps = {
   newId: () => string;
@@ -16,7 +22,7 @@ export type RecorderDeps = {
   objectiveId: string;
   sessionId: string;
   store: EventStore;
-}
+};
 
 export type SessionExport = {
   events: AnySessionEvent[];
@@ -25,7 +31,7 @@ export type SessionExport = {
   sessionId: string;
   thresholdVersion: string;
   version: 1;
-}
+};
 
 /**
  * Records every event of one session. Times are milliseconds since the session began, so an
@@ -52,7 +58,9 @@ export class Recorder {
   /** Free text a learner typed leaves only when they choose to include it. */
   export(thresholdVersion: string, includeText: boolean): SessionExport {
     const events = this.log.map((event) => {
-      if (includeText || event.kind !== "reflection") return event;
+      if (includeText || event.kind !== "reflection") {
+        return event;
+      }
       return { ...event, payload: { ...event.payload, text: null } };
     });
     return { format: "calm-srl-session", version: 1, sessionId: this.sessionId, thresholdVersion, events };
@@ -74,4 +82,3 @@ export class Recorder {
     return event;
   }
 }
-

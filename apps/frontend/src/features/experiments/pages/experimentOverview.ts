@@ -12,10 +12,10 @@ import type {
  * two halves apart so the setup signals can show them as separate facts: the
  * version id (truncated) for identification, and the approval date for recency.
  */
-function splitBaselineLabel(
-  label: null | string | undefined,
-): null | { approved: string; versionId: string; } {
-  if (!label) return null;
+function splitBaselineLabel(label: null | string | undefined): null | { approved: string; versionId: string } {
+  if (!label) {
+    return null;
+  }
   const idx = label.indexOf(" · ");
   if (idx > 0 && /^lpv-/i.test(label)) {
     const id = label.slice(0, idx);
@@ -30,7 +30,9 @@ export function lastActivityIso(experiment: ExperimentDetail): string | undefine
   const candidates = (experiment.executions ?? [])
     .flatMap((execution) => [execution.updated_at, execution.created_at])
     .filter((value): value is string => Boolean(value));
-  if (candidates.length === 0) return undefined;
+  if (candidates.length === 0) {
+    return undefined;
+  }
   return candidates.reduce(
     (latest, value) => (parseApiMoment(value) >= parseApiMoment(latest) ? value : latest),
     candidates[0],
@@ -40,7 +42,9 @@ export function lastActivityIso(experiment: ExperimentDetail): string | undefine
 type Baseline = NonNullable<ReturnType<typeof splitBaselineLabel>>;
 
 function approvedValue(baseline: Baseline | null, approvedBy: null | string | undefined): string {
-  if (!baseline?.approved) return "baseline not selected";
+  if (!baseline?.approved) {
+    return "baseline not selected";
+  }
   return approvedBy ? `${baseline.approved} · by ${approvedBy}` : baseline.approved;
 }
 
@@ -66,20 +70,27 @@ export function setupSignals(experiment: ExperimentDetail) {
 }
 
 /** Translate readiness signal into the unmet preconditions for a hypothesis. */
-function unmetPreconditions(
-  readiness: ExperimentReadiness | undefined,
-  hypothesis: "h1" | "h2",
-): string[] {
-  if (!readiness) return [];
+function unmetPreconditions(readiness: ExperimentReadiness | undefined, hypothesis: "h1" | "h2"): string[] {
+  if (!readiness) {
+    return [];
+  }
   const missing: string[] = [];
-  if (!readiness.lesson_approved) missing.push("lesson plan not approved");
+  if (!readiness.lesson_approved) {
+    missing.push("lesson plan not approved");
+  }
   if (hypothesis === "h1" && !readiness.lesson_note_approved) {
     missing.push("lesson note not approved");
   }
-  if (!readiness.baseline_selected) missing.push("baseline version not chosen");
+  if (!readiness.baseline_selected) {
+    missing.push("baseline version not chosen");
+  }
   if (hypothesis === "h2") {
-    if (!readiness.h2_base_approved) missing.push("first-draw C3 pack not ready");
-    if (!readiness.learner_evidence_ready) missing.push("learner evidence not collected");
+    if (!readiness.h2_base_approved) {
+      missing.push("first-draw C3 pack not ready");
+    }
+    if (!readiness.learner_evidence_ready) {
+      missing.push("learner evidence not collected");
+    }
   }
   return missing;
 }
@@ -95,7 +106,7 @@ export type Stream = {
   title: string;
 };
 
-type StatusDetail = { detail: string; status: StreamStatus; };
+type StatusDetail = { detail: string; status: StreamStatus };
 
 /**
  * C4 is the classroom teacher's gate only: they review and edit the C3 base pack (each edit
@@ -111,10 +122,7 @@ function teacherStreamStatus(c3Available: boolean, basePackApproved: boolean): S
   return { status: "ready", detail: "C3 pack ready — awaiting the teacher's review" };
 }
 
-function auditStreamStatus(
-  audit: SourceAuditDescriptives | undefined,
-  packsMade: boolean,
-): StatusDetail {
+function auditStreamStatus(audit: SourceAuditDescriptives | undefined, packsMade: boolean): StatusDetail {
   if (!audit || audit.n_items === 0) {
     return packsMade
       ? { status: "blocked", detail: "C2/C3 packs made · no excerpts sampled yet" }
@@ -130,7 +138,9 @@ function auditStreamStatus(
 }
 
 function hypothesisStatus(ready: boolean, missing: string[], opens: string): StatusDetail {
-  if (ready) return { status: "ready", detail: opens };
+  if (ready) {
+    return { status: "ready", detail: opens };
+  }
   return {
     status: "blocked",
     detail: missing.length > 0 ? `Missing: ${missing.join(", ")}` : "Not ready",
@@ -139,25 +149,13 @@ function hypothesisStatus(ready: boolean, missing: string[], opens: string): Sta
 
 function streamStatuses(experiment: ExperimentDetail, stats: ExperimentStatistics | undefined) {
   const h1Succeeded =
-    experiment.h1_summary.execution_count > 0 &&
-    experiment.h1_summary.latest_execution_status === "succeeded";
+    experiment.h1_summary.execution_count > 0 && experiment.h1_summary.latest_execution_status === "succeeded";
   const { readiness } = experiment;
   return {
     teacher: teacherStreamStatus(h1Succeeded, Boolean(readiness.base_pack_approved)),
-    audit: auditStreamStatus(
-      stats?.source_audit,
-      experiment.h1_summary.latest_execution_status === "succeeded",
-    ),
-    h1: hypothesisStatus(
-      experiment.h1_summary.ready,
-      unmetPreconditions(readiness, "h1"),
-      "Open H1 setup",
-    ),
-    h2: hypothesisStatus(
-      experiment.h2_summary.ready,
-      unmetPreconditions(readiness, "h2"),
-      "Open H2 setup",
-    ),
+    audit: auditStreamStatus(stats?.source_audit, experiment.h1_summary.latest_execution_status === "succeeded"),
+    h1: hypothesisStatus(experiment.h1_summary.ready, unmetPreconditions(readiness, "h1"), "Open H1 setup"),
+    h2: hypothesisStatus(experiment.h2_summary.ready, unmetPreconditions(readiness, "h2"), "Open H2 setup"),
   };
 }
 

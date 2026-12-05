@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import manifestJson from "./fixtures/lesson.manifest.json";
 import { parseManifest, plannedDurationMs } from "./lesson";
 
-const clone = () => JSON.parse(JSON.stringify(manifestJson)) as Record<string, unknown> & { actions: Record<string, unknown>[]; practice: Record<string, unknown>[]; sections: Record<string, unknown>[]; };
+const clone = () =>
+  JSON.parse(JSON.stringify(manifestJson)) as Record<string, unknown> & {
+    actions: Record<string, unknown>[];
+    practice: Record<string, unknown>[];
+    sections: Record<string, unknown>[];
+  };
 
 describe("lesson manifest", () => {
   it("reads the demo lesson", () => {

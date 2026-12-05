@@ -33,7 +33,15 @@ export function MinorAgentLine({ children }: { children: ReactNode }) {
   return <li className="mr-8 border-l-2 border-border pl-3 text-xs text-muted-foreground">{children}</li>;
 }
 
-export function BubbleLine({ tone, queued = false, children }: { children: ReactNode; queued?: boolean; tone: "error" | "teacher"; }) {
+export function BubbleLine({
+  tone,
+  queued = false,
+  children,
+}: {
+  children: ReactNode;
+  queued?: boolean;
+  tone: "error" | "teacher";
+}) {
   const className = `px-3.5 py-2 text-sm ${queued ? "opacity-70 " : ""}${BUBBLE[tone]}`;
   return <li className={className}>{children}</li>;
 }
@@ -67,7 +75,7 @@ export function PartialLine({ children }: { children: ReactNode }) {
   );
 }
 
-export function MaterialCardButton({ onOpen, children }: { children: ReactNode; onOpen: () => void; }) {
+export function MaterialCardButton({ onOpen, children }: { children: ReactNode; onOpen: () => void }) {
   return (
     <li>
       <Button
@@ -94,7 +102,7 @@ export function OpenLabel() {
   return <span className="ml-auto text-xs font-medium text-primary">Open</span>;
 }
 
-export function ShowButton({ onShow, children }: { children: ReactNode; onShow: () => void; }) {
+export function ShowButton({ onShow, children }: { children: ReactNode; onShow: () => void }) {
   return (
     <li>
       <Button className="text-muted-foreground" size="xs" variant="ghost" onClick={onShow}>
@@ -109,10 +117,10 @@ export function ViewItem({ children }: { children: ReactNode }) {
 }
 
 export function ViewLabel({ children }: { children: ReactNode }) {
-  return <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{children}</p>;
+  return <p className="mb-1 text-[11px] tracking-[0.12em] text-muted-foreground uppercase">{children}</p>;
 }
 
-export function ViewBox({ padded, children }: { children: ReactNode; padded: boolean; }) {
+export function ViewBox({ padded, children }: { children: ReactNode; padded: boolean }) {
   const className = `overflow-hidden ${CARD} ${padded ? "p-3" : ""}`;
   return <div className={className}>{children}</div>;
 }

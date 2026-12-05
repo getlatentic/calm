@@ -28,7 +28,13 @@ import {
 import { FilterButtons } from "../components/FilterButtons";
 import { StudyResultsSection } from "../components/StudyResultsSection";
 import { useLessonEvidence } from "../hooks/useLessonEvidence";
-import { answeredLearners, evidenceCounts, type EvidenceFilter, evidenceRowFacts, filterEvidence } from "../lib/evidence";
+import {
+  answeredLearners,
+  evidenceCounts,
+  type EvidenceFilter,
+  evidenceRowFacts,
+  filterEvidence,
+} from "../lib/evidence";
 import { type EvidenceRowsView, resolveEvidenceRows } from "../lib/evidenceViews";
 
 const AGENT_HINT = "Each material has its own chat with the agent. Open a material to talk to it.";
@@ -47,7 +53,13 @@ function EvidenceRow({ learner, lessonPeriodId }: { learner: ClassLearner; lesso
   );
 }
 
-function EvidenceRows({ view, lessonPeriodId }: { lessonPeriodId: string; view: EvidenceRowsView<ClassLearner>; }): null | ReactElement {
+function EvidenceRows({
+  view,
+  lessonPeriodId,
+}: {
+  lessonPeriodId: string;
+  view: EvidenceRowsView<ClassLearner>;
+}): null | ReactElement {
   switch (view.kind) {
     case "nobody":
       return <Muted>Nobody to show for this filter.</Muted>;
@@ -99,15 +111,14 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
           planApproved={planApproved}
         />
 
-        <FilterButtons
-          counts={evidenceCounts(evidence.learners)}
-          selected={filter}
-          onSelect={setFilter}
-        />
+        <FilterButtons counts={evidenceCounts(evidence.learners)} selected={filter} onSelect={setFilter} />
 
         {evidence.isError && <ErrorMessage>Couldn&apos;t load the evidence.</ErrorMessage>}
         {evidence.isLoading && <ContentSkeleton label="Loading" />}
-        <EvidenceRows lessonPeriodId={lessonPeriodId} view={resolveEvidenceRows({ shown, isLoading: evidence.isLoading })} />
+        <EvidenceRows
+          lessonPeriodId={lessonPeriodId}
+          view={resolveEvidenceRows({ shown, isLoading: evidence.isLoading })}
+        />
       </EvidenceLayout>
     </WorkspacePage>
   );

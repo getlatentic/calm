@@ -24,7 +24,7 @@ function useLearnerForm(learnerQuery: UseQueryResult<LearnerProfile>) {
 function useWatchedChoices(form: UseFormReturn<LearnerFormState>) {
   const grade = useWatch({ control: form.control, name: "grade" }) || "SS1";
   const fieldOfStudy = useWatch({ control: form.control, name: "field_of_study" });
-    const tradeSubject = useWatch({ control: form.control, name: "trade_subject" });
+  const tradeSubject = useWatch({ control: form.control, name: "trade_subject" });
   const coreSubjects = useWatch({ control: form.control, name: "field_core_subjects" });
   return { grade, fieldOfStudy, coreSubjects, tradeSubject };
 }
@@ -34,13 +34,14 @@ function useClassOptions(grade: string) {
     queryKey: ["classes", grade],
     queryFn: () => apiFetch<ClassResponse[]>(`/classes?${new URLSearchParams({ grade }).toString()}`),
   });
-  return useMemo(
-    () => (classesQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
-    [classesQuery.data],
-  );
+  return useMemo(() => (classesQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })), [classesQuery.data]);
 }
 
-function useSaveLearner(learnerQuery: UseQueryResult<LearnerProfile>, setFormError: SetFormError, onSaved?: () => void) {
+function useSaveLearner(
+  learnerQuery: UseQueryResult<LearnerProfile>,
+  setFormError: SetFormError,
+  onSaved?: () => void,
+) {
   return useMutation({
     mutationFn: (payload: LearnerFormState) =>
       apiFetch<LearnerProfile>(`/learners/${payload.student_id}`, {
@@ -69,7 +70,9 @@ function useCoreSubjectEdits(
       setFormError("Select exactly 3 field core subjects.");
       return;
     }
-    if (pick.kind === "added") setFormError(null);
+    if (pick.kind === "added") {
+      setFormError(null);
+    }
     form.setValue("field_core_subjects", pick.subjects);
   };
   const handleFieldOfStudyChange = (nextField: string) => {

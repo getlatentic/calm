@@ -15,9 +15,7 @@ function Dash() {
 
 function StatusLabel({ children }: { children: ReactNode }) {
   return (
-    <span className={`${PILL} bg-success/10 font-semibold uppercase tracking-[0.06em] text-success`}>
-      {children}
-    </span>
+    <span className={`${PILL} bg-success/10 font-semibold tracking-[0.06em] text-success uppercase`}>{children}</span>
   );
 }
 
@@ -26,11 +24,7 @@ function ConditionLabel({ children }: { children: ReactNode }) {
 }
 
 function FocalCaseLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className={`${PILL} border border-border font-medium text-muted-foreground`}>
-      {children}
-    </span>
-  );
+  return <span className={`${PILL} border border-border font-medium text-muted-foreground`}>{children}</span>;
 }
 
 function PacketName({ row }: { row: PacketRow }) {
@@ -45,7 +39,9 @@ function PacketName({ row }: { row: PacketRow }) {
 }
 
 function PackLink({ href }: { href: null | string }) {
-  if (!href) return <span className="text-xs text-muted-foreground">—</span>;
+  if (!href) {
+    return <span className="text-xs text-muted-foreground">—</span>;
+  }
   return (
     <Link className="text-xs font-semibold text-primary hover:underline" href={href}>
       Open pack →
@@ -60,12 +56,16 @@ type ExperimentPacketTableProps = {
 };
 
 function ConditionCell({ code }: { code: null | string }) {
-  if (!code) return <Dash />;
+  if (!code) {
+    return <Dash />;
+  }
   return <ConditionLabel>{code}</ConditionLabel>;
 }
 
 function FocalCaseCell({ focalCaseType }: { focalCaseType: null | string }) {
-  if (!focalCaseType) return <Dash />;
+  if (!focalCaseType) {
+    return <Dash />;
+  }
   return <FocalCaseLabel>{focalCaseType}</FocalCaseLabel>;
 }
 

@@ -4,7 +4,6 @@ import { expect, it } from "vitest";
 
 import { LiveWork } from "./LiveWork";
 
-
 it("draws what the agent says and does as the chat does, under the title it is given", () => {
   render(
     <LiveWork

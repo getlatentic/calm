@@ -6,7 +6,7 @@ import { OpenChatComposer, OpenChatPane, OpenChatThread } from "../components/Op
 import { useOpenChatScreen } from "../hooks/useOpenChatScreen";
 import { useOpenLessonChat } from "../hooks/useOpenLessonChat";
 
-function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string; }) {
+function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string }) {
   const screen = useOpenChatScreen(lessonId, chatId);
   const layout = {
     thread: <OpenChatThread screen={screen} />,
@@ -21,7 +21,9 @@ function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string; }) {
 }
 
 function OpeningChat({ failed }: { failed: boolean }) {
-  if (failed) return <p className="p-6 text-sm text-destructive">The chats could not be read.</p>;
+  if (failed) {
+    return <p className="p-6 text-sm text-destructive">The chats could not be read.</p>;
+  }
   return <PageSkeleton className="p-6" label="Opening the chat" />;
 }
 
@@ -30,8 +32,10 @@ function OpeningChat({ failed }: { failed: boolean }) {
  * its materials beside it on a wide screen and a tap away on a phone. Without a chat named, the
  * lesson's latest chat opens, or a first one is started.
  */
-export function LessonChatPage({ lessonId, chatId }: { chatId: null | string; lessonId: string; }) {
+export function LessonChatPage({ lessonId, chatId }: { chatId: null | string; lessonId: string }) {
   const opening = useOpenLessonChat(lessonId, chatId);
-  if (chatId !== null) return <OpenChat chatId={chatId} lessonId={lessonId} />;
+  if (chatId !== null) {
+    return <OpenChat chatId={chatId} lessonId={lessonId} />;
+  }
   return <OpeningChat failed={opening.isError} />;
 }

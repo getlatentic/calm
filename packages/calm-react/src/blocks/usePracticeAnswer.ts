@@ -23,7 +23,9 @@ export function usePracticeAnswer(answer: string) {
 
   useEffect(() => {
     const container = boxRef.current;
-    if (!showAnswer || !container || !mathJax()?.typesetPromise) return;
+    if (!showAnswer || !container || !mathJax()?.typesetPromise) {
+      return;
+    }
     void typeset(container);
   }, [showAnswer, answer]);
 

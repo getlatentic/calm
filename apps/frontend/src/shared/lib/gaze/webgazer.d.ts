@@ -2,7 +2,7 @@ declare module "webgazer" {
   export type GazePrediction = {
     x: number;
     y: number;
-  }
+  };
   export type WebGazer = {
     applyKalmanFilter(value: boolean): WebGazer;
     begin(onFail?: () => void): Promise<WebGazer>;
@@ -19,7 +19,7 @@ declare module "webgazer" {
     showFaceOverlay(value: boolean): WebGazer;
     showPredictionPoints(value: boolean): WebGazer;
     showVideoPreview(value: boolean): WebGazer;
-  }
+  };
   const webgazer: WebGazer;
   export default webgazer;
 }

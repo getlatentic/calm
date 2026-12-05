@@ -5,16 +5,10 @@ import { cn } from "@/shared/lib/utils";
 type Level = "h2" | "h3" | "h4" | "p" | "span";
 
 /** A small uppercase heading above a block of content. */
-export function Overline({
-  level = "h2",
-  children,
-}: {
-  children: ReactNode;
-  level?: Level;
-}) {
+export function Overline({ level = "h2", children }: { children: ReactNode; level?: Level }) {
   const Heading = level;
   return (
-    <Heading className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+    <Heading className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">
       {children}
     </Heading>
   );

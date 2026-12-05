@@ -3,4 +3,4 @@ export const VIEWPORTS = {
   mobile: { width: 390, height: 844 },
 } as const;
 
-type ViewportName = keyof typeof VIEWPORTS;
+export type ViewportName = keyof typeof VIEWPORTS;

@@ -29,16 +29,20 @@ function ExperimentsHeader({ columns }: { columns: Columns }) {
   );
 }
 
-function ExperimentRow({ row, columns }: { columns: Columns; row: ReturnType<typeof investigationTable>["rows"][number]; }) {
+function ExperimentRow({
+  row,
+  columns,
+}: {
+  columns: Columns;
+  row: ReturnType<typeof investigationTable>["rows"][number];
+}) {
   return (
     <TableRow>
       <TableCell className="align-top font-medium whitespace-normal text-foreground">
         <Link className={LINK} href={`/research/experiments/${row.experimentId}`}>
           {row.title}
         </Link>
-        {row.isSandbox && (
-          <span className="ml-2 text-xs font-normal text-muted-foreground">sandbox</span>
-        )}
+        {row.isSandbox && <span className="ml-2 text-xs font-normal text-muted-foreground">sandbox</span>}
       </TableCell>
       {columns.showPlace && <TableCell className="text-muted-foreground">{row.place}</TableCell>}
       {columns.showStatus && <TableCell className="text-muted-foreground">{row.status}</TableCell>}

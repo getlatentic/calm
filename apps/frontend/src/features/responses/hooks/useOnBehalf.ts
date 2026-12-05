@@ -1,15 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import {
-  getResearchLearnerExperimentContext,
-  listResearchLearners,
-} from "@/features/learners/api";
+import { getResearchLearnerExperimentContext, listResearchLearners } from "@/features/learners/api";
 
-import {
-  enterOnBehalfResponses,
-  fetchOnBehalfContext,
-  type OnBehalfRequest,
-} from "../api/onBehalf";
+import { enterOnBehalfResponses, fetchOnBehalfContext, type OnBehalfRequest } from "../api/onBehalf";
 
 /** Items + objectives to record choices against, and who already submitted. */
 export function useOnBehalfContext(planVersionId: string) {

@@ -20,7 +20,13 @@ type AuditRatingFormProps = {
   onSubmit: (payload: SourceAuditRatingSaveRequest) => Promise<void>;
 };
 
-function CriterionFields({ criteria, control }: { control: Control<AuditFormValues>; criteria: SourceAuditItemDetail["criteria"]; }) {
+function CriterionFields({
+  criteria,
+  control,
+}: {
+  control: Control<AuditFormValues>;
+  criteria: SourceAuditItemDetail["criteria"];
+}) {
   return criteria.map((criterion) => (
     <Controller
       key={criterion.criterion_id}
@@ -42,9 +48,7 @@ function CriterionFields({ criteria, control }: { control: Control<AuditFormValu
 function SaveRow({ copy, isSaving }: { copy: ReturnType<typeof auditSaveCopy>; isSaving: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <p className="text-xs text-muted-foreground">
-        {copy.hint}
-      </p>
+      <p className="text-xs text-muted-foreground">{copy.hint}</p>
       <Button disabled={copy.saveDisabled} isLoading={isSaving} size="sm" type="submit">
         {copy.saveLabel}
       </Button>

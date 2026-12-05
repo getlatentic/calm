@@ -15,7 +15,9 @@ it("leads the classes with a new one", () => {
 });
 
 it("lists curricula by name", () => {
-  expect(curriculumOptions([{ course_id: "M", name: "Maths" }] as Curriculum[])).toEqual([{ value: "M", label: "Maths" }]);
+  expect(curriculumOptions([{ course_id: "M", name: "Maths" }] as Curriculum[])).toEqual([
+    { value: "M", label: "Maths" },
+  ]);
 });
 
 it("gives only the picked term the picked look", () => {

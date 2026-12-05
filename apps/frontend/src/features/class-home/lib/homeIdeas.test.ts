@@ -14,7 +14,11 @@ const week = (number: number, lessons: string[], current = false): WeekRow => ({
   lessons: lessons.map((lesson, index) => ({ id: `w${number}-${index}`, title: lesson, waiting: null })),
 });
 
-const WEEKS = [week(9, ["Dividing fractions"]), week(10, ["Rounding", "Estimating sums"], true), week(11, ["Revision"])];
+const WEEKS = [
+  week(9, ["Dividing fractions"]),
+  week(10, ["Rounding", "Estimating sums"], true),
+  week(11, ["Revision"]),
+];
 const MATERIALS = [
   { type: "class-test", label: "Class test" },
   { type: "slide-deck", label: "Slide deck" },

@@ -2,12 +2,7 @@ import { useMemo, useState } from "react";
 
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
-import type {
-  AuditAssignmentSlot,
-  H1AssignmentSlot,
-  H2AssignmentSlot,
-  RaterOption,
-} from "../types";
+import type { AuditAssignmentSlot, H1AssignmentSlot, H2AssignmentSlot, RaterOption } from "../types";
 
 import { useAssignAudit, useAssignH1, useAssignH2 } from "../hooks/useRaterAssignments";
 import {
@@ -55,8 +50,7 @@ function H1SlotSection({
 }) {
   const assign = useAssignH1(experimentId);
   const atCapacity = isAtCapacity(slot);
-  const assignTo = (raterId: string) =>
-    assign.mutate({ raterId, lessonPeriodId: slot.lesson_period_id });
+  const assignTo = (raterId: string) => assign.mutate({ raterId, lessonPeriodId: slot.lesson_period_id });
 
   return (
     <CountedSection count={ratersCount(slot)} title={lessonHeading(slot.lesson_title)}>
@@ -84,8 +78,7 @@ export function H1Section({
     return (
       <AssignmentSection title="H1 · Lesson">
         <Description>
-          No lesson is bound to this experiment yet — assign one from the
-          experiment detail page first.
+          No lesson is bound to this experiment yet — assign one from the experiment detail page first.
         </Description>
       </AssignmentSection>
     );
@@ -146,8 +139,7 @@ export function H2Section({
     return (
       <AssignmentSection title="H2 · Focal cases">
         <Description>
-          No focal learners selected yet. Pick them on the experiment detail page
-          and they&apos;ll appear here.
+          No focal learners selected yet. Pick them on the experiment detail page and they&apos;ll appear here.
         </Description>
       </AssignmentSection>
     );
@@ -163,13 +155,7 @@ export function H2Section({
   );
 }
 
-function AuditRoleSelect({
-  role,
-  onRole,
-}: {
-  onRole: (role: AuditRole) => void;
-  role: AuditRole;
-}) {
+function AuditRoleSelect({ role, onRole }: { onRole: (role: AuditRole) => void; role: AuditRole }) {
   return (
     <OptionSelect
       aria-label="Assign as"
@@ -194,10 +180,7 @@ function AuditSlotCard({
 }) {
   const assign = useAssignAudit(experimentId);
   const [role, setRole] = useState<AuditRole>("rater");
-  const taken = useMemo(
-    () => [...slot.raters, ...slot.adjudicators],
-    [slot.raters, slot.adjudicators]
-  );
+  const taken = useMemo(() => [...slot.raters, ...slot.adjudicators], [slot.raters, slot.adjudicators]);
   const itemNumber = index + 1;
   const targetFull = isAuditRoleFull(slot, role);
   const assignTo = (raterId: string) =>

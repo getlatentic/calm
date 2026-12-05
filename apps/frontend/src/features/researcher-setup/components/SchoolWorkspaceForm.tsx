@@ -59,11 +59,7 @@ function WorkspaceSelect({ control, choices, field: spec }: WorkspaceSelectProps
 }
 
 /** Renders the inline workspace creation form for a selected school. */
-export function SchoolWorkspaceForm({
-  catalog,
-  isLoading,
-  onSubmit,
-}: SchoolWorkspaceFormProps) {
+export function SchoolWorkspaceForm({ catalog, isLoading, onSubmit }: SchoolWorkspaceFormProps) {
   // React-hook-form 7 fills a registered input only when register() runs again on render.
   "use no memo";
   const { form, submit } = useSchoolWorkspaceForm(catalog, onSubmit);

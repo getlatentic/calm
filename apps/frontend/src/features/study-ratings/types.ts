@@ -65,7 +65,7 @@ export type RatedSet = {
 
 /** Who rated a lesson in the study, and which lessons the study's Part 2 compared. */
 export type RaterSchedule = {
-  compared_lessons: { experiment_code: string; experiment_id: string; }[];
+  compared_lessons: { experiment_code: string; experiment_id: string }[];
   sets: RatedSet[];
 };
 

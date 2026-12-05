@@ -19,11 +19,7 @@ function BackLink() {
 }
 
 /** ``/study/stories/:experimentId``: one lesson's story, read-only, open to anyone. */
-export default function StudyStoryPage({
-  experimentId,
-}: {
-  experimentId: string;
-}) {
+export default function StudyStoryPage({ experimentId }: { experimentId: string }) {
   return (
     <PageBackground>
       <SiteHeader />

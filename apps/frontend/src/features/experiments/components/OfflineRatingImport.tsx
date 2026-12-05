@@ -4,11 +4,7 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import { useRatingImport } from "../hooks/useRatingImport";
@@ -33,13 +29,7 @@ function ImportFooter({ children }: { children: ReactNode }) {
   return <div className="mt-2 flex items-center justify-between gap-3">{children}</div>;
 }
 
-function ImportStatus({
-  parseError,
-  result,
-}: {
-  parseError: null | string;
-  result: null | RatingImportResult;
-}) {
+function ImportStatus({ parseError, result }: { parseError: null | string; result: null | RatingImportResult }) {
   const errorCount = result?.errors.length ?? 0;
   const errorSuffix = errorCount ? ` · ${errorCount} error(s)` : "";
   return (

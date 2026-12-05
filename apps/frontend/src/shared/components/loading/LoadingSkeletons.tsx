@@ -25,7 +25,7 @@ export function ContentSkeleton({
 }
 
 /** A page's shape while it loads: its title, a line under it, and a block for its body. */
-export function PageSkeleton({ label, className }: { className?: string; label: string; }) {
+export function PageSkeleton({ label, className }: { className?: string; label: string }) {
   return (
     <div aria-label={label} className={cn("flex w-full flex-col gap-6", className)} role="status">
       <div aria-hidden="true" className="flex flex-col gap-2">

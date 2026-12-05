@@ -6,23 +6,15 @@ describe("SseParser", () => {
   it("reads a frame with its id, kind and data", () => {
     const parser = new SseParser();
 
-    const events = parser.push(
-      'id: 7\nevent: turn_done\ndata: {"summary":"Done."}\n\n',
-    );
+    const events = parser.push('id: 7\nevent: turn_done\ndata: {"summary":"Done."}\n\n');
 
-    expect(events).toEqual([
-      { seq: 7, kind: "turn_done", data: { summary: "Done." } },
-    ]);
+    expect(events).toEqual([{ seq: 7, kind: "turn_done", data: { summary: "Done." } }]);
   });
 
   it("gives an event the server did not keep no sequence number", () => {
-    const events = new SseParser().push(
-      'event: partial\ndata: {"text":"Hi"}\n\n',
-    );
+    const events = new SseParser().push('event: partial\ndata: {"text":"Hi"}\n\n');
 
-    expect(events).toEqual([
-      { seq: null, kind: "partial", data: { text: "Hi" } },
-    ]);
+    expect(events).toEqual([{ seq: null, kind: "partial", data: { text: "Hi" } }]);
   });
 
   it("waits for the rest of a frame that arrives in pieces", () => {

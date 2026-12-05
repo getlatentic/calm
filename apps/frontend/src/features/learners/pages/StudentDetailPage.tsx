@@ -26,7 +26,15 @@ export const LEARNER_TABS = [
 
 export type LearnerTab = (typeof LEARNER_TABS)[number]["tab"];
 
-function LearnerResultsTab({ learnerId, tab, firstName }: { firstName: string; learnerId: string; tab: ResultsTab; }): null | ReactElement {
+function LearnerResultsTab({
+  learnerId,
+  tab,
+  firstName,
+}: {
+  firstName: string;
+  learnerId: string;
+  tab: ResultsTab;
+}): null | ReactElement {
   const results = useLearnerResults(learnerId);
   const view = resolveLearnerResultsView({ tab, isError: results.isError, results: results.data });
   switch (view.kind) {

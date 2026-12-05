@@ -24,12 +24,12 @@ export type JourneySlide = {
   /** Optional per-step drill-down (e.g. "how this was generated") shown below the body. */
 };
 
-function ChapterHeading({ title, first }: { first: boolean; title: string; }) {
+function ChapterHeading({ title, first }: { first: boolean; title: string }) {
   const topPadding = first ? "" : "pt-4";
   return <p className={`pb-1 text-xs font-medium text-muted-foreground ${topPadding}`}>{title}</p>;
 }
 
-function StepList({ steps, onGo }: { onGo: (index: number) => void; steps: DeckStep[]; }) {
+function StepList({ steps, onGo }: { onGo: (index: number) => void; steps: DeckStep[] }) {
   return (
     <ol className="hidden text-sm lg:block">
       {steps.map((step, index) => (
@@ -41,7 +41,7 @@ function StepList({ steps, onGo }: { onGo: (index: number) => void; steps: DeckS
             variant="ghost"
             onClick={() => onGo(index)}
           >
-            <span className="mr-2 tabular-nums text-muted-foreground/70">{step.number}</span>
+            <span className="mr-2 text-muted-foreground/70 tabular-nums">{step.number}</span>
             {step.title}
           </Button>
         </li>
@@ -69,7 +69,7 @@ function SmallScreenStepPicker({
 }: {
   current: number;
   onGo: (index: number) => void;
-  options: { label: string; value: string; }[];
+  options: { label: string; value: string }[];
 }) {
   return (
     <div className="lg:hidden">
@@ -88,7 +88,7 @@ function SlidePanel({ children }: { children: ReactNode }) {
   return <section className="min-w-0 self-start border border-border bg-card">{children}</section>;
 }
 
-function SlideHeader({ slide, kicker }: { kicker: string; slide: JourneySlide; }) {
+function SlideHeader({ slide, kicker }: { kicker: string; slide: JourneySlide }) {
   return (
     <header className="border-b border-border px-6 py-4">
       <p className="text-xs text-muted-foreground">{kicker}</p>
@@ -157,7 +157,9 @@ export function JourneySlides({
   });
   const slide = slides.at(current);
 
-  if (!slide) return <Note>Nothing to walk through yet.</Note>;
+  if (!slide) {
+    return <Note>Nothing to walk through yet.</Note>;
+  }
   const neighbours = deckNeighbours(slides, current);
   const kicker = slideKicker(slide, current + 1, slides.length);
 

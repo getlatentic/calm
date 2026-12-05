@@ -5,21 +5,14 @@ import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
-import {
-  AgentHint,
-  BackLink,
-  EvidenceHeader,
-  EvidenceLayout,
-  FooterLink,
-  Muted,
-} from "../components/EvidenceParts";
+import { AgentHint, BackLink, EvidenceHeader, EvidenceLayout, FooterLink, Muted } from "../components/EvidenceParts";
 import { LearnerAnswersSection } from "../components/LearnerAnswersSection";
 import { LearnerResultBlock, RevisionNoteCard } from "../components/LearnerResultBlocks";
 import { lessonPageFacts, lessonSubtitle, resultsForLesson } from "../lib/lessonLearnerResult";
 
 const AGENT_HINT = "Each material has its own chat with the agent. Open a material to talk to it.";
 
-function LearnerLoadState({ isLoading, isError }: { isError: boolean; isLoading: boolean; }) {
+function LearnerLoadState({ isLoading, isError }: { isError: boolean; isLoading: boolean }) {
   return (
     <>
       {isLoading && <ContentSkeleton label="Loading" />}
@@ -68,14 +61,7 @@ export function LessonLearnerEvidencePage({
   const allResultsName = learnerName ?? "this learner";
 
   return (
-    <WorkspacePage
-      panel={
-        <RightPanel
-          agent={<AgentHint>{AGENT_HINT}</AgentHint>}
-          needs={[]}
-        />
-      }
-    >
+    <WorkspacePage panel={<RightPanel agent={<AgentHint>{AGENT_HINT}</AgentHint>} needs={[]} />}>
       <EvidenceLayout>
         <BackLink href={`/app/lessons/${lessonPeriodId}/evidence`}>‹ Class evidence</BackLink>
         <EvidenceHeader subtitle={subtitle} title={title} />
@@ -83,9 +69,7 @@ export function LessonLearnerEvidencePage({
         <LearnerLoadState isError={learner.isError} isLoading={learner.isLoading} />
         <LearnerLessonResult facts={facts} lessonPeriodId={lessonPeriodId} studentId={studentId} />
 
-        <FooterLink href={`/app/learners/${studentId}`}>
-          All of {allResultsName}&apos;s results
-        </FooterLink>
+        <FooterLink href={`/app/learners/${studentId}`}>All of {allResultsName}&apos;s results</FooterLink>
       </EvidenceLayout>
     </WorkspacePage>
   );

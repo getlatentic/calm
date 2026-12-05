@@ -14,7 +14,7 @@ export type ObjectiveEvidence = {
   attempted: number;
   correct: number;
   objectiveId: string;
-}
+};
 
 export type ItemEvidence = {
   confidence: Confidence | null;
@@ -25,7 +25,7 @@ export type ItemEvidence = {
   objectiveId: string;
   sectionId: string | undefined;
   tsMs: number;
-}
+};
 
 type SelectedStrategy = {
   actionId: null | string;
@@ -34,7 +34,7 @@ type SelectedStrategy = {
   sectionId: string | undefined;
   support: SupportKind;
   tsMs: number;
-}
+};
 
 type EnactedStrategy = {
   actionId: null | string;
@@ -43,15 +43,15 @@ type EnactedStrategy = {
   selectedEventId: string;
   support: SupportKind;
   tsMs: number;
-}
+};
 
 export type StrategyEvidence = {
   enacted: EnactedStrategy[];
   /** Each time the learner moved to a section: with later answers, evidence that a support was acted on. */
-  moves: { eventId: string; sectionId: string | undefined; tsMs: number; }[];
-  reflections: { eventId: string; helped: "no" | "somewhat" | "yes" | null; refersToEventId: null | string; }[];
+  moves: { eventId: string; sectionId: string | undefined; tsMs: number }[];
+  reflections: { eventId: string; helped: "no" | "somewhat" | "yes" | null; refersToEventId: null | string }[];
   selected: SelectedStrategy[];
-}
+};
 
 type ThoughtReportEvidence = {
   eventId: string;
@@ -61,7 +61,7 @@ type ThoughtReportEvidence = {
   sectionId: string | undefined;
   state: ThoughtState;
   tsMs: number;
-}
+};
 
 type SelfCaughtEvidence = {
   eventId: string;
@@ -69,28 +69,33 @@ type SelfCaughtEvidence = {
   followedByEnactedStrategy: boolean;
   sectionId: string | undefined;
   tsMs: number;
-}
+};
 
 type CheckInEvidence = {
   eventId: string;
   outcome: "accepted" | "dismissed" | "shown" | "suppressed";
   sectionId: string | undefined;
   tsMs: number;
-}
+};
 
 export type AttentionEvidence = {
   checkins: CheckInEvidence[];
-  gaze: { calibration: GazeQuality | undefined; lastQuality: GazeQuality | undefined; suppressed: number; triggers: number; };
+  gaze: {
+    calibration: GazeQuality | undefined;
+    lastQuality: GazeQuality | undefined;
+    suppressed: number;
+    triggers: number;
+  };
   selfCaught: SelfCaughtEvidence[];
   thoughtReports: ThoughtReportEvidence[];
-}
+};
 
 export type Evidence = {
   attention: AttentionEvidence;
   items: ItemEvidence[];
   objectives: ObjectiveEvidence[];
   strategies: StrategyEvidence;
-}
+};
 
 /** Orders by time, keeping recorded order for equal timestamps. */
 function chronological(events: readonly AnySessionEvent[]): AnySessionEvent[] {
@@ -137,7 +142,11 @@ function strategyEvidence(events: readonly AnySessionEvent[]): StrategyEvidence 
       actionId: e.payload.actionId,
       sectionId: e.sectionId,
     })),
-    reflections: ofKind(events, "reflection").map((e) => ({ eventId: e.eventId, refersToEventId: e.payload.refersToEventId, helped: e.payload.helped })),
+    reflections: ofKind(events, "reflection").map((e) => ({
+      eventId: e.eventId,
+      refersToEventId: e.payload.refersToEventId,
+      helped: e.payload.helped,
+    })),
     moves: ofKind(events, "section_entered").map((e) => ({ eventId: e.eventId, tsMs: e.tsMs, sectionId: e.sectionId })),
   };
 }
@@ -147,14 +156,23 @@ function objectiveEvidence(items: readonly ItemEvidence[]): ObjectiveEvidence[] 
   items.forEach((item) => {
     const entry = byObjective.get(item.objectiveId) ?? { attempted: 0, correct: 0 };
     entry.attempted += 1;
-    if (item.correct) entry.correct += 1;
+    if (item.correct) {
+      entry.correct += 1;
+    }
     byObjective.set(item.objectiveId, entry);
   });
-  return [...byObjective.entries()].map(([objectiveId, { attempted, correct }]) => ({ objectiveId, attempted, correct, accuracy: correct / attempted }));
+  return [...byObjective.entries()].map(([objectiveId, { attempted, correct }]) => ({
+    objectiveId,
+    attempted,
+    correct,
+    accuracy: correct / attempted,
+  }));
 }
 
 function thoughtReportEvidence(events: readonly AnySessionEvent[]): ThoughtReportEvidence[] {
-  const awareness = new Map(ofKind(events, "awareness_reported").map((e) => [e.payload.refersToEventId, e.payload.priorAwareness] as const));
+  const awareness = new Map(
+    ofKind(events, "awareness_reported").map((e) => [e.payload.refersToEventId, e.payload.priorAwareness] as const),
+  );
   return ofKind(events, "thought_reported").map((e) => ({
     eventId: e.eventId,
     tsMs: e.tsMs,
@@ -166,7 +184,11 @@ function thoughtReportEvidence(events: readonly AnySessionEvent[]): ThoughtRepor
 }
 
 function selfCaughtEvidence(events: readonly AnySessionEvent[], strategies: StrategyEvidence): SelfCaughtEvidence[] {
-  const caught = ofKind(events, "self_caught_drift").map((e) => ({ eventId: e.eventId, tsMs: e.tsMs, sectionId: e.sectionId }));
+  const caught = ofKind(events, "self_caught_drift").map((e) => ({
+    eventId: e.eventId,
+    tsMs: e.tsMs,
+    sectionId: e.sectionId,
+  }));
   return caught.map((entry, i) => {
     const until = caught[i + 1]?.tsMs ?? Number.POSITIVE_INFINITY;
     const followed = strategies.enacted.some((act) => {

@@ -54,7 +54,9 @@ function TeacherPagesSection({ teacher }: { teacher: Transcript | undefined }) {
 }
 
 function LearnerScriptsSection({ scripts }: { scripts: Transcript[] }) {
-  if (scripts.length === 0) return null;
+  if (scripts.length === 0) {
+    return null;
+  }
   return (
     <Section aside={`${scripts.length} scripts`} title="The learners' class work">
       <Table>
@@ -68,7 +70,9 @@ function LearnerScriptsSection({ scripts }: { scripts: Transcript[] }) {
         <TableBody>
           {scripts.map((script) => (
             <TableRow key={script.source_path}>
-              <TableCell className="align-top font-medium whitespace-normal text-foreground">{script.student_id}</TableCell>
+              <TableCell className="align-top font-medium whitespace-normal text-foreground">
+                {script.student_id}
+              </TableCell>
               <TableCell>{script.pages.length}</TableCell>
               <TableCell>{field(script, "teacher_total")}</TableCell>
             </TableRow>
@@ -81,7 +85,9 @@ function LearnerScriptsSection({ scripts }: { scripts: Transcript[] }) {
 
 /** What was photographed in the classroom: the teacher's pages by what each shows, and the scripts. */
 export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefined }) {
-  if (!transcripts) return <Waiting />;
+  if (!transcripts) {
+    return <Waiting />;
+  }
   const teacher = ofKind(transcripts, "teacher_record");
   const scripts = transcripts.filter((transcript) => transcript.kind === "learner_script");
   return (
@@ -95,18 +101,24 @@ export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefin
 
 /** A transcript's text, or a note that none is published. */
 function TranscriptOrMissing({ transcript }: { transcript: Transcript | undefined }) {
-  if (!transcript) return <Missing />;
+  if (!transcript) {
+    return <Missing />;
+  }
   return <TranscriptText text={transcript.body} />;
 }
 
 /** The teacher's pages as transcribed, word for word; this record is never edited. */
 export function TranscribedStep({ transcripts }: { transcripts: Transcript[] | undefined }) {
-  if (!transcripts) return <Waiting />;
+  if (!transcripts) {
+    return <Waiting />;
+  }
   return <TranscriptOrMissing transcript={ofKind(transcripts, "teacher_record")} />;
 }
 
 function CleaningLog({ log }: { log: Transcript | undefined }) {
-  if (!log) return null;
+  if (!log) {
+    return null;
+  }
   return (
     <Collapsible className="text-sm">
       <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
@@ -159,7 +171,9 @@ export function ScriptStep({
   const planVersionId = record.experiment?.plan_version_id ?? null;
   const classwork = useLearnerClasswork(planVersionId, learnerId).data;
   const objectives = useLessonObjectives(record.experiment?.experiment_id);
-  if (!transcripts || !classwork || !objectives) return <Waiting />;
+  if (!transcripts || !classwork || !objectives) {
+    return <Waiting />;
+  }
   const script = transcripts.find(
     (transcript) => transcript.kind === "learner_script" && transcript.student_id === learnerId,
   );

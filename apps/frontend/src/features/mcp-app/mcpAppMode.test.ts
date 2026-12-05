@@ -14,6 +14,10 @@ describe("mcpAppMode", () => {
   });
   it("falls back quietly when the server has no view, and with a note when it failed", () => {
     expect(mcpAppMode({ status: "none" })).toEqual({ kind: "fallback", marker: "none", explained: false });
-    expect(mcpAppMode({ status: "error", message: "x" })).toEqual({ kind: "fallback", marker: "failed", explained: true });
+    expect(mcpAppMode({ status: "error", message: "x" })).toEqual({
+      kind: "fallback",
+      marker: "failed",
+      explained: true,
+    });
   });
 });

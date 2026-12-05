@@ -6,7 +6,7 @@ export type Verdict = {
   propose: boolean;
   /** The decider's own probability that a check-in is appropriate, or null for a rule with no score. */
   score: null | number;
-}
+};
 
 /**
  * Proposes check-ins from a gaze window. The trigger controller still applies every gate (consent,
@@ -17,7 +17,7 @@ export type Decider = {
   /** Logged with every decision, so an export says which rule or model produced it. */
   readonly id: string;
   verdict(nowMs: number, features: GazeFeatures): null | Verdict;
-}
+};
 
 type HeuristicThresholds = Pick<TriggerConfig, "minOutsideProportion" | "minValidProportion" | "thresholdVersion">;
 
@@ -31,7 +31,9 @@ export class HeuristicDecider implements Decider {
 
   verdict(_nowMs: number, f: GazeFeatures): Verdict {
     const propose =
-      f.quality === "valid" && f.validProportion >= this.thresholds.minValidProportion && f.outsideProportion >= this.thresholds.minOutsideProportion;
+      f.quality === "valid" &&
+      f.validProportion >= this.thresholds.minValidProportion &&
+      f.outsideProportion >= this.thresholds.minOutsideProportion;
     return { propose, score: null };
   }
 }

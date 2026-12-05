@@ -2,7 +2,6 @@ import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 
 import { useProgressLines } from "@/features/content-chat/useProgressLines";
 
-
 /**
  * What the agent making a lesson's content of one type is doing, read now and then while
  * `running`. Empty when nothing is running, but for a run that stopped and is `kept`.

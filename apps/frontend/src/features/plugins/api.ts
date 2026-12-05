@@ -21,10 +21,7 @@ export const installPlugin = (files: PluginFiles): Promise<PluginRevision[]> =>
   });
 
 /** Updates every artefact the folder holds; `name` is one of them. */
-export const updatePlugin = (
-  name: string,
-  files: PluginFiles,
-): Promise<PluginRevision[]> =>
+export const updatePlugin = (name: string, files: PluginFiles): Promise<PluginRevision[]> =>
   apiFetch<PluginRevision[]>(`${PLUGINS}/${encodeURIComponent(name)}`, {
     method: "PUT",
     body: JSON.stringify({ files }),

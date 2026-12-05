@@ -1,7 +1,10 @@
 import { type Point, REPLAYS, ReplaySensor } from "@calm/attention";
 
 /** The recorded look-away, then reading for as long as a demo can run, so gaze is known after the check-in. */
-const LOOKS_AWAY_THEN_READS = [...REPLAYS.looksAway.slice(0, 2), { durationMs: 20 * 60_000, region: "content" as const }];
+const LOOKS_AWAY_THEN_READS = [
+  ...REPLAYS.looksAway.slice(0, 2),
+  { durationMs: 20 * 60_000, region: "content" as const },
+];
 
 /**
  * A point off the left edge of the screen, as a glance away from the device would be. It can lie

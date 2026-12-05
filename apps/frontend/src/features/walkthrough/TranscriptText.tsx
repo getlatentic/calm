@@ -6,7 +6,7 @@ const TEXT_CLASS = {
 } as const;
 
 /** A published transcript's markdown: hard-wrapped, so its newlines are not line breaks. */
-export function TranscriptText({ text, muted = false }: { muted?: boolean; text: string; }) {
+export function TranscriptText({ text, muted = false }: { muted?: boolean; text: string }) {
   const className = muted ? TEXT_CLASS.muted : TEXT_CLASS.normal;
   return (
     <div className={className}>

@@ -16,16 +16,11 @@ describe("isSurveyComplete", () => {
   });
 
   it("is incomplete while any objective question is unanswered", () => {
-    const survey = [
-      answered.survey[0],
-      { confidence: 4 as const, perceived_difficulty: null },
-    ];
+    const survey = [answered.survey[0], { confidence: 4 as const, perceived_difficulty: null }];
     expect(isSurveyComplete({ ...answered, survey })).toBe(false);
   });
 
   it("is incomplete while a session question is unanswered", () => {
-    expect(
-      isSurveyComplete({ ...answered, session: { interest: 5, affect: null } }),
-    ).toBe(false);
+    expect(isSurveyComplete({ ...answered, session: { interest: 5, affect: null } })).toBe(false);
   });
 });

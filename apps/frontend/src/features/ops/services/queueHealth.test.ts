@@ -49,12 +49,8 @@ describe("readQueueHealth", () => {
   });
 
   it("separates every slot busy from a runner that cannot claim", () => {
-    const busy = readQueueHealth(
-      health({ runners: [runner({ running: 4 })], ...waiting(3, 600) }),
-    );
-    const stuck = readQueueHealth(
-      health({ runners: [runner({ running: 1 })], ...waiting(2, 120) }),
-    );
+    const busy = readQueueHealth(health({ runners: [runner({ running: 4 })], ...waiting(3, 600) }));
+    const stuck = readQueueHealth(health({ runners: [runner({ running: 1 })], ...waiting(2, 120) }));
 
     expect(busy.state).toBe("busy");
     expect(busy.tone).toBe("warn");
@@ -76,9 +72,7 @@ describe("stoppedRunnersNote", () => {
   });
 
   it("counts the runners that stopped, in the singular or plural", () => {
-    expect(stoppedRunnersNote(1)).toBe(
-      "1 runner stopped in the last day, each left by a restart of the API.",
-    );
+    expect(stoppedRunnersNote(1)).toBe("1 runner stopped in the last day, each left by a restart of the API.");
     expect(stoppedRunnersNote(3)).toContain("3 runners stopped");
   });
 });

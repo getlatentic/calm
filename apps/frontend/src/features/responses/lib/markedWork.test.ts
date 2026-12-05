@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  hasMarks,
-  misconceptionCode,
-  NOT_MARKED,
-  toMarkedWork,
-  type WorkedQuestion,
-} from "./markedWork";
+import { hasMarks, misconceptionCode, NOT_MARKED, toMarkedWork, type WorkedQuestion } from "./markedWork";
 
-const question = (
-  id: string,
-  text = "$4n + 3n \\times 10$",
-): WorkedQuestion => ({
+const question = (id: string, text = "$4n + 3n \\times 10$"): WorkedQuestion => ({
   id,
   lesson_objective_id: "lo-1",
   question: text,
@@ -20,12 +11,8 @@ const question = (
 
 describe("misconceptionCode", () => {
   it("names a mistake in snake_case", () => {
-    expect(misconceptionCode("Adds before multiplying")).toBe(
-      "adds_before_multiplying",
-    );
-    expect(misconceptionCode("  Drops the variable! ")).toBe(
-      "drops_the_variable",
-    );
+    expect(misconceptionCode("Adds before multiplying")).toBe("adds_before_multiplying");
+    expect(misconceptionCode("  Drops the variable! ")).toBe("drops_the_variable");
   });
 
   it("gives no code for words with no letters to start it", () => {
@@ -36,23 +23,20 @@ describe("misconceptionCode", () => {
 
 describe("toMarkedWork", () => {
   it("keeps the misconception only for a question marked incorrect", () => {
-    const work = toMarkedWork(
-      [question("a"), question("b", "$32 + 8x \\div 2$")],
-      {
-        a: {
-          mark: "incorrect",
-          working: "  $7n \\times 10 = 70n$ ",
-          misconception: "Adds before multiplying",
-          explanation: " Adds 4n and 3n first. ",
-        },
-        b: {
-          mark: "correct",
-          working: "",
-          misconception: "ignored",
-          explanation: "ignored",
-        },
+    const work = toMarkedWork([question("a"), question("b", "$32 + 8x \\div 2$")], {
+      a: {
+        mark: "incorrect",
+        working: "  $7n \\times 10 = 70n$ ",
+        misconception: "Adds before multiplying",
+        explanation: " Adds 4n and 3n first. ",
       },
-    );
+      b: {
+        mark: "correct",
+        working: "",
+        misconception: "ignored",
+        explanation: "ignored",
+      },
+    });
 
     expect(work[0]).toMatchObject({
       mark: "incorrect",

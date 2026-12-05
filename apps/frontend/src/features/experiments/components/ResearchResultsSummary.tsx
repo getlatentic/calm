@@ -36,11 +36,7 @@ function StatusCounts({ counts }: { counts: Record<string, number> }) {
  * Outcome summary for the latest execution: generation status distribution +
  * how many condition runs, focal cases and blinded packets it produced.
  */
-export function ResearchResultsSummary({
-  execution,
-}: {
-  execution: ExperimentExecution | undefined;
-}) {
+export function ResearchResultsSummary({ execution }: { execution: ExperimentExecution | undefined }) {
   if (!execution) {
     return <EmptyNotice>No executions yet — run H1 or H2 to produce results.</EmptyNotice>;
   }

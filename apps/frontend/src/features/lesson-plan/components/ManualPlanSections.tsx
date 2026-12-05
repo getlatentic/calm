@@ -5,11 +5,7 @@ import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import { removeAt, replaceAt } from "../lib/listEdit";
-import {
-  type CurriculumObjectiveOption,
-  emptyObjectiveDraft,
-  type ManualPlanDraft,
-} from "../manualDraft";
+import { type CurriculumObjectiveOption, emptyObjectiveDraft, type ManualPlanDraft } from "../manualDraft";
 import { Field, FieldLabel, FieldName, ManualCard } from "./ManualFields";
 import { ManualObjectiveCard } from "./ManualObjectiveCard";
 import { StringListField } from "./StringListField";
@@ -26,9 +22,7 @@ export function IntroCard({ draft, patch }: SectionProps) {
       <Input
         placeholder="Intro title"
         value={draft.intro.title}
-        onChange={(event) =>
-          patch({ intro: { ...draft.intro, title: event.target.value } })
-        }
+        onChange={(event) => patch({ intro: { ...draft.intro, title: event.target.value } })}
       />
       <RichContentEditor
         placeholder="How the lesson opens / prior knowledge activated"
@@ -65,12 +59,8 @@ export function ObjectivesCard({
           key={index}
           curriculumOptions={curriculumOptions}
           entry={{ objective, index }}
-          onChange={(next) =>
-            patch({ objectives: replaceAt(draft.objectives, index, next) })
-          }
-          onRemove={() =>
-            patch({ objectives: removeAt(draft.objectives, index) })
-          }
+          onChange={(next) => patch({ objectives: replaceAt(draft.objectives, index, next) })}
+          onRemove={() => patch({ objectives: removeAt(draft.objectives, index) })}
         />
       ))}
     </ManualCard>
@@ -110,11 +100,7 @@ export function ListFieldsCard({ draft, patch }: SectionProps) {
         label="Entry behaviour"
         onChange={(items) => patch({ entryBehaviour: items })}
       />
-      <StringListField
-        items={draft.references}
-        label="References"
-        onChange={(items) => patch({ references: items })}
-      />
+      <StringListField items={draft.references} label="References" onChange={(items) => patch({ references: items })} />
     </ManualCard>
   );
 }

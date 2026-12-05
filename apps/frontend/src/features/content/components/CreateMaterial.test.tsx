@@ -13,7 +13,7 @@ const generation = vi.hoisted(() => ({
     isError: false,
     failure: null as null | string,
   },
-  lines: [] as { data: Record<string, unknown>; id: number; kind: string; }[],
+  lines: [] as { data: Record<string, unknown>; id: number; kind: string }[],
 }));
 
 vi.mock("../hooks/useContent", () => ({
@@ -77,8 +77,7 @@ it("opens the instructions box only when asked, and sends what was typed", () =>
 });
 
 it("keeps the agent's work and says why it stopped, with a way to try again", () => {
-  generation.state.failure =
-    "the writer left issues: ['step02: slide 2 has 5 points']";
+  generation.state.failure = "the writer left issues: ['step02: slide 2 has 5 points']";
   generation.lines = [{ id: 1, kind: "agent_text", data: { part_id: "t", text: "One check is open." } }];
 
   render(row());

@@ -39,10 +39,16 @@ function StepList({ children }: { children: ReactNode }) {
 }
 
 function StepConnector() {
-  return <span data-connector aria-hidden="true" className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block" />;
+  return (
+    <span
+      data-connector
+      aria-hidden="true"
+      className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block"
+    />
+  );
 }
 
-function StepItem({ hasConnector, children }: { children: ReactNode; hasConnector: boolean; }) {
+function StepItem({ hasConnector, children }: { children: ReactNode; hasConnector: boolean }) {
   return (
     <li data-reveal className="relative" data-testid="how-it-works-step">
       {hasConnector && <StepConnector />}
@@ -61,7 +67,10 @@ function StepCard({ children }: { children: ReactNode }) {
 
 function StepNumber({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-accent font-serif text-base font-semibold text-primary">
+    <span
+      aria-hidden="true"
+      className="grid size-9 place-items-center rounded-full bg-accent font-serif text-base font-semibold text-primary"
+    >
       {children}
     </span>
   );
@@ -86,11 +95,7 @@ function ApprovalMark() {
 
 export function HowItWorks() {
   return (
-    <Section
-      id="how-it-works"
-      lede="Nothing reaches a learner until you approve it."
-      title="How CALM works"
-    >
+    <Section id="how-it-works" lede="Nothing reaches a learner until you approve it." title="How CALM works">
       <StepList>
         {NUMBERED_STEPS.map((step) => (
           <StepItem key={step.title} hasConnector={step.hasConnector}>

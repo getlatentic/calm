@@ -15,7 +15,9 @@ export function HomeSection({
   rows: HomeRow[];
   title: string;
 }) {
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    return null;
+  }
   return (
     <OverlineSection title={title}>
       <RuledList filled>

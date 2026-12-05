@@ -15,8 +15,7 @@ export function usePreferences() {
     void queryClient.invalidateQueries({ queryKey: ["contentTypes"] });
   };
   const material = useMutation({
-    mutationFn: ({ type, enabled }: { enabled: boolean; type: string; }) =>
-      switchMaterial(type, enabled),
+    mutationFn: ({ type, enabled }: { enabled: boolean; type: string }) => switchMaterial(type, enabled),
     onSuccess: saved,
   });
   return {

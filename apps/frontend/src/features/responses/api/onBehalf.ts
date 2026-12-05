@@ -60,14 +60,11 @@ export type OnBehalfResult = {
 
 export const fetchOnBehalfContext = (planVersionId: string): Promise<OnBehalfContext> =>
   apiFetch<OnBehalfContext>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/responses/manual/context`
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/responses/manual/context`,
   );
 
-export const enterOnBehalfResponses = (
-  planVersionId: string,
-  request: OnBehalfRequest
-): Promise<OnBehalfResult> =>
-  apiFetch<OnBehalfResult>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/responses/manual`,
-    { method: "POST", body: JSON.stringify(request) }
-  );
+export const enterOnBehalfResponses = (planVersionId: string, request: OnBehalfRequest): Promise<OnBehalfResult> =>
+  apiFetch<OnBehalfResult>(`/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/responses/manual`, {
+    method: "POST",
+    body: JSON.stringify(request),
+  });

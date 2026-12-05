@@ -15,11 +15,7 @@ import {
   listSchoolSetupWorkspaces,
   updateResearchSchool,
 } from "../api";
-import {
-  CreateResearchLearnerRequest,
-  CreateSchoolWorkspaceRequest,
-  SchoolDetails,
-} from "../types";
+import { CreateResearchLearnerRequest, CreateSchoolWorkspaceRequest, SchoolDetails } from "../types";
 
 /** The schools, a page at a time, newest first. */
 export const useResearchSchools = () =>
@@ -71,8 +67,7 @@ export const useCreateResearchSchool = () => {
 export const useCreateTeacher = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { code: string; email: string; full_name: string; }) =>
-      createTeacher(payload),
+    mutationFn: (payload: { code: string; email: string; full_name: string }) => createTeacher(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["schoolSetupCatalog"] });
     },
@@ -83,8 +78,7 @@ export const useCreateTeacher = () => {
 export const useUpdateResearchSchool = (schoolId?: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: SchoolDetails) =>
-      updateResearchSchool(schoolId ?? "", payload),
+    mutationFn: (payload: SchoolDetails) => updateResearchSchool(schoolId ?? "", payload),
     onSuccess: (school) => {
       void queryClient.invalidateQueries({ queryKey: ["researchSchools"] });
       void queryClient.setQueryData(["researchSchool", school.id], school);
@@ -96,8 +90,7 @@ export const useUpdateResearchSchool = (schoolId?: string) => {
 export const useCreateSchoolSetupWorkspace = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateSchoolWorkspaceRequest) =>
-      createSchoolSetupWorkspace(payload),
+    mutationFn: (payload: CreateSchoolWorkspaceRequest) => createSchoolSetupWorkspace(payload),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["researchSchools"] });
       void queryClient.invalidateQueries({

@@ -18,7 +18,9 @@ export function useTargetBox(target: RefObject<HTMLElement | null>) {
 
   useLayoutEffect(() => {
     const element = target.current;
-    if (element === null) return undefined;
+    if (element === null) {
+      return undefined;
+    }
     const measure = () => setBox(boxOf(element));
     measure();
     const resize = new ResizeObserver(measure);

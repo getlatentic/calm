@@ -38,10 +38,7 @@ export function PlanDiffView({ diff }: { diff: PlanDiff }) {
       {diff.steps.map((step) => (
         <Panel key={step.stepId}>
           <PanelTitle>
-            {step.title}{" "}
-            <span className="font-normal text-muted-foreground">
-              · {KIND_WORD[step.kind]}
-            </span>
+            {step.title} <span className="font-normal text-muted-foreground">· {KIND_WORD[step.kind]}</span>
           </PanelTitle>
           {step.changes.map((change) => (
             <ChangeView key={change.label} change={change} />

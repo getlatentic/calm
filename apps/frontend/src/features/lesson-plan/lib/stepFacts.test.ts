@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { blockKeyOf, stepFactsOf } from "./stepFacts";
 
-const step = (extra: Partial<LessonStepStructured>) =>
-  ({ step_id: "s1", type: "core", title: "T", ...extra });
+const step = (extra: Partial<LessonStepStructured>) => ({ step_id: "s1", type: "core", title: "T", ...extra });
 
 describe("stepFactsOf", () => {
   it("splits activities by who does them", () => {

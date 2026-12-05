@@ -46,7 +46,9 @@ function usePlanWriter(lessonPeriodId: string, livePlanId: string | undefined, t
   const stop = usePlanDraftStop(lessonPeriodId);
   const wrote = useSawWriting(writing);
   const startDraft = () => {
-    if (!teacherId) return;
+    if (!teacherId) {
+      return;
+    }
     markStarted(lessonPeriodId);
     stop.reset();
     generator.generate(
@@ -93,7 +95,9 @@ export function usePlanChat(lessonPeriodId: string) {
   const chatted = useChatsRefresh(currentWorkspace?.id ?? null, writer.writing);
   const asked = readAsk(lessonPeriodId);
   // Asked for on Home: start once the lesson's plans are known to hold none, and never twice.
-  const startAsked = [writer.canStart, plans.isSuccess, asked?.start === true, live === null, !writer.writing].every(Boolean);
+  const startAsked = [writer.canStart, plans.isSuccess, asked?.start === true, live === null, !writer.writing].every(
+    Boolean,
+  );
   useStartOnce(startAsked, writer.startDraft);
   return {
     lesson: lessonOf(scheme.data, lessonPeriodId),

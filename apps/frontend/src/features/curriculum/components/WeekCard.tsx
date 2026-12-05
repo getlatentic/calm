@@ -24,7 +24,7 @@ const EDIT_WEEK_BUTTON = {
     "relative z-10 size-auto rounded p-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/header:opacity-100",
 } as const;
 
-function EditWeekButton({ weekNumber, onEdit }: { onEdit: () => void; weekNumber: number; }) {
+function EditWeekButton({ weekNumber, onEdit }: { onEdit: () => void; weekNumber: number }) {
   return (
     <Button {...EDIT_WEEK_BUTTON} aria-label={`Edit week ${weekNumber}`} onClick={onEdit}>
       <PencilIcon className="size-4 text-muted-foreground" />
@@ -62,14 +62,12 @@ function WeekHeader({ week, isOpen, onToggle, onEdit }: WeekHeaderProps) {
     "flex size-10 shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition-colors",
     isOpen
       ? "border-primary bg-primary text-white"
-      : "border-border bg-white text-muted-foreground group-hover/header:border-primary/50 group-hover/header:text-primary"
+      : "border-border bg-white text-muted-foreground group-hover/header:border-primary/50 group-hover/header:text-primary",
   );
   return (
     <header className="group/header relative flex items-center justify-between p-4">
       <div className="flex flex-1 items-center gap-4">
-        <span className={numberClass}>
-          W{week.week_number}
-        </span>
+        <span className={numberClass}>W{week.week_number}</span>
         <WeekHeading isOpen={isOpen} week={week} onEdit={onEdit} onToggle={onToggle} />
       </div>
       <ChevronDownIcon
@@ -103,13 +101,13 @@ export function WeekCard({
     "overflow-hidden rounded-xl border transition-all duration-300",
     showLessons
       ? "border-primary/20 bg-white ring-1 ring-primary/5"
-      : "border-transparent bg-card hover:border-border hover:bg-card"
+      : "border-transparent bg-card hover:border-border hover:bg-card",
   );
   return (
     <section className={cardClass}>
       <WeekHeader isOpen={isOpen} week={week} onEdit={onEdit} onToggle={onToggle} />
       {showLessons && (
-        <div className="animate-in slide-in-from-top-1 space-y-1 px-4 pb-4 duration-200">
+        <div className="animate-in space-y-1 px-4 pb-4 duration-200 slide-in-from-top-1">
           <hr className="mb-3 h-px w-full border-0 bg-linear-to-r from-transparent via-border to-transparent opacity-50" />
           {children}
         </div>
@@ -119,7 +117,7 @@ export function WeekCard({
 }
 
 /** The button at the end of an open week that adds a lesson to it. */
-export function AddSessionButton({ weekNumber, onAdd }: { onAdd: () => void; weekNumber: number; }) {
+export function AddSessionButton({ weekNumber, onAdd }: { onAdd: () => void; weekNumber: number }) {
   return (
     <Button
       className="group/add mt-2 h-auto w-full gap-2 rounded-lg border border-dashed border-input p-2 text-xs font-medium text-muted-foreground transition-colors hover:border-border hover:bg-muted/30 hover:text-foreground"

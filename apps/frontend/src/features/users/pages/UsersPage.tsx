@@ -18,10 +18,15 @@ import { ChangeRoleDialog } from "../components/ChangeRoleDialog";
 import { userColumns } from "../components/userColumns";
 import { PageTop } from "../components/UserFormParts";
 import { ALL_ROLES, useUserList } from "../hooks/useUsers";
-import { experimentFilterValue, experimentFromOption, experimentOptions, showExperimentFilter } from "../services/userView";
+import {
+  experimentFilterValue,
+  experimentFromOption,
+  experimentOptions,
+  showExperimentFilter,
+} from "../services/userView";
 import { CreateUserForm } from "./CreateUserForm";
 
-const ROLE_FILTERS: readonly { label: string; value: string; }[] = [
+const ROLE_FILTERS: readonly { label: string; value: string }[] = [
   { value: ALL_ROLES, label: "All roles" },
   { value: "research_manager", label: "Researchers" },
   { value: "teacher", label: "Teachers" },
@@ -38,7 +43,7 @@ const ROLE_TOGGLE = {
   className: "flex-wrap",
 } as const;
 
-function RoleFilter({ value, onChange }: { onChange: (role: string) => void; value: string; }) {
+function RoleFilter({ value, onChange }: { onChange: (role: string) => void; value: string }) {
   const choose = (next: string[]) => onChange(next[0] ?? ALL_ROLES);
   return (
     <ToggleGroup {...ROLE_TOGGLE} value={[value]} onValueChange={choose}>
@@ -58,7 +63,7 @@ const EXPERIMENT_SELECT = {
 } as const;
 
 /** Narrows the student list to one experiment's participants. */
-function ExperimentFilter({ value, onChange }: { onChange: (next: string) => void; value: string; }) {
+function ExperimentFilter({ value, onChange }: { onChange: (next: string) => void; value: string }) {
   const { data: experiments, isLoading } = useExperiments({});
   const options = experimentOptions(experiments ?? []);
   const choose = (next: string) => onChange(experimentFromOption(next));

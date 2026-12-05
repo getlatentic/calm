@@ -114,11 +114,7 @@ export function ExperimentFilterBar({
         <SchoolSelect {...selectProps} />
         <WorkspaceSelect {...selectProps} />
         {showHypothesis && <HypothesisSelect {...selectProps} />}
-        <TextFilter
-          placeholder="Status"
-          value={fields.status}
-          onValue={(status) => onChange({ ...filters, status })}
-        />
+        <TextFilter placeholder="Status" value={fields.status} onValue={(status) => onChange({ ...filters, status })} />
       </FilterGrid>
     </Stack>
   );

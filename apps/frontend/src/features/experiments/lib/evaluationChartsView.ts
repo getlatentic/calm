@@ -10,9 +10,7 @@ export type HeadlineCharts = {
 };
 
 export type EvaluationChartsView =
-  | { charts: HeadlineCharts; kind: "full"; }
-  | { charts: HeadlineCharts; kind: "headline"; }
-  | { kind: "none" };
+  { charts: HeadlineCharts; kind: "full" } | { charts: HeadlineCharts; kind: "headline" } | { kind: "none" };
 
 /**
  * The H2 chart takes the within-rating paired scores; the legacy separate-packet pairs are the
@@ -32,7 +30,11 @@ export function resolveEvaluationCharts(
   statistics: ExperimentStatistics | undefined,
   variant: "full" | "headline",
 ): EvaluationChartsView {
-  if (!statistics) return { kind: "none" };
-  if (variant === "headline") return { kind: "headline", charts: headlineCharts(statistics) };
+  if (!statistics) {
+    return { kind: "none" };
+  }
+  if (variant === "headline") {
+    return { kind: "headline", charts: headlineCharts(statistics) };
+  }
   return { kind: "full", charts: headlineCharts(statistics) };
 }

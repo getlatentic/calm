@@ -50,13 +50,7 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
           onChange={(event) => setFeedback(event.target.value)}
         />
         {revise.isError && <p className="text-xs text-destructive">The revision failed. Please try again.</p>}
-        <Button
-          disabled={cannotSend}
-          isLoading={revise.isPending}
-          size="sm"
-          variant="secondary"
-          onClick={send}
-        >
+        <Button disabled={cannotSend} isLoading={revise.isPending} size="sm" variant="secondary" onClick={send}>
           Send revision
         </Button>
       </CollapsibleContent>
@@ -88,7 +82,9 @@ function DecisionActions({ item, openAgent }: { item: ContentItem; openAgent: ()
 
 /** What waits on the teacher for this version, if anything: to decide on it, or to revise a rejected one. */
 export function decisionOf(item: ContentItem, label: string, grounding: null | string): NeedsItem | null {
-  if (item.read_only) return null;
+  if (item.read_only) {
+    return null;
+  }
   if (item.review_status === "rejected") {
     return {
       id: "rejected",
@@ -102,7 +98,9 @@ export function decisionOf(item: ContentItem, label: string, grounding: null | s
       ),
     };
   }
-  if (item.review_status === "approved") return null;
+  if (item.review_status === "approved") {
+    return null;
+  }
   return {
     id: "decision",
     title: item.type === "class-test" ? "Approve and send to students?" : `Approve the ${label}?`,

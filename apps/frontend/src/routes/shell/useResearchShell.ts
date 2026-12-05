@@ -7,7 +7,9 @@ import { usePathname, useRouter } from "@/shared/router";
 import { chooseShell } from "./shellView";
 
 function sessionOf(loading: boolean, signedIn: boolean): ShellSession {
-  if (loading) return "loading";
+  if (loading) {
+    return "loading";
+  }
   return signedIn ? "signed-in" : "signed-out";
 }
 

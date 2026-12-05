@@ -33,11 +33,7 @@ export function InlineMathView({ node, updateAttributes, deleteNode, selected }:
   } satisfies ComponentProps<typeof Button>;
 
   return (
-    <NodeViewWrapper
-      as="span"
-      className={wrapperClass}
-      contentEditable={false}
-    >
+    <NodeViewWrapper as="span" className={wrapperClass} contentEditable={false}>
       <MathField
         inline
         focusOnMount={isEmpty}

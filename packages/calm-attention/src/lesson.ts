@@ -8,13 +8,13 @@ type LessonSection = {
   id: string;
   minutes: number;
   title: string;
-}
+};
 
 type PracticeItemRef = {
   id: string;
   objectiveId: string;
   sectionId: string;
-}
+};
 
 export type LessonManifest = {
   actions: ApprovedAction[];
@@ -25,16 +25,26 @@ export type LessonManifest = {
   practice: PracticeItemRef[];
   sections: LessonSection[];
   title: string;
-}
+};
 
-const ACTION_KINDS: readonly ActionKind[] = ["reread", "worked_example", "practice", "hint", "recap", "extension", "noticing_support"];
+const ACTION_KINDS: readonly ActionKind[] = [
+  "reread",
+  "worked_example",
+  "practice",
+  "hint",
+  "recap",
+  "extension",
+  "noticing_support",
+];
 
 function fail(message: string): never {
   throw new Error(`lesson manifest: ${message}`);
 }
 
 function text(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.length === 0) fail(`${field} must be a non-empty string`);
+  if (typeof value !== "string" || value.length === 0) {
+    fail(`${field} must be a non-empty string`);
+  }
   return value;
 }
 
@@ -44,28 +54,40 @@ function idText(value: unknown): null | string {
 }
 
 function record(value: unknown, field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(`${field} must be an object`);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    fail(`${field} must be an object`);
+  }
   return value as Record<string, unknown>;
 }
 
 function list(value: unknown, field: string): unknown[] {
-  if (!Array.isArray(value)) fail(`${field} must be a list`);
+  if (!Array.isArray(value)) {
+    fail(`${field} must be a list`);
+  }
   return value;
 }
 
 function optionalId(value: unknown, message: string): string | undefined {
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
   return idText(value) ?? fail(message);
 }
 
 function parseAction(raw: unknown, i: number, sectionIds: ReadonlySet<string>): ApprovedAction {
   const action = record(raw, `actions[${i}]`);
-  const {kind} = action;
-  if (!ACTION_KINDS.includes(kind as ActionKind)) fail(`actions[${i}].kind is not a known action kind`);
+  const { kind } = action;
+  if (!ACTION_KINDS.includes(kind as ActionKind)) {
+    fail(`actions[${i}].kind is not a known action kind`);
+  }
   const sectionId = optionalId(action.sectionId, `actions[${i}].sectionId names no section`);
-  if (sectionId !== undefined && !sectionIds.has(sectionId)) fail(`actions[${i}].sectionId names no section`);
-  const {status} = action;
-  if (status !== "approved" && status !== "withdrawn") fail(`actions[${i}].status must be approved or withdrawn`);
+  if (sectionId !== undefined && !sectionIds.has(sectionId)) {
+    fail(`actions[${i}].sectionId names no section`);
+  }
+  const { status } = action;
+  if (status !== "approved" && status !== "withdrawn") {
+    fail(`actions[${i}].status must be approved or withdrawn`);
+  }
   const objectiveId = optionalId(action.objectiveId, `actions[${i}].objectiveId must be a string`);
   return {
     id: text(action.id, `actions[${i}].id`),
@@ -82,23 +104,35 @@ function parseAction(raw: unknown, i: number, sectionIds: ReadonlySet<string>): 
 /** Reads and checks a manifest. A lesson that is not approved is refused, not repaired. */
 export function parseManifest(raw: unknown): LessonManifest {
   const m = record(raw, "manifest");
-  if (m.approved !== true) fail("the lesson is not approved by CALM");
+  if (m.approved !== true) {
+    fail("the lesson is not approved by CALM");
+  }
   const version = text(m.approvedMaterialVersion, "approvedMaterialVersion");
   const objective = record(m.objective, "objective");
   const sections = list(m.sections, "sections").map((s, i) => {
     const section = record(s, `sections[${i}]`);
-    const {minutes} = section;
-    if (typeof minutes !== "number" || Number.isNaN(minutes) || minutes <= 0) fail(`sections[${i}].minutes must be positive`);
+    const { minutes } = section;
+    if (typeof minutes !== "number" || Number.isNaN(minutes) || minutes <= 0) {
+      fail(`sections[${i}].minutes must be positive`);
+    }
     return { id: text(section.id, `sections[${i}].id`), title: text(section.title, `sections[${i}].title`), minutes };
   });
-  if (sections.length === 0) fail("a lesson needs at least one section");
+  if (sections.length === 0) {
+    fail("a lesson needs at least one section");
+  }
   const sectionIds = new Set(sections.map((s) => s.id));
   const actions = list(m.actions, "actions").map((a, i) => parseAction(a, i, sectionIds));
   const practice = list(m.practice, "practice").map((p, i) => {
     const item = record(p, `practice[${i}]`);
     const sectionId = text(item.sectionId, `practice[${i}].sectionId`);
-    if (!sectionIds.has(sectionId)) fail(`practice[${i}].sectionId names no section`);
-    return { id: text(item.id, `practice[${i}].id`), sectionId, objectiveId: text(item.objectiveId, `practice[${i}].objectiveId`) };
+    if (!sectionIds.has(sectionId)) {
+      fail(`practice[${i}].sectionId names no section`);
+    }
+    return {
+      id: text(item.id, `practice[${i}].id`),
+      sectionId,
+      objectiveId: text(item.objectiveId, `practice[${i}].objectiveId`),
+    };
   });
   return {
     lessonId: text(m.lessonId, "lessonId"),
@@ -121,4 +155,4 @@ export type ItemAnsweredDetail = {
   correct: boolean;
   itemId: string;
   responseMs: number;
-}
+};

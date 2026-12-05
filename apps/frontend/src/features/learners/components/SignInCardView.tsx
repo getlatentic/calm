@@ -19,9 +19,7 @@ export function SignInCardView({
         <SignInFact term="Student ID">{username}</SignInFact>
         <SignInFact term="Password">{passwordText}</SignInFact>
       </SignInFacts>
-      <SmallHint>
-        Sign in at {window.location.origin}/student. You choose a new password the first time.
-      </SmallHint>
+      <SmallHint>Sign in at {window.location.origin}/student. You choose a new password the first time.</SmallHint>
     </SignInCard>
   );
 }

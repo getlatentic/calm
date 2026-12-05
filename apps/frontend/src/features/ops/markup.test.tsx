@@ -6,7 +6,6 @@ import type { OpsHealth } from "./api";
 
 import { QueueSummary } from "./components/QueueSummary";
 
-
 const base: OpsHealth = {
   runners: [{ runner: "r1", running: 1, slots: 4, started_at: "2026-11-01T10:00:00Z", online: true } as never],
   stopped_runners: 2,
@@ -23,9 +22,7 @@ const htmlOf = (ui: React.ReactElement) => {
 };
 
 it("queue summary", () => {
-  const out = [
-    htmlOf(<QueueSummary health={base} />),
-  ];
+  const out = [htmlOf(<QueueSummary health={base} />)];
   out.push(htmlOf(<QueueSummary health={{ ...base, runners: [], stopped_runners: 1 }} />));
   out.push(htmlOf(<QueueSummary health={{ ...base, stopped_runners: 0 }} />));
   expect(out).toMatchSnapshot();

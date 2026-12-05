@@ -1,8 +1,6 @@
 /** What a TikZ figure shows: the drawing, a placeholder while it loads, or its caption in its place. */
 export type TikzView =
-  | { alt: string; kind: "drawing"; src: string; }
-  | { kind: "fallback"; text: string }
-  | { kind: "loading" };
+  { alt: string; kind: "drawing"; src: string } | { kind: "fallback"; text: string } | { kind: "loading" };
 
 export function tikzView({
   failed,
@@ -18,8 +16,13 @@ export function tikzView({
   tikz: ((id: string) => string) | undefined;
 }): TikzView {
   if (failed || !tikz) {
-    return { kind: "fallback", text: caption ? `Figure: ${caption}` : "A figure the teacher drew is not available here." };
+    return {
+      kind: "fallback",
+      text: caption ? `Figure: ${caption}` : "A figure the teacher drew is not available here.",
+    };
   }
-  if (drawnId) return { kind: "drawing", src: tikz(drawnId), alt: caption ?? "A figure the teacher drew" };
+  if (drawnId) {
+    return { kind: "drawing", src: tikz(drawnId), alt: caption ?? "A figure the teacher drew" };
+  }
   return { kind: "loading" };
 }

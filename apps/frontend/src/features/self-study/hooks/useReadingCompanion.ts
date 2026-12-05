@@ -20,7 +20,7 @@ export type StrategyInNote = {
   label: string;
   sectionId: string;
   support: SupportKind;
-}
+};
 
 type Options = {
   neutral: readonly RefObject<HTMLElement | null>[];
@@ -31,14 +31,22 @@ type Options = {
   sessionId: string;
   steps: ReviewNoteSection[];
   title: string;
-}
+};
 
 /** The support the latest check-in sent the learner to in the note, until a new check-in begins. */
-export function strategyInNote(latest: CheckinRecord | undefined, manifest: LessonManifest, reflecting: boolean): null | StrategyInNote {
-  if (latest?.outcome.kind !== "chose" || !IN_NOTE.has(latest.outcome.support)) return null;
+export function strategyInNote(
+  latest: CheckinRecord | undefined,
+  manifest: LessonManifest,
+  reflecting: boolean,
+): null | StrategyInNote {
+  if (latest?.outcome.kind !== "chose" || !IN_NOTE.has(latest.outcome.support)) {
+    return null;
+  }
   const { actionId, support, helped } = latest.outcome;
   const action = manifest.actions.find((a) => a.id === actionId);
-  if (action?.sectionId === undefined) return null;
+  if (action?.sectionId === undefined) {
+    return null;
+  }
   return { support, sectionId: action.sectionId, label: action.label, finished: reflecting || helped !== null };
 }
 
@@ -46,8 +54,20 @@ export function strategyInNote(latest: CheckinRecord | undefined, manifest: Less
  * The attention agent for one self-study note, with what the page draws from it: the check-ins,
  * the strategy under way in the note, and where gaze left the note when a check-in began.
  */
-export function useReadingCompanion({ sessionId, planVersionId, title, steps, pane, neutral, section, onGoToSection }: Options) {
-  const manifest = useMemo(() => noteToManifest({ artefact_id: sessionId, plan_version_id: planVersionId, subtopic: title, steps }), [sessionId, planVersionId, title, steps]);
+export function useReadingCompanion({
+  sessionId,
+  planVersionId,
+  title,
+  steps,
+  pane,
+  neutral,
+  section,
+  onGoToSection,
+}: Options) {
+  const manifest = useMemo(
+    () => noteToManifest({ artefact_id: sessionId, plan_version_id: planVersionId, subtopic: title, steps }),
+    [sessionId, planVersionId, title, steps],
+  );
   const agent: AttentionAgentHandle = useAttentionAgent({
     manifest,
     learnerKey: GUEST_LEARNER,
@@ -56,7 +76,9 @@ export function useReadingCompanion({ sessionId, planVersionId, title, steps, pa
     currentSectionId: steps.at(section)?.step_id ?? steps.at(0)?.step_id ?? "",
     onGoToSection: (stepId) => {
       const index = steps.findIndex((step) => step.step_id === stepId);
-      if (index >= 0) onGoToSection(index);
+      if (index >= 0) {
+        onGoToSection(index);
+      }
     },
   });
   const { state, openCheckin, checkins } = agent;

@@ -18,13 +18,17 @@ function loadedEntryScript(): string | undefined {
 
 async function newerBuildExists(): Promise<boolean> {
   const loaded = loadedEntryScript();
-  if (!loaded) return false;
+  if (!loaded) {
+    return false;
+  }
   try {
     const response = await fetch("/index.html", {
       cache: "no-store",
       signal: AbortSignal.timeout(BUILD_CHECK_TIMEOUT_MS),
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      return false;
+    }
     const published = ENTRY_SCRIPT.exec(await response.text())?.[0];
     return published !== undefined && published !== loaded;
   } catch {
@@ -34,7 +38,9 @@ async function newerBuildExists(): Promise<boolean> {
 
 function reloadOnce(): boolean {
   try {
-    if (sessionStorage.getItem(RELOAD_FLAG)) return false;
+    if (sessionStorage.getItem(RELOAD_FLAG)) {
+      return false;
+    }
     sessionStorage.setItem(RELOAD_FLAG, "1");
   } catch {
     return false;
@@ -45,5 +51,7 @@ function reloadOnce(): boolean {
 
 export async function reloadIfStale(error: unknown): Promise<void> {
   const stale = isChunkLoadError(error) || (error instanceof TypeError && (await newerBuildExists()));
-  if (stale) reloadOnce();
+  if (stale) {
+    reloadOnce();
+  }
 }

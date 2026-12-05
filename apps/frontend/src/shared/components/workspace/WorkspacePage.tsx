@@ -11,9 +11,7 @@ import { resolvePanelPlace } from "./panelPlace";
  * column and leaves the column where it is. Outside such a frame it is `undefined`, and the page
  * carries its own column.
  */
-export const PanelSlotContext = createContext<HTMLElement | null | undefined>(
-  undefined,
-);
+export const PanelSlotContext = createContext<HTMLElement | null | undefined>(undefined);
 
 export const PANEL_COLUMN_CLASS =
   "relative w-full shrink-0 border-t border-border bg-card lg:w-(--panel-width,360px) lg:overflow-y-auto lg:border-l lg:border-t-0";
@@ -27,13 +25,7 @@ function PageBody({ children }: { children: ReactNode }) {
 }
 
 /** A page inside the teacher shell: the page on the left, the right panel beside it. */
-export function WorkspacePage({
-  children,
-  panel,
-}: {
-  children: ReactNode;
-  panel: ReactNode;
-}) {
+export function WorkspacePage({ children, panel }: { children: ReactNode; panel: ReactNode }) {
   const place = resolvePanelPlace(useContext(PanelSlotContext));
 
   switch (place.kind) {

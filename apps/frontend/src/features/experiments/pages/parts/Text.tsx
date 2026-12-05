@@ -17,9 +17,7 @@ export function Eyebrow({
   tone?: keyof typeof EYEBROW_TONE;
 }) {
   return (
-    <p
-      className={`${EYEBROW_SIZE[size]} font-semibold uppercase tracking-[0.18em] ${EYEBROW_TONE[tone]}`}
-    >
+    <p className={`${EYEBROW_SIZE[size]} font-semibold tracking-[0.18em] uppercase ${EYEBROW_TONE[tone]}`}>
       {children}
     </p>
   );
@@ -41,15 +39,7 @@ export function ErrorText({ children, className }: { children: ReactNode; classN
 }
 
 /** A bold link that underlines on hover. */
-export function TextLink({
-  href,
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-  href: string;
-}) {
+export function TextLink({ href, children, className }: { children: ReactNode; className?: string; href: string }) {
   return (
     <Link className={cn("text-sm font-semibold text-primary hover:underline", className)} href={href}>
       {children}
@@ -58,15 +48,7 @@ export function TextLink({
 }
 
 /** A small link back to the page the reader came from. */
-export function BackLink({
-  href,
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-  href: string;
-}) {
+export function BackLink({ href, children, className }: { children: ReactNode; className?: string; href: string }) {
   return (
     <Link className={cn("text-sm text-primary hover:underline", className)} href={href}>
       {children}

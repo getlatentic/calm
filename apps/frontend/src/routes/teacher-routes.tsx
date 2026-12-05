@@ -135,12 +135,7 @@ function ExperimentManualPlanRoute() {
   if (!lessonId) {
     return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
-  return (
-    <ManualPlanEntryPage
-      experimentId={experimentId}
-      initialSessionId={lessonId}
-    />
-  );
+  return <ManualPlanEntryPage experimentId={experimentId} initialSessionId={lessonId} />;
 }
 
 function ExperimentReusePlanRoute() {
@@ -155,12 +150,7 @@ function ExperimentManualClassworkRoute() {
   if (!planVersionId) {
     return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
-  return (
-    <ManualClassworkEntryPage
-      experimentId={experimentId}
-      planVersionId={planVersionId}
-    />
-  );
+  return <ManualClassworkEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
 }
 
 function ExperimentOnBehalfResponsesRoute() {
@@ -170,12 +160,7 @@ function ExperimentOnBehalfResponsesRoute() {
   if (!planVersionId) {
     return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
-  return (
-    <OnBehalfEntryPage
-      experimentId={experimentId}
-      planVersionId={planVersionId}
-    />
-  );
+  return <OnBehalfEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
 }
 
 function LessonPreviewDetailRoute() {
@@ -188,11 +173,7 @@ function DiagnosticReviewRoute() {
   return <DiagnosticReviewPage planVersionId={planVersionId} />;
 }
 
-function ContentReviewRoute({
-  contentParam = "contentId",
-}: {
-  contentParam?: string;
-}) {
+function ContentReviewRoute({ contentParam = "contentId" }: { contentParam?: string }) {
   const params = useParams();
   const contentId = params[contentParam] ?? "";
   return <ContentReviewPage contentId={contentId} />;

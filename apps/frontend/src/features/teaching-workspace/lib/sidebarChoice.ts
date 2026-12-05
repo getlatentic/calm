@@ -1,9 +1,6 @@
 /** The one sidebar the teacher's frame shows. */
 export type SidebarChoice =
-  | { kind: "admin" }
-  | { kind: "class" }
-  | { kind: "empty" }
-  | { kind: "lesson"; lessonPeriodId: string };
+  { kind: "admin" } | { kind: "class" } | { kind: "empty" } | { kind: "lesson"; lessonPeriodId: string };
 
 export type SidebarFacts = {
   classesLoading: boolean;
@@ -23,12 +20,20 @@ export type SidebarFacts = {
  * while this one is found; otherwise the class.
  */
 export function chooseSidebar(facts: SidebarFacts): SidebarChoice {
-  if (facts.classesLoading) return { kind: "empty" };
-  if (!facts.hasClass) return facts.isAdmin ? { kind: "admin" } : { kind: "empty" };
-  if (facts.inChat) return { kind: "class" };
+  if (facts.classesLoading) {
+    return { kind: "empty" };
+  }
+  if (!facts.hasClass) {
+    return facts.isAdmin ? { kind: "admin" } : { kind: "empty" };
+  }
+  if (facts.inChat) {
+    return { kind: "class" };
+  }
   if (facts.lessonResolving) {
     return facts.lastLesson ? { kind: "lesson", lessonPeriodId: facts.lastLesson } : { kind: "empty" };
   }
-  if (facts.lessonPeriodId) return { kind: "lesson", lessonPeriodId: facts.lessonPeriodId };
+  if (facts.lessonPeriodId) {
+    return { kind: "lesson", lessonPeriodId: facts.lessonPeriodId };
+  }
   return { kind: "class" };
 }

@@ -9,16 +9,12 @@ import {
   manualDraftIssues,
   type ManualPlanDraft,
 } from "../manualDraft";
-import {
-  useCreateExperimentManualPlan,
-  useCreateManualPlan,
-  useManualPlanContext,
-} from "./useManualPlanEntry";
+import { useCreateExperimentManualPlan, useCreateManualPlan, useManualPlanContext } from "./useManualPlanEntry";
 
 type SessionPlanContent = ReturnType<typeof buildManualSessionPlanContent>;
 
 /** Creating the plan from what was typed, for the lesson or for an experiment, and going to it. */
-function usePlanCreation({ sessionId, experimentId }: { experimentId?: string; sessionId: string; }) {
+function usePlanCreation({ sessionId, experimentId }: { experimentId?: string; sessionId: string }) {
   const router = useRouter();
   const createPlan = useCreateManualPlan();
   const createExperimentPlan = useCreateExperimentManualPlan();
@@ -31,10 +27,7 @@ function usePlanCreation({ sessionId, experimentId }: { experimentId?: string; s
       );
       return;
     }
-    createPlan.mutate(
-      { sessionId, sessionPlan },
-      { onSuccess: (result) => router.push(planPath(result.version_id)) },
-    );
+    createPlan.mutate({ sessionId, sessionPlan }, { onSuccess: (result) => router.push(planPath(result.version_id)) });
   };
   return {
     create,
@@ -45,13 +38,7 @@ function usePlanCreation({ sessionId, experimentId }: { experimentId?: string; s
 }
 
 /** The draft a teacher types, what is still missing from it, and creating the plan from it. */
-export function useManualPlanForm({
-  sessionId,
-  experimentId,
-}: {
-  experimentId?: string;
-  sessionId: string;
-}) {
+export function useManualPlanForm({ sessionId, experimentId }: { experimentId?: string; sessionId: string }) {
   const [draft, setDraft] = useState<ManualPlanDraft>(emptyManualPlanDraft);
   const [originalDocId, setOriginalDocId] = useState<null | string>(null);
   const context = useManualPlanContext(sessionId);
@@ -66,8 +53,7 @@ export function useManualPlanForm({
   return {
     context,
     draft,
-    patch: (next: Partial<ManualPlanDraft>) =>
-      setDraft((current) => ({ ...current, ...next })),
+    patch: (next: Partial<ManualPlanDraft>) => setDraft((current) => ({ ...current, ...next })),
     issues: manualDraftIssues(draft),
     curriculumOptions: options,
     originalDocId,

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 const GAPS = { 4: "space-y-4", 6: "space-y-6", 8: "space-y-8", 10: "space-y-10" } as const;
 
-export function StepStack({ gap, children }: { children: ReactNode; gap: keyof typeof GAPS; }) {
+export function StepStack({ gap, children }: { children: ReactNode; gap: keyof typeof GAPS }) {
   return <div className={GAPS[gap]}>{children}</div>;
 }
 
@@ -18,7 +18,7 @@ export function CleaningList({ children }: { children: ReactNode }) {
   return <ol className="divide-y divide-border border-y border-border">{children}</ol>;
 }
 
-export function CleaningRow({ what, children }: { children: ReactNode; what: string; }) {
+export function CleaningRow({ what, children }: { children: ReactNode; what: string }) {
   return (
     <li className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
       <p className="text-sm font-medium text-foreground">{what}</p>
@@ -27,7 +27,15 @@ export function CleaningRow({ what, children }: { children: ReactNode; what: str
   );
 }
 
-export function PlaceSummary({ place, topic, subtopic }: { place: string; subtopic: null | string | undefined; topic: null | string | undefined; }) {
+export function PlaceSummary({
+  place,
+  topic,
+  subtopic,
+}: {
+  place: string;
+  subtopic: null | string | undefined;
+  topic: null | string | undefined;
+}) {
   return (
     <div className="space-y-1 text-sm">
       <p className="text-muted-foreground">{place}</p>
@@ -51,11 +59,11 @@ export function ScopeList({ children }: { children: ReactNode }) {
   return <dl className="grid grid-cols-2 gap-6 sm:grid-cols-5">{children}</dl>;
 }
 
-export function ScopeItem({ label, count }: { count: number; label: string; }) {
+export function ScopeItem({ label, count }: { count: number; label: string }) {
   return (
     <div>
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-semibold tabular-nums text-foreground">{count}</dd>
+      <dd className="text-2xl font-semibold text-foreground tabular-nums">{count}</dd>
     </div>
   );
 }

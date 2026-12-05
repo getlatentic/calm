@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>
@@ -82,7 +82,12 @@ it("draws loading and missing", () => {
 
 it("draws a running experiment that is not ready, with a next action and attention", () => {
   state.workflow = {
-    data: { phases: [], summary: undefined, next_action: { label: "Approve the plan", href: "/h1" }, attention: [1, 2] },
+    data: {
+      phases: [],
+      summary: undefined,
+      next_action: { label: "Approve the plan", href: "/h1" },
+      attention: [1, 2],
+    },
   };
   expect(draw()).toMatchSnapshot("next and attention");
   state.workflow = { data: { phases: [], next_action: { label: "Approve the plan" }, attention: [] } };
@@ -94,12 +99,20 @@ it("draws a running experiment that is not ready, with a next action and attenti
 });
 
 it("draws a ready experiment with audit statistics", () => {
-  state.experiment = { data: { ...succeeded, learner_count: 3, baseline_version_label: null, executions: [] }, isLoading: false, isError: false };
+  state.experiment = {
+    data: { ...succeeded, learner_count: 3, baseline_version_label: null, executions: [] },
+    isLoading: false,
+    isError: false,
+  };
   state.stats = { data: { source_audit: { n_items: 4, n_ratings: 0 } } };
   expect(draw()).toMatchSnapshot("audit queued");
   state.stats = { data: { source_audit: { n_items: 4, n_ratings: 7 } } };
   expect(draw()).toMatchSnapshot("audit rated");
-  state.experiment = { data: { ...succeeded, is_sandbox: true, baseline_version_label: "plain" }, isLoading: false, isError: false };
+  state.experiment = {
+    data: { ...succeeded, is_sandbox: true, baseline_version_label: "plain" },
+    isLoading: false,
+    isError: false,
+  };
   state.stats = { data: undefined };
   expect(draw()).toMatchSnapshot("sandbox");
 });

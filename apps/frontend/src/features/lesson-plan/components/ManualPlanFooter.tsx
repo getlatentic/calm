@@ -7,19 +7,11 @@ import { readiness } from "../lib/manualEntryView";
 import { StickyBar } from "./StickyBar";
 
 function IssuesTitle({ children }: { children: ReactNode }) {
-  return (
-    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-warning">
-      {children}
-    </p>
-  );
+  return <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-warning uppercase">{children}</p>;
 }
 
 function IssueList({ children }: { children: ReactNode }) {
-  return (
-    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-      {children}
-    </ul>
-  );
+  return <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{children}</ul>;
 }
 
 /** What stops an experiment's plan being created, listed above the bar. */
@@ -38,7 +30,7 @@ export function IssuesCard({ issues }: { issues: string[] }) {
   );
 }
 
-function LeftToFill({ left, detail }: { detail: string; left: number; }) {
+function LeftToFill({ left, detail }: { detail: string; left: number }) {
   return (
     <>
       <span className="font-semibold">{left} left to fill</span>
@@ -48,7 +40,9 @@ function LeftToFill({ left, detail }: { detail: string; left: number; }) {
 }
 
 function BarStatus({ status }: { status: ReturnType<typeof readiness> }) {
-  if (status.ready) return <>Ready to create</>;
+  if (status.ready) {
+    return <>Ready to create</>;
+  }
   return <LeftToFill detail={status.detail} left={status.left} />;
 }
 

@@ -12,29 +12,11 @@ const LAYOUT = {
 
 const CARD_GAP = { none: undefined, small: "space-y-2", medium: "space-y-3", large: "space-y-4" } as const;
 
-export function AuditLayout({
-  spacing,
-  children,
-}: {
-  children: ReactNode;
-  spacing: keyof typeof LAYOUT;
-}) {
-  return (
-    <main className={`mx-auto flex w-full max-w-5xl flex-col px-4 sm:px-6 ${LAYOUT[spacing]}`}>
-      {children}
-    </main>
-  );
+export function AuditLayout({ spacing, children }: { children: ReactNode; spacing: keyof typeof LAYOUT }) {
+  return <main className={`mx-auto flex w-full max-w-5xl flex-col px-4 sm:px-6 ${LAYOUT[spacing]}`}>{children}</main>;
 }
 
-export function AuditHeader({
-  kicker,
-  title,
-  children,
-}: {
-  children: ReactNode;
-  kicker: string;
-  title: string;
-}) {
+export function AuditHeader({ kicker, title, children }: { children: ReactNode; kicker: string; title: string }) {
   return (
     <header className="max-w-3xl space-y-3">
       <Eyebrow size="small" tone="primary">
@@ -46,13 +28,7 @@ export function AuditHeader({
   );
 }
 
-export function AuditCard({
-  gap,
-  children,
-}: {
-  children: ReactNode;
-  gap: keyof typeof CARD_GAP;
-}) {
+export function AuditCard({ gap, children }: { children: ReactNode; gap: keyof typeof CARD_GAP }) {
   return (
     <Card>
       <CardContent className={CARD_GAP[gap]}>{children}</CardContent>
@@ -76,7 +52,7 @@ export function BackBar({ children }: { children: ReactNode }) {
   return <nav className="flex items-center justify-between">{children}</nav>;
 }
 
-export function BackLink({ href, children }: { children: ReactNode; href: string; }) {
+export function BackLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link className="text-sm font-semibold text-primary hover:underline" href={href}>
       {children}

@@ -1,8 +1,8 @@
 import type { HomeAnswer } from "./homeAnswer";
 
-export type HomeNotices = { openFailed: boolean; rateLimited: boolean; };
+export type HomeNotices = { openFailed: boolean; rateLimited: boolean };
 
-export type TopicsStatus = { empty: boolean; failed: boolean; loading: boolean; };
+export type TopicsStatus = { empty: boolean; failed: boolean; loading: boolean };
 
 /** Which message follows a failed attempt to open a lesson: too many in the hour, or a plain failure. */
 export function homeNotices(refusal: null | string | undefined, startFailed: boolean): HomeNotices {

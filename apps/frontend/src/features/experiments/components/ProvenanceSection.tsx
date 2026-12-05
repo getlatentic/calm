@@ -29,9 +29,7 @@ function Releases({ datasets }: { datasets: DatasetRelease[] }) {
           >
             {dataset.repo}
           </a>
-          <span className="ml-2 font-mono text-xs text-muted-foreground">
-            @ {short(dataset.revision)}
-          </span>
+          <span className="ml-2 font-mono text-xs text-muted-foreground">@ {short(dataset.revision)}</span>
         </li>
       ))}
     </ul>
@@ -62,7 +60,7 @@ function PromptVersions({ lines }: { lines: string[] }) {
   );
 }
 
-function Row({ term, children }: { children: ReactNode; term: string; }) {
+function Row({ term, children }: { children: ReactNode; term: string }) {
   return (
     <>
       <dt className="text-muted-foreground">{term}</dt>
@@ -103,7 +101,9 @@ function FactsList({ view }: { view: Extract<ProvenanceView, { kind: "facts" }> 
  */
 export function ProvenanceSection({ experimentId }: { experimentId: string }) {
   const provenance = useExperimentProvenance(experimentId).data;
-  if (!provenance) return null;
+  if (!provenance) {
+    return null;
+  }
   const view = resolveProvenance(provenance);
 
   switch (view.kind) {

@@ -46,11 +46,17 @@ export const LESSON_PREVIEW_COLUMNS: ColumnDef<LessonPreview>[] = [
     meta: { className: "text-right" },
     cell: ({ row: { original: lesson } }) => (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/app/lesson-preview/${lesson.artefact_id}`}>
+        <Link
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+          href={`/app/lesson-preview/${lesson.artefact_id}`}
+        >
           Preview
         </Link>
         <ReviewBasePackButton planVersionId={lesson.version_id} />
-        <Link className={buttonVariants({ variant: "ghost", size: "sm" })} href={`/app/diagnostics/${lesson.version_id}`}>
+        <Link
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          href={`/app/diagnostics/${lesson.version_id}`}
+        >
           Review assessment
         </Link>
       </div>

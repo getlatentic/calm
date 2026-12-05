@@ -35,13 +35,17 @@ function resolveAnchor(node: Node | null): Partial<ChatHighlight> {
 }
 
 /** The text selected inside the plan content with the ids it falls under, and where it is on screen; null for any other selection. */
-function readPlanSelection(): null | { rect: DOMRect; selection: ChatHighlight; } {
+function readPlanSelection(): null | { rect: DOMRect; selection: ChatHighlight } {
   const current = window.getSelection();
   const node = current?.anchorNode;
   const container = document.getElementById(PLAN_CONTENT_ID);
-  if (!current || !node || !container?.contains(node)) return null;
+  if (!current || !node || !container?.contains(node)) {
+    return null;
+  }
   const text = current.toString().trim();
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   return {
     selection: { selected_text: text, ...resolveAnchor(node) },
     rect: current.getRangeAt(0).getBoundingClientRect(),
@@ -59,7 +63,9 @@ export function useTextSelection() {
   useEffect(() => {
     const handler = () => {
       const found = readPlanSelection();
-      if (!found) return;
+      if (!found) {
+        return;
+      }
       setSelection(found.selection);
       setRect(found.rect);
     };

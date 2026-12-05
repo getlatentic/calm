@@ -10,7 +10,9 @@ import { BlockHeader, MarkedItem, PlanContent, PointList, StepsBox } from "./Pla
 import { PlanStepRow } from "./PlanStepRow";
 
 function PlanObjectivesSection({ objectives }: { objectives: string[] }) {
-  if (objectives.length === 0) return null;
+  if (objectives.length === 0) {
+    return null;
+  }
   return (
     <OverlineSection label="Objectives" title="Objectives">
       <PointList>

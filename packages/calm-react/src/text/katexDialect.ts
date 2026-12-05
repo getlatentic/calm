@@ -5,7 +5,9 @@ const known = new Map<string, boolean>();
 /** Whether KaTeX has a command of this name: it names the ones it lacks as undefined. */
 function isKatexCommand(name: string): boolean {
   const cached = known.get(name);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
   let found = true;
   try {
     katex.renderToString(`\\${name}`, { throwOnError: true, strict: "ignore" });
@@ -41,9 +43,7 @@ function withEatenEscapes(tex: string): string {
       const letter = EATEN[whole[0]];
       const always = "bfav".includes(letter);
       const enough = letter !== "n" || letters.length >= 2;
-      return always || (enough && isKatexCommand(letter + letters))
-        ? `\\${letter}${letters}`
-        : whole;
+      return always || (enough && isKatexCommand(letter + letters)) ? `\\${letter}${letters}` : whole;
     })
     .replace(/(?<![\\A-Za-z])ewline(?![A-Za-z])/g, "\\newline");
 }
@@ -70,11 +70,15 @@ function closingBrace(tex: string, start: number): number {
   let depth = 1;
   for (let index = start; index < tex.length; index += 1) {
     const char = tex[index];
-    if (char === "\\") index += 1;
-    else if (char === "{") depth += 1;
-    else if (char === "}") {
+    if (char === "\\") {
+      index += 1;
+    } else if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
       depth -= 1;
-      if (depth === 0) return index;
+      if (depth === 0) {
+        return index;
+      }
     }
   }
   return -1;
@@ -89,9 +93,13 @@ function withEnclosures(tex: string): string {
   let rest = tex;
   for (;;) {
     const found = /\\enclose\{([^}]*)\}(?:\[([^\]]*)\])?\{/.exec(rest);
-    if (!found) return out + rest;
+    if (!found) {
+      return out + rest;
+    }
     const end = closingBrace(rest, found.index + found[0].length);
-    if (end < 0) return out + rest;
+    if (end < 0) {
+      return out + rest;
+    }
     const body = rest.slice(found.index + found[0].length, end);
     const notation = found[1].split(/[\s,]+/).find((name) => name in ENCLOSURES);
     const drawn = notation ? ENCLOSURES[notation](body) : `{${body}}`;
@@ -103,7 +111,10 @@ function withEnclosures(tex: string): string {
 
 /** MathJax reads `{array}{2}` as two columns; KaTeX wants a letter for each. */
 function withColumnSpecs(tex: string): string {
-  return tex.replace(/\\begin\{array\}\{(\d+)\}/g, (_whole, count: string) => `\\begin{array}{${"l".repeat(Number(count))}}`);
+  return tex.replace(
+    /\\begin\{array\}\{(\d+)\}/g,
+    (_whole, count: string) => `\\begin{array}{${"l".repeat(Number(count))}}`,
+  );
 }
 
 const ENVIRONMENT =
@@ -134,7 +145,9 @@ function withRowBreaks(tex: string): string {
     );
     const ruled = rows.map((row, index) => {
       const before = (rows[index - 1] ?? "").trim();
-      if (index === 0) return row;
+      if (index === 0) {
+        return row;
+      }
       const rule = before === "" || before.endsWith("\\\\") ? " \\hline" : " \\\\ \\hline";
       return row === "" ? rule : `${rule} ${row}`;
     });
@@ -150,7 +163,8 @@ function withRowBreaks(tex: string): string {
  * keeps what the author meant and changes only how it is spelled.
  */
 export function asKatex(tex: string): string {
-  return withRowBreaks(
-    withColumnSpecs(withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex)))),
-  ).replace(/\\require\{[^}]*\}/g, "");
+  return withRowBreaks(withColumnSpecs(withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex))))).replace(
+    /\\require\{[^}]*\}/g,
+    "",
+  );
 }

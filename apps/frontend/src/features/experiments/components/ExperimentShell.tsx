@@ -45,13 +45,7 @@ function ShellContent({ children }: { children: ReactNode }) {
  * tab bar ordered by lifecycle (setup, execute, evaluate, report), with a gap
  * where the stage changes. An ended experiment has no Test or Live tab.
  */
-export function ExperimentShell({
-  experimentId,
-  children,
-}: {
-  children: ReactNode;
-  experimentId: string;
-}) {
+export function ExperimentShell({ experimentId, children }: { children: ReactNode; experimentId: string }) {
   const pathname = usePathname();
   const experimentQuery = useExperiment(experimentId);
   const endStudy = useEndExperiment(experimentId);

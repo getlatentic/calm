@@ -1,7 +1,12 @@
 import { MoreHorizontalIcon, PrinterIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import { useRouter } from "@/shared/router";
 
 import { SIGN_IN_CARDS_PATH } from "../lib/paths";

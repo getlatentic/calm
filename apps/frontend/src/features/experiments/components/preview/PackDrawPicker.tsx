@@ -19,7 +19,9 @@ export function PackDrawPicker({ draws, chosenAttempt, onChoose }: PackDrawPicke
         spacing={1}
         value={[String(chosenAttempt)]}
         onValueChange={(next) => {
-          if (next[0]) onChoose(next[0]);
+          if (next[0]) {
+            onChoose(next[0]);
+          }
         }}
       >
         {draws.map((each) => (

@@ -1,11 +1,12 @@
 import type { OnboardableRole, UserSummary } from "../types";
 
-export const userName = (user: Pick<UserSummary, "email" | "full_name">): string => user.full_name ?? user.email ?? "this user";
+export const userName = (user: Pick<UserSummary, "email" | "full_name">): string =>
+  user.full_name ?? user.email ?? "this user";
 
-type Learner = { class_name?: null | string; code?: null | string; full_name: string; student_id: string; };
+type Learner = { class_name?: null | string; code?: null | string; full_name: string; student_id: string };
 
 /** A learner as the picker shows them: name, class, student ID and whether they already have a portal code. */
-export function learnerOptions(learners: readonly Learner[]): { label: string; value: string; }[] {
+export function learnerOptions(learners: readonly Learner[]): { label: string; value: string }[] {
   return learners.map((learner) => {
     const className = learner.class_name ? ` · ${learner.class_name}` : "";
     const portal = learner.code ? " · has portal code" : "";
@@ -33,18 +34,20 @@ export function createUserCopy(role: OnboardableRole): CreateUserCopy {
   };
 }
 
-export const learnerPlaceholder = (isLoading: boolean): string => (isLoading ? "Loading learners…" : "Select a learner…");
+export const learnerPlaceholder = (isLoading: boolean): string =>
+  isLoading ? "Loading learners…" : "Select a learner…";
 
 export const createButtonLabel = (isPending: boolean): string => (isPending ? "Creating…" : "Create user");
 
-export const createErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Couldn't create user.");
+export const createErrorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : "Couldn't create user.";
 
 export const ANY_EXPERIMENT = "any";
 
 type Experiment = { experiment_code: string; experiment_id: string; lesson_title?: null | string };
 
 /** The experiments to narrow the student list by, "Any experiment" first. */
-export function experimentOptions(experiments: readonly Experiment[]): { label: string; value: string; }[] {
+export function experimentOptions(experiments: readonly Experiment[]): { label: string; value: string }[] {
   return [
     { value: ANY_EXPERIMENT, label: "Any experiment" },
     ...experiments.map((experiment) => {
@@ -60,4 +63,5 @@ export const experimentFilterValue = (stored: string): string => stored || ANY_E
 export const experimentFromOption = (option: string): string => (option === ANY_EXPERIMENT ? "" : option);
 
 /** The experiment filter is for a research manager looking at students. */
-export const showExperimentFilter = (role: string, isResearchManager: boolean): boolean => role === "student" && isResearchManager;
+export const showExperimentFilter = (role: string, isResearchManager: boolean): boolean =>
+  role === "student" && isResearchManager;

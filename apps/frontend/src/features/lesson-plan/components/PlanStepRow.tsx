@@ -2,20 +2,11 @@ import type { ContentBlock, LessonStepStructured } from "@calm/react";
 
 import { ExplanationBlock } from "@calm/react";
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { blockKeyOf, stepFactsOf } from "../lib/stepFacts";
 import { BlockView } from "./PlanParts";
-import {
-  ActivityColumns,
-  ActivityPoints,
-  StepContentBox,
-  StepTrigger,
-} from "./StepRowParts";
+import { ActivityColumns, ActivityPoints, StepContentBox, StepTrigger } from "./StepRowParts";
 
 const rowClass = (mark?: "changed" | "revising") =>
   `group border-t border-border first:border-t-0 ${
@@ -33,7 +24,7 @@ export type StepRowView = {
 };
 
 /** What the step holds when it is open: who does what, and the lesson content. */
-function StepBody({ step, facts }: { facts: ReturnType<typeof stepFactsOf>; step: LessonStepStructured; }) {
+function StepBody({ step, facts }: { facts: ReturnType<typeof stepFactsOf>; step: LessonStepStructured }) {
   return (
     <CollapsibleContent className="flex flex-col gap-4 px-4 pb-5 pl-12">
       <ActivityColumns>
@@ -88,13 +79,7 @@ export function PlanStepRow({
       open={open}
       onOpenChange={onToggle}
     >
-      <StepTrigger
-        mark={mark}
-        minutes={facts.minutes}
-        number={number}
-        share={share}
-        title={step.title}
-      />
+      <StepTrigger mark={mark} minutes={facts.minutes} number={number} share={share} title={step.title} />
       <StepBody facts={facts} step={step} />
     </Collapsible>
   );

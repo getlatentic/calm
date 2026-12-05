@@ -12,9 +12,7 @@ export function ContextRow({ label, value }: { label: string; value?: null | str
   const shown = value ?? "Not provided";
   return (
     <div className={BOX}>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">{label}</dt>
       <dd className="mt-1 text-sm text-foreground">{shown}</dd>
     </div>
   );
@@ -44,13 +42,7 @@ export function ObjectivesPanel({ objectives }: { objectives: EvaluationObjectiv
 }
 
 /** Wraps drawer sections in a shared visual treatment. */
-export function DrawerSection({
-  title,
-  children,
-}: {
-  children: ReactNode;
-  title: string;
-}) {
+export function DrawerSection({ title, children }: { children: ReactNode; title: string }) {
   return (
     <section className="space-y-3 rounded-none border border-border bg-muted px-4 py-4">
       <p className="text-sm font-semibold text-foreground">{title}</p>
@@ -67,7 +59,7 @@ function ContextPairs({ children }: { children: ReactNode }) {
   return <dl className="grid gap-3 sm:grid-cols-2">{children}</dl>;
 }
 
-function ListBlock({ label, items }: { items: string[]; label: string; }) {
+function ListBlock({ label, items }: { items: string[]; label: string }) {
   const hasItems = items.length > 0;
   const isEmpty = !hasItems;
   const emptyNote = `No ${label.toLowerCase()} recorded.`;
@@ -87,11 +79,7 @@ function ListBlock({ label, items }: { items: string[]; label: string; }) {
 }
 
 /** Renders the full lesson reference sheet inside the packet drawer. */
-export function ReferenceSheetContent({
-  referenceSheet,
-}: {
-  referenceSheet: EvaluationReferenceSheet;
-}) {
+export function ReferenceSheetContent({ referenceSheet }: { referenceSheet: EvaluationReferenceSheet }) {
   const previousKnowledge = referenceSheet.entry_behaviour;
   const { evaluation } = referenceSheet;
   return (

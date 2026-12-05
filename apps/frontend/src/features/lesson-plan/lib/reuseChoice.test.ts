@@ -14,9 +14,7 @@ describe("pendingChoiceOf", () => {
   it("is the result only when choices are needed", () => {
     expect(pendingChoiceOf(undefined)).toBeNull();
     expect(pendingChoiceOf({ status: "reused" })).toBeNull();
-    expect(
-      pendingChoiceOf({ status: "needs_curriculum_choice", ...pending }),
-    ).not.toBeNull();
+    expect(pendingChoiceOf({ status: "needs_curriculum_choice", ...pending })).not.toBeNull();
   });
 });
 

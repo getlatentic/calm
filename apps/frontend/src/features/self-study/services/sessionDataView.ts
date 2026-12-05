@@ -2,10 +2,10 @@ import type { AnySessionEvent, LessonManifest } from "@calm/attention";
 
 import { type CheckinStory, clock, sessionStory, type StoryLine, type StoryStep } from "./sessionStory";
 
-type NumberedStory = { number: number; story: CheckinStory; };
+type NumberedStory = { number: number; story: CheckinStory };
 
 export type SessionDataView = {
-  caveat: { body: string; title: string; };
+  caveat: { body: string; title: string };
   noCheckinsYet: boolean;
   origin: number;
   stories: NumberedStory[];
@@ -15,7 +15,7 @@ export type LineTone = "estimate" | "fact";
 
 export type StepLineView = { text: string; time: string; tone: LineTone };
 
-export type NumberedStep = { number: number; step: StoryStep; };
+export type NumberedStep = { number: number; step: StoryStep };
 
 export type EventRow = { id: string; text: string };
 
@@ -25,7 +25,11 @@ const CAVEATS = {
 };
 
 /** What the session-data panel shows: the caveat for this kind of gaze, then each check-in numbered. */
-export function sessionDataView(events: readonly AnySessionEvent[], manifest: LessonManifest, replay: boolean): SessionDataView {
+export function sessionDataView(
+  events: readonly AnySessionEvent[],
+  manifest: LessonManifest,
+  replay: boolean,
+): SessionDataView {
   const stories = sessionStory(events, manifest, replay);
   return {
     origin: events.find((event) => event.kind === "session_started")?.tsMs ?? 0,
@@ -40,7 +44,11 @@ export function numberedSteps(steps: readonly StoryStep[]): NumberedStep[] {
 }
 
 function lineView(line: StoryLine): StepLineView {
-  return { text: line.text, time: line.atMs === null ? "" : clock(line.atMs), tone: line.estimate ? "estimate" : "fact" };
+  return {
+    text: line.text,
+    time: line.atMs === null ? "" : clock(line.atMs),
+    tone: line.estimate ? "estimate" : "fact",
+  };
 }
 
 export function stepLines(step: StoryStep): StepLineView[] {

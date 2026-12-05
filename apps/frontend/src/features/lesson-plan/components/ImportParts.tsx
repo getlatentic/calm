@@ -59,7 +59,7 @@ export function FileField({
 }
 
 /** What the import button says, whether it works or waits, and why the last import failed. */
-export type ImportState = { disabled: boolean; errorMessage: null | string; isPending: boolean; label: string; };
+export type ImportState = { disabled: boolean; errorMessage: null | string; isPending: boolean; label: string };
 
 /** The import button, a way out when there is one, and why an import failed. */
 export function ImportActions({

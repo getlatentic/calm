@@ -24,10 +24,12 @@ vi.mock("@/shared/components/ui/AttachmentField", () => ({
   AttachmentField: ({ label }: { label: string }) => <div>{label}</div>,
 }));
 
-
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");
 const items = [{ item_id: "i1", stem: "2+2?", options: { A: "3", B: "4" } }];
-const objectives = [{ lesson_objective_id: "o1", objective_text: "Add" }, { lesson_objective_id: "o2", objective_text: null }];
+const objectives = [
+  { lesson_objective_id: "o1", objective_text: "Add" },
+  { lesson_objective_id: "o2", objective_text: null },
+];
 const questions = [
   { id: "q1", lesson_objective_id: "o1", question: "6+2x3", model_answer: "12" },
   { id: "q2", lesson_objective_id: "o2", question: "", model_answer: "" },
@@ -80,9 +82,21 @@ it("on-behalf page states", async () => {
   state.context = { data: undefined, isLoading: false, isError: true };
   out.push(shot());
   state.context = { data: { items: [], objectives, submitted_student_ids: [] }, isLoading: false, isError: false };
-  state.roster = { data: { items: [{ student_id: "s1", full_name: "Ada" }, { student_id: "s2", full_name: "Bo" }] }, isLoading: false };
+  state.roster = {
+    data: {
+      items: [
+        { student_id: "s1", full_name: "Ada" },
+        { student_id: "s2", full_name: "Bo" },
+      ],
+    },
+    isLoading: false,
+  };
   out.push(shot());
-  state.context = { data: { items, objectives, submitted_student_ids: ["s1", "s2"] }, isLoading: false, isError: false };
+  state.context = {
+    data: { items, objectives, submitted_student_ids: ["s1", "s2"] },
+    isLoading: false,
+    isError: false,
+  };
   out.push(shot());
   state.context = { data: { items, objectives, submitted_student_ids: ["s2"] }, isLoading: false, isError: false };
   state.enter = { ...state.enter, isError: true, error: new Error("nope") };

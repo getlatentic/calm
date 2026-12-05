@@ -4,7 +4,8 @@ import type { LearnerAnswer } from "../api/studyResults";
 
 import { answerFacts } from "./answerFacts";
 
-const answer = (fields: Partial<LearnerAnswer>) => ({ correct: false, student_answer: "24", ...fields }) as LearnerAnswer;
+const answer = (fields: Partial<LearnerAnswer>) =>
+  ({ correct: false, student_answer: "24", ...fields }) as LearnerAnswer;
 
 it("calls a wrong answer wrong and shows the correction", () => {
   expect(answerFacts(answer({}))).toEqual({ verdict: "Wrong: ", given: "24", showsCorrection: true });

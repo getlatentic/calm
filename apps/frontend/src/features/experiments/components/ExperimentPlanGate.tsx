@@ -21,8 +21,7 @@ type ExperimentPlanGateProps = {
   planVersionId: null | string | undefined;
 };
 
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong.";
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Something went wrong.");
 
 function AuthorPlanCard({
   experimentId,
@@ -36,20 +35,16 @@ function AuthorPlanCard({
   return (
     <GateCard eyebrow="Lesson plan · awaiting you" eyebrowTone="warning" tone="warning">
       <GateText>
-        This lesson has no plan yet. Author the plan with AI, or enter a
-        teacher-authored plan by hand — then read it through and accept it.
+        This lesson has no plan yet. Author the plan with AI, or enter a teacher-authored plan by hand — then read it
+        through and accept it.
       </GateText>
       {author.isError && <ErrorNote>{errorMessage(author.error)}</ErrorNote>}
       <GateActions>
         <Button isLoading={author.isPending} onClick={onAuthor}>
           Author the plan
         </Button>
-        <TextLink href={`/app/experiment-plans/${experimentId}/manual`}>
-          or enter it manually →
-        </TextLink>
-        <TextLink href={`/app/experiment-plans/${experimentId}/reuse`}>
-          or reuse an existing plan →
-        </TextLink>
+        <TextLink href={`/app/experiment-plans/${experimentId}/manual`}>or enter it manually →</TextLink>
+        <TextLink href={`/app/experiment-plans/${experimentId}/reuse`}>or reuse an existing plan →</TextLink>
       </GateActions>
     </GateCard>
   );
@@ -58,9 +53,7 @@ function AuthorPlanCard({
 function DraftToReviewCard({ reviewHref }: { reviewHref: string }) {
   return (
     <GateCard eyebrow="Lesson plan · draft" eyebrowTone="primary" tone="accent">
-      <GateText>
-        The plan is drafted. Read it through and accept it when you&apos;re satisfied.
-      </GateText>
+      <GateText>The plan is drafted. Read it through and accept it when you&apos;re satisfied.</GateText>
       <Link className={buttonVariants()} href={reviewHref}>
         Review the draft →
       </Link>
@@ -72,8 +65,7 @@ function DraftToAcceptCard({ freeze }: { freeze: ReturnType<typeof useFreezeExpe
   return (
     <GateCard eyebrow="Lesson plan · draft" eyebrowTone="primary" tone="accent">
       <GateText>
-        The plan is drafted. <Bold>Accept it</Bold> when
-        you&apos;re satisfied to lock it in.
+        The plan is drafted. <Bold>Accept it</Bold> when you&apos;re satisfied to lock it in.
       </GateText>
       {freeze.isError && <ErrorNote>{errorMessage(freeze.error)}</ErrorNote>}
       <Button isLoading={freeze.isPending} onClick={() => freeze.mutate(null)}>
@@ -114,10 +106,15 @@ export function ExperimentPlanGate({
   const reviewHref = `/app/experiment-plans/${experimentId}/plan`;
 
   const openReviewIfAsked = () => {
-    if (navigateToReviewOnAuthor) router.push(reviewHref);
+    if (navigateToReviewOnAuthor) {
+      router.push(reviewHref);
+    }
   };
   const handleAuthor = () => {
-    author.mutateAsync().then(openReviewIfAsked).catch(() => undefined);
+    author
+      .mutateAsync()
+      .then(openReviewIfAsked)
+      .catch(() => undefined);
   };
 
   switch (view.kind) {

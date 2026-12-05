@@ -46,7 +46,9 @@ function ReviewedBody({
   onSectionChange: (index: number) => void;
   section: number;
 }) {
-  if (!comparing) return <ContentView item={item} section={section} onSectionChange={onSectionChange} />;
+  if (!comparing) {
+    return <ContentView item={item} section={section} onSectionChange={onSectionChange} />;
+  }
   return (
     <ComparePanes>
       <PlanBeside planVersionId={item.plan_version_id} />
@@ -87,7 +89,7 @@ function ReviewedHeader({
   );
 }
 
-function ReviewedPanel({ item, decision }: { decision: NeedsItem | null; item: ContentItem; }) {
+function ReviewedPanel({ item, decision }: { decision: NeedsItem | null; item: ContentItem }) {
   const needs = decision ? [decision] : [];
   const defaultTab = decision ? "needs" : "agent";
   return (

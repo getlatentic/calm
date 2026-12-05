@@ -24,7 +24,9 @@ const MARK_VARIANT: Record<string, MarkVariant> = {
 };
 
 export function markView(answer: ClassworkAnswer | undefined): MarkView {
-  if (!answer) return { label: "not attempted", variant: "secondary" };
+  if (!answer) {
+    return { label: "not attempted", variant: "secondary" };
+  }
   const unclear = answer.uncertain ? " (mark unclear)" : "";
   return { label: `${answer.mark}${unclear}`, variant: MARK_VARIANT[answer.mark] ?? "secondary" };
 }
@@ -56,13 +58,18 @@ export function questionRows(classwork: LearnerClasswork, objectiveId: string): 
 }
 
 /** The objectives that have at least one class work question. */
-export function objectivesWithQuestions<T extends { id: string }>(classwork: LearnerClasswork, objectives: readonly T[]): T[] {
+export function objectivesWithQuestions<T extends { id: string }>(
+  classwork: LearnerClasswork,
+  objectives: readonly T[],
+): T[] {
   const asked = new Set(classwork.questions.map((question) => question.lesson_objective_id));
   return objectives.filter((objective) => asked.has(objective.id));
 }
 
 /** The line above the objectives: the teacher's total, or that the script is missing. */
 export function scriptNote(classwork: LearnerClasswork): string {
-  if (!classwork.script) return "This learner's script was not captured.";
+  if (!classwork.script) {
+    return "This learner's script was not captured.";
+  }
   return `Teacher's total: ${classwork.script.teacher_total}`;
 }

@@ -13,11 +13,10 @@ export type LessonPrepView =
   | { kind: "loading" };
 
 /** What the lesson preparation page shows: a placeholder, or the lesson's checklist and cards. */
-export function lessonPrepView(
-  experiment: ExperimentSummary | undefined,
-  isLoading: boolean,
-): LessonPrepView {
-  if (isLoading || !experiment) return { kind: "loading" };
+export function lessonPrepView(experiment: ExperimentSummary | undefined, isLoading: boolean): LessonPrepView {
+  if (isLoading || !experiment) {
+    return { kind: "loading" };
+  }
   const planAccepted = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
   return {
     kind: "ready",

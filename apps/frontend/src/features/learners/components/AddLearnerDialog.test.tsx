@@ -15,7 +15,7 @@ vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => 
   }),
 }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
 function wrapper({ children }: { children: ReactNode }) {

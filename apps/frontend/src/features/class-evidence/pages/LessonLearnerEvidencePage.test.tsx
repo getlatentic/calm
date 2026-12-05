@@ -18,7 +18,6 @@ vi.mock("../hooks/useStudyResults", () => ({
   useLearnerAnswers: () => ({ data: { source: "none", answers: [] }, isLoading: false, isError: false }),
 }));
 
-
 const open = () =>
   render(
     <MemoryRouter>
@@ -31,15 +30,45 @@ it("shows the learner's score, each objective and their note for this lesson onl
     student_id: "S-1",
     full_name: "Student Two",
     tests: [
-      { lesson_period_id: "P-1", lesson_title: "Coefficients", band: "remediate", correct: 1, out_of: 4, taken_at: "", entered_by: "Teacher One · marks of student-01" },
+      {
+        lesson_period_id: "P-1",
+        lesson_title: "Coefficients",
+        band: "remediate",
+        correct: 1,
+        out_of: 4,
+        taken_at: "",
+        entered_by: "Teacher One · marks of student-01",
+      },
       { lesson_period_id: "P-2", lesson_title: "Other", band: "extend", correct: 4, out_of: 4, taken_at: "" },
     ],
     objectives: [
-      { lesson_period_id: "P-1", lesson_title: "Coefficients", objective_text: "Order of operations", band: "remediate", correct: 0, out_of: 2 },
-      { lesson_period_id: "P-2", lesson_title: "Other", objective_text: "Something else", band: "extend", correct: 2, out_of: 2 },
+      {
+        lesson_period_id: "P-1",
+        lesson_title: "Coefficients",
+        objective_text: "Order of operations",
+        band: "remediate",
+        correct: 0,
+        out_of: 2,
+      },
+      {
+        lesson_period_id: "P-2",
+        lesson_title: "Other",
+        objective_text: "Something else",
+        band: "extend",
+        correct: 2,
+        out_of: 2,
+      },
     ],
     lessons: [
-      { lesson_period_id: "P-1", lesson_title: "Coefficients", correct: 1, out_of: 4, band: "remediate", revision_note: "to_review", revision_note_id: "AT-9" },
+      {
+        lesson_period_id: "P-1",
+        lesson_title: "Coefficients",
+        correct: 1,
+        out_of: 4,
+        band: "remediate",
+        revision_note: "to_review",
+        revision_note_id: "AT-9",
+      },
     ],
   };
   open();

@@ -26,7 +26,9 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
 
   const submitMutation = useMutation({
     mutationFn: (payload: { instruction: string }) => {
-      if (!threadId) throw new Error("The revision thread has not loaded yet.");
+      if (!threadId) {
+        throw new Error("The revision thread has not loaded yet.");
+      }
       return submitDiagnosticTurn(threadId, payload);
     },
     onSuccess: refresh,
@@ -44,7 +46,11 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
     isSubmitting: submitMutation.isPending,
     submitFailed: submitMutation.isError,
     canSubmit: Boolean(threadId),
-    generate: () => generation.createAsync({}).then(refresh).catch(() => undefined),
+    generate: () =>
+      generation
+        .createAsync({})
+        .then(refresh)
+        .catch(() => undefined),
     isGenerating: generation.isPending,
     generateFailed: generation.isError,
   };

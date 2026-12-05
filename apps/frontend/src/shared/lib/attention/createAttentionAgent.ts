@@ -7,7 +7,7 @@ export type AttentionAgent = {
   events: LocalEventStore;
   learner: LearnerModel;
   session: Session;
-}
+};
 
 /**
  * Builds the agent for one reading of a note. It learns from this learner's own profile, which is

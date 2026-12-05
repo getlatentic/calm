@@ -4,13 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Row, Stack } from "@/shared/components/ui/Layout";
 
 /** The floating toolbar, placed at the selected text. */
-export function BubbleToolbar({
-  style,
-  children,
-}: {
-  children: ReactNode;
-  style: CSSProperties;
-}) {
+export function BubbleToolbar({ style, children }: { children: ReactNode; style: CSSProperties }) {
   return (
     <div
       data-selection-bubble
@@ -53,11 +47,7 @@ export function ChoiceButton({
 }) {
   const weight = strong ? "font-semibold" : "font-normal";
   return (
-    <Button
-      className={`h-auto p-0 text-xs text-card ${weight}`}
-      variant="link"
-      onClick={onClick}
-    >
+    <Button className={`h-auto p-0 text-xs text-card ${weight}`} variant="link" onClick={onClick}>
       {children}
     </Button>
   );

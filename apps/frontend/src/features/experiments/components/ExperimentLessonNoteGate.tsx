@@ -24,8 +24,8 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
       return (
         <GateCard eyebrow="Lesson note · ready to create" eyebrowTone="warning" tone="warning">
           <GateText>
-            Create the note for each step of your accepted plan. You&apos;ll review and accept it
-            next; the class revision note is built from it.
+            Create the note for each step of your accepted plan. You&apos;ll review and accept it next; the class
+            revision note is built from it.
           </GateText>
           {create.isError && <ErrorNote>Couldn&apos;t create it — please try again.</ErrorNote>}
           <Button isLoading={create.isPending} onClick={() => create.create({})}>
@@ -39,8 +39,7 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
       return (
         <GateCard eyebrow="Lesson note · awaiting you" eyebrowTone="warning" tone="warning">
           <GateText>
-            Read the note for each step, refine it if you&apos;d like, and accept it when you&apos;re
-            satisfied.
+            Read the note for each step, refine it if you&apos;d like, and accept it when you&apos;re satisfied.
           </GateText>
           <Link className={buttonVariants()} href={`/app/content/${view.noteId}`}>
             Review the lesson note →

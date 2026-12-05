@@ -19,9 +19,7 @@ function EventRow({ entry }: { entry: SyntheticLogEntry }) {
   const { flowLabel, progress, messageClass, message } = eventRowView(entry);
   return (
     <li className="flex items-baseline gap-3">
-      <span className="w-20 shrink-0 font-semibold text-primary">
-        {flowLabel}
-      </span>
+      <span className="w-20 shrink-0 font-semibold text-primary">{flowLabel}</span>
       <span className="w-12 shrink-0 text-right text-muted-foreground">{progress}</span>
       <span className={messageClass}>{message}</span>
     </li>
@@ -31,10 +29,7 @@ function EventRow({ entry }: { entry: SyntheticLogEntry }) {
 /** The events of the run so far, one line each. */
 function EventLog({ entries }: { entries: SyntheticLogEntry[] }) {
   return (
-    <Panel
-      cardClassName="max-h-[30rem] overflow-y-auto [--card-spacing:--spacing(3)]"
-      className="text-xs"
-    >
+    <Panel cardClassName="max-h-[30rem] overflow-y-auto [--card-spacing:--spacing(3)]" className="text-xs">
       <ul className="space-y-1">
         {entries.map((entry, index) => (
           <EventRow key={index} entry={entry} />

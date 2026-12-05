@@ -31,24 +31,13 @@ type LabLayoutInput = {
   latest: ExperimentExecution | null;
 };
 
-const learnerSections = (
-  hypothesis: Hypothesis,
-  concluded: boolean,
-  latest: ExperimentExecution | null,
-) => ({
+const learnerSections = (hypothesis: Hypothesis, concluded: boolean, latest: ExperimentExecution | null) => ({
   showFocalPicker: hypothesis === "H2" && !concluded,
   showLearnerTable: hypothesis === "H2" && latest !== null,
 });
 
 /** Which sections of a lab lane are drawn, and the lists each one is given. */
-export function labLayout({
-  hypothesis,
-  lane,
-  conditions,
-  executions,
-  latest,
-  experiment,
-}: LabLayoutInput): LabLayout {
+export function labLayout({ hypothesis, lane, conditions, executions, latest, experiment }: LabLayoutInput): LabLayout {
   const concluded = lane.kind === "concluded";
   const packets = latest?.packets ?? [];
   return {

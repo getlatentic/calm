@@ -10,11 +10,7 @@ const SCORED_BADGE = {
 
 function ScoredBadge({ scored }: { scored: boolean }) {
   const badge = SCORED_BADGE[scored ? "scored" : "unscored"];
-  return (
-    <span className={`shrink-0 rounded-none px-2.5 py-1 text-xs font-semibold ${badge.tone}`}>
-      {badge.label}
-    </span>
-  );
+  return <span className={`shrink-0 rounded-none px-2.5 py-1 text-xs font-semibold ${badge.tone}`}>{badge.label}</span>;
 }
 
 function AuditRow({ item }: { item: SourceAuditQueueItem }) {
@@ -37,7 +33,9 @@ function AuditRow({ item }: { item: SourceAuditQueueItem }) {
 
 /** One grouped section of audit items (e.g. "To score" or "Completed"). */
 export function AuditQueueGroup({ items, label }: { items: SourceAuditQueueItem[]; label: string }) {
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return null;
+  }
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-semibold text-foreground">

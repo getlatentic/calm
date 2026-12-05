@@ -19,7 +19,7 @@ type Props = {
     /** The panel, which gaze on it counts as neither on nor away from the lesson. */
     panel: RefObject<HTMLElement | null>;
   };
-}
+};
 
 /**
  * The conversation as a round launcher in the corner, always there. It opens a panel over the

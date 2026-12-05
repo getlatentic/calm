@@ -48,12 +48,7 @@ function QuestionEditor({ found, number, options, edits }: QuestionEditorProps) 
           value={objectiveId}
           onValueChange={(value) => onChange({ lesson_objective_id: value })}
         />
-        <Button
-          className="h-auto px-0 text-destructive underline"
-          size="sm"
-          variant="link"
-          onClick={edits.remove}
-        >
+        <Button className="h-auto px-0 text-destructive underline" size="sm" variant="link" onClick={edits.remove}>
           Remove
         </Button>
       </QuestionActions>
@@ -87,10 +82,7 @@ export function ClassworkQuestions({
 
   return (
     <StackSection gap={3}>
-      <Hint>
-        Enter the classwork&apos;s questions once. They stay for every student
-        you record.
-      </Hint>
+      <Hint>Enter the classwork&apos;s questions once. They stay for every student you record.</Hint>
       {rows.map(({ found, number, edits }) => (
         <QuestionEditor key={found.id} edits={edits} found={found} number={number} options={options} />
       ))}

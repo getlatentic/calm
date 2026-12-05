@@ -2,7 +2,14 @@ import { expect, it } from "vitest";
 
 import type { ClassworkCoverage, ManualClassworkContext } from "./api/manualClasswork";
 
-import { coverageHeading, gapsText, lessonHeading, lessonSubline, objectiveLabel, objectivesToTagText } from "./classworkText";
+import {
+  coverageHeading,
+  gapsText,
+  lessonHeading,
+  lessonSubline,
+  objectiveLabel,
+  objectivesToTagText,
+} from "./classworkText";
 
 it("heads the report with its item and objective counts, singular and plural", () => {
   const coverage = { total_items: 1, objectives: [{}, {}] } as ClassworkCoverage;
@@ -10,7 +17,9 @@ it("heads the report with its item and objective counts, singular and plural", (
 });
 
 it("warns about objectives without items", () => {
-  expect(gapsText(1)).toBe("1 objective have no classwork — those objectives won't be diagnosed. Add items, or continue if that's intended.");
+  expect(gapsText(1)).toBe(
+    "1 objective have no classwork — those objectives won't be diagnosed. Add items, or continue if that's intended.",
+  );
   expect(gapsText(2)).toContain("2 objectives have");
 });
 

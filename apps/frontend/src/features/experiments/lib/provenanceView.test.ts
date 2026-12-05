@@ -4,8 +4,13 @@ import type { GenerationRecord } from "./provenance";
 
 import { promptVersions, resolveProvenance } from "./provenanceView";
 
-const record = (over: Partial<GenerationRecord>) =>
-  ({ hypothesis: "H1", prompt_version: "v1", notes: 3, model_name: "m", ...over });
+const record = (over: Partial<GenerationRecord>) => ({
+  hypothesis: "H1",
+  prompt_version: "v1",
+  notes: 3,
+  model_name: "m",
+  ...over,
+});
 const source = { datasets: [], importer_sha256: "x", imported_at: "2026-01-01" };
 
 describe("resolveProvenance", () => {
@@ -20,7 +25,11 @@ describe("resolveProvenance", () => {
   it("lists distinct models and prompt versions when notes were generated", () => {
     const view = resolveProvenance({
       source: null,
-      generation: [record({}), record({ prompt_version: "v2", notes: 1 }), record({ hypothesis: "H2", model_name: null })],
+      generation: [
+        record({}),
+        record({ prompt_version: "v2", notes: 1 }),
+        record({ hypothesis: "H2", model_name: null }),
+      ],
     });
     expect(view).toMatchObject({
       kind: "facts",

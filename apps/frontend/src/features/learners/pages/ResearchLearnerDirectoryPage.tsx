@@ -45,7 +45,10 @@ function LearnerFilters({ directory }: { directory: ReturnType<typeof useResearc
     value: workspace.teacher_workspace_id,
     label: workspace.workspace_name,
   }));
-  const classOptions = filterOptions("All classes", directory.classes, (item) => ({ value: item.id, label: item.name }));
+  const classOptions = filterOptions("All classes", directory.classes, (item) => ({
+    value: item.id,
+    label: item.name,
+  }));
   return (
     <>
       <FilterSelect
@@ -101,7 +104,12 @@ export function ResearchLearnerDirectoryPage() {
       header={<PageHeader lede={lede} title="All learners" />}
       toolbar={<LearnerFilters directory={directory} />}
     >
-      <DataTable columns={LEARNER_DIRECTORY_COLUMNS} getRowId={(learner) => learner.student_id} label="Learners" view={view} />
+      <DataTable
+        columns={LEARNER_DIRECTORY_COLUMNS}
+        getRowId={(learner) => learner.student_id}
+        label="Learners"
+        view={view}
+      />
       <DataTablePager page={directory.page} pageSize={PAGE_SIZE} total={total} onPage={directory.setPage} />
     </ListPage>
   );

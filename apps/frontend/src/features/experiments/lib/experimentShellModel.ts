@@ -12,7 +12,7 @@ import {
 const STAGE_ENDED = 4;
 const STAGE_RUNNING = 1;
 
-type ShellTab = { active: boolean; gapBefore: boolean; hint: string; href: string; label: string; };
+type ShellTab = { active: boolean; gapBefore: boolean; hint: string; href: string; label: string };
 
 export type ExperimentShellModel = {
   base: string;
@@ -49,9 +49,7 @@ const shellTabs = (tabs: TabSpec[], base: string, activeSlug: null | string): Sh
 const REHEARSED_MODES = new Set(["synthetic", "mixed"]);
 
 const workspaceLabelOf = (experiment: ExperimentDetail | undefined): string =>
-  [experiment?.grade_level ?? experiment?.class_name, experiment?.subject_name]
-    .filter(Boolean)
-    .join(" · ");
+  [experiment?.grade_level ?? experiment?.class_name, experiment?.subject_name].filter(Boolean).join(" · ");
 
 /** The experiment's own facts the header shows, with a fallback for each when it has not loaded. */
 function experimentFacts(experiment: ExperimentDetail | undefined, experimentId: string) {

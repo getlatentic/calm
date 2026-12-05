@@ -2,11 +2,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 
-import {
-  formatMasteredSection,
-  getCompactLearnerTraits,
-  getLearnerSummary,
-} from "../services/raterPresentation";
+import { formatMasteredSection, getCompactLearnerTraits, getLearnerSummary } from "../services/raterPresentation";
 import { referenceAidsSummary } from "../services/wording";
 import { H1PacketDetail, H2PacketDetail } from "../types";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
@@ -44,7 +40,7 @@ function ReferenceHeading({ children }: { children: string }) {
   return <p className="text-sm font-semibold text-foreground">{children}</p>;
 }
 
-function ReferenceBlock({ heading, children }: { children: ReactNode; heading: string; }) {
+function ReferenceBlock({ heading, children }: { children: ReactNode; heading: string }) {
   return (
     <div className="space-y-3">
       <ReferenceHeading>{heading}</ReferenceHeading>
@@ -133,9 +129,7 @@ export function H2DrawerContent({
   return (
     <div className="space-y-5">
       <DrawerSection title="Learner context">
-        <p className="text-base font-semibold text-foreground">
-          {getLearnerSummary(detail.focal_learner)}
-        </p>
+        <p className="text-base font-semibold text-foreground">{getLearnerSummary(detail.focal_learner)}</p>
         <p className="text-sm leading-6 text-muted-foreground">
           This learner profile is the context used for the comparison in this revision note.
         </p>
@@ -148,10 +142,7 @@ export function H2DrawerContent({
         )}
       </DrawerSection>
 
-      <EvaluationDisclosure
-        summary={aidsSummary}
-        title="Reference aids"
-      >
+      <EvaluationDisclosure summary={aidsSummary} title="Reference aids">
         <ReferenceAids detail={detail} onOpenCandidatePack={onOpenCandidatePack} />
       </EvaluationDisclosure>
     </div>

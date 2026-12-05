@@ -9,7 +9,7 @@ import { MissingImage, VisualCaption, VisualCard } from "./BlockParts";
 import { VisualBlock as VisualBlockType } from "./lesson-schema";
 import { visualFigure, type VisualFigure } from "./visualFigure";
 
-function Figure({ figure, caption }: { caption?: string; figure: VisualFigure; }): null | ReactElement {
+function Figure({ figure, caption }: { caption?: string; figure: VisualFigure }): null | ReactElement {
   switch (figure.kind) {
     case "image":
       return <TextbookImage alt={figure.alt} className="max-h-64 rounded" src={figure.url} />;

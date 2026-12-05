@@ -2,14 +2,8 @@ import { useQueries } from "@tanstack/react-query";
 
 import type { ContentTypeInfo } from "@/features/content/types";
 
-import {
-  contentGenerationSubject,
-  GENERATE_CONTENT,
-} from "@/features/content/api/content";
-import {
-  useClassContentTypes,
-  useLessonContent,
-} from "@/features/content/hooks/useContent";
+import { contentGenerationSubject, GENERATE_CONTENT } from "@/features/content/api/content";
+import { useClassContentTypes, useLessonContent } from "@/features/content/hooks/useContent";
 import { currentContent } from "@/features/content/status";
 import { isUnfinished, latestJob } from "@/shared/api/jobs";
 import { followedJobKey } from "@/shared/hooks/useFollowJob";
@@ -31,23 +25,18 @@ export type Creation = {
  * A job that failed once stops mattering when the material exists, so an old failure does not stay.
  * Each job is the one a button follows, so asking again here asks the server nothing new.
  */
-export function useCreationsInProgress(
-  planVersionId: null | string,
-): Creation[] {
+export function useCreationsInProgress(planVersionId: null | string): Creation[] {
   const types = materialsToMake(useClassContentTypes().data ?? []);
   const made = useLessonContent(planVersionId).data ?? [];
   const jobs = useQueries({
     queries: types.map((info) => {
-      const subject = planVersionId
-        ? contentGenerationSubject(planVersionId, info.type)
-        : null;
+      const subject = planVersionId ? contentGenerationSubject(planVersionId, info.type) : null;
       return {
         queryKey: followedJobKey(GENERATE_CONTENT, subject),
         queryFn: () => latestJob(GENERATE_CONTENT, subject ?? ""),
         enabled: Boolean(subject),
-        refetchInterval: (current: {
-          state: { data?: Awaited<ReturnType<typeof latestJob>> };
-        }) => (isUnfinished(current.state.data) ? POLL_MS : false),
+        refetchInterval: (current: { state: { data?: Awaited<ReturnType<typeof latestJob>> } }) =>
+          isUnfinished(current.state.data) ? POLL_MS : false,
       };
     }),
   });

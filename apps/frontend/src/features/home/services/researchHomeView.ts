@@ -1,10 +1,6 @@
 /** What `/research` shows for the signed-in role. */
 export type ResearchHomeView =
-  | { kind: "noRole" }
-  | { kind: "rater" }
-  | { kind: "researcher" }
-  | { kind: "student" }
-  | { kind: "teacher" };
+  { kind: "noRole" } | { kind: "rater" } | { kind: "researcher" } | { kind: "student" } | { kind: "teacher" };
 
 export function resolveResearchHome(role: string): ResearchHomeView {
   switch (role) {

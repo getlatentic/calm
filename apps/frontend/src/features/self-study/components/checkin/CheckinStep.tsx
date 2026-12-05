@@ -6,7 +6,15 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import { AnswerButton, CheckinFrame } from "./CheckinFrame";
 import { AnswerList, BodyText, ButtonRow, OfferText, Question, SkipButton } from "./CheckinParts";
-import { followsAwareness, HELPED_CHOICES, probeMeta, supportChoices, supportMeta, supportQuestion, THOUGHT_CHOICES } from "./copy";
+import {
+  followsAwareness,
+  HELPED_CHOICES,
+  probeMeta,
+  supportChoices,
+  supportMeta,
+  supportQuestion,
+  THOUGHT_CHOICES,
+} from "./copy";
 
 type CheckinContext = {
   /** The check-in's heading, such as "Check-in 1". */
@@ -16,18 +24,20 @@ type CheckinContext = {
   sectionIds: readonly string[];
   /** Where the learner was reading when it began, such as "section 3". */
   where: null | string;
-}
+};
 
 type Props = {
   context: CheckinContext;
   overlay: Overlay;
   session: Session;
-}
+};
 
 /** How long gaze was away in the window that brought the check-in, in whole seconds. */
 function awaySentence(session: Session): string {
   const shown = [...session.recorder.events].reverse().find((e) => e.kind === "checkin_triggered");
-  if (shown?.kind !== "checkin_triggered") return "You’ve looked away from the lesson for a while.";
+  if (shown?.kind !== "checkin_triggered") {
+    return "You’ve looked away from the lesson for a while.";
+  }
   const { outsideProportion, windowMs } = shown.payload.features;
   const window = Math.round(windowMs / 1000);
   return `You’ve looked away from the lesson for ${Math.round(outsideProportion * window)} of the last ${window} seconds.`;
@@ -36,7 +46,9 @@ function awaySentence(session: Session): string {
 function OfferStep({ session, label, where }: { label: string; session: Session; where: null | string }) {
   return (
     <CheckinFrame active header={{ label }} testId="checkin-offer">
-      <OfferText title="Would you like a quick check-in?">{awaySentence(session)} That doesn’t always mean you lost focus.</OfferText>
+      <OfferText title="Would you like a quick check-in?">
+        {awaySentence(session)} That doesn’t always mean you lost focus.
+      </OfferText>
       {where && <Tag tone="warning">Last place you read: {where}</Tag>}
       <ButtonRow>
         <Button data-testid="check-in" size="sm" onClick={() => session.respondToCheckin("check_in")}>
@@ -50,7 +62,17 @@ function OfferStep({ session, label, where }: { label: string; session: Session;
   );
 }
 
-function ThoughtStep({ session, label, rows, meta }: { label: string; meta: string | undefined; rows: readonly [string, string][]; session: Session; }) {
+function ThoughtStep({
+  session,
+  label,
+  rows,
+  meta,
+}: {
+  label: string;
+  meta: string | undefined;
+  rows: readonly [string, string][];
+  session: Session;
+}) {
   return (
     <CheckinFrame active header={{ label, meta }} rows={rows} testId="thought-probe">
       <Question>Just before this, what were you thinking about?</Question>
@@ -64,7 +86,15 @@ function ThoughtStep({ session, label, rows, meta }: { label: string; meta: stri
   );
 }
 
-function AwarenessStep({ session, label, rows }: { label: string; rows: readonly [string, string][]; session: Session; }) {
+function AwarenessStep({
+  session,
+  label,
+  rows,
+}: {
+  label: string;
+  rows: readonly [string, string][];
+  session: Session;
+}) {
   return (
     <CheckinFrame active header={{ label, meta: "2 of 3" }} rows={rows} testId="awareness-probe">
       <Question>Before I asked, had you noticed you were thinking about something else?</Question>
@@ -81,7 +111,7 @@ type SupportProps = {
   context: CheckinContext;
   options: readonly SupportOption[];
   session: Session;
-}
+};
 
 function SupportStep({ session, context, options, afterAwareness }: SupportProps) {
   const { label, rows, sectionIds } = context;
@@ -91,27 +121,37 @@ function SupportStep({ session, context, options, afterAwareness }: SupportProps
       <Question>{supportQuestion(afterAwareness)}</Question>
       <AnswerList>
         {choices.map((choice) => (
-          <AnswerButton key={choice.key} detail={choice.detail} suggested={choice.suggested} title={choice.title} onClick={() => session.chooseSupport(choice.option)} />
+          <AnswerButton
+            key={choice.key}
+            detail={choice.detail}
+            suggested={choice.suggested}
+            title={choice.title}
+            onClick={() => session.chooseSupport(choice.option)}
+          />
         ))}
       </AnswerList>
     </CheckinFrame>
   );
 }
 
-function ReflectionStep({ session, label }: { label: string; session: Session; }) {
+function ReflectionStep({ session, label }: { label: string; session: Session }) {
   return (
     <CheckinFrame active header={{ label, meta: "last question" }} testId="reflection">
       <Question>Did that help you get back to studying?</Question>
       <AnswerList columns={3}>
         {HELPED_CHOICES.map((choice) => (
-          <AnswerButton key={choice.value} title={choice.label} onClick={() => session.submitReflection(choice.value, null)} />
+          <AnswerButton
+            key={choice.value}
+            title={choice.label}
+            onClick={() => session.submitReflection(choice.value, null)}
+          />
         ))}
       </AnswerList>
     </CheckinFrame>
   );
 }
 
-function NoticingStep({ session, label, body }: { body: string; label: string; session: Session; }) {
+function NoticingStep({ session, label, body }: { body: string; label: string; session: Session }) {
   return (
     <CheckinFrame active header={{ label }} testId="noticing">
       <BodyText>{body}</BodyText>
@@ -161,7 +201,14 @@ export function CheckinStep({ session, overlay, context }: Props) {
     case "review":
       return null;
     case "support":
-      return <SupportStep afterAwareness={followsAwareness(overlay.cause)} context={context} options={overlay.options} session={session} />;
+      return (
+        <SupportStep
+          afterAwareness={followsAwareness(overlay.cause)}
+          context={context}
+          options={overlay.options}
+          session={session}
+        />
+      );
     default:
       return assertNever(overlay);
   }

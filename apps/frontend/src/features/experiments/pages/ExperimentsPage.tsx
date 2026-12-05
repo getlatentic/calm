@@ -16,7 +16,11 @@ type ExperimentsPageProps = {
 };
 
 /** Every experiment, a page at a time, searchable and filterable; a hypothesis lane locks its hypothesis. */
-export function ExperimentsPage({ title = "Experiments", hypothesis, actionPathPrefix = "/research/experiments" }: ExperimentsPageProps) {
+export function ExperimentsPage({
+  title = "Experiments",
+  hypothesis,
+  actionPathPrefix = "/research/experiments",
+}: ExperimentsPageProps) {
   const list = useExperimentsList({ title, hypothesis, actionPathPrefix });
   const dialog = {
     open: list.filtersOpen,
@@ -30,9 +34,21 @@ export function ExperimentsPage({ title = "Experiments", hypothesis, actionPathP
   return (
     <ListPage
       header={<PageHeader action={<NewExperimentLink />} lede={list.lede} title={list.heading} />}
-      toolbar={<ExperimentsToolbar filtersLabel={list.filtersLabel} searchText={list.searchText} onOpenFilters={list.openFilters} onSearch={list.search} />}
+      toolbar={
+        <ExperimentsToolbar
+          filtersLabel={list.filtersLabel}
+          searchText={list.searchText}
+          onOpenFilters={list.openFilters}
+          onSearch={list.search}
+        />
+      }
     >
-      <DataTable columns={list.columns} getRowId={(experiment) => experiment.experiment_id} label="Experiments" view={list.view} />
+      <DataTable
+        columns={list.columns}
+        getRowId={(experiment) => experiment.experiment_id}
+        label="Experiments"
+        view={list.view}
+      />
       <DataTablePager page={list.page} pageSize={PAGE_SIZE} total={list.total} onPage={list.setPage} />
       <ExperimentFiltersDialog {...dialog} />
     </ListPage>

@@ -11,7 +11,7 @@ const TREND_WORDS: Record<Trend, string> = { up: "Going up", down: "Going down",
 /** How many gaps the learner's page lists before "Show all". */
 export const GAPS_SHOWN = 5;
 
-export type StatView = { detail: string | undefined; label: string; value: string; };
+export type StatView = { detail: string | undefined; label: string; value: string };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 

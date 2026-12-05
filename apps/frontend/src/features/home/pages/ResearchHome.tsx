@@ -23,11 +23,7 @@ const STUDENT_CARDS: LandingCard[] = [
 ];
 
 function NoRoleNotice() {
-  return (
-    <main className="py-10 text-sm text-muted-foreground">
-      Your account doesn&apos;t have a role yet.
-    </main>
-  );
+  return <main className="py-10 text-sm text-muted-foreground">Your account doesn&apos;t have a role yet.</main>;
 }
 
 /**

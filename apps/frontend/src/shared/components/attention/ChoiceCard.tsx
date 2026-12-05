@@ -12,7 +12,7 @@ type Choice<T extends string> = {
   detail?: string;
   label: string;
   value: T;
-}
+};
 
 /** What a choice card asks, and how its answer is labelled. */
 type ChoiceQuestion<T extends string> = {
@@ -39,13 +39,20 @@ export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: Cho
   const { control, handleSubmit } = useForm<{ answer: "" | T }>({ defaultValues: { answer: "" } });
   const answer = useWatch({ control, name: "answer" });
   const submit = handleSubmit(({ answer: picked }) => {
-    if (picked !== "") onSubmit(picked);
+    if (picked !== "") {
+      onSubmit(picked);
+    }
   });
   const canSkip = onSkip !== undefined;
   const unanswered = answer === "";
   return (
     <DockCard description={description} testId={testId} title={title}>
-      <form className="grid gap-3" onSubmit={(event) => { void submit(event); }}>
+      <form
+        className="grid gap-3"
+        onSubmit={(event) => {
+          void submit(event);
+        }}
+      >
         <Controller
           control={control}
           name="answer"
@@ -54,7 +61,7 @@ export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: Cho
               {choices.map((choice) => (
                 <Label
                   key={choice.value}
-                  className="items-center gap-3 rounded-lg border border-line px-3 py-2 transition-colors hover:bg-sunken has-data-checked:border-accent has-data-checked:bg-accent-soft"
+                  className="border-line hover:bg-sunken has-data-checked:bg-accent-soft items-center gap-3 rounded-lg border px-3 py-2 transition-colors has-data-checked:border-accent"
                 >
                   <RadioGroupItem value={choice.value} />
                   <ChoiceOption detail={choice.detail} label={choice.label} />

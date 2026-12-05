@@ -11,17 +11,15 @@ export function EditingNotice({ children }: { children: ReactNode }) {
 }
 
 /** A block of the editor; `ruled` sets it off from the one above with a rule. */
-export function EditorSection({
-  ruled = false,
-  children,
-}: {
-  children: ReactNode;
-  ruled?: boolean;
-}) {
+export function EditorSection({ ruled = false, children }: { children: ReactNode; ruled?: boolean }) {
   const className = ruled ? "space-y-3 border-t border-border pt-5" : "space-y-3";
   return <section className={className}>{children}</section>;
 }
 
 export function NoObjectives() {
-  return <MutedText className="italic" size="xs">No objectives.</MutedText>;
+  return (
+    <MutedText className="italic" size="xs">
+      No objectives.
+    </MutedText>
+  );
 }

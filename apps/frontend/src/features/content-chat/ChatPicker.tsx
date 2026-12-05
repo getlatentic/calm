@@ -2,8 +2,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import type { Chat } from "./chatApi";
 
-const chatName = (chat: Chat): string =>
-  chat.title ?? (chat.slot === 0 ? "This content" : `Chat ${chat.slot + 1}`);
+const chatName = (chat: Chat): string => chat.title ?? (chat.slot === 0 ? "This content" : `Chat ${chat.slot + 1}`);
 
 const TAB_COLOUR = {
   selected: "border-primary bg-accent font-semibold text-primary",
@@ -13,7 +12,15 @@ const TAB_COLOUR = {
 const startedByTitle = (chat: Chat): string | undefined =>
   chat.created_by ? `Started by ${chat.created_by}` : undefined;
 
-function ChatTab({ chat, selected, onSelect }: { chat: Chat; onSelect: (chatId: string) => void; selected: null | string; }) {
+function ChatTab({
+  chat,
+  selected,
+  onSelect,
+}: {
+  chat: Chat;
+  onSelect: (chatId: string) => void;
+  selected: null | string;
+}) {
   const isSelected = chat.chat_id === selected;
   const colour = TAB_COLOUR[isSelected ? "selected" : "other"];
   const className = `h-auto rounded-none px-2.5 py-1 text-xs font-normal ${colour}`;
@@ -48,9 +55,7 @@ export function ChatPicker({
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
       {hasChoice &&
-        chats.map((chat) => (
-          <ChatTab key={chat.chat_id} chat={chat} selected={selected} onSelect={onSelect} />
-        ))}
+        chats.map((chat) => <ChatTab key={chat.chat_id} chat={chat} selected={selected} onSelect={onSelect} />)}
       <Button
         className="ml-auto font-normal text-muted-foreground"
         disabled={starting}

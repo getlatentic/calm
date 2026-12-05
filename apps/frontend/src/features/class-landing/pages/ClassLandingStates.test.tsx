@@ -103,7 +103,9 @@ function page(name: string): HTMLElement {
       <ClassLandingPage />
     </MemoryRouter>,
   );
-  if (process.env.MARKUP_OUT) appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${container.innerHTML}\n`);
+  if (process.env.MARKUP_OUT) {
+    appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${container.innerHTML}\n`);
+  }
   return container;
 }
 

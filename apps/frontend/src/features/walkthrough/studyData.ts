@@ -37,15 +37,15 @@ export const getLessonTranscripts = (experimentId: string): Promise<Transcript[]
   apiFetch<Transcript[]>(`/experiments/${encodeURIComponent(experimentId)}/transcripts`);
 
 export const getStudyDesign = (investigationId: string): Promise<StudyDesign> =>
-  apiFetch<StudyDesign>(
-    `/experiments/investigations/${encodeURIComponent(investigationId)}/design`,
-  );
+  apiFetch<StudyDesign>(`/experiments/investigations/${encodeURIComponent(investigationId)}/design`);
 
 /** One change the cleaning made to the teacher's pages, and what licensed it. */
 export type Cleaning = { change: string; what: string; why: string };
 
 const text = (value: unknown): string => {
-  if (value == null) return "";
+  if (value == null) {
+    return "";
+  }
   return typeof value === "string" ? value.trim() : JSON.stringify(value);
 };
 
@@ -56,7 +56,9 @@ const text = (value: unknown): string => {
  */
 export function cleaningsOf(header: Record<string, unknown>): Cleaning[] {
   const listed = header.cleaned ?? header.cleaning_applied;
-  if (!Array.isArray(listed)) return [];
+  if (!Array.isArray(listed)) {
+    return [];
+  }
   return listed.map((entry: Record<string, unknown>) => {
     const moved = entry.from == null ? "" : `${text(entry.from)} → ${text(entry.to)}`;
     const dropped = entry.dropped == null ? "" : `, dropping ${text(entry.dropped)}`;

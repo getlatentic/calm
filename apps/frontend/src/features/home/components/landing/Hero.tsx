@@ -12,12 +12,19 @@ function HeroSection({ children }: { children: ReactNode }) {
 }
 
 function HeroGrid({ children }: { children: ReactNode }) {
-  return <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 py-[clamp(56px,8vw,104px)] sm:px-6 lg:grid-cols-2">{children}</div>;
+  return (
+    <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 py-[clamp(56px,8vw,104px)] sm:px-6 lg:grid-cols-2">
+      {children}
+    </div>
+  );
 }
 
 function HeroTitle({ children }: { children: ReactNode }) {
   return (
-    <h1 data-hero className="text-balance text-[clamp(36px,4.4vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground">
+    <h1
+      data-hero
+      className="text-[clamp(36px,4.4vw,56px)] leading-[1.08] font-semibold tracking-[-0.03em] text-balance text-foreground"
+    >
       {children}
     </h1>
   );
@@ -57,7 +64,9 @@ export function Hero() {
           <HeroTitle>
             Plan lessons faster with <span className="whitespace-nowrap">curriculum-aligned</span> AI.
           </HeroTitle>
-          <HeroLede>Create and personalize every material for your lesson, from the lesson plan to notes and slides.</HeroLede>
+          <HeroLede>
+            Create and personalize every material for your lesson, from the lesson plan to notes and slides.
+          </HeroLede>
           <HeroActions>
             <GoogleButton busy={google.busy} className="w-full sm:w-auto" onClick={google.signIn} />
             <HowItWorksLink />

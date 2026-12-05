@@ -4,7 +4,8 @@ import type { Topic } from "@/features/self-study/api/selfStudy";
 
 import { topicDetail, tourOptionsView } from "./tourOptions";
 
-const topic = (id: string, grade: null | string, subject: null | string) => ({ plan_version_id: id, title: id, topic: null, subject, grade, term: null, week: null }) as Topic;
+const topic = (id: string, grade: null | string, subject: null | string) =>
+  ({ plan_version_id: id, title: id, topic: null, subject, grade, term: null, week: null }) as Topic;
 
 it("joins the grade and subject that exist", () => {
   expect(topicDetail(topic("a", "Grade 9", "Biology"))).toBe("Grade 9 · Biology");

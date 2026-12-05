@@ -19,15 +19,13 @@ function AddExperimentLink({ investigationId }: { investigationId: string }) {
 }
 
 /** A study's lessons, each linked to its experiment, with the study's rating counts beside it. */
-export default function InvestigationOverviewPage({
-  investigationId,
-}: {
-  investigationId: string;
-}) {
+export default function InvestigationOverviewPage({ investigationId }: { investigationId: string }) {
   const investigation = useInvestigation(investigationId).data;
   const planVersionIds = planVersionIdsOf(investigation);
   const tallies = useStudyRatingsTally(planVersionIds).data ?? [];
-  if (!investigation) return null;
+  if (!investigation) {
+    return null;
+  }
 
   const isEnded = investigation.status === "ended";
   const aside = !isEnded && <AddExperimentLink investigationId={investigation.investigation_id} />;
