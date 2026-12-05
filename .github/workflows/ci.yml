@@ -23,12 +23,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # The backend package's postinstall runs `uv sync`; that job installs its own environment.
+      # The backend workspace needs uv and MySQL, so its checks run in the backend job and turbo is
+      # limited to the JavaScript workspaces here.
       - run: npm ci --ignore-scripts
       - run: npm run format:check
       - run: npm run lint:config
-      - run: npm run type-check
-      - run: npm test
+      - run: npx turbo type-check test --filter=@app/frontend --filter=@calm/react --filter=@calm/attention
       - run: npm run unused
       - run: npm run deps:check
       - run: npm run build:frontend
@@ -58,6 +58,8 @@ jobs:
         working-directory: apps/backend
     steps:
       - uses: actions/checkout@v4
+      - name: pandoc, which the rating-document tests run
+        run: sudo apt-get install -y --no-install-recommends pandoc
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
