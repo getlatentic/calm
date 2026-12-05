@@ -22,7 +22,7 @@ Idempotent: each catalog row is a get-or-create on the unique ``name``
 (select-then-insert), so re-running against a populated catalog is a no-op. The
 data-repair UPDATE is gated on the exact original sentinel (`term = ''`).
 
-Invocation: see ``scripts/seed_curriculum_subject_grade_term_catalogs.py``.
+Invocation: see ``scripts/seeds/seed_curriculum_subject_grade_term_catalogs.py``.
 """
 
 from __future__ import annotations

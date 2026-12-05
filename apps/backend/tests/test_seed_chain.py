@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.seed_all import BACKEND_DIR, SEED_STEPS, steps
+from scripts.seeds.seed_all import BACKEND_DIR, SEED_STEPS, steps
 
 
 def test_the_corpus_is_fetched_before_any_step_that_reads_it() -> None:
@@ -16,7 +16,9 @@ def test_the_corpus_is_fetched_before_any_step_that_reads_it() -> None:
 
 def test_every_step_of_the_chain_is_a_script() -> None:
     missing = [
-        step for step in SEED_STEPS if not (Path(BACKEND_DIR) / "scripts" / f"{step}.py").is_file()
+        step
+        for step in SEED_STEPS
+        if not (Path(BACKEND_DIR) / "scripts" / "seeds" / f"{step}.py").is_file()
     ]
 
     assert missing == []

@@ -224,9 +224,9 @@ The roles in [`site.yml`](site.yml) run in this order:
 
    ```bash
    uv run alembic upgrade head                                   # migrations/schema
-   uv run python scripts/seed_all.py --no-migrate --experiments  # only with run_seeds=true; --experiments with seed_experiments=true
-   uv run python -m scripts.seed_content_specifications          # adds new specification revisions
-   uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
+   uv run python scripts/seeds/seed_all.py --no-migrate --experiments  # only with run_seeds=true; --experiments with seed_experiments=true
+   uv run python -m scripts.seeds.seed_content_specifications          # adds new specification revisions
+   uv run python -m scripts.seeds.seed_casbin_policies                 # adds new authorisation rows
    uv run python -m app.domains.content.plugins sync ../../packages/calm-materials/src/calm_materials/plugins/<folder>  # installs or updates each plugin in content_plugins
    uv run python -m app.domains.content.plugins remove --if-installed <name>               # removes each plugin in retired_plugins
    uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
@@ -241,15 +241,15 @@ Fix the cause, then run the playbook again.
 
 ### Seeds
 
-[`scripts/seed_all.py`](../../apps/backend/scripts/seed_all.py) runs the seeds in order and stops at the first failure.
+[`scripts/seeds/seed_all.py`](../../apps/backend/scripts/seeds/seed_all.py) runs the seeds in order and stops at the first failure.
 The last two steps are `seed_msc_study` and `seed_figures`.
 `seed_msc_study` runs only with `--experiments`.
 Each seed is idempotent.
 To import the study on a live instance:
 
 ```bash
-ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/fetch_datasets.py --experiments"
-ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_msc_study.py"
+ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seeds/fetch_datasets.py --experiments"
+ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seeds/seed_msc_study.py"
 ```
 
 - Run them when the study pins or the importer change.

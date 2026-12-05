@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "kill:ports": "lsof -ti:3000,8000 | xargs kill -9",
+    "layout:check": "node tooling/check-repo-layout.mjs",
     "lint": "turbo lint",
     "lint:config": "eslint --config eslint.config.mjs package.json turbo.json apps/frontend/package.json apps/frontend/tsconfig.json apps/frontend/components.json apps/frontend/cypress/tsconfig.json apps/frontend/tests/visual/tsconfig.json packages/calm-react/package.json packages/calm-react/tsconfig.json packages/calm-attention/package.json packages/calm-attention/tsconfig.json",
     "start": "turbo start",

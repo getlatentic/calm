@@ -1,14 +1,14 @@
 # Datasets
 
-The backend's data is not in git. [`datasets.lock.json`](datasets.lock.json) pins each dataset to a commit on the Hugging Face Hub. [`scripts/fetch_datasets.py`](../scripts/fetch_datasets.py) downloads it and checks every file against the dataset's `PROVENANCE.json`. Run it from `apps/backend`:
+The backend's data is not in git. [`datasets.lock.json`](datasets.lock.json) pins each dataset to a commit on the Hugging Face Hub. [`scripts/seeds/fetch_datasets.py`](../scripts/seeds/fetch_datasets.py) downloads it and checks every file against the dataset's `PROVENANCE.json`. Run it from `apps/backend`:
 
 ```bash
 export HF_TOKEN=...   # a read token with access to the gated datasets
-PYTHONPATH=. uv run python scripts/fetch_datasets.py                 # the seed corpus
-PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments   # and the study's data
+PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py                 # the seed corpus
+PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments   # and the study's data
 ```
 
-`scripts/seed_all.py` runs the same fetch as its first step.
+`scripts/seeds/seed_all.py` runs the same fetch as its first step.
 
 ## What the fetch downloads
 
@@ -21,7 +21,7 @@ The fetch keeps each dataset in `hub/<name>/`, laid out as on the Hub. It then c
 | `ng-jss1-math-lesson-plans` | with `--experiments` | `experiments/h1_condition_eval/` |
 | `ng-jss1-math-alignment-ratings` | with `--experiments` | `experiments/h1_condition_eval/`, `experiments/h2_personalisation_eval/runs/`, `experiments/p1_prompt_eval/`, `experiments/human_rating/` |
 
-The seed corpus is all the app needs. The study import (`scripts/seed_msc_study.py`) reads the two experiment datasets from `hub/`. Without them the app runs and says that the study is not loaded.
+The seed corpus is all the app needs. The study import (`scripts/seeds/seed_msc_study.py`) reads the two experiment datasets from `hub/`. Without them the app runs and says that the study is not loaded.
 
 ## What is never fetched
 

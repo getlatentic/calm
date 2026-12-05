@@ -121,7 +121,7 @@ Both products use a bounded loop in Python. A Python check finds the issues, and
 The no-linkage lesson-plan writer can load GEPA-optimized instructions:
 
 1. `experiments/strategy_bakeoff/optimize.py` runs `dspy.GEPA` and saves the raw JSON state.
-2. `scripts/build_nolinkage_optimized_program.py` derives the bundled JSON file from it.
+2. `scripts/research/build_nolinkage_optimized_program.py` derives the bundled JSON file from it.
 3. `WholeLessonGenerationModule` calls `self.writer.load(path)` when `CONFIG.lesson_plan.use_optimized_program` is true.
 
 The files and their history are in
