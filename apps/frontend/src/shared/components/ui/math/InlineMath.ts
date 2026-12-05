@@ -1,7 +1,60 @@
-import { mergeAttributes, Node } from "@tiptap/core";
-import { ReactNodeViewRenderer } from "@tiptap/react";
+import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 
 import { InlineMathView } from "./InlineMathView";
+
+type InlineMathToken = { content: string; markup: string; attrs: [string, string][] };
+
+type InlineState = {
+  src: string;
+  pos: number;
+  posMax: number;
+  push: (type: string, tag: string, nesting: number) => InlineMathToken;
+};
+
+type MarkdownIt = {
+  inline: { ruler: { before: (a: string, b: string, fn: unknown) => void } };
+  renderer: { rules: Record<string, (tokens: { content: string }[], idx: number) => string> };
+};
+
+/** Where the `$...$` span at the parser's position ends, or -1 when there is none. */
+function mathSpanEnd(state: InlineState): number {
+  if (state.src[state.pos] !== "$") return -1;
+  const start = state.pos + 1;
+  const close = state.src.indexOf("$", start);
+  if (close === -1 || close >= state.posMax || close === start) return -1;
+  return close;
+}
+
+/** A markdown-it inline rule: recognises `$latex$` and turns it into an inlineMath token. */
+function inlineMathRule(state: InlineState, silent: boolean): boolean {
+  const end = mathSpanEnd(state);
+  if (end === -1) return false;
+  if (!silent) {
+    const latex = state.src.slice(state.pos + 1, end);
+    const token = state.push("inlineMath", "span", 0);
+    Object.assign(token, { content: latex, attrs: [["latex", latex]], markup: "$" });
+  }
+  // markdown-it advances through the source by mutating the state it hands each rule.
+  Object.assign(state, { pos: end + 1 });
+  return true;
+}
+
+function renderInlineMath(tokens: { content: string }[], idx: number): string {
+  const latex = tokens[idx].content
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/"/g, "&quot;");
+  return `<span data-inline-math data-latex="${latex}"></span>`;
+}
+
+/**
+ * Teaches markdown-it to read inline `$...$` and render it as the node's HTML. tiptap-markdown
+ * parses by rendering Markdown to HTML, so without the renderer the maths is dropped on load.
+ */
+function setupInlineMath(markdownit: MarkdownIt): void {
+  markdownit.inline.ruler.before("escape", "inlineMath", inlineMathRule);
+  Object.assign(markdownit.renderer.rules, { inlineMath: renderInlineMath });
+}
 
 /**
  * An inline atomic math node. Stores LaTeX in `latex`, renders/edits in place as an
@@ -47,48 +100,7 @@ export const InlineMath = Node.create({
           state.write(`$${node.attrs.latex}$`);
         },
         parse: {
-          // Inline `$...$` round-trips saved content back into editable math nodes:
-          // a tokeniser rule recognises the span, and a renderer emits the HTML the
-          // node's parseHTML (`span[data-inline-math]`) reattaches to — tiptap-markdown
-          // parses by rendering Markdown to HTML, so without the renderer the maths is
-          // dropped on load.
-          setup(markdownit: {
-            inline: { ruler: { before: (a: string, b: string, fn: unknown) => void } };
-            renderer: { rules: Record<string, (tokens: { content: string }[], idx: number) => string> };
-          }) {
-            const rule = (
-              state: {
-                src: string;
-                pos: number;
-                posMax: number;
-                push: (type: string, tag: string, nesting: number) => { content: string; markup: string; attrs: [string, string][] };
-              },
-              silent: boolean
-            ) => {
-              if (state.src[state.pos] !== "$") return false;
-              const start = state.pos + 1;
-              let end = start;
-              while (end < state.posMax && state.src[end] !== "$") end += 1;
-              if (end >= state.posMax || end === start) return false;
-              if (!silent) {
-                const latex = state.src.slice(start, end);
-                const token = state.push("inlineMath", "span", 0);
-                token.content = latex;
-                token.attrs = [["latex", latex]];
-                token.markup = "$";
-              }
-              state.pos = end + 1;
-              return true;
-            };
-            markdownit.inline.ruler.before("escape", "inlineMath", rule);
-            markdownit.renderer.rules.inlineMath = (tokens, idx) => {
-              const latex = tokens[idx].content
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/"/g, "&quot;");
-              return `<span data-inline-math data-latex="${latex}"></span>`;
-            };
-          },
+          setup: setupInlineMath,
         },
       },
     };

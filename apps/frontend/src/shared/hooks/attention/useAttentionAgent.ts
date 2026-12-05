@@ -8,7 +8,7 @@ import { useCameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 import { useContentContext } from "@/shared/hooks/attention/useContentContext";
 
 /** Where the agent is attached: the note it reads, whose profile it learns, and where the learner is. */
-export interface AttentionAgentProps {
+export type AttentionAgentProps = {
   manifest: LessonManifest;
   /** Whose profile this is: what is learned is kept on this device under it. */
   learnerKey: string;

@@ -1,5 +1,6 @@
 import type { ProbeOrigin, ThoughtState } from "@calm/attention";
 
+import { probeDescription } from "./attentionCopy";
 import { ChoiceCard } from "./ChoiceCard";
 
 const THOUGHTS = [
@@ -10,21 +11,14 @@ const THOUGHTS = [
 
 /** The neutral question about what the learner was just thinking. A random check and a check-in ask it the same way. */
 export function ThoughtProbeCard({ origin, onSubmit, onSkip }: { origin: ProbeOrigin; onSubmit: (state: ThoughtState) => void; onSkip: () => void }) {
-  return (
-    <ChoiceCard
-      testId="thought-probe"
-      title="What were you just thinking about?"
-      description={
-        origin === "detector_triggered"
-          ? "Just before this prompt, were you thinking about this note, something unrelated, or are you unsure?"
-          : "This is a quick, neutral check to help us be aware of your focus."
-      }
-      choices={THOUGHTS}
-      submitLabel="Submit"
-      onSubmit={onSubmit}
-      onSkip={onSkip}
-    />
-  );
+  const question = {
+    testId: "thought-probe",
+    title: "What were you just thinking about?",
+    description: probeDescription(origin),
+    choices: THOUGHTS,
+    submitLabel: "Submit",
+  };
+  return <ChoiceCard question={question} onSubmit={onSubmit} onSkip={onSkip} />;
 }
 
 const AWARENESS = [
@@ -32,16 +26,16 @@ const AWARENESS = [
   { value: "no", label: "No", detail: "I only noticed when asked." },
 ] as const;
 
+const AWARENESS_QUESTION = {
+  testId: "awareness-probe",
+  title: "Had you already noticed your thoughts drifting?",
+  description: "There is no right answer. This helps the support fit you.",
+  choices: AWARENESS,
+  submitLabel: "Continue",
+};
+
 /** Asks whether the learner had noticed their thoughts drifting before they were asked. */
 export function AwarenessCard({ onSubmit }: { onSubmit: (priorAwareness: boolean) => void }) {
-  return (
-    <ChoiceCard
-      testId="awareness-probe"
-      title="Had you already noticed your thoughts drifting?"
-      description="There is no right answer. This helps the support fit you."
-      choices={AWARENESS}
-      submitLabel="Continue"
-      onSubmit={(value) => onSubmit(value === "yes")}
-    />
-  );
+  const submit = (value: "yes" | "no") => onSubmit(value === "yes");
+  return <ChoiceCard question={AWARENESS_QUESTION} onSubmit={submit} />;
 }

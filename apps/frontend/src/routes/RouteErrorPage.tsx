@@ -4,12 +4,13 @@ import { isRouteErrorResponse, useLocation, useRouteError } from "react-router";
 import { Button } from "@/shared/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
+import { ErrorActions, ErrorDetails, ErrorPageLayout, NoticeLink, NoticeTitle } from "./NoticePages";
 import { reloadIfStale } from "./staleBundle";
 
 const CONTENT_PAGE = /^\/app\/content\/[^/]+/;
 
 function lessonPagePath(pathname: string): string {
-  return pathname.match(CONTENT_PAGE)?.[0] ?? "/app";
+  return CONTENT_PAGE.exec(pathname)?.[0] ?? "/app";
 }
 
 function technicalMessage(error: unknown): string {
@@ -27,25 +28,21 @@ export function RouteErrorPage() {
   }, [error]);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-20 text-sm text-muted-foreground">
-      <h1 className="mb-2 text-lg font-semibold text-foreground">Something went wrong on this page</h1>
+    <ErrorPageLayout>
+      <NoticeTitle>Something went wrong on this page</NoticeTitle>
       <p className="mb-6">Reload to get the latest version.</p>
-      <div className="mb-8 flex items-center gap-4">
+      <ErrorActions>
         <Button onClick={() => window.location.reload()}>Reload</Button>
-        <a className="font-semibold text-primary underline" href={lessonPagePath(pathname)}>
-          Back to the lesson page
-        </a>
-      </div>
+        <NoticeLink href={lessonPagePath(pathname)}>Back to the lesson page</NoticeLink>
+      </ErrorActions>
       <Collapsible>
         <CollapsibleTrigger className="cursor-pointer text-xs font-semibold text-muted-foreground">
           Details
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap border border-border bg-muted p-3 font-mono text-xs text-foreground">
-            {technicalMessage(error)}
-          </pre>
+          <ErrorDetails>{technicalMessage(error)}</ErrorDetails>
         </CollapsibleContent>
       </Collapsible>
-    </main>
+    </ErrorPageLayout>
   );
 }

@@ -1,5 +1,4 @@
-import { SAMPLE_CALIBRATION, sampleGazeSensor } from "@/shared/lib/attention/sampleGaze";
-import { saveBlob } from "@/shared/lib/saveBlob";
+import { useAttentionModalActions } from "@/shared/hooks/attention/useAttentionModalActions";
 import type { AttentionAgentHandle } from "@/shared/hooks/attention/useAttentionAgent";
 
 import { AttentionSetupDialog } from "./AttentionSetupDialog";
@@ -9,46 +8,34 @@ import { SessionReviewDialog } from "./SessionReviewDialog";
 /** The agent's modal steps, the same in every layout: setup, calibration, and the summary. */
 export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
   const { session, state, camera } = agent;
+  const actions = useAttentionModalActions(agent);
+  const useCamera = () => {
+    void camera.start();
+  };
+  const setupActions = {
+    onUseCamera: useCamera,
+    onRecordedGaze: actions.useRecordedGaze,
+    onCalibrate: camera.startCalibration,
+    onSkipCamera: actions.skipCamera,
+    onRetryCamera: actions.retryCamera,
+    onStart: () => session.startLesson(),
+    onCancel: actions.cancelSetup,
+  };
   return (
     <>
-      <AttentionSetupDialog
-        open={state.phase === "setup"}
-        setup={camera.setup}
-        ready={agent.ready}
-        onUseCamera={() => void camera.start()}
-        onRecordedGaze={() => session.useSensor(sampleGazeSensor(() => agent.content.current), SAMPLE_CALIBRATION, false)}
-        onCalibrate={camera.startCalibration}
-        onSkipCamera={() => {
-          camera.reset();
-          session.declineSensor();
-        }}
-        onRetryCamera={() => {
-          camera.reset();
-          void camera.start();
-        }}
-        onStart={() => session.startLesson()}
-        onCancel={() => {
-          camera.reset();
-          session.cancelSetup();
-        }}
-      />
-      {camera.setup.step === "calibrating" && camera.sensor !== null ? (
-        <GazeCalibration sensor={camera.sensor} onDone={camera.finishCalibration} onCancel={camera.cancelCalibration} />
-      ) : null}
-      {agent.reviewing ? (
+      <AttentionSetupDialog open={actions.setupOpen} setup={camera.setup} ready={agent.ready} actions={setupActions} />
+      {actions.calibrationSensor && (
+        <GazeCalibration sensor={actions.calibrationSensor} onDone={camera.finishCalibration} onCancel={camera.cancelCalibration} />
+      )}
+      {agent.reviewing && (
         <SessionReviewDialog
           summary={session.summary()}
           suggestions={state.suggestions}
           onSuggestion={(id, accepted) => session.respondToSuggestion(id, accepted)}
-          onDownload={() =>
-            saveBlob(
-              new Blob([JSON.stringify(session.exportSession(false), null, 2)], { type: "application/json" }),
-              `calm-attention-session-${session.recorder.sessionId}.json`,
-            )
-          }
+          onDownload={actions.downloadSession}
           onClose={agent.closeReview}
         />
-      ) : null}
+      )}
     </>
   );
 }

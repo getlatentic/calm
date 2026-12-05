@@ -21,12 +21,13 @@ export function autofillSafeSubmit<T extends FieldValues>(
   onValid: (values: T) => unknown
 ) {
   return (event: FormEvent<HTMLFormElement>) => {
-    for (const field of fields) {
-      const el = event.currentTarget.elements.namedItem(field);
+    const { elements } = event.currentTarget;
+    fields.forEach((field) => {
+      const el = elements.namedItem(field);
       if (el instanceof HTMLInputElement) {
         form.setValue(field, el.value as PathValue<T, Path<T>>, { shouldValidate: false });
       }
-    }
+    });
     void form.handleSubmit(onValid)(event);
   };
 }

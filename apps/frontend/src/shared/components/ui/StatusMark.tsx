@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { assertNever } from "@/shared/lib/assertNever";
+
 /** The one status vocabulary. Colour carries meaning only for the two dots. */
 export type StatusKind =
   | "needsYou"
@@ -64,6 +66,8 @@ function Glyph({ kind }: { kind: StatusKind }) {
           <path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </>
       );
+    default:
+      return assertNever(kind);
   }
 }
 
@@ -83,7 +87,8 @@ function Mark({ kind, label }: { kind: StatusKind; label?: string }) {
 
 /** A status mark on its own, where the column or heading already names the state. */
 export function StatusMark({ kind, label }: { kind: StatusKind; label?: string }) {
-  return <Mark kind={kind} label={label ?? NAMES[kind]} />;
+  const name = label ?? NAMES[kind];
+  return <Mark kind={kind} label={name} />;
 }
 
 /** Mark and word together, for list rows. The word names the state, so the mark is decorative. */

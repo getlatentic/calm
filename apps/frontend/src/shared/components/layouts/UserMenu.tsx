@@ -31,6 +31,7 @@ export function UserMenu({
   const initials = initialsFrom(actor);
   const displayName = actor.full_name ?? actor.email ?? actor.auth_id;
   const subline = actor.full_name ? actor.email : null;
+  const hasSubline = Boolean(subline);
 
   return (
     <DropdownMenu>
@@ -45,7 +46,7 @@ export function UserMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
             <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
-            {subline ? <span className="truncate text-xs text-muted-foreground">{subline}</span> : null}
+            {hasSubline && <span className="truncate text-xs text-muted-foreground">{subline}</span>}
             <Badge variant="outline" className="mt-1">
               {actor.role}
             </Badge>

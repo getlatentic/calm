@@ -18,7 +18,7 @@ const rectOf = (element: Element): Rect => {
 export function useContentContext(session: Session, content: RefObject<HTMLElement | null>, neutral: readonly RefObject<HTMLElement | null>[] = NO_REGIONS): void {
   useEffect(() => {
     const element = content.current;
-    if (element === null) return;
+    if (element === null) return undefined;
     const update = () => {
       const r = rectOf(element);
       const visible = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
@@ -33,7 +33,9 @@ export function useContentContext(session: Session, content: RefObject<HTMLEleme
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
-    for (const ref of neutral) if (ref.current !== null) observer.observe(ref.current);
+    neutral.forEach((ref) => {
+      if (ref.current !== null) observer.observe(ref.current);
+    });
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     element.addEventListener("focusin", focusIn);

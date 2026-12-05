@@ -1,22 +1,35 @@
+import type { ReactElement } from "react";
+
 import { StudentProvider, useStudentAuth } from "@/features/student/context/StudentContext";
 import StudentLoginPage from "@/features/student/pages/StudentLoginPage";
 import StudentWorkspacePage from "@/features/student/pages/StudentWorkspacePage";
 
-function StudentRoot() {
+import { assertNever } from "@/shared/lib/assertNever";
+
+import { LoadingScreen } from "./NoticePages";
+
+type StudentRootView = "loading" | "signedOut" | "workspace";
+
+function studentRootView(isLoading: boolean, signedIn: boolean): StudentRootView {
+  if (isLoading) return "loading";
+  return signedIn ? "workspace" : "signedOut";
+}
+
+function StudentRoot(): ReactElement {
   const { student, isLoading } = useStudentAuth();
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-muted">
-        <div className="text-muted-foreground animate-pulse">Loading...</div>
-      </div>
-    );
-  }
 
-  if (!student) {
-    return <StudentLoginPage />;
-  }
+  const view = studentRootView(isLoading, Boolean(student));
 
-  return <StudentWorkspacePage />;
+  switch (view) {
+    case "loading":
+      return <LoadingScreen />;
+    case "signedOut":
+      return <StudentLoginPage />;
+    case "workspace":
+      return <StudentWorkspacePage />;
+    default:
+      return assertNever(view);
+  }
 }
 
 /** `/learn` — portal login until a learner binding resolves. */

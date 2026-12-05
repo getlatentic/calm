@@ -1,4 +1,5 @@
 import type { ApprovedAction, LessonManifest } from "@calm/attention";
+import { assertNever } from "@/shared/lib/assertNever";
 import type { ContentBlock, ReviewNoteSection } from "@calm/react";
 
 /** What the agent needs of a note: which note and lesson it is, its name, and its sections. */
@@ -26,6 +27,8 @@ function blockWords(block: ContentBlock): number {
       return wordCount(block.question);
     case "visual":
       return 0;
+    default:
+      return assertNever(block);
   }
 }
 

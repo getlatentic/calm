@@ -15,22 +15,28 @@ import { useRouter } from "@/shared/router";
 
 import { initialsFrom } from "./initials";
 
-/** The signed-in person at the foot of the sidebar, as shadcn's sidebar shows them: their menu opens from it. */
-export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onSignOut: () => void; settingsHref: string }) {
-  const { isMobile } = useSidebar();
-  const router = useRouter();
-  const name = actor.full_name ?? actor.email ?? actor.auth_id;
-  const identity = (
+function Identity({ actor, name }: { actor: AuthMe; name: string }) {
+  const subtitle = actor.full_name ? actor.email : actor.role;
+  return (
     <>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-white">
         {initialsFrom(actor)}
       </span>
       <span className="grid flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium">{name}</span>
-        <span className="truncate text-xs text-muted-foreground">{actor.full_name ? actor.email : actor.role}</span>
+        <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
       </span>
     </>
   );
+}
+
+/** The signed-in person at the foot of the sidebar, as shadcn's sidebar shows them: their menu opens from it. */
+export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onSignOut: () => void; settingsHref: string }) {
+  const { isMobile } = useSidebar();
+  const router = useRouter();
+  const name = actor.full_name ?? actor.email ?? actor.auth_id;
+  const identity = <Identity actor={actor} name={name} />;
+  const menuSide = isMobile ? "bottom" : "right";
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -41,7 +47,7 @@ export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onS
             {identity}
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" sideOffset={4} className="min-w-56">
+          <DropdownMenuContent side={menuSide} align="end" sideOffset={4} className="min-w-56">
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex items-center gap-2 font-normal text-foreground">{identity}</DropdownMenuLabel>
             </DropdownMenuGroup>

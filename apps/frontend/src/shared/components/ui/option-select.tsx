@@ -6,13 +6,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 
 export type Option = { value: string; label: ReactNode; disabled?: boolean };
 
-type OptionSelectProps = {
+type SelectChoice = {
   options: readonly Option[];
   value: string | null | undefined;
   onValueChange: (value: string) => void;
   /** Shown while nothing is chosen. */
   placeholder?: string;
   disabled?: boolean;
+};
+
+type SelectLook = {
   id?: string;
   className?: string;
   /** ``sm`` for a select inside a table row or toolbar of small controls. */
@@ -20,6 +23,8 @@ type OptionSelectProps = {
   "aria-label"?: string;
   "aria-labelledby"?: string;
 };
+
+type OptionSelectProps = SelectChoice & SelectLook;
 
 /** Pick one of a list of options: the Select, given its options as data. */
 export function OptionSelect({
@@ -33,13 +38,15 @@ export function OptionSelect({
   size = "default",
   ...aria
 }: OptionSelectProps) {
+  const chosen = value ?? null;
+  const pick = (next: unknown) => {
+    if (typeof next === "string") onValueChange(next);
+  };
   return (
     <Select
       items={options.map((option) => ({ value: option.value, label: option.label }))}
-      value={value ?? null}
-      onValueChange={(next) => {
-        if (typeof next === "string") onValueChange(next);
-      }}
+      value={chosen}
+      onValueChange={pick}
       disabled={disabled}
     >
       <SelectTrigger id={id} size={size} className={cn("w-full", className)} {...aria}>

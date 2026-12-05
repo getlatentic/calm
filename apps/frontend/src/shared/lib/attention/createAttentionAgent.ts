@@ -3,7 +3,7 @@ import { AdaptiveDecider, freshSeed, LearnerModel, seeded, Session, type LessonM
 import { loadProfile, LocalEventStore, saveProfile } from "./attentionStorage";
 
 /** A session of the agent and what it keeps, ready to be driven by the page. */
-export interface AttentionAgent {
+export type AttentionAgent = {
   session: Session;
   learner: LearnerModel;
   events: LocalEventStore;

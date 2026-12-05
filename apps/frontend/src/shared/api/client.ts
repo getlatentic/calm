@@ -1,12 +1,12 @@
-const DEFAULT_API_BASE = "http://localhost:8000";
 import { authHeaders } from "@/shared/lib/auth";
+
+const DEFAULT_API_BASE = "http://localhost:8000";
 
 // Baked in at build time by Vite (.env.production / the deploy pipeline).
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE;
 
-function buildApiHeaders(options?: RequestInit): Headers {
+function applyContentType(headers: Headers, options?: RequestInit): void {
   const method = options?.method ?? "GET";
-  const headers = new Headers(options?.headers);
   const hasBody = options?.body != null;
 
   if (hasBody && !headers.has("Content-Type")) {
@@ -15,9 +15,12 @@ function buildApiHeaders(options?: RequestInit): Headers {
   if (!hasBody && (method === "GET" || method === "HEAD")) {
     headers.delete("Content-Type");
   }
+}
 
-  for (const [name, value] of Object.entries(authHeaders())) headers.set(name, value);
-
+function buildApiHeaders(options?: RequestInit): Headers {
+  const headers = new Headers(options?.headers);
+  applyContentType(headers, options);
+  Object.entries(authHeaders()).forEach(([name, value]) => headers.set(name, value));
   return headers;
 }
 

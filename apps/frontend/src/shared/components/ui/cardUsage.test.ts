@@ -22,15 +22,13 @@ function misuses(path: string): string[] {
   const text = readFileSync(path, "utf8");
   if (!text.includes(CARD_IMPORT)) return [];
   const where = (index: number) => `${relative(SRC, path)}:${text.slice(0, index).split("\n").length}`;
-  const found: string[] = [];
-  for (const match of text.matchAll(CARD_OPEN)) {
-    if (match[0].endsWith("/>")) continue;
-    const next = text.slice(match.index + match[0].length).trimStart();
-    if (!PART.test(next)) found.push(`${where(match.index)} content outside CardHeader/CardContent`);
-  }
-  for (const match of text.matchAll(STRIPPED_PART)) found.push(`${where(match.index)} side padding removed`);
-  for (const match of text.matchAll(PADDED_CARD)) found.push(`${where(match.index)} padding set on Card`);
-  return found;
+  const outside = [...text.matchAll(CARD_OPEN)]
+    .filter((match) => !match[0].endsWith("/>"))
+    .filter((match) => !PART.test(text.slice(match.index + match[0].length).trimStart()))
+    .map((match) => `${where(match.index)} content outside CardHeader/CardContent`);
+  const stripped = [...text.matchAll(STRIPPED_PART)].map((match) => `${where(match.index)} side padding removed`);
+  const padded = [...text.matchAll(PADDED_CARD)].map((match) => `${where(match.index)} padding set on Card`);
+  return [...outside, ...stripped, ...padded];
 }
 
 it("keeps every card's content inside the parts that pad it", () => {

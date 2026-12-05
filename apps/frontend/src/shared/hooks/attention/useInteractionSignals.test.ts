@@ -10,7 +10,11 @@ afterEach(() => vi.useRealTimers());
 
 function track(active = true) {
   const noted: [string, string][] = [];
-  const session: Pick<Session, "noteInteraction"> = { noteInteraction: (type, detail) => void noted.push([type, detail]) };
+  const session: Pick<Session, "noteInteraction"> = {
+    noteInteraction: (type, detail) => {
+      noted.push([type, detail]);
+    },
+  };
   const hook = renderHook(({ on }) => useInteractionSignals(session, on), { initialProps: { on: active } });
   return { noted, hook };
 }
