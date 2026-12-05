@@ -19,7 +19,7 @@ export function scheduleProbes(durationMs: number, config: ProbeConfig, random: 
   return cuts.map((cut, index) => Math.round(start + cut + index * config.minSpacingMs));
 }
 
-export interface ProbeContext {
+export type ProbeContext = {
   answerEntryActive: boolean;
   checkinOnScreen: boolean;
   probeOnScreen: boolean;
@@ -29,6 +29,13 @@ export type ProbeStep =
   | { action: "none" }
   | { action: "show"; scheduledAtMs: number }
   | { action: "defer"; scheduledAtMs: number; reason: SuppressionReason };
+
+function collision(context: ProbeContext): SuppressionReason | null {
+  if (context.answerEntryActive) return "answer_entry";
+  if (context.checkinOnScreen) return "checkin_on_screen";
+  if (context.probeOnScreen) return "probe_on_screen";
+  return null;
+}
 
 /** Shows each scheduled probe when it is due, and waits while a prompt would collide with another. */
 export class ProbeRunner {
@@ -48,13 +55,7 @@ export class ProbeRunner {
   step(elapsedMs: number, context: ProbeContext): ProbeStep {
     const due = this.schedule[this.nextIndex];
     if (due === undefined || elapsedMs < due || elapsedMs < this.retryAtMs) return { action: "none" };
-    const reason: SuppressionReason | null = context.answerEntryActive
-      ? "answer_entry"
-      : context.checkinOnScreen
-        ? "checkin_on_screen"
-        : context.probeOnScreen
-          ? "probe_on_screen"
-          : null;
+    const reason = collision(context);
     if (reason !== null) {
       this.retryAtMs = elapsedMs + this.retryMs;
       const repeated = this.lastDeferral === reason;

@@ -2,7 +2,7 @@ import type { SupportKind } from "./events";
 import { FEATURE_NAMES, type LabelledWindow } from "./logistic";
 
 /** What the extension has learned about one learner. It lives on their device and nowhere else. */
-export interface LearnerProfile {
+export type LearnerProfile = {
   version: 1;
   sessions: number;
   /** The learner's own probe answers with the window each was given for. Oldest are dropped first. */
@@ -16,7 +16,7 @@ export interface LearnerProfile {
   preferences: Preferences;
 }
 
-export interface Preferences {
+export type Preferences = {
   preferredSupport: SupportKind | null;
   /** A short break is offered this long into a lesson. */
   breakAfterMs: number | null;
@@ -27,6 +27,8 @@ export interface Preferences {
 export const MAX_EXAMPLES = 200;
 export const MAX_ONSETS = 10;
 export const SENSITIVITY_LIMIT = 2;
+const MIN_BREAK_MS = 60_000;
+const MAX_BREAK_MS = 3_600_000;
 export const SUPPORT_KINDS: readonly SupportKind[] = ["continue", "reread_section", "worked_example", "practice", "hint", "noticing"];
 
 export function emptyProfile(): LearnerProfile {
@@ -42,44 +44,84 @@ export function emptyProfile(): LearnerProfile {
   };
 }
 
-const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+type Raw = Record<string, unknown>;
+
+const isRecord = (v: unknown): v is Raw => typeof v === "object" && v !== null;
+const finiteNumber = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const count = (v: unknown): number => {
+  const n = finiteNumber(v);
+  return n !== null && n >= 0 ? Math.floor(n) : 0;
+};
+const isUnit = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
+const isWeight = (v: unknown): v is number => typeof v === "number" && v > 0 && v <= 1;
+const isLabel = (v: unknown): v is 0 | 1 => v === 0 || v === 1;
+const isOnset = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 function parseExample(raw: unknown): LabelledWindow | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const { x, y, weight } = raw as { x?: unknown; y?: unknown; weight?: unknown };
-  const valid = Array.isArray(x) && x.length === FEATURE_NAMES.length && x.every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1);
-  if (!valid || (y !== 0 && y !== 1) || typeof weight !== "number" || !(weight > 0 && weight <= 1)) return null;
-  return { x: [...(x as number[])], y, weight };
+  if (!isRecord(raw)) return null;
+  const { x, y, weight } = raw;
+  const features: unknown = x;
+  if (!Array.isArray(features) || features.length !== FEATURE_NAMES.length || !features.every(isUnit)) return null;
+  if (!isLabel(y) || !isWeight(weight)) return null;
+  return { x: [...features], y, weight };
+}
+
+function parseExamples(raw: unknown): LabelledWindow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(parseExample)
+    .filter((e): e is LabelledWindow => e !== null)
+    .slice(-MAX_EXAMPLES);
+}
+
+function parseSupport(raw: unknown): { tried: number; helped: number } | null {
+  if (!isRecord(raw)) return null;
+  const tried = count(raw.tried);
+  const helped = finiteNumber(raw.helped);
+  return { tried, helped: Math.min(tried, helped === null ? 0 : Math.max(0, helped)) };
+}
+
+function parseSupports(raw: unknown): LearnerProfile["supports"] {
+  if (!isRecord(raw)) return {};
+  const entries = SUPPORT_KINDS.flatMap((kind) => {
+    const support = parseSupport(raw[kind]);
+    return support === null ? [] : [[kind, support] as const];
+  });
+  return Object.fromEntries(entries);
+}
+
+function parseCheckins(raw: unknown): LearnerProfile["checkins"] {
+  const c: Raw = isRecord(raw) ? raw : {};
+  const shown = count(c.shown);
+  return { shown, confirmed: Math.min(shown, count(c.confirmed)) };
+}
+
+function parsePreferences(raw: unknown): Preferences {
+  const p: Raw = isRecord(raw) ? raw : {};
+  const breakAfterMs = finiteNumber(p.breakAfterMs);
+  const sensitivity = finiteNumber(p.sensitivity);
+  return {
+    preferredSupport: SUPPORT_KINDS.find((k) => k === p.preferredSupport && k !== "continue") ?? null,
+    breakAfterMs: breakAfterMs !== null && breakAfterMs >= MIN_BREAK_MS && breakAfterMs <= MAX_BREAK_MS ? breakAfterMs : null,
+    sensitivity: sensitivity === null ? 0 : Math.min(SENSITIVITY_LIMIT, Math.max(-SENSITIVITY_LIMIT, sensitivity)),
+  };
+}
+
+function parseOnsets(raw: unknown): number[] {
+  return Array.isArray(raw) ? raw.filter(isOnset).slice(-MAX_ONSETS) : [];
 }
 
 /** Reads a stored profile from untrusted JSON, keeping what is valid and an empty profile otherwise. */
 export function parseProfile(raw: unknown): LearnerProfile {
-  const fresh = emptyProfile();
-  if (typeof raw !== "object" || raw === null || (raw as { version?: unknown }).version !== 1) return fresh;
-  const r = raw as Record<string, unknown>;
-  const examples = Array.isArray(r.examples) ? r.examples.map(parseExample).filter((e): e is LabelledWindow => e !== null).slice(-MAX_EXAMPLES) : [];
-  const supports: LearnerProfile["supports"] = {};
-  if (typeof r.supports === "object" && r.supports !== null) {
-    for (const kind of SUPPORT_KINDS) {
-      const s = (r.supports as Record<string, { tried?: unknown; helped?: unknown } | undefined>)[kind];
-      if (s !== undefined && s !== null) supports[kind] = { tried: count(s.tried), helped: Math.min(count(s.tried), Number.isFinite(s.helped) ? Math.max(0, Number(s.helped)) : 0) };
-    }
-  }
-  const c = (typeof r.checkins === "object" && r.checkins !== null ? r.checkins : {}) as { shown?: unknown; confirmed?: unknown };
-  const p = (typeof r.preferences === "object" && r.preferences !== null ? r.preferences : {}) as Partial<Record<keyof Preferences, unknown>>;
-  const shown = count(c.shown);
+  if (!isRecord(raw) || raw.version !== 1) return emptyProfile();
   return {
     version: 1,
-    sessions: count(r.sessions),
-    examples,
-    supports,
-    checkins: { shown, confirmed: Math.min(shown, count(c.confirmed)) },
-    selfCaught: count(r.selfCaught),
-    driftOnsetsMs: Array.isArray(r.driftOnsetsMs) ? r.driftOnsetsMs.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0).slice(-MAX_ONSETS) : [],
-    preferences: {
-      preferredSupport: SUPPORT_KINDS.find((k) => k === p.preferredSupport && k !== "continue") ?? null,
-      breakAfterMs: typeof p.breakAfterMs === "number" && Number.isFinite(p.breakAfterMs) && p.breakAfterMs >= 60_000 && p.breakAfterMs <= 3_600_000 ? p.breakAfterMs : null,
-      sensitivity: typeof p.sensitivity === "number" && Number.isFinite(p.sensitivity) ? Math.min(SENSITIVITY_LIMIT, Math.max(-SENSITIVITY_LIMIT, p.sensitivity)) : 0,
-    },
+    sessions: count(raw.sessions),
+    examples: parseExamples(raw.examples),
+    supports: parseSupports(raw.supports),
+    checkins: parseCheckins(raw.checkins),
+    selfCaught: count(raw.selfCaught),
+    driftOnsetsMs: parseOnsets(raw.driftOnsetsMs),
+    preferences: parsePreferences(raw.preferences),
   };
 }

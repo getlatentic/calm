@@ -23,7 +23,7 @@ export type Overlay =
 
 export type SensorKind = "camera" | "replay" | "none";
 
-export interface SessionState {
+export type SessionState = {
   phase: "idle" | "setup" | "active" | "review";
   overlay: Overlay | null;
   sectionId: string;
@@ -42,7 +42,7 @@ export type Intent =
   | { type: "navigate"; sectionId: string; actionId: string | null }
   | { type: "open_practice"; sectionId: string | null; actionId: string | null };
 
-export interface SessionDeps {
+export type SessionDeps = {
   manifest: LessonManifest;
   sessionId: string;
   now: () => number;
@@ -57,7 +57,7 @@ export interface SessionDeps {
   learner?: LearnerModel;
 }
 
-export interface PageContext {
+export type PageContext = {
   tabVisible: boolean;
   sectionVisible: boolean;
   answerEntryActive: boolean;
@@ -66,7 +66,7 @@ export interface PageContext {
   neutralRects: Rect[];
 }
 
-export interface SessionSummary {
+export type SessionSummary = {
   lessonTitle: string;
   selfCaught: number;
   randomProbes: number;

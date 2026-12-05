@@ -8,7 +8,7 @@ import { gazeTrail, TRAIL_SLOTS, TRAIL_SPAN_MS, type GazeSlot } from "./trail";
 export type Consent = "granted" | "declined" | "none" | "paused";
 
 /** What is true of the page and the session at the moment the controller is asked. */
-export interface TriggerContext {
+export type TriggerContext = {
   consent: Consent;
   calibration: GazeQuality;
   tabVisible: boolean;
@@ -22,6 +22,24 @@ export type TriggerResult =
   | { action: "none"; features: GazeFeatures | null }
   | { action: "trigger"; reason: "gaze_out_of_content"; features: GazeFeatures; verdict: Verdict; decider: string; cooldownRemainingMs: number }
   | { action: "suppress"; reason: SuppressionReason; features: GazeFeatures | null; cooldownRemainingMs: number };
+
+/** Gates about the learner's consent and tracking, which are reported without a candidate window. */
+const ENVIRONMENT_GATES: ReadonlySet<SuppressionReason> = new Set(["camera_declined", "no_consent", "support_paused", "poor_quality"]);
+
+function consentGate(c: TriggerContext): SuppressionReason | null {
+  if (c.consent === "declined") return "camera_declined";
+  if (c.consent === "none") return "no_consent";
+  if (c.consent === "paused") return "support_paused";
+  return c.calibration === "valid" ? null : "poor_quality";
+}
+
+function screenGate(c: TriggerContext): SuppressionReason | null {
+  if (!c.tabVisible) return "tab_hidden";
+  if (!c.sectionVisible) return "section_not_visible";
+  if (c.answerEntryActive) return "answer_entry";
+  if (c.probeOnScreen) return "probe_on_screen";
+  return c.checkinOnScreen ? "checkin_on_screen" : null;
+}
 
 /**
  * Decides whether to ask a neutral check-in. A trigger is a request to check in, never a
@@ -80,7 +98,7 @@ export class TriggerController {
   /** The last half-minute of gaze, for a readout. Null before the window starts. */
   trail(nowMs: number): GazeSlot[] | null {
     if (this.windowStartedMs === null) return null;
-    return gazeTrail(this.samples, nowMs, Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2), TRAIL_SLOTS, this.windowStartedMs);
+    return gazeTrail(this.samples, { nowMs, spanMs: Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2), slots: TRAIL_SLOTS, sinceMs: this.windowStartedMs });
   }
 
   /** The current window, for a readout: it changes nothing and logs nothing. */
@@ -92,19 +110,25 @@ export class TriggerController {
     const cooldown = this.cooldownRemainingMs(nowMs);
     const blocked = this.blockedBy(context, cooldown);
     const features = this.windowFeatures(nowMs);
-    // Nothing is sent to a decider while consent or tracking blocks the session.
-    const consult = features !== null && (blocked === null || !ENVIRONMENT_GATES.has(blocked));
-    const verdict = consult ? this.decider.verdict(nowMs, features) : null;
+    const verdict = this.consult(nowMs, features, blocked);
     const candidate = verdict?.propose === true;
 
-    if (blocked !== null && (candidate || ENVIRONMENT_GATES.has(blocked))) {
-      return this.suppress(blocked, features, cooldown);
+    if (blocked !== null) {
+      return candidate || ENVIRONMENT_GATES.has(blocked) ? this.suppress(blocked, features, cooldown) : this.quiet(features);
     }
-    if (blocked !== null || !candidate || features === null || verdict === null) {
-      this.lastSuppression = null;
-      return { action: "none", features };
-    }
+    if (!candidate || features === null) return this.quiet(features);
     return { action: "trigger", reason: "gaze_out_of_content", features, verdict, decider: this.decider.id, cooldownRemainingMs: cooldown };
+  }
+
+  /** Nothing is sent to a decider while consent or tracking blocks the session. */
+  private consult(nowMs: number, features: GazeFeatures | null, blocked: SuppressionReason | null): Verdict | null {
+    const environmentBlocked = blocked !== null && ENVIRONMENT_GATES.has(blocked);
+    return features === null || environmentBlocked ? null : this.decider.verdict(nowMs, features);
+  }
+
+  private quiet(features: GazeFeatures | null): TriggerResult {
+    this.lastSuppression = null;
+    return { action: "none", features };
   }
 
   /** Dedupes: the same suppression is reported once, not on every tick. */
@@ -115,18 +139,12 @@ export class TriggerController {
   }
 
   private blockedBy(c: TriggerContext, cooldown: number): SuppressionReason | null {
-    if (c.consent === "declined") return "camera_declined";
-    if (c.consent === "none") return "no_consent";
-    if (c.consent === "paused") return "support_paused";
-    if (c.calibration !== "valid") return "poor_quality";
-    if (!c.tabVisible) return "tab_hidden";
-    if (!c.sectionVisible) return "section_not_visible";
-    if (c.answerEntryActive) return "answer_entry";
-    if (c.probeOnScreen) return "probe_on_screen";
-    if (c.checkinOnScreen) return "checkin_on_screen";
+    return consentGate(c) ?? screenGate(c) ?? this.limitGate(cooldown);
+  }
+
+  private limitGate(cooldown: number): SuppressionReason | null {
     if (this.triggered >= this.config.maxDetectorCheckins) return "rate_limit";
-    if (cooldown > 0) return "cooldown";
-    return null;
+    return cooldown > 0 ? "cooldown" : null;
   }
 
   private windowFeatures(nowMs: number): GazeFeatures | null {
@@ -135,6 +153,3 @@ export class TriggerController {
     return featuresOf(this.samples, nowMs, this.config);
   }
 }
-
-/** Gates about the learner's consent and tracking, which are reported without a candidate window. */
-const ENVIRONMENT_GATES: ReadonlySet<SuppressionReason> = new Set(["camera_declined", "no_consent", "support_paused", "poor_quality"]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import manifestJson from "./fixtures/lesson.manifest.json";
 import { DEFAULT_TRIGGER, type TriggerConfig } from "./config";
 import { parseManifest } from "./lesson";
-import { MemoryStore } from "./recorder";
+import { MemoryStore } from "./memory-store";
 import { seeded } from "./random";
 import { REPLAYS, ReplaySensor, type ReplaySegment } from "./replay";
 import { Session, ENACT_DWELL_MS, type Intent } from "./session";
@@ -21,7 +21,10 @@ function build(seed = 3, trigger?: TriggerConfig) {
   const clock = new Clock();
   const store = new MemoryStore();
   let n = 0;
-  const session = new Session({ manifest, sessionId: "s", now: clock.now, newId: () => `ev${(n += 1)}`, random: seeded(seed), store, ...(trigger !== undefined ? { trigger } : {}) });
+  const session = new Session({ manifest, sessionId: "s", now: clock.now, newId: () => {
+      n += 1;
+      return `ev${n}`;
+    }, random: seeded(seed), store, ...(trigger !== undefined ? { trigger } : {}) });
   const intents: Intent[] = [];
   session.onIntent((i) => intents.push(i));
   const kinds = () => session.recorder.events.map((e) => e.kind);
@@ -399,7 +402,7 @@ describe("configurable thresholds", () => {
       if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
       return false;
     });
-    const gaze = h.session.getState().gaze;
+    const {gaze} = h.session.getState();
     expect(gaze).not.toBeNull();
     expect(gaze!.outsideProportion).toBe(0);
     expect(gaze!.validProportion).toBeGreaterThan(0.9);

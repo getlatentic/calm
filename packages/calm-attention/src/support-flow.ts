@@ -11,7 +11,7 @@ import { supportOptions, type SupportOption } from "./support";
 export const ENACT_DWELL_MS = 8_000;
 
 /** What the flow needs from the session it belongs to. */
-export interface FlowHost {
+export type FlowHost = {
   readonly recorder: Recorder;
   manifest(): LessonManifest;
   catalog(): ApprovedCatalog;
@@ -25,7 +25,7 @@ export interface FlowHost {
   ranking(): SupportKind[];
 }
 
-interface PendingStrategy {
+type PendingStrategy = {
   selectedEventId: string;
   support: SupportKind;
   actionId: string | null;
@@ -45,7 +45,7 @@ export class SupportFlow {
 
   open(cause: "awareness" | "self_caught"): void {
     const h = this.host;
-    const options = supportOptions(h.manifest(), h.catalog(), h.sectionId(), h.decision(), h.ranking());
+    const options = supportOptions(h.manifest(), h.catalog(), { sectionId: h.sectionId(), decision: h.decision(), ranking: h.ranking() });
     h.setOverlay({ kind: "support", options, cause });
   }
 

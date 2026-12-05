@@ -5,9 +5,7 @@ import type { GazeSample, Point } from "./gaze";
 export function calibrationPoints(width: number, height: number): Point[] {
   const inset = 0.1;
   const xs = [inset, 0.5, 1 - inset];
-  const points: Point[] = [];
-  for (const fy of xs) for (const fx of xs) points.push({ x: Math.round(fx * width), y: Math.round(fy * height) });
-  return points;
+  return xs.flatMap((fy) => xs.map((fx) => ({ x: Math.round(fx * width), y: Math.round(fy * height) })));
 }
 
 /** Five points to check the calibration against: the centre and four points between centre and corners. */
@@ -21,7 +19,7 @@ export function verificationPoints(width: number, height: number): Point[] {
   ].map((p) => ({ x: Math.round(p.x * width), y: Math.round(p.y * height) }));
 }
 
-export interface VerificationRun {
+export type VerificationRun = {
   target: Point;
   samples: readonly GazeSample[];
 }
@@ -40,14 +38,13 @@ function median(values: number[]): number {
  * fell. Each point uses the median of its samples, so a blink or a lost frame does not skew it.
  */
 export function meanErrorPx(runs: readonly VerificationRun[]): number | null {
-  const errors: number[] = [];
-  for (const run of runs) {
+  const errors = runs.flatMap((run) => {
     const valid = run.samples.filter((s) => s.valid);
-    if (valid.length < MIN_SAMPLES_PER_POINT) continue;
+    if (valid.length < MIN_SAMPLES_PER_POINT) return [];
     const x = median(valid.map((s) => s.x));
     const y = median(valid.map((s) => s.y));
-    errors.push(Math.hypot(x - run.target.x, y - run.target.y));
-  }
+    return [Math.hypot(x - run.target.x, y - run.target.y)];
+  });
   if (errors.length < Math.ceil(runs.length / 2)) return null;
   return errors.reduce((a, b) => a + b, 0) / errors.length;
 }

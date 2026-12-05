@@ -10,33 +10,44 @@ export type GazeSlot = "on" | "away" | "noface" | "neutral" | "unknown" | "none"
 export const TRAIL_SPAN_MS = 30_000;
 export const TRAIL_SLOTS = 30;
 
+type SlotCount = { on: number; away: number; noFace: number; neutral: number };
+
+/** The window `gazeTrail` reads: its end, its length, how many slots it has, and when tracking began. */
+export type TrailWindow = {
+  nowMs: number;
+  spanMs: number;
+  slots: number;
+  sinceMs?: number;
+};
+
+function countedKeys(sample: ClassifiedSample): (keyof SlotCount)[] {
+  if (sample.neutral === true) return ["neutral"];
+  if (sample.inContent === true) return ["on"];
+  if (sample.inContent === false) return sample.noFace === true ? ["away", "noFace"] : ["away"];
+  return [];
+}
+
+function slotFor({ on, away, noFace, neutral }: SlotCount, endMs: number, sinceMs: number): GazeSlot {
+  if (on + away + neutral === 0) return endMs <= sinceMs ? "none" : "unknown";
+  if (away >= on && away >= neutral) return noFace * 2 > away ? "noface" : "away";
+  return on >= neutral ? "on" : "neutral";
+}
+
 /**
  * The last `spanMs` before `nowMs` in `slots` equal parts, oldest first. Each slot shows what most of
  * its samples were; a tie goes to away, then to on. An away slot is "noface" when most of its away
  * samples had no face in view. A slot with nothing judged is unknown, never away,
  * and a slot that ended before tracking began (`sinceMs`) is none.
  */
-export function gazeTrail(samples: readonly ClassifiedSample[], nowMs: number, spanMs: number, slots: number, sinceMs = Number.NEGATIVE_INFINITY): GazeSlot[] {
+export function gazeTrail(samples: readonly ClassifiedSample[], { nowMs, spanMs, slots, sinceMs = Number.NEGATIVE_INFINITY }: TrailWindow): GazeSlot[] {
   const size = spanMs / slots;
-  const counts = Array.from({ length: slots }, () => ({ on: 0, away: 0, noFace: 0, neutral: 0 }));
-  for (const sample of samples) {
+  const counts: SlotCount[] = Array.from({ length: slots }, () => ({ on: 0, away: 0, noFace: 0, neutral: 0 }));
+  samples.forEach((sample) => {
     const age = nowMs - sample.tsMs;
-    if (age < 0 || age >= spanMs) continue;
-    const slot = counts[slots - 1 - Math.floor(age / size)];
-    if (slot === undefined) continue;
-    if (sample.neutral === true) slot.neutral += 1;
-    else if (sample.inContent === true) slot.on += 1;
-    else if (sample.inContent === false) {
-      slot.away += 1;
-      if (sample.noFace === true) slot.noFace += 1;
-    }
-  }
-  return counts.map(({ on, away, noFace, neutral }, index) => {
-    const endMs = nowMs - spanMs + (index + 1) * size;
-    if (on + away + neutral === 0) return endMs <= sinceMs ? "none" : "unknown";
-    if (away >= on && away >= neutral) return noFace * 2 > away ? "noface" : "away";
-    return on >= neutral ? "on" : "neutral";
+    const slot = age < 0 || age >= spanMs ? undefined : counts[slots - 1 - Math.floor(age / size)];
+    if (slot !== undefined) countedKeys(sample).forEach((key) => { slot[key] += 1; });
   });
+  return counts.map((slot, index) => slotFor(slot, nowMs - spanMs + (index + 1) * size, sinceMs));
 }
 
 export function sameTrail(a: readonly GazeSlot[] | null, b: readonly GazeSlot[] | null): boolean {

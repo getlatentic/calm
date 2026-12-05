@@ -193,7 +193,9 @@ describe("replay sensor", () => {
   it("emits nothing while paused and nothing once stopped", () => {
     const sensor = new ReplaySensor(REPLAYS.steadyReading, GEOMETRY);
     let count = 0;
-    sensor.subscribe(() => (count += 1));
+    sensor.subscribe(() => {
+      count += 1;
+    });
     void sensor.start();
     sensor.pause();
     sensor.advanceTo(1_000, 0);

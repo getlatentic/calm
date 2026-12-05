@@ -4,7 +4,7 @@ import type { AnySessionEvent, EventKind, EventPayloads, ProbeOrigin } from "./e
 export const OBJECTIVE = "obj-compare-fractions";
 export const SESSION = "session-test";
 
-interface Options {
+type Options = {
   tsMs?: number;
   sectionId?: string;
   origin?: ProbeOrigin;

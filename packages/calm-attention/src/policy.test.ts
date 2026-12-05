@@ -165,12 +165,12 @@ describe("attention masking", () => {
   ];
 
   it("leaves S0 and S1 views and decisions unchanged when attention events join the trace", () => {
-    for (const mode of ["S0", "S1"] as const) {
+    (["S0", "S1"] as const).forEach((mode) => {
       const without = summariseEvidence(performance);
       const withAttention = summariseEvidence([...performance, ...attention]);
       expect(viewFor(mode, withAttention)).toEqual(viewFor(mode, without));
       expect(decision(mode, [...performance, ...attention])).toEqual(decision(mode, performance));
-    }
+    });
   });
 
   it("gives S0 and S1 no attention field at all", () => {

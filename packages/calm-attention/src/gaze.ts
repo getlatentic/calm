@@ -1,11 +1,11 @@
 import type { FacePose } from "./pose";
 
-export interface Point {
+export type Point = {
   x: number;
   y: number;
 }
 
-export interface Rect {
+export type Rect = {
   left: number;
   top: number;
   right: number;
@@ -13,7 +13,7 @@ export interface Rect {
 }
 
 /** One screen-gaze estimate, in viewport coordinates. Webcam gaze is an imperfect proxy. */
-export interface GazeSample {
+export type GazeSample = {
   tsMs: number;
   x: number;
   y: number;
@@ -26,7 +26,7 @@ export interface GazeSample {
 }
 
 /** A sample as the session keeps it: classified against the content bounds when it arrived. */
-export interface ClassifiedSample {
+export type ClassifiedSample = {
   tsMs: number;
   valid: boolean;
   x: number;
@@ -57,6 +57,23 @@ export function center(rect: Rect): Point {
   return { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
 }
 
+function headTurnedAway(sample: GazeSample, content: Rect | null): boolean {
+  return content !== null && sample.pose !== undefined && Math.abs(sample.pose.yaw) >= HEAD_AWAY_YAW;
+}
+
+function gazeOnContent(sample: GazeSample, content: Rect | null): boolean | null {
+  if (!sample.valid || content === null) return null;
+  return contains(content, sample);
+}
+
+function judge(sample: GazeSample, content: Rect | null, neutral: readonly Rect[]) {
+  const noFace = content !== null && sample.faceFound === false;
+  const turnedAway = noFace || headTurnedAway(sample, content);
+  const onContent = turnedAway ? false : gazeOnContent(sample, content);
+  const inNeutral = !turnedAway && onContent === false && neutral.some((rect) => contains(rect, sample));
+  return { inContent: inNeutral ? null : onContent, inNeutral, noFace };
+}
+
 /**
  * Judges one sample against the content. A head clearly turned from the screen is away, and so is
  * a camera frame with no face in it: nobody is looking at the screen. A gaze
@@ -64,24 +81,21 @@ export function center(rect: Rect): Point {
  * beside the note) is neither on the content nor away from it.
  */
 export function classify(sample: GazeSample, content: Rect | null, neutral: readonly Rect[] = []): ClassifiedSample {
-  const noFace = content !== null && sample.faceFound === false;
-  const turnedAway = noFace || (content !== null && sample.pose !== undefined && Math.abs(sample.pose.yaw) >= HEAD_AWAY_YAW);
-  const onContent = turnedAway ? false : sample.valid && content !== null ? contains(content, sample) : null;
-  const inNeutral = !turnedAway && onContent === false && neutral.some((rect) => contains(rect, sample));
+  const { inContent, inNeutral, noFace } = judge(sample, content, neutral);
   return {
     tsMs: sample.tsMs,
     valid: sample.valid,
     x: sample.x,
     y: sample.y,
     ...(sample.pose !== undefined ? { pose: sample.pose } : {}),
-    inContent: inNeutral ? null : onContent,
+    inContent,
     ...(inNeutral ? { neutral: true } : {}),
     ...(noFace ? { noFace: true } : {}),
   };
 }
 
 /** A source of gaze samples: WebGazer in a browser, a script in a replay, nothing when declined. */
-export interface GazeSensor {
+export type GazeSensor = {
   readonly kind: "webgazer" | "replay" | "noop";
   start(): Promise<void>;
   stop(): void;
@@ -90,13 +104,12 @@ export interface GazeSensor {
   subscribe(listener: (sample: GazeSample) => void): () => void;
 }
 
-export class NoopSensor implements GazeSensor {
-  readonly kind = "noop" as const;
-  async start(): Promise<void> {}
-  stop(): void {}
-  pause(): void {}
-  resume(): void {}
-  subscribe(): () => void {
-    return () => {};
-  }
-}
+/** A sensor that never produces a sample, for a learner who declined the camera. */
+export const noopSensor: GazeSensor = {
+  kind: "noop",
+  start: () => Promise.resolve(),
+  stop: () => undefined,
+  pause: () => undefined,
+  resume: () => undefined,
+  subscribe: () => () => undefined,
+};

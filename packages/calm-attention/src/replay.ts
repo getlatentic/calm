@@ -3,13 +3,13 @@ import { seeded } from "./random";
 
 export type ReplayRegion = "content" | "away" | "lost";
 
-export interface ReplaySegment {
+export type ReplaySegment = {
   durationMs: number;
   region: ReplayRegion;
 }
 
 /** Where the replay looks, in viewport coordinates: supplied by the page when it is asked. */
-export interface ReplayGeometry {
+export type ReplayGeometry = {
   content(): Point;
   away(): Point;
 }
@@ -49,11 +49,15 @@ export class ReplaySensor implements GazeSensor {
   private running = false;
   private paused = false;
   private readonly noise = seeded(7);
+  /** Where each segment of the script ends, in replay time. */
+  private readonly segmentEndsMs: readonly number[];
 
   constructor(
     private readonly script: readonly ReplaySegment[],
     private readonly geometry: ReplayGeometry,
-  ) {}
+  ) {
+    this.segmentEndsMs = script.reduce<number[]>((ends, segment) => [...ends, (ends.at(-1) ?? 0) + segment.durationMs], []);
+  }
 
   async start(): Promise<void> {
     this.running = true;
@@ -86,19 +90,19 @@ export class ReplaySensor implements GazeSensor {
     if (!this.running) return;
     while (this.playedMs + STEP_MS <= elapsedMs) {
       this.playedMs += STEP_MS;
-      if (this.paused) continue;
-      const sample = this.sampleAt(this.playedMs, sessionStartMs);
-      if (sample !== null) for (const listener of this.listeners) listener(sample);
+      this.emitAt(this.playedMs, sessionStartMs);
     }
   }
 
+  private emitAt(timeMs: number, sessionStartMs: number): void {
+    if (this.paused) return;
+    const sample = this.sampleAt(timeMs, sessionStartMs);
+    if (sample !== null) this.listeners.forEach((listener) => listener(sample));
+  }
+
   private regionAt(timeMs: number): ReplayRegion | null {
-    let offset = 0;
-    for (const segment of this.script) {
-      if (timeMs <= offset + segment.durationMs) return segment.region;
-      offset += segment.durationMs;
-    }
-    return null;
+    const index = this.segmentEndsMs.findIndex((endMs) => timeMs <= endMs);
+    return this.script[index]?.region ?? null;
   }
 
   private sampleAt(timeMs: number, sessionStartMs: number): GazeSample | null {

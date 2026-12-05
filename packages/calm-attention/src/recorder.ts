@@ -1,16 +1,24 @@
 import { EVENT_KINDS, type AnySessionEvent, type EventKind, type EventPayloads, type ProbeOrigin, type SessionEvent } from "./events";
 
 /** Where events are kept. The browser keeps them in extension storage; tests keep them in memory. */
-export interface EventStore {
+export type EventStore = {
   append(sessionId: string, event: AnySessionEvent): void;
 }
 
-export interface RecordOptions {
-  sectionId?: string | undefined;
-  origin?: ProbeOrigin | undefined;
+export type RecordOptions = {
+  sectionId?: string;
+  origin?: ProbeOrigin;
 }
 
-export interface SessionExport {
+export type RecorderDeps = {
+  sessionId: string;
+  objectiveId: string;
+  now: () => number;
+  newId: () => string;
+  store: EventStore;
+}
+
+export type SessionExport = {
   format: "calm-srl-session";
   version: 1;
   /** A random id made for this session. It names no learner and no device. */
@@ -24,17 +32,13 @@ export interface SessionExport {
  * export carries no date or clock time, and no video, audio or gaze coordinates are ever recorded.
  */
 export class Recorder {
+  readonly sessionId: string;
   private readonly log: AnySessionEvent[] = [];
   private readonly startedAtMs: number;
 
-  constructor(
-    readonly sessionId: string,
-    private readonly objectiveId: string,
-    private readonly now: () => number,
-    private readonly newId: () => string,
-    private readonly store: EventStore,
-  ) {
-    this.startedAtMs = now();
+  constructor(private readonly deps: RecorderDeps) {
+    this.sessionId = deps.sessionId;
+    this.startedAtMs = deps.now();
   }
 
   get events(): readonly AnySessionEvent[] {
@@ -42,22 +46,22 @@ export class Recorder {
   }
 
   elapsedMs(): number {
-    return this.now() - this.startedAtMs;
+    return this.deps.now() - this.startedAtMs;
   }
 
   record<K extends EventKind>(kind: K, payload: EventPayloads[K], options: RecordOptions = {}): SessionEvent<K> {
     const event: SessionEvent<K> = {
-      eventId: this.newId(),
+      eventId: this.deps.newId(),
       sessionId: this.sessionId,
       tsMs: this.elapsedMs(),
-      objectiveId: this.objectiveId,
+      objectiveId: this.deps.objectiveId,
       kind,
       payload,
       ...(options.sectionId !== undefined ? { sectionId: options.sectionId } : {}),
       ...(options.origin !== undefined ? { origin: options.origin } : {}),
     };
     this.log.push(event as unknown as AnySessionEvent);
-    this.store.append(this.sessionId, event as unknown as AnySessionEvent);
+    this.deps.store.append(this.sessionId, event as unknown as AnySessionEvent);
     return event;
   }
 
@@ -65,18 +69,9 @@ export class Recorder {
   export(thresholdVersion: string, includeText: boolean): SessionExport {
     const events = this.log.map((event) => {
       if (includeText || event.kind !== "reflection") return event;
-      return { ...event, payload: { ...event.payload, text: null } } as AnySessionEvent;
+      return { ...event, payload: { ...event.payload, text: null } };
     });
     return { format: "calm-srl-session", version: 1, sessionId: this.sessionId, thresholdVersion, events };
-  }
-}
-
-export class MemoryStore implements EventStore {
-  readonly stored = new Map<string, AnySessionEvent[]>();
-  append(sessionId: string, event: AnySessionEvent): void {
-    const list = this.stored.get(sessionId) ?? [];
-    list.push(event);
-    this.stored.set(sessionId, list);
   }
 }
 

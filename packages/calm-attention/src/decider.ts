@@ -2,7 +2,7 @@ import type { TriggerConfig } from "./config";
 import type { GazeFeatures } from "./events";
 
 /** A proposal to offer a neutral check-in. It is never a claim about what the learner is thinking. */
-export interface Verdict {
+export type Verdict = {
   propose: boolean;
   /** The decider's own probability that a check-in is appropriate, or null for a rule with no score. */
   score: number | null;
@@ -13,7 +13,7 @@ export interface Verdict {
  * calibration, cooldown, rate limit, prompts on screen), so a decider can only propose.
  * `verdict` is synchronous: a slow decider answers from its latest completed result and null until then.
  */
-export interface Decider {
+export type Decider = {
   /** Logged with every decision, so an export says which rule or model produced it. */
   readonly id: string;
   verdict(nowMs: number, features: GazeFeatures): Verdict | null;
