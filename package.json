@@ -22,6 +22,17 @@
   },
   "packageManager": "npm@11.6.2",
   "devDependencies": {
-    "turbo": "^2.7.2"
+    "@eslint/js": "^10",
+    "eslint": "^10",
+    "eslint-config-airbnb-extended": "^3",
+    "eslint-plugin-sonarjs": "^4",
+    "globals": "^17",
+    "turbo": "^2.7.2",
+    "typescript-eslint": "^8.74.0"
+  },
+  "overrides": {
+    "eslint-config-airbnb-extended": {
+      "eslint": "$eslint"
+    }
   }
 }

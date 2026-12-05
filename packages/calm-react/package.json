@@ -9,7 +9,10 @@
     ".": "./src/index.ts"
   },
   "types": "./src/index.ts",
-  "files": ["src", "!src/**/*.test.*"],
+  "files": [
+    "src",
+    "!src/**/*.test.*"
+  ],
   "scripts": {
     "lint": "eslint --max-warnings 0",
     "type-check": "eslint --max-warnings 0 && tsc --noEmit",
@@ -27,15 +30,15 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9",
+    "@eslint/js": "^10",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-plugin-react-hooks": "^6",
-    "globals": "^16",
+    "eslint": "^10",
+    "eslint-plugin-react-hooks": "^7",
+    "globals": "^17",
     "jsdom": "^29.1.1",
     "katex": "^0.16.27",
     "react": "19.2.3",
@@ -47,7 +50,7 @@
     "remark-math": "^6.0.0",
     "tailwind-merge": "^3.4.0",
     "typescript": "^5",
-    "typescript-eslint": "^8",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.8"
   }
 }
