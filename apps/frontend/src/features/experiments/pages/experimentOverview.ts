@@ -13,8 +13,8 @@ import type {
  * version id (truncated) for identification, and the approval date for recency.
  */
 function splitBaselineLabel(
-  label: string | null | undefined,
-): { versionId: string; approved: string } | null {
+  label: null | string | undefined,
+): null | { approved: string; versionId: string; } {
   if (!label) return null;
   const idx = label.indexOf(" · ");
   if (idx > 0 && /^lpv-/i.test(label)) {
@@ -39,7 +39,7 @@ export function lastActivityIso(experiment: ExperimentDetail): string | undefine
 
 type Baseline = NonNullable<ReturnType<typeof splitBaselineLabel>>;
 
-function approvedValue(baseline: Baseline | null, approvedBy: string | null | undefined): string {
+function approvedValue(baseline: Baseline | null, approvedBy: null | string | undefined): string {
   if (!baseline?.approved) return "baseline not selected";
   return approvedBy ? `${baseline.approved} · by ${approvedBy}` : baseline.approved;
 }
@@ -84,18 +84,18 @@ function unmetPreconditions(
   return missing;
 }
 
-export type StreamStatus = "ready" | "blocked" | "in_progress" | "complete";
+export type StreamStatus = "blocked" | "complete" | "in_progress" | "ready";
 
 export type Stream = {
-  letter: string;
-  title: string;
-  measures: string;
-  href: string;
-  status: StreamStatus;
   detail: string;
+  href: string;
+  letter: string;
+  measures: string;
+  status: StreamStatus;
+  title: string;
 };
 
-type StatusDetail = { status: StreamStatus; detail: string };
+type StatusDetail = { detail: string; status: StreamStatus; };
 
 /**
  * C4 is the classroom teacher's gate only: they review and edit the C3 base pack (each edit

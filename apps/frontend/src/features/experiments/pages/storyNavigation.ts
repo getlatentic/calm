@@ -1,14 +1,14 @@
 import type { ExperimentSummary } from "../lib/experiments";
 
 export type SchemeGroup = {
+  experiments: ExperimentSummary[];
   key: string;
   label: string;
   subtitle: string;
-  experiments: ExperimentSummary[];
 };
 
 /** Maps an experiment status string to a Badge variant. */
-export function statusVariant(status: string): "success" | "warning" | "destructive" | "secondary" {
+export function statusVariant(status: string): "destructive" | "secondary" | "success" | "warning" {
   const value = status.toLowerCase();
   if (value.includes("fail")) return "destructive";
   if (value.includes("run") || value.includes("queue")) return "warning";

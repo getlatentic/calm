@@ -6,8 +6,8 @@ const REVIEW_WORD = {
 
 type MadeItem = {
   id: string;
-  type: string;
   review_status: keyof typeof REVIEW_WORD;
+  type: string;
 };
 
 export type MadeMaterialRow = { id: string; name: string; standing: string };
@@ -29,7 +29,7 @@ type LessonContentItem = MadeItem & { level: string };
 /** The class-level materials made from a plan, which an approval's withdrawal leaves as they are. */
 export function classMaterialRowsOf(
   items: readonly LessonContentItem[],
-  types: readonly { type: string; label: string }[],
+  types: readonly { label: string; type: string; }[],
 ): MadeMaterialRow[] {
   const labels = new Map(types.map((info) => [info.type, info.label]));
   return madeMaterialRowsOf(

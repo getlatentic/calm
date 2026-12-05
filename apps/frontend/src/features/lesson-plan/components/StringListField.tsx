@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useState } from "react";
 
 import { Input } from "@/shared/components/ui/input";
 import { Row } from "@/shared/components/ui/Layout";
@@ -21,7 +21,7 @@ function ListRow({ item, onEdit, onRemove }: { item: string; onEdit: (text: stri
 }
 
 /** The field a new line is typed in, added with the button or Enter. */
-function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: string) => void }) {
+function AddRow({ placeholder, onAdd }: { onAdd: (text: string) => void; placeholder: string; }) {
   const [draftNew, setDraftNew] = useState("");
   const add = () => {
     if (!draftNew.trim()) return;
@@ -36,8 +36,8 @@ function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: str
   return (
     <Row gap={2}>
       <Input
-        value={draftNew}
         placeholder={placeholder}
+        value={draftNew}
         onChange={(event) => setDraftNew(event.target.value)}
         onKeyDown={addOnEnter}
       />
@@ -55,8 +55,8 @@ export function StringListField({
   onChange,
   ruled = false,
 }: {
-  label: string;
   items: string[];
+  label: string;
   onChange: (items: string[]) => void;
   /** Sets the field off from the one above with a rule. */
   ruled?: boolean;

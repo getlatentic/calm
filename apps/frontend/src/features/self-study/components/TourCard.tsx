@@ -1,19 +1,20 @@
 import type { Topic } from "@/features/self-study/api/selfStudy";
-import { tourOptionsView, type TourOptionsView } from "@/features/self-study/services/tourOptions";
-import { assertNever } from "@/shared/lib/assertNever";
-import { Button } from "@/shared/components/ui/button";
 
-import { LessonOption, LessonOptions, LessonOptionSkeleton, TourBackdrop, TourDialog, TourEyebrow, TourIntro, TourSubheading, TourTitle } from "./TourCardParts";
+import { tourOptionsView, type TourOptionsView } from "@/features/self-study/services/tourOptions";
+import { Button } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
+
 import { ErrorText } from "./Text";
+import { LessonOption, LessonOptions, LessonOptionSkeleton, TourBackdrop, TourDialog, TourEyebrow, TourIntro, TourSubheading, TourTitle } from "./TourCardParts";
 
 type Props = {
   offer: {
-    /** The lessons to start from; the first three are offered. */
-    topics: readonly Topic[];
+    failed: boolean;
     loading: boolean;
     /** The lesson being opened, while it opens. */
-    opening: string | null;
-    failed: boolean;
+    opening: null | string;
+    /** The lessons to start from; the first three are offered. */
+    topics: readonly Topic[];
   };
   onPick: (planVersionId: string) => void;
   onSkip: () => void;
@@ -21,7 +22,7 @@ type Props = {
 
 const OFFERED = 3;
 
-function OfferedLessons({ view, onPick }: { view: TourOptionsView; onPick: (planVersionId: string) => void }) {
+function OfferedLessons({ view, onPick }: { onPick: (planVersionId: string) => void; view: TourOptionsView; }) {
   switch (view.kind) {
     case "loading":
       return Array.from({ length: view.count }, (_, index) => <LessonOptionSkeleton key={index} />);
@@ -52,7 +53,7 @@ export function TourCard({ offer, onPick, onSkip }: Props) {
           <OfferedLessons view={options} onPick={onPick} />
         </LessonOptions>
         {failed && <ErrorText>That lesson couldn’t be opened just now. Please try again.</ErrorText>}
-        <Button variant="ghost" className="justify-self-start px-0 hover:bg-transparent" onClick={onSkip} data-testid="tour-skip">
+        <Button className="justify-self-start px-0 hover:bg-transparent" data-testid="tour-skip" variant="ghost" onClick={onSkip}>
           Skip, I’ll look around
         </Button>
       </TourDialog>

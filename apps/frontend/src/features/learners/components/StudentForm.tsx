@@ -5,23 +5,24 @@ import { CardDescription, CardTitle } from "@/shared/components/ui/card";
 import { FieldError } from "@/shared/components/ui/field";
 
 import type { LearnerFormState } from "../types";
+
 import { FormCard, FormFooter, FormSections } from "./StudentFormParts";
 import {
   ClassificationSection,
   IdentitySection,
   PersonalizationSection,
-  SubjectSection,
   type SubjectModel,
+  SubjectSection,
 } from "./StudentFormSections";
 
 /** Whether a save is running, which learner is edited (null for a new one) and what went wrong. */
-type FormStatus = { isBusy: boolean; selectedLearnerId: string | null; formError: string | null };
+type FormStatus = { formError: null | string; isBusy: boolean; selectedLearnerId: null | string; };
 
 type StudentFormProps = {
+  classOptions: { label: string; value: string; }[];
   form: UseFormReturn<LearnerFormState>;
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
   status: FormStatus;
-  classOptions: { value: string; label: string }[];
   subjects: SubjectModel;
 };
 
@@ -47,14 +48,14 @@ export function StudentForm({ form, onSubmit, status, classOptions, subjects }: 
       <form onSubmit={onSubmit}>
         <FormSections>
           <IdentitySection form={form} isNewLearner={isNewLearner} />
-          <ClassificationSection form={form} classOptions={classOptions} />
+          <ClassificationSection classOptions={classOptions} form={form} />
           <SubjectSection form={form} subjects={subjects} />
           <PersonalizationSection form={form} />
           {status.formError && <FieldError>{status.formError}</FieldError>}
         </FormSections>
 
         <FormFooter>
-          <Button className="w-full md:w-auto" type="submit" disabled={status.isBusy}>
+          <Button className="w-full md:w-auto" disabled={status.isBusy} type="submit">
             {submitLabel(status)}
           </Button>
         </FormFooter>

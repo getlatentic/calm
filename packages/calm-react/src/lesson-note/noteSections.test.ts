@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LessonStepStructured } from "../blocks/lesson-schema";
+
 import { layoutOptions, noteSectionViews, stepLabel } from "./noteSections";
 
 const step = (id: string, title: string) => ({ step_id: id, type: "t", title }) as LessonStepStructured;

@@ -16,7 +16,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 
 export function LinkedCard({ children }: { children: ReactNode }) {
   return (
-    <Card size="sm" className="h-full transition-colors group-hover:border-primary">
+    <Card className="h-full transition-colors group-hover:border-primary" size="sm">
       <CardContent>{children}</CardContent>
     </Card>
   );
@@ -27,6 +27,6 @@ const GRID_CLASS: Record<2 | 3, string> = {
   3: "grid gap-4 md:grid-cols-3",
 };
 
-export function CardGrid({ columns, children }: { columns: 2 | 3; children: ReactNode }) {
+export function CardGrid({ columns, children }: { children: ReactNode; columns: 2 | 3; }) {
   return <ul className={GRID_CLASS[columns]}>{children}</ul>;
 }

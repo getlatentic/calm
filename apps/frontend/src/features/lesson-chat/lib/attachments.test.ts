@@ -5,9 +5,9 @@ import {
   changingLine,
   effectiveAttached,
   isAttached,
+  type Material,
   requestOf,
   toggled,
-  type Material,
 } from "./attachments";
 
 const deck: Material = {

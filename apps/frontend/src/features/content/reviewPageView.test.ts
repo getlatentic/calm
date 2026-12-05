@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { agentNoteView, planBesideView, provenanceLine, reviewFlags, reviewPageView, reviewTitle } from "./reviewPageView";
 import type { ContentItem } from "./types";
+
+import { agentNoteView, planBesideView, provenanceLine, reviewFlags, reviewPageView, reviewTitle } from "./reviewPageView";
 
 const item = (extra: Record<string, unknown> = {}) =>
   ({ type: "lesson-note", level: "class", version: 2, read_only: false, review_status: "pending", provenance: {}, ...extra }) as unknown as ContentItem;

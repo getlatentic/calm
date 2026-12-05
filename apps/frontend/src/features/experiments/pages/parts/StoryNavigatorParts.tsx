@@ -5,7 +5,8 @@ import { buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import type { ExperimentSummary } from "../../lib/experiments";
-import { statusVariant, type SchemeGroup } from "../storyNavigation";
+
+import { type SchemeGroup, statusVariant } from "../storyNavigation";
 import { Panel } from "./Panel";
 import { MutedText } from "./Text";
 
@@ -45,8 +46,8 @@ function ExperimentRow({ experiment }: { experiment: ExperimentSummary }) {
       <div className="flex items-center gap-2">
         <Badge variant={statusVariant(experiment.status)}>{experiment.status}</Badge>
         <Link
-          href={`/research/experiments/${experiment.experiment_id}/story`}
           className={buttonVariants({ size: "sm" })}
+          href={`/research/experiments/${experiment.experiment_id}/story`}
         >
           Open story →
         </Link>

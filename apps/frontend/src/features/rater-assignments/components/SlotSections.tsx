@@ -2,6 +2,13 @@ import { useMemo, useState } from "react";
 
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
+import type {
+  AuditAssignmentSlot,
+  H1AssignmentSlot,
+  H2AssignmentSlot,
+  RaterOption,
+} from "../types";
+
 import { useAssignAudit, useAssignH1, useAssignH2 } from "../hooks/useRaterAssignments";
 import {
   auditCount,
@@ -12,12 +19,6 @@ import {
   parseAuditRole,
   ratersCount,
 } from "../lib/slotView";
-import type {
-  AuditAssignmentSlot,
-  H1AssignmentSlot,
-  H2AssignmentSlot,
-  RaterOption,
-} from "../types";
 import {
   AssignmentSection,
   CountedSection,
@@ -36,7 +37,7 @@ import {
 import { RaterChips } from "./RaterChips";
 import { availableRaters, RATER_SELECT_CLASS, RaterPicker } from "./RaterPicker";
 
-type AuditRole = "rater" | "adjudicator";
+type AuditRole = "adjudicator" | "rater";
 
 const AUDIT_ROLE_OPTIONS = [
   { value: "rater", label: "As rater" },
@@ -49,8 +50,8 @@ function H1SlotSection({
   raters,
 }: {
   experimentId: string;
-  slot: H1AssignmentSlot;
   raters: RaterOption[];
+  slot: H1AssignmentSlot;
 }) {
   const assign = useAssignH1(experimentId);
   const atCapacity = isAtCapacity(slot);
@@ -58,11 +59,11 @@ function H1SlotSection({
     assign.mutate({ raterId, lessonPeriodId: slot.lesson_period_id });
 
   return (
-    <CountedSection title={lessonHeading(slot.lesson_title)} count={ratersCount(slot)}>
+    <CountedSection count={ratersCount(slot)} title={lessonHeading(slot.lesson_title)}>
       <RaterChips raters={slot.raters} />
       <RaterPicker
-        options={availableRaters(raters, slot.raters)}
         disabled={atCapacity}
+        options={availableRaters(raters, slot.raters)}
         pending={assign.isPending}
         onAssign={assignTo}
       />
@@ -76,8 +77,8 @@ export function H1Section({
   raters,
 }: {
   experimentId: string;
-  slot: H1AssignmentSlot | null;
   raters: RaterOption[];
+  slot: H1AssignmentSlot | null;
 }) {
   if (slot === null) {
     return (
@@ -89,7 +90,7 @@ export function H1Section({
       </AssignmentSection>
     );
   }
-  return <H1SlotSection experimentId={experimentId} slot={slot} raters={raters} />;
+  return <H1SlotSection experimentId={experimentId} raters={raters} slot={slot} />;
 }
 
 function H2SlotCard({
@@ -98,8 +99,8 @@ function H2SlotCard({
   raters,
 }: {
   experimentId: string;
-  slot: H2AssignmentSlot;
   raters: RaterOption[];
+  slot: H2AssignmentSlot;
 }) {
   const assign = useAssignH2(experimentId);
   const name = learnerName(slot);
@@ -122,8 +123,8 @@ function H2SlotCard({
       </SlotRaters>
       <SlotActions>
         <RaterPicker
-          options={availableRaters(raters, slot.raters)}
           disabled={atCapacity}
+          options={availableRaters(raters, slot.raters)}
           pending={assign.isPending}
           onAssign={assignTo}
         />
@@ -138,8 +139,8 @@ export function H2Section({
   raters,
 }: {
   experimentId: string;
-  slots: H2AssignmentSlot[];
   raters: RaterOption[];
+  slots: H2AssignmentSlot[];
 }) {
   if (slots.length === 0) {
     return (
@@ -155,7 +156,7 @@ export function H2Section({
     <AssignmentSection title="H2 · Focal cases">
       <SlotList>
         {slots.map((slot) => (
-          <H2SlotCard key={slot.focal_case_id} experimentId={experimentId} slot={slot} raters={raters} />
+          <H2SlotCard key={slot.focal_case_id} experimentId={experimentId} raters={raters} slot={slot} />
         ))}
       </SlotList>
     </AssignmentSection>
@@ -166,16 +167,16 @@ function AuditRoleSelect({
   role,
   onRole,
 }: {
-  role: AuditRole;
   onRole: (role: AuditRole) => void;
+  role: AuditRole;
 }) {
   return (
     <OptionSelect
       aria-label="Assign as"
       className={RATER_SELECT_CLASS}
-      onValueChange={(next) => onRole(parseAuditRole(next))}
       options={AUDIT_ROLE_OPTIONS}
       value={role}
+      onValueChange={(next) => onRole(parseAuditRole(next))}
     />
   );
 }
@@ -187,9 +188,9 @@ function AuditSlotCard({
   raters,
 }: {
   experimentId: string;
-  slot: AuditAssignmentSlot;
   index: number;
   raters: RaterOption[];
+  slot: AuditAssignmentSlot;
 }) {
   const assign = useAssignAudit(experimentId);
   const [role, setRole] = useState<AuditRole>("rater");
@@ -216,8 +217,8 @@ function AuditSlotCard({
       <SlotActions inline>
         <AuditRoleSelect role={role} onRole={setRole} />
         <RaterPicker
-          options={availableRaters(raters, taken)}
           disabled={targetFull}
+          options={availableRaters(raters, taken)}
           pending={assign.isPending}
           onAssign={assignTo}
         />
@@ -232,8 +233,8 @@ export function AuditSection({
   raters,
 }: {
   experimentId: string;
-  slots: AuditAssignmentSlot[];
   raters: RaterOption[];
+  slots: AuditAssignmentSlot[];
 }) {
   if (slots.length === 0) {
     return (
@@ -249,9 +250,9 @@ export function AuditSection({
           <AuditSlotCard
             key={slot.audit_item_id}
             experimentId={experimentId}
-            slot={slot}
             index={index}
             raters={raters}
+            slot={slot}
           />
         ))}
       </SlotList>

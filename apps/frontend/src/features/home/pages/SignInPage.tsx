@@ -1,19 +1,19 @@
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
+import { safeNext } from "@/shared/auth/googleSignIn";
 import {
   SignInDivider,
   SignInHeading,
   SignInLayout,
 } from "@/shared/components/site/SignInLayout";
-import { safeNext } from "@/shared/auth/googleSignIn";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { cn } from "@/shared/lib/utils";
 import { Link, useRouter, useSearchParams } from "@/shared/router";
 
 import { GoogleButton } from "../components/landing/GoogleButton";
 import { ProductStack } from "../components/landing/ProductStack";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
-import { buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
 
 const SIGN_IN_PROBLEMS: Record<string, string> = {
   failed: "Google sign-in did not finish. Try again.",
@@ -27,7 +27,7 @@ function SignInChoices({ children }: { children: ReactNode }) {
 
 function SignInProblem({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" data-testid="sign-in-error" className="text-sm font-medium text-destructive">
+    <p className="text-sm font-medium text-destructive" data-testid="sign-in-error" role="alert">
       {children}
     </p>
   );
@@ -51,16 +51,16 @@ export default function SignInPage() {
       <SignInHeading title="Sign in to CALM" />
       <SignInChoices>
         <GoogleButton
-          onClick={google.signIn}
           busy={google.busy}
-          label="Continue with Google"
           className="w-full text-base"
+          label="Continue with Google"
+          onClick={google.signIn}
         />
         {problem && <SignInProblem>{problem}</SignInProblem>}
         <SignInDivider />
         <Link
-          href="/student"
           className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full")}
+          href="/student"
         >
           Sign in as a student
         </Link>

@@ -7,18 +7,18 @@ import { tipPlacement } from "../services/tipPlacement";
 import { Spotlight, TipBody, TipCard, TipCount, TipFooter, TipTitle } from "./TourTipParts";
 
 export type TipContent = {
-  title: string;
   body: string;
   /** "1 of 2" and so on. */
   count: string;
   /** Under the target (for the panel) or above it (for the corner launcher). */
-  place: "below" | "above";
+  place: "above" | "below";
+  title: string;
 };
 
 type Props = {
-  target: RefObject<HTMLElement | null>;
   content: TipContent;
   onDone: () => void;
+  target: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -35,12 +35,12 @@ export function TourTip({ target, content, onDone }: Props) {
   return (
     <>
       <Spotlight box={box} />
-      <TipCard title={title} position={position}>
+      <TipCard position={position} title={title}>
         <TipTitle>{title}</TipTitle>
         <TipBody>{body}</TipBody>
         <TipFooter>
           <TipCount>{count}</TipCount>
-          <Button size="sm" onClick={onDone} data-testid="tour-tip-done">
+          <Button data-testid="tour-tip-done" size="sm" onClick={onDone}>
             Got it
           </Button>
         </TipFooter>

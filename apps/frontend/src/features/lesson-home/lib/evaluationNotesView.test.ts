@@ -4,7 +4,7 @@ import type { StudySource } from "@/features/class-evidence/api/studyResults";
 
 import { resolveEvaluationNotes } from "./evaluationNotesView";
 
-const source = (id: string, noteId: string | null, noteFits: boolean): StudySource => ({
+const source = (id: string, noteId: null | string, noteFits: boolean): StudySource => ({
   plan_version_id: `pv${id}`,
   lesson_title: `Lesson ${id}`,
   learners: 1,

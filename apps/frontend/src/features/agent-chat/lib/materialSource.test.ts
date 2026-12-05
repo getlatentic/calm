@@ -19,7 +19,7 @@ it("materials are made from the latest approved plan version, and none without o
   expect(approvedVersionOf([version("V1", "draft", "2026-11-01")])).toBeNull();
 });
 
-const content = (id: string, type: string, at: string, student: string | null = null) =>
+const content = (id: string, type: string, at: string, student: null | string = null) =>
   ({ id, type, created_at: at, student_id: student }) as ContentSummary;
 
 it("the class's latest copy of the type, never a learner's", () => {

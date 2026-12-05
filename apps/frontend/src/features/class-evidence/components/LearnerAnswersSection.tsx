@@ -1,9 +1,11 @@
 import type { ReactElement } from "react";
+
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { LearnerAnswer, LearnerAnswers } from "../api/studyResults";
+
 import { useLearnerAnswers } from "../hooks/useStudyResults";
 import { answerFacts } from "../lib/answerFacts";
 import { resolveAnswersView } from "../lib/evidenceViews";
@@ -58,19 +60,19 @@ export function LearnerAnswersSection({
 }: {
   lessonPeriodId: string;
   studentId: string;
-}): ReactElement | null {
+}): null | ReactElement {
   const request = useLearnerAnswers(lessonPeriodId, studentId);
   const view = resolveAnswersView({ isLoading: request.isLoading, isError: request.isError, data: request.data });
 
   switch (view.kind) {
-    case "loading":
-      return <ContentSkeleton label="Loading their answers" />;
-    case "failed":
-      return <ErrorMessage>Couldn&apos;t load their answers.</ErrorMessage>;
-    case "none":
-      return null;
     case "answers":
       return <AnswersBlock answers={view.answers} />;
+    case "failed":
+      return <ErrorMessage>Couldn&apos;t load their answers.</ErrorMessage>;
+    case "loading":
+      return <ContentSkeleton label="Loading their answers" />;
+    case "none":
+      return null;
     default:
       return assertNever(view);
   }

@@ -3,16 +3,16 @@ import type { LearnerToday } from "./studentLessons";
 
 /** What the to-do tab draws: an empty note, or the lesson to act on with its notes and earlier tests. */
 export type ToDoView =
-  | { kind: "nothing" }
   | {
-      kind: "now";
-      now: SyllabusLesson;
-      notes: SyllabusLesson[];
-      showNotes: boolean;
       earlier: SyllabusLesson[];
-      showEarlier: boolean;
       earlierCount: number;
-    };
+      kind: "now";
+      notes: SyllabusLesson[];
+      now: SyllabusLesson;
+      showEarlier: boolean;
+      showNotes: boolean;
+    }
+  | { kind: "nothing" };
 
 export function resolveToDoView(today: LearnerToday): ToDoView {
   if (!today.now) return { kind: "nothing" };

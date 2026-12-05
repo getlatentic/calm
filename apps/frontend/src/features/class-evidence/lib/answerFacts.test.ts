@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { LearnerAnswer } from "../api/studyResults";
+
 import { answerFacts } from "./answerFacts";
 
 const answer = (fields: Partial<LearnerAnswer>) => ({ correct: false, student_answer: "24", ...fields }) as LearnerAnswer;

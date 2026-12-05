@@ -1,4 +1,5 @@
 import type { SessionState } from "@calm/attention";
+
 import { expect, it } from "vitest";
 
 import { askPlaceholder, canRefocus, checkinHeading } from "./readingScreen";

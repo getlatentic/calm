@@ -5,9 +5,9 @@ import { EvaluationReviewPackStep } from "../types";
 import { EmptyStep, StepBlock, StepBlocks, StepHeader } from "./ReviewPackParts";
 
 type ReviewPackStepCardProps = {
+  anchorId?: string;
   step: EvaluationReviewPackStep;
   tone?: "base" | "candidate";
-  anchorId?: string;
 };
 
 const toneClassName = {
@@ -31,7 +31,7 @@ export function ReviewPackStepCard({
       className={`rounded-none border border-border p-5 ${toneClassName[tone]}`}
       id={anchorId}
     >
-      <StepHeader title={title} minutes={step.estimated_minutes} />
+      <StepHeader minutes={step.estimated_minutes} title={title} />
       {hasBlocks && (
         <StepBlocks>
           {blocks.map((block, index) => (

@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 
+import { Notice } from "@/features/evaluation/components/Notice";
 import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
 
-import { Notice } from "@/features/evaluation/components/Notice";
-
-import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
-import { judgementCell, raterColumns, raterSetView, scoreCell, type RatingCell } from "./ratingCells";
+import { judgementCell, raterColumns, raterSetView, type RatingCell, scoreCell } from "./ratingCells";
 import { cellOf, ratersOf } from "./ratingGrid";
+import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
 import {
   ComparativeJudgement,
   CriterionScore,
@@ -19,7 +18,7 @@ export function raterNames(documents: RatingDocument[]): Map<string, string> {
   return new Map(documents.map((document) => [document.rater, document.rater_name]));
 }
 
-function Comment({ text }: { text: string | null }) {
+function Comment({ text }: { text: null | string }) {
   return text ? <p className="mt-0.5 text-xs text-muted-foreground">{text}</p> : null;
 }
 
@@ -47,14 +46,14 @@ function RaterGrid({
   criteria,
   cell,
 }: {
-  raters: string[];
-  names: Map<string, string>;
-  criteria: InstrumentCriterion[];
   cell: (rater: string, criterionId: string) => ReactNode;
+  criteria: InstrumentCriterion[];
+  names: Map<string, string>;
+  raters: string[];
 }) {
   return (
     <ScrollTable fixed>
-      <ColumnHeads label="Criterion" columns={raterColumns(raters, names)} />
+      <ColumnHeads columns={raterColumns(raters, names)} label="Criterion" />
       <TableBody>
         {criteria.map((criterion) => (
           <TableRow key={criterion.id}>
@@ -77,17 +76,17 @@ export function ObjectiveScores({
   criteria,
   names,
 }: {
-  scores: CriterionScore[];
   criteria: InstrumentCriterion[];
   names: Map<string, string>;
+  scores: CriterionScore[];
 }) {
   if (scores.length === 0) return <Notice>No scores.</Notice>;
   return (
     <RaterGrid
-      raters={ratersOf(scores)}
-      names={names}
-      criteria={criteria}
       cell={(rater, criterionId) => <CellContent cell={scoreCell(cellOf(scores, rater, criterionId))} />}
+      criteria={criteria}
+      names={names}
+      raters={ratersOf(scores)}
     />
   );
 }
@@ -98,17 +97,17 @@ export function ObjectiveJudgements({
   criteria,
   names,
 }: {
-  judgements: ComparativeJudgement[];
   criteria: InstrumentCriterion[];
+  judgements: ComparativeJudgement[];
   names: Map<string, string>;
 }) {
   if (judgements.length === 0) return <Notice>No comparison.</Notice>;
   return (
     <RaterGrid
-      raters={ratersOf(judgements)}
-      names={names}
-      criteria={criteria}
       cell={(rater, criterionId) => <CellContent cell={judgementCell(cellOf(judgements, rater, criterionId))} />}
+      criteria={criteria}
+      names={names}
+      raters={ratersOf(judgements)}
     />
   );
 }

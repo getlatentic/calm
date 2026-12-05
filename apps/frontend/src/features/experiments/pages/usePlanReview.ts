@@ -2,8 +2,8 @@ import { useState } from "react";
 
 import { useManualEdit } from "@/features/lesson-plan/hooks/useManualEdit";
 import {
-  usePlanGenerator,
   type PlanGenerationResponse,
+  usePlanGenerator,
 } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { useTextSelection } from "@/features/lesson-plan/hooks/useTextSelection";
 import { useRouter } from "@/shared/router";

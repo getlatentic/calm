@@ -1,28 +1,29 @@
 import { Button } from "@/shared/components/ui/button";
 
-import { ErrorNote } from "./ExperimentText";
-import { GateActions, GateCard, GateText, TextLink } from "./GateCard";
-import { useCreateAssessment, useSendAssessment } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
+
+import { useCreateAssessment, useSendAssessment } from "../hooks/useExperiments";
 import { assertNever } from "../lib/assertNever";
 import { resolveAssessmentGate } from "../lib/teacherGates";
+import { ErrorNote } from "./ExperimentText";
+import { GateActions, GateCard, GateText, TextLink } from "./GateCard";
 
 function CreateAssessmentCard({
   experimentId,
   create,
 }: {
-  experimentId: string;
   create: ReturnType<typeof useCreateAssessment>;
+  experimentId: string;
 }) {
   return (
-    <GateCard tone="plain" eyebrowTone="primary" eyebrow="Assessment · ready to create">
+    <GateCard eyebrow="Assessment · ready to create" eyebrowTone="primary" tone="plain">
       <GateText>
         Create the short assessment your students will take. Their answers shape each
         student&apos;s personalised revision note.
       </GateText>
       {create.isError && <ErrorNote>Couldn&apos;t create it — please try again.</ErrorNote>}
       <GateActions>
-        <Button variant="secondary" isLoading={create.isPending} onClick={() => create.mutate()}>
+        <Button isLoading={create.isPending} variant="secondary" onClick={() => create.mutate()}>
           Create the assessment
         </Button>
         <TextLink href={`/app/experiment-plans/${experimentId}/classwork`}>
@@ -41,7 +42,7 @@ function SendAssessmentCard({
   send: ReturnType<typeof useSendAssessment>;
 }) {
   return (
-    <GateCard tone="warning" eyebrowTone="warning" eyebrow="Assessment · ready to send">
+    <GateCard eyebrow="Assessment · ready to send" eyebrowTone="warning" tone="warning">
       <GateText>
         Your assessment is ready. Send it to your students when you want them to take it —
         until then it stays hidden from them.
@@ -69,18 +70,18 @@ export function ExperimentAssessmentGate({
   experiment,
   assessment,
 }: {
-  experiment: ExperimentSummary;
   assessment: { ready: boolean; sent: boolean };
+  experiment: ExperimentSummary;
 }) {
   const create = useCreateAssessment(experiment.plan_version_id);
   const send = useSendAssessment(experiment.experiment_id, experiment.plan_version_id);
   const view = resolveAssessmentGate(experiment, assessment);
 
   switch (view.kind) {
+    case "create":
+      return <CreateAssessmentCard create={create} experimentId={experiment.experiment_id} />;
     case "hidden":
       return null;
-    case "create":
-      return <CreateAssessmentCard experimentId={experiment.experiment_id} create={create} />;
     case "send":
       return <SendAssessmentCard experimentId={experiment.experiment_id} send={send} />;
     default:

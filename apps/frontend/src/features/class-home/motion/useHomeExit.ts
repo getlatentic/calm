@@ -1,5 +1,6 @@
-import gsap from "gsap";
 import type { RefObject } from "react";
+
+import gsap from "gsap";
 
 import { useRouter } from "@/shared/router";
 

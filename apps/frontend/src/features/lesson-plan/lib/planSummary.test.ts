@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
-
 import type { LessonStepStructured } from "@calm/react";
+
+import { expect, it } from "vitest";
 
 import { planSubtitle, timelineOf, totalMinutes } from "./planSummary";
 

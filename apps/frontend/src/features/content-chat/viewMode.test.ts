@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Line } from "./transcript";
+
 import { viewMode } from "./viewMode";
 
 type ViewLine = Extract<Line, { from: "view" }>;

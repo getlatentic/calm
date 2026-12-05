@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import { Status, StatusMark } from "./StatusMark";
 
-afterEach(cleanup);
 
 it("names a lone mark so a screen reader can read the state", () => {
   render(<StatusMark kind="needsYou" />);

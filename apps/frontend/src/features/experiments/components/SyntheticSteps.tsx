@@ -25,7 +25,7 @@ const HINT_COLOR = {
   warning: "text-warning",
 } as const;
 
-export function StepHint({ tone = "muted", children }: { tone?: keyof typeof HINT_COLOR; children: ReactNode }) {
+export function StepHint({ tone = "muted", children }: { children: ReactNode; tone?: keyof typeof HINT_COLOR; }) {
   return (
     <p className={`pl-9 text-[11px] ${HINT_COLOR[tone]}`}>
       {children}

@@ -9,9 +9,9 @@ export function Section({
   aside,
   children,
 }: {
-  title: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
+  title: ReactNode;
 }) {
   const hasAside = Boolean(aside);
   return (

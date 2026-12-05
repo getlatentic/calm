@@ -1,8 +1,10 @@
 import type { AnySessionEvent, LessonManifest } from "@calm/attention";
+
 import { expect, it } from "vitest";
 
-import { eventRows, numberedSteps, sessionDataView, stepLines } from "./sessionDataView";
 import type { StoryStep } from "./sessionStory";
+
+import { eventRows, numberedSteps, sessionDataView, stepLines } from "./sessionDataView";
 
 const manifest = { actions: [] } as unknown as LessonManifest;
 const event = (eventId: string, kind: string, tsMs: number) => ({ eventId, kind, tsMs, payload: { thresholds: {} } }) as unknown as AnySessionEvent;

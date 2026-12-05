@@ -1,4 +1,5 @@
 import type { H1Packet } from "../hooks/useRaterPacket";
+
 import { h1WorkspaceHeading } from "../services/h1PacketView";
 import { H1RubricForm } from "./H1RubricForm";
 import {
@@ -26,29 +27,29 @@ export function H1PacketWorkspace({ packet }: { packet: H1Packet }) {
         <SummaryActions>
           <WorksheetButton
             isLoading={packet.isDownloadingWorksheet}
-            onDownload={packet.downloadWorksheet}
             size="sm"
+            onDownload={packet.downloadWorksheet}
           />
-          <PacketBriefButton onOpen={packet.reopenBrief} size="sm" />
+          <PacketBriefButton size="sm" onOpen={packet.reopenBrief} />
         </SummaryActions>
       </SummaryBar>
 
       <ReviewArea>
         <NotePane
-          title="Take-home student revision note"
           description="Read the teacher's note and keep the lesson brief available from the header when needed."
+          title="Take-home student revision note"
         >
           <ReviewPackPreview
+            showStepNavigator
             anchorPrefix={`candidate-${detail.evaluation_packet_id}`}
             pack={detail.candidate_pack}
-            showStepNavigator
             tone="candidate"
           />
         </NotePane>
 
         <RatingPane
-          title="Rating"
           description="Score against the lesson objectives and scope while the pack stays in view."
+          title="Rating"
         >
           <H1RubricForm
             detail={detail}

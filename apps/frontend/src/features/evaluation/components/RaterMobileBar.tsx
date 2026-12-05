@@ -1,8 +1,8 @@
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-
 import type { EvaluationHypothesis } from "../types";
+
 import { BAR_CLASS, laneLabel } from "./raterShell";
 
 /** The top bar below the desktop breakpoint: the menu, the lane and the way back to the queue. */
@@ -12,8 +12,8 @@ export function RaterMobileBar({
   isDrawerOpen,
   onOpenDrawer,
 }: {
-  hypothesis: EvaluationHypothesis;
   backHref: string;
+  hypothesis: EvaluationHypothesis;
   isDrawerOpen: boolean;
   onOpenDrawer: () => void;
 }) {
@@ -22,8 +22,8 @@ export function RaterMobileBar({
       <Button
         aria-expanded={isDrawerOpen}
         className={BAR_CLASS}
-        onClick={onOpenDrawer}
         variant="outline"
+        onClick={onOpenDrawer}
       >
         Menu
       </Button>

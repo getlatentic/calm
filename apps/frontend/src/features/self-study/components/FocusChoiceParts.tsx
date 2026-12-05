@@ -10,23 +10,23 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 
 export function SourceOptions({ children }: { children: ReactNode }) {
   return (
-    <div role="radiogroup" aria-label="How to track your gaze" className="grid gap-2.5">
+    <div aria-label="How to track your gaze" className="grid gap-2.5" role="radiogroup">
       {children}
     </div>
   );
 }
 
 export type SourceChoice = {
+  body: string;
+  isDefault: boolean;
+  selected: boolean;
   source: string;
   title: string;
-  body: string;
-  selected: boolean;
-  isDefault: boolean;
 };
 
 type SourceOptionProps = {
-  option: SourceChoice;
   onSelect: () => void;
+  option: SourceChoice;
 }
 
 const OPTION_TONE = {
@@ -50,17 +50,17 @@ export function SourceOption({ option, onSelect }: SourceOptionProps) {
   const radioTone = selected ? RADIO_TONE.selected : RADIO_TONE.idle;
   return (
     <button
-      type="button"
-      role="radio"
       aria-checked={selected}
-      onClick={onSelect}
-      data-testid={`focus-${source}`}
       className={cn(
         "flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-accent/50",
         optionTone,
       )}
+      data-testid={`focus-${source}`}
+      role="radio"
+      type="button"
+      onClick={onSelect}
     >
-      <span className={cn("mt-0.5 size-4 shrink-0 rounded-full border bg-surface", radioTone)} aria-hidden />
+      <span aria-hidden className={cn("mt-0.5 size-4 shrink-0 rounded-full border bg-surface", radioTone)} />
       <span className="grid gap-0.5">
         <span className="flex items-center gap-2 font-semibold text-ink">
           {title}
@@ -90,11 +90,11 @@ export function AdultConsent({ adult, missing, onChange }: AdultConsentProps) {
           tone,
         )}
       >
-        <Checkbox checked={adult} onCheckedChange={confirm} aria-describedby={hintId} data-testid="focus-adult" />
+        <Checkbox aria-describedby={hintId} checked={adult} data-testid="focus-adult" onCheckedChange={confirm} />
         <span>I am 18 or older and I agree to use my camera for this.</span>
       </Label>
       {missing && (
-        <p id="focus-adult-hint" role="alert" className="px-1 text-[13px] font-semibold text-warning-ink">
+        <p className="px-1 text-[13px] font-semibold text-warning-ink" id="focus-adult-hint" role="alert">
           ↑ Tick this first
         </p>
       )}

@@ -1,5 +1,6 @@
-import { ExplanationBlock } from "@calm/react";
 import type { ContentBlock, LessonStepStructured } from "@calm/react";
+
+import { ExplanationBlock } from "@calm/react";
 
 import {
   Collapsible,
@@ -23,21 +24,21 @@ const rowClass = (mark?: "changed" | "revising") =>
 
 /** What a step row shows: the step, its number, its share of the lesson and whether the agent touched it. */
 export type StepRowView = {
-  step: LessonStepStructured;
+  /** The agent changed this step, or is changing it now. */
+  mark?: "changed" | "revising";
   number: number;
   /** The step's share of the lesson, in percent. */
   share: number;
-  /** The agent changed this step, or is changing it now. */
-  mark?: "changed" | "revising";
+  step: LessonStepStructured;
 };
 
 /** What the step holds when it is open: who does what, and the lesson content. */
-function StepBody({ step, facts }: { step: LessonStepStructured; facts: ReturnType<typeof stepFactsOf> }) {
+function StepBody({ step, facts }: { facts: ReturnType<typeof stepFactsOf>; step: LessonStepStructured; }) {
   return (
     <CollapsibleContent className="flex flex-col gap-4 px-4 pb-5 pl-12">
       <ActivityColumns>
-        <ActivityPoints label="Teacher" items={facts.teacher} />
-        <ActivityPoints label="Students" items={facts.students} />
+        <ActivityPoints items={facts.teacher} label="Teacher" />
+        <ActivityPoints items={facts.students} label="Students" />
       </ActivityColumns>
       {facts.hasContent && (
         <Collapsible>
@@ -72,29 +73,29 @@ export function PlanStepRow({
   open,
   onToggle,
 }: {
-  row: StepRowView;
-  open: boolean;
   onToggle: (open: boolean) => void;
+  open: boolean;
+  row: StepRowView;
 }) {
   const { step, number, share, mark } = row;
   const facts = stepFactsOf(step);
 
   return (
     <Collapsible
-      id={`step-${step.step_id}`}
+      className={rowClass(mark)}
       data-step-id={step.step_id}
+      id={`step-${step.step_id}`}
       open={open}
       onOpenChange={onToggle}
-      className={rowClass(mark)}
     >
       <StepTrigger
-        number={number}
-        title={step.title}
         mark={mark}
-        share={share}
         minutes={facts.minutes}
+        number={number}
+        share={share}
+        title={step.title}
       />
-      <StepBody step={step} facts={facts} />
+      <StepBody facts={facts} step={step} />
     </Collapsible>
   );
 }

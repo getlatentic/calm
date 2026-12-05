@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WorkflowItem, WorkflowPhase } from "./workflow";
+
 import { workflowPhaseView, workflowProgress } from "./workflowView";
 
 const item = (over: Partial<WorkflowItem>): WorkflowItem => ({

@@ -11,9 +11,9 @@ export function useWithdrawApproval({
   onClose,
   onWithdraw,
 }: {
-  planVersionId: string;
   onClose: () => void;
   onWithdraw: (reason: string) => void;
+  planVersionId: string;
 }) {
   const [reason, setReason] = useState("");
   const types = useContentTypes().data ?? [];

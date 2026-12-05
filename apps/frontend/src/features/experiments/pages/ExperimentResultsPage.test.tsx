@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import ExperimentResultsPage from "./ExperimentResultsPage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -35,9 +35,13 @@ beforeEach(() => {
   state.stats = { data: undefined, isLoading: false };
   state.tally = { data: [] };
 });
-afterEach(cleanup);
 
-const draw = () => snapshotMarkup(render(<ExperimentResultsPage experimentId="EXP-1" />).container);
+const draw = () => {
+  const view = render(<ExperimentResultsPage experimentId="EXP-1" />);
+  const snapshot = snapshotMarkup(view.container);
+  view.unmount();
+  return snapshot;
+};
 
 it("draws a lesson that has not run", () => {
   state.experiment = { data: { ...ran, executions: [] } };
@@ -52,7 +56,6 @@ it("draws a concluded lesson rated in the study", () => {
 
 it("draws a run with no expert ratings, running and concluded", () => {
   expect(draw()).toMatchSnapshot("running");
-  cleanup();
   state.experiment = { data: { ...ran, lifecycle_status: "ended" } };
   expect(draw()).toMatchSnapshot("concluded");
 });

@@ -1,12 +1,13 @@
-import { executionErrorMessage, shortExecutionId } from "../../services/executionError";
+import type { GeneratedPanelProps } from "./types";
+
 import { assertNever } from "../../lib/assertNever";
-import { type ExecutionView, describeGeneration, readExecution } from "../../lib/generationState";
+import { describeGeneration, type ExecutionView, readExecution } from "../../lib/generationState";
+import { executionErrorMessage, shortExecutionId } from "../../services/executionError";
 import { FailedNotice, PartialFailureNotice } from "./FailureNotices";
 import { GenerationCard } from "./GenerationCard";
 import { GenerationProgress } from "./GenerationProgress";
 import { SucceededActions } from "./SucceededActions";
 import { TeacherGate } from "./TeacherGate";
-import type { GeneratedPanelProps } from "./types";
 
 type ExecutionDetailsProps = GeneratedPanelProps & { view: ExecutionView };
 
@@ -16,19 +17,21 @@ function ExecutionDetails({ view, ...props }: ExecutionDetailsProps) {
   const showTeacherGate = hypothesis === "H1";
 
   switch (view.kind) {
-    case "running":
-      return <GenerationProgress progress={props.liveProgress} />;
-    case "partial":
-      return <PartialFailureNotice failedConditions={view.failedConditions} />;
     case "failed":
       return (
         <FailedNotice
           hypothesis={hypothesis}
-          message={executionErrorMessage(latest)}
           isGenerating={props.isGenerating}
+          message={executionErrorMessage(latest)}
           onGenerate={props.onGenerate}
         />
       );
+    case "other":
+      return null;
+    case "partial":
+      return <PartialFailureNotice failedConditions={view.failedConditions} />;
+    case "running":
+      return <GenerationProgress progress={props.liveProgress} />;
     case "succeeded":
       return (
         <>
@@ -42,8 +45,6 @@ function ExecutionDetails({ view, ...props }: ExecutionDetailsProps) {
           />
         </>
       );
-    case "other":
-      return null;
     default:
       return assertNever(view);
   }

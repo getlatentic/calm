@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { LearnerAnswersSection } from "./LearnerAnswersSection";
 
@@ -10,7 +10,6 @@ vi.mock("../hooks/useStudyResults", () => ({
   useLearnerAnswers: () => ({ data: state.data, isLoading: false, isError: false }),
 }));
 
-afterEach(cleanup);
 
 const open = () => render(<LearnerAnswersSection lessonPeriodId="P-1" studentId="S-1" />);
 

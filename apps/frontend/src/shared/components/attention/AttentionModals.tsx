@@ -1,5 +1,6 @@
-import { useAttentionModalActions } from "@/shared/hooks/attention/useAttentionModalActions";
 import type { AttentionAgentHandle } from "@/shared/hooks/attention/useAttentionAgent";
+
+import { useAttentionModalActions } from "@/shared/hooks/attention/useAttentionModalActions";
 
 import { AttentionSetupDialog } from "./AttentionSetupDialog";
 import { GazeCalibration } from "./GazeCalibration";
@@ -23,17 +24,17 @@ export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
   };
   return (
     <>
-      <AttentionSetupDialog open={actions.setupOpen} setup={camera.setup} ready={agent.ready} actions={setupActions} />
+      <AttentionSetupDialog actions={setupActions} open={actions.setupOpen} ready={agent.ready} setup={camera.setup} />
       {actions.calibrationSensor && (
-        <GazeCalibration sensor={actions.calibrationSensor} onDone={camera.finishCalibration} onCancel={camera.cancelCalibration} />
+        <GazeCalibration sensor={actions.calibrationSensor} onCancel={camera.cancelCalibration} onDone={camera.finishCalibration} />
       )}
       {agent.reviewing && (
         <SessionReviewDialog
-          summary={session.summary()}
           suggestions={state.suggestions}
-          onSuggestion={(id, accepted) => session.respondToSuggestion(id, accepted)}
-          onDownload={actions.downloadSession}
+          summary={session.summary()}
           onClose={agent.closeReview}
+          onDownload={actions.downloadSession}
+          onSuggestion={(id, accepted) => session.respondToSuggestion(id, accepted)}
         />
       )}
     </>

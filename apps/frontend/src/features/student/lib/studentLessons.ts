@@ -1,50 +1,50 @@
 import type { SubjectSyllabus, SyllabusLesson } from "./syllabus";
 
 export type StudentSummary = {
-  student_id: string;
+  class_id?: null | string;
+  class_name?: null | string;
+  field_of_study?: null | string;
   full_name: string;
   grade: string;
+  language_level?: null | string;
+  pace_preference?: null | string;
+  student_id: string;
+  time_budget_minutes?: null | number;
   track: string;
-  class_id?: string | null;
-  class_name?: string | null;
-  field_of_study?: string | null;
-  language_level?: string | null;
-  pace_preference?: string | null;
-  time_budget_minutes?: number | null;
 };
 
 export type ArtefactSummary = {
   artefact_id: string;
+  created_at?: null | string;
+  grade?: null | string;
   plan_version_id: string;
-  student_id?: string | null;
-  subject?: string | null;
-  track?: string | null;
-  grade?: string | null;
-  term?: string | null;
-  week?: number | null;
-  topic?: string | null;
-  subtopic?: string | null;
-  created_at?: string | null;
+  student_id?: null | string;
+  subject?: null | string;
+  subtopic?: null | string;
+  term?: null | string;
+  topic?: null | string;
+  track?: null | string;
+  week?: null | number;
 };
 
 /** Raw per-student pack artefact from the API (the student endpoint returns approved-only). */
 export type StudentPackResponse = {
   artefact_id: string;
+  created_at?: null | string;
+  learner_id?: null | string;
+  manifest?: null | {
+    grade?: null | string;
+    subject?: null | string;
+    subtopic?: null | string;
+    term?: null | string;
+    topic?: null | string;
+    track?: null | string;
+    week?: null | number;
+  };
   plan_version_id: string;
-  learner_id?: string | null;
-  created_at?: string | null;
-  manifest?: {
-    subject?: string | null;
-    track?: string | null;
-    grade?: string | null;
-    term?: string | null;
-    week?: number | null;
-    topic?: string | null;
-    subtopic?: string | null;
-  } | null;
 };
 
-const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
+const orNull = <T>(value: null | T | undefined): null | T => value ?? null;
 
 /** Flatten an approved pack artefact into the summary the lesson list renders. */
 export const artefactResponseToSummary = (pack: StudentPackResponse): ArtefactSummary => {
@@ -70,7 +70,7 @@ export const buildStudentLabel = (student: StudentSummary) => {
   return `${parts.join(" · ")} ${track}`.trim();
 };
 
-export const formatSubject = (subject?: string | null) => subject || "General studies";
+export const formatSubject = (subject?: null | string) => subject || "General studies";
 
 export const formatArtefactTitle = (artefact: ArtefactSummary) =>
   artefact.topic || artefact.subtopic || "Lesson preview";
@@ -98,13 +98,13 @@ export const sortArtefactsByCreatedAt = (artefacts: ArtefactSummary[]) =>
 
 /** What a learner sees first: one lesson to act on, the notes to read, and older tests set aside. */
 export type LearnerToday = {
-  /** The newest open test, or, with none open, the newest revision note to read. */
-  now: SyllabusLesson | null;
-  notes: SyllabusLesson[];
   /** Open tests from before the newest: a learner who joins late starts with this week's. */
   earlier: SyllabusLesson[];
   /** They have not taken a test yet. */
   firstVisit: boolean;
+  notes: SyllabusLesson[];
+  /** The newest open test, or, with none open, the newest revision note to read. */
+  now: null | SyllabusLesson;
 };
 
 const TAKEN = new Set(["generating", "awaiting_review", "ready"]);

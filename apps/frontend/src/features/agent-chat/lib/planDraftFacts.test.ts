@@ -5,7 +5,7 @@ import type { JobStatus } from "@/shared/api/jobs";
 
 import { draftFailure, liveVersionOf, outlineProgress } from "./planDraftFacts";
 
-const job = (state: JobStatus["state"], error: string | null): JobStatus => ({
+const job = (state: JobStatus["state"], error: null | string): JobStatus => ({
   job_id: "J",
   kind: "k",
   subject: null,

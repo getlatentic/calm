@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { PlanVersionSummary } from "../hooks/useSessionPlans";
+
 import { sourceLabel, statusWord, versionsOfPlan } from "./planVersions";
 
 const summary = (

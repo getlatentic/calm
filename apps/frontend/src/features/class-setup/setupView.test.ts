@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import type { WorkspaceClass } from "@/features/workspaces/api";
 
 import type { Curriculum } from "./api";
+
 import { resolveSetupView } from "./setupView";
 
 const CURRICULA = [{ course_id: "M" }] as Curriculum[];

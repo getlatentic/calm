@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 
-import { Link, usePathname } from "@/shared/router";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { TabBar } from "@/shared/components/ui/TabBar";
+import { Link, usePathname } from "@/shared/router";
 
 import { useEndInvestigation, useInvestigation } from "../hooks/useInvestigations";
-import { EndStudyControl } from "./EndStudyControl";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { assertNever } from "../lib/assertNever";
 import { resolveInvestigationShell, studyTabs } from "../lib/investigationShellView";
+import { EndStudyControl } from "./EndStudyControl";
 
 function StudyNotFound() {
   return (
     <p className="py-8 text-sm text-muted-foreground">
       Study not found.{" "}
-      <Link href="/research" className="text-primary hover:underline">
+      <Link className="text-primary hover:underline" href="/research">
         Studies
       </Link>
     </p>
@@ -33,14 +33,14 @@ function StudyHeader({
   description,
   children,
 }: {
-  title: string;
-  description?: string | null;
   children: ReactNode;
+  description?: null | string;
+  title: string;
 }) {
   return (
     <header className="space-y-1">
       <nav className="text-sm text-muted-foreground">
-        <Link href="/research" className="hover:text-foreground">
+        <Link className="hover:text-foreground" href="/research">
           Studies
         </Link>{" "}
         ›
@@ -62,8 +62,8 @@ export function InvestigationShell({
   investigationId,
   children,
 }: {
-  investigationId: string;
   children: ReactNode;
+  investigationId: string;
 }) {
   const pathname = usePathname();
   const investigationQuery = useInvestigation(investigationId);
@@ -73,22 +73,22 @@ export function InvestigationShell({
 
   switch (view.kind) {
     case "loading":
-      return <ContentSkeleton label="Loading" className="py-8" />;
+      return <ContentSkeleton className="py-8" label="Loading" />;
     case "notFound":
       return <StudyNotFound />;
     case "ready":
       return (
         <StudyLayout>
           <StudyHeader
-            title={view.investigation.title}
             description={view.description}
+            title={view.investigation.title}
           >
             {view.canEnd && (
               <EndStudyControl
-                isEnded={false}
                 endedBy={view.investigation.ended_by}
-                onEnd={() => endStudy.mutate()}
+                isEnded={false}
                 isEnding={endStudy.isPending}
+                onEnd={() => endStudy.mutate()}
               />
             )}
           </StudyHeader>

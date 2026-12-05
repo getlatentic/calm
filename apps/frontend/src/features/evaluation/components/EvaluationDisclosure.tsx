@@ -3,10 +3,10 @@ import { ReactNode, useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 type EvaluationDisclosureProps = {
-  title: string;
-  summary?: string;
-  defaultOpen?: boolean;
   children: ReactNode;
+  defaultOpen?: boolean;
+  summary?: string;
+  title: string;
 };
 
 /** A restrained disclosure surface for secondary evaluation context. */
@@ -22,9 +22,9 @@ export function EvaluationDisclosure({
   return (
     <Collapsible
       className="overflow-hidden rounded-3xl border border-border bg-muted"
-      onOpenChange={setIsOpen}
       open={isOpen}
       render={<section />}
+      onOpenChange={setIsOpen}
     >
       <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left">
         <div className="space-y-1">

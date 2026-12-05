@@ -6,7 +6,7 @@ const OUTLINE = {
 } as const;
 
 /** A small bordered label, such as a count or a condition code. */
-export function Chip({ tone, children }: { tone: keyof typeof OUTLINE; children: ReactNode }) {
+export function Chip({ tone, children }: { children: ReactNode; tone: keyof typeof OUTLINE; }) {
   return <span className={`rounded-none ${OUTLINE[tone]}`}>{children}</span>;
 }
 
@@ -25,9 +25,9 @@ export function StatusPill({
   capitalize,
   children,
 }: {
-  tone: StatusTone;
   capitalize?: boolean;
   children: ReactNode;
+  tone: StatusTone;
 }) {
   const casing = capitalize ? "capitalize " : "";
   return <span className={`rounded-none px-3 py-1 text-xs font-semibold ${casing}${STATUS[tone]}`}>{children}</span>;

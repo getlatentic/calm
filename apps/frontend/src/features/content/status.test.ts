@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { ContentSummary } from "@/features/content/types";
+
 import {
   audienceLine,
-  currentContent,
   contentStatus,
+  currentContent,
   groundingLine,
 } from "./status";
 

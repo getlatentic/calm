@@ -1,12 +1,13 @@
 import type { ReactElement } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 import { Button } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import type { OnBehalfItem, OnBehalfObjective, OnBehalfRequest } from "../api/onBehalf";
-import { useResponseEntry } from "../hooks/useResponseEntry";
 import type { WorkedQuestion } from "../lib/markedWork";
+
+import { useResponseEntry } from "../hooks/useResponseEntry";
 import { ChosenAnswers } from "./ChosenAnswers";
 import { ClassworkQuestions } from "./ClassworkQuestions";
 import { MarkedWorkForm } from "./MarkedWorkForm";
@@ -17,24 +18,24 @@ type EntryBodyProps = {
   entry: ReturnType<typeof useResponseEntry>;
   items: OnBehalfItem[];
   objectives: OnBehalfObjective[];
-  questions: WorkedQuestion[];
   onQuestionsChange: (questions: WorkedQuestion[]) => void;
+  questions: WorkedQuestion[];
 };
 
 /** The entry the open mode asks for: marked work, a choice per question, or a score per objective. */
 function EntryBody({ entry, items, objectives, questions, onQuestionsChange }: EntryBodyProps): ReactElement {
   switch (entry.mode) {
+    case "chosen":
+      return <ChosenAnswers answers={entry.answers} items={items} onChoose={entry.choose} />;
+    case "score":
+      return <ScoreEntry objectives={objectives} scores={entry.scores} onChange={entry.setScores} />;
     case "work":
       return (
         <Stack gap={5}>
-          <ClassworkQuestions questions={questions} objectives={objectives} onChange={onQuestionsChange} />
-          <MarkedWorkForm questions={questions} marks={entry.marks} onMark={entry.mark} />
+          <ClassworkQuestions objectives={objectives} questions={questions} onChange={onQuestionsChange} />
+          <MarkedWorkForm marks={entry.marks} questions={questions} onMark={entry.mark} />
         </Stack>
       );
-    case "chosen":
-      return <ChosenAnswers items={items} answers={entry.answers} onChoose={entry.choose} />;
-    case "score":
-      return <ScoreEntry objectives={objectives} scores={entry.scores} onChange={entry.setScores} />;
     default:
       return assertNever(entry.mode);
   }
@@ -73,10 +74,10 @@ export function ResponseEntryForm({
   classwork,
   submission,
 }: {
-  studentName: string;
-  lesson: { items: OnBehalfItem[]; objectives: OnBehalfObjective[] };
   /** The classwork's worked questions, kept by the page so they last from one student to the next. */
-  classwork: { questions: WorkedQuestion[]; onChange: (questions: WorkedQuestion[]) => void };
+  classwork: { onChange: (questions: WorkedQuestion[]) => void; questions: WorkedQuestion[]; };
+  lesson: { items: OnBehalfItem[]; objectives: OnBehalfObjective[] };
+  studentName: string;
   submission: { busy: boolean; onSubmit: (payload: Omit<OnBehalfRequest, "student_id">) => void };
 }) {
   const { items, objectives } = lesson;
@@ -94,13 +95,13 @@ export function ResponseEntryForm({
       <EntryBody entry={entry} items={items} objectives={objectives} questions={questions} onQuestionsChange={classwork.onChange} />
 
       <AttachmentField
-        value={entry.attachmentId}
         kind="student_answer_sheet"
         label="Photo of the student's marked sheet (optional)"
+        value={entry.attachmentId}
         onChange={entry.setAttachmentId}
       />
 
-      <Button isLoading={submission.busy} disabled={cannotSave} onClick={entry.save}>
+      <Button disabled={cannotSave} isLoading={submission.busy} onClick={entry.save}>
         Save responses
       </Button>
     </Stack>

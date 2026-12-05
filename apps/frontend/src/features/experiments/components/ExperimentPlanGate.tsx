@@ -1,23 +1,24 @@
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link, useRouter } from "@/shared/router";
 
-import { buttonVariants, Button } from "@/shared/components/ui/button";
-
-import { Bold, ErrorNote } from "./ExperimentText";
-import { GateActions, GateCard, GateText, TextLink } from "./GateCard";
 import { useAuthorExperimentPlan, useFreezeExperimentPlan } from "../hooks/useExperiments";
 import { assertNever } from "../lib/assertNever";
 import { resolvePlanGate } from "../lib/teacherGates";
+import { Bold, ErrorNote } from "./ExperimentText";
+import { GateActions, GateCard, GateText, TextLink } from "./GateCard";
 
 type ExperimentPlanGateProps = {
-  experimentId: string;
-  /** Null until the teacher authors the experiment's own plan. */
-  planVersionId: string | null | undefined;
   /** Set once the plan is frozen (approved) — the freeze that triggers C0–C3. */
-  baselineApprovedBy: string | null | undefined;
-  /** When true (teacher queue), authoring auto-navigates into the review page so
+  baselineApprovedBy: null | string | undefined;
+  experimentId: string;
+  /**
+   * When true (teacher queue), authoring auto-navigates into the review page so
    *  the teacher can read the draft before freezing. The lab surface uses this
-   *  gate without that side-effect — the lab stays in place after authoring. */
+   *  gate without that side-effect — the lab stays in place after authoring.
+   */
   navigateToReviewOnAuthor?: boolean;
+  /** Null until the teacher authors the experiment's own plan. */
+  planVersionId: null | string | undefined;
 };
 
 const errorMessage = (error: unknown): string =>
@@ -28,12 +29,12 @@ function AuthorPlanCard({
   author,
   onAuthor,
 }: {
-  experimentId: string;
   author: ReturnType<typeof useAuthorExperimentPlan>;
+  experimentId: string;
   onAuthor: () => void;
 }) {
   return (
-    <GateCard tone="warning" eyebrowTone="warning" eyebrow="Lesson plan · awaiting you">
+    <GateCard eyebrow="Lesson plan · awaiting you" eyebrowTone="warning" tone="warning">
       <GateText>
         This lesson has no plan yet. Author the plan with AI, or enter a
         teacher-authored plan by hand — then read it through and accept it.
@@ -56,11 +57,11 @@ function AuthorPlanCard({
 
 function DraftToReviewCard({ reviewHref }: { reviewHref: string }) {
   return (
-    <GateCard tone="accent" eyebrowTone="primary" eyebrow="Lesson plan · draft">
+    <GateCard eyebrow="Lesson plan · draft" eyebrowTone="primary" tone="accent">
       <GateText>
         The plan is drafted. Read it through and accept it when you&apos;re satisfied.
       </GateText>
-      <Link href={reviewHref} className={buttonVariants()}>
+      <Link className={buttonVariants()} href={reviewHref}>
         Review the draft →
       </Link>
     </GateCard>
@@ -69,7 +70,7 @@ function DraftToReviewCard({ reviewHref }: { reviewHref: string }) {
 
 function DraftToAcceptCard({ freeze }: { freeze: ReturnType<typeof useFreezeExperimentPlan> }) {
   return (
-    <GateCard tone="accent" eyebrowTone="primary" eyebrow="Lesson plan · draft">
+    <GateCard eyebrow="Lesson plan · draft" eyebrowTone="primary" tone="accent">
       <GateText>
         The plan is drafted. <Bold>Accept it</Bold> when
         you&apos;re satisfied to lock it in.
@@ -120,14 +121,14 @@ export function ExperimentPlanGate({
   };
 
   switch (view.kind) {
-    case "hidden":
-      return null;
     case "author":
-      return <AuthorPlanCard experimentId={experimentId} author={author} onAuthor={handleAuthor} />;
-    case "draftToReview":
-      return <DraftToReviewCard reviewHref={reviewHref} />;
+      return <AuthorPlanCard author={author} experimentId={experimentId} onAuthor={handleAuthor} />;
     case "draftToAccept":
       return <DraftToAcceptCard freeze={freeze} />;
+    case "draftToReview":
+      return <DraftToReviewCard reviewHref={reviewHref} />;
+    case "hidden":
+      return null;
     default:
       return assertNever(view);
   }

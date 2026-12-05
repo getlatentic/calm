@@ -1,8 +1,9 @@
 import type { SyntheticProgressEvent } from "../../lib/experiments";
+
 import { progressView } from "../../lib/generationProgress";
 
 /** The live per-condition progress of a running generation. */
-export function GenerationProgress({ progress }: { progress: SyntheticProgressEvent | null | undefined }) {
+export function GenerationProgress({ progress }: { progress: null | SyntheticProgressEvent | undefined }) {
   const { hasBar, barWidth, countLabel, message } = progressView(progress);
   return (
     <div className="space-y-1">

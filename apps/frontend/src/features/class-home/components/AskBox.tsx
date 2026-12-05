@@ -1,6 +1,8 @@
 import { ArrowUpIcon } from "lucide-react";
 import { useId } from "react";
 
+import type { WeekRow } from "@/features/class-landing/lib/weeks";
+
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -10,18 +12,18 @@ import {
   InputGroupTextarea,
 } from "@/shared/components/ui/input-group";
 
-import type { WeekRow } from "@/features/class-landing/lib/weeks";
-import { useAsk } from "../hooks/useAsk";
 import type { LessonMatch, Making } from "../lib/askIntent";
-import { askView, type AskOutcome } from "../lib/askView";
 import type { MaterialType } from "../lib/homeIdeas";
+
+import { useAsk } from "../hooks/useAsk";
+import { type AskOutcome, askView } from "../lib/askView";
 import { AskLayout, AskProblem, LessonChoice } from "./HomeParts";
 
 type AskBoxProps = {
-  weeks: WeekRow[];
-  teachingWeek: WeekRow | null;
-  materials: MaterialType[];
   leave: (href: string) => void;
+  materials: MaterialType[];
+  teachingWeek: null | WeekRow;
+  weeks: WeekRow[];
 };
 
 const FIELD = {
@@ -49,7 +51,7 @@ function LessonChoices({
   return (
     <LessonChoice>
       {choice.lessons.map((lesson) => (
-        <Button key={lesson.id} variant="outline" size="sm" onClick={() => onOpen(lesson, choice.making)}>
+        <Button key={lesson.id} size="sm" variant="outline" onClick={() => onOpen(lesson, choice.making)}>
           Week {lesson.weekNumber} · {lesson.title}
         </Button>
       ))}

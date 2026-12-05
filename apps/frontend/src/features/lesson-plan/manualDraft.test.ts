@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildManualSessionPlanContent,
+  type CurriculumObjectiveOption,
   emptyManualPlanDraft,
   emptyObjectiveDraft,
   manualDraftIssues,
-  type CurriculumObjectiveOption,
 } from "./manualDraft";
 
 const CURRICULUM: CurriculumObjectiveOption[] = [

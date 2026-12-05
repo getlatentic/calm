@@ -1,14 +1,15 @@
 import type { ApprovedAction, LessonManifest } from "@calm/attention";
-import { assertNever } from "@/shared/lib/assertNever";
 import type { ContentBlock, ReviewNoteSection } from "@calm/react";
+
+import { assertNever } from "@/shared/lib/assertNever";
 
 /** What the agent needs of a note: which note and lesson it is, its name, and its sections. */
 export type AgentNote = {
   artefact_id: string;
   plan_version_id: string;
-  topic?: string | null;
-  subtopic?: string | null;
   steps: ReviewNoteSection[];
+  subtopic?: null | string;
+  topic?: null | string;
 };
 
 const WORDS_PER_MINUTE = 120;
@@ -21,12 +22,12 @@ function blockWords(block: ContentBlock): number {
   switch (block.type) {
     case "explanation":
       return wordCount(block.content);
-    case "worked_example":
-      return wordCount(block.problem) + block.steps.reduce((sum, step) => sum + wordCount(step.content), 0);
     case "practice":
       return wordCount(block.question);
     case "visual":
       return 0;
+    case "worked_example":
+      return wordCount(block.problem) + block.steps.reduce((sum, step) => sum + wordCount(step.content), 0);
     default:
       return assertNever(block);
   }

@@ -1,5 +1,5 @@
-import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 
 // Registered once, here, so every component's useGSAP shares one GSAP instance.
 gsap.registerPlugin(useGSAP);

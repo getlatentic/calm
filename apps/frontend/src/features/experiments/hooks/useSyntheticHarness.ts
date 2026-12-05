@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { ExperimentReadiness } from "../lib/experiments";
-import { useLaunchExperimentExecution } from "./useExperiments";
+
 import {
   useResearchDefaults,
   useSyntheticLoop,
@@ -9,6 +9,7 @@ import {
   useSyntheticStudents,
   useSyntheticTeacher,
 } from "./useExperimentResults";
+import { useLaunchExperimentExecution } from "./useExperiments";
 import { useSyntheticProgress } from "./useSyntheticProgress";
 
 const LIVE = "Running live below — no need to refresh.";
@@ -20,7 +21,7 @@ const SYNTHETIC_CLASS_SIZE = 6;
  * pending, the last status line, and the live progress of the running flows.
  */
 export function useSyntheticHarness(experimentId: string, readiness: ExperimentReadiness | undefined) {
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<null | string>(null);
   const students = useSyntheticStudents(experimentId);
   const teacher = useSyntheticTeacher(experimentId);
   const rate = useSyntheticRate(experimentId);

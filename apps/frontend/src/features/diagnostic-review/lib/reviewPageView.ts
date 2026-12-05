@@ -1,17 +1,17 @@
 export type ReviewPageInput = {
-  lessonTitle: string | undefined;
-  itemCount: number;
-  planVersionId: string;
   canSubmit: boolean;
   isLoading: boolean;
+  itemCount: number;
+  lessonTitle: string | undefined;
+  planVersionId: string;
 };
 
 export type ReviewPageView = {
-  subtitle: string | undefined;
-  generateLabel: string;
-  generateDisabled: boolean;
   chatCanSubmit: boolean;
+  generateDisabled: boolean;
+  generateLabel: string;
   showItems: boolean;
+  subtitle: string | undefined;
 };
 
 export function reviewPageView(input: ReviewPageInput): ReviewPageView {

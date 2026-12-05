@@ -10,13 +10,13 @@ export function Spotlight({ box }: { box: CSSProperties }) {
   );
 }
 
-export function TipCard({ title, position, children }: { title: string; position: CSSProperties; children: ReactNode }) {
+export function TipCard({ title, position, children }: { children: ReactNode; position: CSSProperties; title: string; }) {
   return (
     <div
-      role="dialog"
       aria-label={title}
-      data-testid="tour-tip"
       className="fixed z-50 grid w-80 max-w-[calc(100vw-24px)] animate-in gap-2.5 rounded-2xl bg-surface p-4 shadow-2xl duration-300 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+      data-testid="tour-tip"
+      role="dialog"
       style={position}
     >
       {children}

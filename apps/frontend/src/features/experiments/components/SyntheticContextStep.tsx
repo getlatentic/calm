@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ResearchDefaults } from "../lib/experiments";
-import { type LessonContextParts, contextLine } from "../lib/syntheticContextLine";
+import { contextLine, type LessonContextParts } from "../lib/syntheticContextLine";
 import { StepNumber } from "./SyntheticSteps";
 
 function ContextLine({ children }: { children: ReactNode }) {

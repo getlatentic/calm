@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 type MathJaxGlobal = {
-  typesetPromise?: (elements?: Element[]) => Promise<unknown>;
   startup?: { promise?: Promise<unknown> };
+  typesetPromise?: (elements?: Element[]) => Promise<unknown>;
 };
 
 const mathJax = (): MathJaxGlobal | undefined => (window as Window & { MathJax?: MathJaxGlobal }).MathJax;

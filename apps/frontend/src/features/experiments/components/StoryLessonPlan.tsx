@@ -1,17 +1,18 @@
 import type { ReactNode } from "react";
 
 import { ContentBlockRenderer } from "@calm/react";
+
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
 import { ExperimentStoryLessonPlan } from "../lib/experiments";
-import { type PlanStep, lessonPlanView, stepBlocks } from "../lib/storyLessonPlan";
+import { lessonPlanView, type PlanStep, stepBlocks } from "../lib/storyLessonPlan";
 import { Stack } from "./ExperimentLayout";
 import { Note } from "./ExperimentText";
 
 type Plan = ExperimentStoryLessonPlan;
 type Step = PlanStep;
 
-function PlanField({ label, children }: { label: string; children: ReactNode }) {
+function PlanField({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <div>
       <Note>{label}</Note>
@@ -31,7 +32,7 @@ function BulletList({ items }: { items: string[] }) {
 }
 
 /** A labelled list of plain-string plan fields (materials, references, …). */
-function FieldList({ label, items }: { label: string; items?: string[] }) {
+function FieldList({ label, items }: { items?: string[]; label: string; }) {
   if (!items || items.length === 0) return null;
   return (
     <PlanField label={label}>
@@ -40,7 +41,7 @@ function FieldList({ label, items }: { label: string; items?: string[] }) {
   );
 }
 
-const objectiveKey = (objective: { lesson_objective_id?: string | null; objective_text?: string }) =>
+const objectiveKey = (objective: { lesson_objective_id?: null | string; objective_text?: string }) =>
   objective.lesson_objective_id ?? objective.objective_text;
 
 function Objectives({ objectives }: { objectives: NonNullable<Plan["lesson_plan_objectives"]> }) {
@@ -120,8 +121,8 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
     <div className="space-y-5">
       {view.showObjectives && <Objectives objectives={view.objectives} />}
       <FieldGrid>
-        <FieldList label="Entry behaviour" items={plan.entry_behaviour} />
-        <FieldList label="Instructional materials" items={plan.instructional_materials} />
+        <FieldList items={plan.entry_behaviour} label="Entry behaviour" />
+        <FieldList items={plan.instructional_materials} label="Instructional materials" />
       </FieldGrid>
       {view.showReferences && <References references={view.references} />}
       {view.showSteps && <TeachingSteps steps={view.steps} />}

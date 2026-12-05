@@ -9,13 +9,13 @@ export function Panel({
   cardClassName,
   size,
 }: {
+  cardClassName?: string;
   children: ReactNode;
   className?: string;
-  cardClassName?: string;
   size?: "default" | "sm";
 }) {
   return (
-    <Card size={size} className={cardClassName}>
+    <Card className={cardClassName} size={size}>
       <CardContent className={className}>{children}</CardContent>
     </Card>
   );

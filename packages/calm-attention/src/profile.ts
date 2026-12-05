@@ -1,25 +1,26 @@
 import type { SupportKind } from "./events";
+
 import { FEATURE_NAMES, type LabelledWindow } from "./logistic";
 
 /** What the extension has learned about one learner. It lives on their device and nowhere else. */
 export type LearnerProfile = {
-  version: 1;
-  sessions: number;
-  /** The learner's own probe answers with the window each was given for. Oldest are dropped first. */
-  examples: LabelledWindow[];
-  /** Per support kind: how often it was chosen and followed by a reflection, and how much it helped. */
-  supports: Partial<Record<SupportKind, { tried: number; helped: number }>>;
-  checkins: { shown: number; confirmed: number };
-  selfCaught: number;
+  checkins: { confirmed: number; shown: number; };
   /** When drift was first evidenced in each of the last sessions, in ms from the lesson start. */
   driftOnsetsMs: number[];
+  /** The learner's own probe answers with the window each was given for. Oldest are dropped first. */
+  examples: LabelledWindow[];
   preferences: Preferences;
+  selfCaught: number;
+  sessions: number;
+  /** Per support kind: how often it was chosen and followed by a reflection, and how much it helped. */
+  supports: Partial<Record<SupportKind, { helped: number; tried: number; }>>;
+  version: 1;
 }
 
 export type Preferences = {
-  preferredSupport: SupportKind | null;
   /** A short break is offered this long into a lesson. */
-  breakAfterMs: number | null;
+  breakAfterMs: null | number;
+  preferredSupport: null | SupportKind;
   /** Shifts the decider's log-odds: negative asks less often, positive more often. */
   sensitivity: number;
 }
@@ -47,7 +48,7 @@ export function emptyProfile(): LearnerProfile {
 type Raw = Record<string, unknown>;
 
 const isRecord = (v: unknown): v is Raw => typeof v === "object" && v !== null;
-const finiteNumber = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const finiteNumber = (v: unknown): null | number => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const count = (v: unknown): number => {
   const n = finiteNumber(v);
   return n !== null && n >= 0 ? Math.floor(n) : 0;
@@ -74,7 +75,7 @@ function parseExamples(raw: unknown): LabelledWindow[] {
     .slice(-MAX_EXAMPLES);
 }
 
-function parseSupport(raw: unknown): { tried: number; helped: number } | null {
+function parseSupport(raw: unknown): null | { helped: number; tried: number; } {
   if (!isRecord(raw)) return null;
   const tried = count(raw.tried);
   const helped = finiteNumber(raw.helped);

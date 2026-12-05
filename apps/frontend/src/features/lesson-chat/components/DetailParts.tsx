@@ -5,8 +5,8 @@ export function DetailLayout({
   materialId,
   children,
 }: {
-  materialId: string;
   children: ReactNode;
+  materialId: string;
 }) {
   return (
     <div className="flex flex-col gap-4" data-material-open={materialId}>
@@ -21,9 +21,9 @@ export function DetailHeader({
   position,
   children,
 }: {
-  title: string;
-  position: string;
   children: ReactNode;
+  position: string;
+  title: string;
 }) {
   return (
     <header className="flex flex-wrap items-center gap-2">

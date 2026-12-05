@@ -1,15 +1,16 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { ClassSetupPage } from "./ClassSetupPage";
 
 const state = vi.hoisted(() => ({
   mine: { data: undefined as unknown, isError: false },
   classes: [] as unknown[],
-  curricula: [] as unknown[] | "fail",
+  curricula: [] as "fail" | unknown[],
 }));
 const api = vi.hoisted(() => ({ getCurricula: vi.fn(), addClass: vi.fn(), addSubject: vi.fn() }));
 vi.mock("@/shared/router", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -22,7 +23,6 @@ vi.mock("@/features/workspaces/useWorkspaces", () => ({
 }));
 vi.mock("./api", () => api);
 
-afterEach(cleanup);
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -37,10 +37,12 @@ const GOLD = {
   subjects: [{ course_id: "c-maths", name: "JSS1 Mathematics", teachers: [] }],
 };
 
-async function show(ready: string | RegExp) {
+async function show(ready: RegExp | string) {
   const view = render(<ClassSetupPage />, { wrapper });
   await screen.findByText(ready);
-  return strip(view.container.innerHTML);
+  const html = strip(view.container.innerHTML);
+  view.unmount();
+  return html;
 }
 
 it("class setup states", async () => {
@@ -48,23 +50,19 @@ it("class setup states", async () => {
   state.mine = { data: [{ id: "w", name: "x", role: "teacher" }], isError: false };
   api.getCurricula.mockResolvedValue([MATHS]);
   out.push(await show(/Ask your workspace/));
-  cleanup();
   state.mine = { data: [{ id: "w", name: "x", role: "owner" }], isError: false };
   api.getCurricula.mockResolvedValue([]);
   out.push(await show(/No curriculum is ready/));
-  cleanup();
   api.getCurricula.mockResolvedValue([MATHS]);
   state.classes = [];
   out.push(await show("Set up class"));
-  cleanup();
   state.classes = [GOLD];
   out.push(await show("Set up class"));
-  cleanup();
   const view = render(<ClassSetupPage />, { wrapper });
   await screen.findByText("Set up class");
   fireEvent.click(screen.getByRole("button", { name: "Second Term" }));
   out.push(strip(view.container.innerHTML));
-  cleanup();
+  view.unmount();
   state.mine = { data: undefined, isError: true };
   out.push(await show(/could not be loaded/));
   expect(out).toMatchSnapshot();

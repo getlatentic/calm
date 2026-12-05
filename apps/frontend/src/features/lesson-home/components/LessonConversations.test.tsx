@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { LessonConversations } from "./LessonConversations";
 
@@ -17,7 +17,6 @@ vi.mock("../hooks/useLessonHome", () => ({
   useLessonHome: () => ({ rows: state.rows }),
 }));
 
-afterEach(cleanup);
 
 it("lists the plan's conversation and each made material's, and leaves out what is not made", () => {
   state.rows = {

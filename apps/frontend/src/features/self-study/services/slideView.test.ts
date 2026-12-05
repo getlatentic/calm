@@ -1,9 +1,11 @@
 import type { ReviewNoteSection } from "@calm/react";
+
 import { expect, it } from "vitest";
 
 import type { StrategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
 
 import type { LessonSlide } from "./lessonSlides";
+
 import { nextLabel, slideView } from "./slideView";
 
 const section = (id: string) => ({ step_id: id, title: id, blocks: [] }) as unknown as ReviewNoteSection;

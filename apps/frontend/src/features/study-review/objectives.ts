@@ -1,28 +1,29 @@
-import type { LearnerClasswork } from "@/features/study-classwork/types";
 import type { ComparePackManifest, ComparePackStep, LessonStepStructured, PracticeBlock } from "@calm/react";
+
+import type { LearnerClasswork } from "@/features/study-classwork/types";
 
 /**
  * A lesson taken objective by objective, as the study's rating documents took it: what the
  * teacher taught for the objective, and the evaluation questions she set on it.
  */
 export type LessonObjective = {
+  curriculumTarget: null | string;
   id: string;
-  text: string;
-  curriculumTarget: string | null;
-  /** The plan's core steps that teach it. */
-  steps: LessonStepStructured[];
   /** The teacher's evaluation questions tagged to it. */
   questions: PracticeBlock[];
+  /** The plan's core steps that teach it. */
+  steps: LessonStepStructured[];
+  text: string;
 };
 
 type PlanObjective = {
+  curriculum_objective_text?: null | string;
   lesson_objective_id: string;
-  objective_text: string;
   objective_order?: number;
-  curriculum_objective_text?: string | null;
+  objective_text: string;
 };
 
-type Plan = { steps: LessonStepStructured[]; lesson_plan_objectives?: PlanObjective[] | null };
+type Plan = { lesson_plan_objectives?: null | PlanObjective[]; steps: LessonStepStructured[]; };
 
 const isPractice = (block: { type: string }): block is PracticeBlock => block.type === "practice";
 

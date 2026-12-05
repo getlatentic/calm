@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { reviewPackView, stepAnchor, stepBlockKey, type StepBlockItem } from "./reviewPackView";
 import type { EvaluationReviewPackManifest } from "../types";
+
+import { reviewPackView, stepAnchor, type StepBlockItem, stepBlockKey } from "./reviewPackView";
 
 const manifest = (patch: Partial<EvaluationReviewPackManifest>) =>
   ({ steps: [], ...patch });

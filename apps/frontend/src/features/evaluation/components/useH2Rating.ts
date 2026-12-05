@@ -56,7 +56,7 @@ export function useH2Rating(args: UseH2RatingArgs): {
   const { candidates, seed, traits } = useH2Packet(detail);
   const saved = useSavedRating(detail.existing_rating);
   const { form, notes } = useH2Form(detail, seed);
-  // formState is a subscription proxy: read isDirty here, in render, so the compiler
+  // FormState is a subscription proxy: read isDirty here, in render, so the compiler
   // keeps the read and the footer re-renders on the first edit.
   const { isDirty } = form.formState;
   const drafts = useH2Drafts(form.control, candidates, seed);

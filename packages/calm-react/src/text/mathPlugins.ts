@@ -1,14 +1,15 @@
 import type { Options } from "react-markdown";
+
 import rehypeKatex from "rehype-katex";
 
 import { asKatex } from "./katexDialect";
 
 type HastNode = {
-  type: string;
-  tagName?: string;
-  value?: string;
-  properties?: { className?: unknown };
   children?: HastNode[];
+  properties?: { className?: unknown };
+  tagName?: string;
+  type: string;
+  value?: string;
 }
 
 /**

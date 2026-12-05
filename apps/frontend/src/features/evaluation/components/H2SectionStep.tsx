@@ -1,8 +1,8 @@
-import { CandidatePane } from "./H2WorkspacePane";
 import { H2PacketHeader } from "./H2PacketHeader";
 import { H2RatingBand, RatingGroup } from "./H2RatingBand";
 import { H2SectionRatingStrip } from "./H2SectionRatingStrip";
 import { SectionStepModel } from "./h2StepModels";
+import { CandidatePane } from "./H2WorkspacePane";
 
 /** One section: the candidate versions side by side at full width, with the rating band below. */
 export function H2SectionStep({ model }: { model: SectionStepModel }) {

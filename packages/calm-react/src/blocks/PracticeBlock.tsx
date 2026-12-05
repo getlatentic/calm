@@ -1,15 +1,14 @@
-import { PracticeBlock as PracticeBlockType } from "./lesson-schema";
-import { stripSourceCitations } from "../text/strip-source-citations";
-
 import { RichText } from "../text/RichText";
+import { stripSourceCitations } from "../text/strip-source-citations";
 import { AnswerBox, BlockTitle, CheckAnswerButton, Hints, PracticeCard, QuestionText } from "./BlockParts";
+import { PracticeBlock as PracticeBlockType } from "./lesson-schema";
 import { usePracticeAnswer } from "./usePracticeAnswer";
 
-function PracticeAnswer({ answer, shown, onReveal }: { answer: string; shown: boolean; onReveal: () => void }) {
+function PracticeAnswer({ answer, shown, onReveal }: { answer: string; onReveal: () => void; shown: boolean; }) {
   if (!shown) return <CheckAnswerButton onCheck={onReveal} />;
   return (
     <AnswerBox>
-      <RichText text={answer} prepare={stripSourceCitations} />
+      <RichText prepare={stripSourceCitations} text={answer} />
     </AnswerBox>
   );
 }
@@ -23,13 +22,13 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
     <PracticeCard boxRef={boxRef}>
       <BlockTitle tone="foreground">Your Turn</BlockTitle>
       <QuestionText>
-        <RichText text={block.question} prepare={stripSourceCitations} />
+        <RichText prepare={stripSourceCitations} text={block.question} />
       </QuestionText>
 
       <PracticeAnswer answer={block.answer} shown={showAnswer} onReveal={reveal} />
 
       {hasHints && (
-        <Hints hints={hints}>{(hint) => <RichText text={hint} prepare={stripSourceCitations} />}</Hints>
+        <Hints hints={hints}>{(hint) => <RichText prepare={stripSourceCitations} text={hint} />}</Hints>
       )}
     </PracticeCard>
   );

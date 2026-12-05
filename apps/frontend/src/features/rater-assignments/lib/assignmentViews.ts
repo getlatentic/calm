@@ -3,9 +3,9 @@ import type { RatedSet, RaterSchedule } from "@/features/study-ratings/types";
 import type { AssignedRater, ExperimentAssignments, H2AssignmentSlot } from "../types";
 
 export type LearnerRaterView =
-  | { kind: "compared"; sets: RatedSet[]; slots: H2AssignmentSlot[] }
-  | { kind: "leftOut"; compared: RaterSchedule["compared_lessons"] }
+  | { compared: RaterSchedule["compared_lessons"]; kind: "leftOut"; }
   | { kind: "assigned"; slots: H2AssignmentSlot[] }
+  | { kind: "compared"; sets: RatedSet[]; slots: H2AssignmentSlot[] }
   | { kind: "none" };
 
 /** What an ended experiment shows for its learners' raters: the study's Part 2, a note that it left the lesson out, or the app's own assignments. */
@@ -22,15 +22,15 @@ export function resolveLearnerRaterView(
 }
 
 export type AssignmentsPageView =
-  | { kind: "loading" }
+  | { assignments: ExperimentAssignments; kind: "ended"; }
+  | { assignments: ExperimentAssignments; kind: "open"; }
   | { kind: "failed" }
-  | { kind: "ended"; assignments: ExperimentAssignments }
-  | { kind: "open"; assignments: ExperimentAssignments };
+  | { kind: "loading" };
 
 export function resolveAssignmentsPageView(input: {
-  isLoading: boolean;
-  isError: boolean;
   assignments: ExperimentAssignments | undefined;
+  isError: boolean;
+  isLoading: boolean;
   lifecycleEnded: boolean;
 }): AssignmentsPageView {
   if (input.isLoading) return { kind: "loading" };
@@ -39,8 +39,8 @@ export function resolveAssignmentsPageView(input: {
 }
 
 export type ClassNoteView =
-  | { kind: "schedule"; sets: RatedSet[] }
-  | { kind: "assigned"; raters: AssignedRater[] };
+  | { kind: "assigned"; raters: AssignedRater[] }
+  | { kind: "schedule"; sets: RatedSet[] };
 
 /** What an ended experiment shows for its class notes' raters: the study's Part 1 schedule, or whoever the app assigned to the lesson. */
 export function resolveClassNoteView(part1: RatedSet[], assignments: ExperimentAssignments): ClassNoteView {

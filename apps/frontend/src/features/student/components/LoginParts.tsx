@@ -6,7 +6,7 @@ export function LoginMain({ children }: { children: ReactNode }) {
   return <main className="min-h-screen flex items-center justify-center p-6 bg-background">{children}</main>;
 }
 
-export function LoginIntro({ eyebrow, title, line }: { eyebrow: string; title: string; line: string }) {
+export function LoginIntro({ eyebrow, title, line }: { eyebrow: string; line: string; title: string; }) {
   return (
     <div className="text-center mb-8">
       <div className="mb-4 text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</div>
@@ -16,9 +16,9 @@ export function LoginIntro({ eyebrow, title, line }: { eyebrow: string; title: s
   );
 }
 
-export function LoginForm({ onSubmit, children }: { onSubmit: FormEventHandler<HTMLFormElement>; children: ReactNode }) {
+export function LoginForm({ onSubmit, children }: { children: ReactNode; onSubmit: FormEventHandler<HTMLFormElement>; }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form className="space-y-6" onSubmit={onSubmit}>
       {children}
     </form>
   );

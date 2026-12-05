@@ -1,17 +1,19 @@
 import { CheckIcon, CircleAlertIcon, CopyIcon, ExternalLinkIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+
+import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
 import { Elapsed, WorkLog } from "@/features/content-chat/LiveWork";
-import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 import { ChatComposer } from "@/shared/components/chat/ChatComposer";
 import { Badge } from "@/shared/components/ui/badge";
-import { MutedText } from "@/shared/components/ui/Text";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { MutedText } from "@/shared/components/ui/Text";
 import { Link } from "@/shared/router";
 
-import { endedFacts, madeStateText, workBar } from "../lib/cardFacts";
 import type { DraftEnd } from "../lib/chatPhase";
+
+import { endedFacts, madeStateText, workBar } from "../lib/cardFacts";
 import { heldAsOne } from "../lib/heldMessages";
 import {
   Disclosure,
@@ -38,13 +40,13 @@ import {
 import { AgentMessage, TeacherMessage } from "./Messages";
 
 /** How far the agent has come, as a share of what it writes; none when the agent does not say. */
-export type WorkProgress = { done: number; total: number } | null;
+export type WorkProgress = null | { done: number; total: number };
 
 /**
  * The agent at work, in a teacher's terms: what it is making, how far it has come, and for how
  * long. What it thought and did is folded under Show details.
  */
-export function WorkingMessage({ title, lines, progress }: { title: string; lines: ProgressLine[]; progress: WorkProgress }) {
+export function WorkingMessage({ title, lines, progress }: { lines: ProgressLine[]; progress: WorkProgress; title: string; }) {
   const [open, setOpen] = useState(false);
   const bar = workBar(progress);
   const hasLines = lines.length > 0;
@@ -58,7 +60,7 @@ export function WorkingMessage({ title, lines, progress }: { title: string; line
         {bar && <WorkProgressBar title={title} {...bar} />}
         {hasLines && (
           <>
-            <Disclosure open={open} onToggle={toggle} show="Show details" hide="Hide details" />
+            <Disclosure hide="Hide details" open={open} show="Show details" onToggle={toggle} />
             {open && (
               <WorkDetails>
                 <WorkLog events={lines} />
@@ -72,7 +74,7 @@ export function WorkingMessage({ title, lines, progress }: { title: string; line
 }
 
 /** The technical reason, for a report: small and soft, with a way to copy it. */
-function FailureDetails({ detail, reference }: { detail: string; reference: string | null }) {
+function FailureDetails({ detail, reference }: { detail: string; reference: null | string }) {
   const [copied, setCopied] = useState(false);
   const copyLabel = copied ? "Copied" : "Copy details";
   const CopyStateIcon = copied ? CheckIcon : CopyIcon;
@@ -87,10 +89,10 @@ function FailureDetails({ detail, reference }: { detail: string; reference: stri
       <FailureText>{detail}</FailureText>
       {reference && <FailureReference>{reference}</FailureReference>}
       <Button
-        variant="ghost"
-        size="icon-xs"
-        className="absolute top-1.5 right-1.5 text-muted-foreground"
         aria-label={copyLabel}
+        className="absolute top-1.5 right-1.5 text-muted-foreground"
+        size="icon-xs"
+        variant="ghost"
         onClick={copy}
       >
         <CopyStateIcon aria-hidden="true" />
@@ -100,7 +102,7 @@ function FailureDetails({ detail, reference }: { detail: string; reference: stri
 }
 
 /** What a chat makes, for its words: "plan" is written, "slides" are made. */
-export type Making = { noun: string; verb: "write" | "make"; doing: string };
+export type Making = { doing: string; noun: string; verb: "make" | "write"; };
 
 const ENDED_ICON: Record<DraftEnd, ReactNode> = {
   failed: <CircleAlertIcon className="size-4" />,
@@ -118,11 +120,11 @@ export function EndedCard({
   reference,
   onRetry,
 }: {
+  detail: string;
   ended: DraftEnd;
   making: Making;
-  detail: string;
-  reference: string | null;
   onRetry: () => void;
+  reference: null | string;
 }) {
   const [open, setOpen] = useState(false);
   const { failed, role, tone, title } = endedFacts(ended, making);
@@ -132,13 +134,13 @@ export function EndedCard({
     <NoticeLayout part={ended} role={role}>
       <NoticeIcon tone={tone}>{ENDED_ICON[ended]}</NoticeIcon>
       <NoticeBody>
-        <NoticeHeading title={title} note="No draft was saved." />
+        <NoticeHeading note="No draft was saved." title={title} />
         <NoticeActions>
           <Button size="sm" onClick={onRetry}>
             <RotateCcwIcon aria-hidden="true" />
             Try again
           </Button>
-          {failed && <Disclosure open={open} onToggle={toggle} show="Details" hide="Hide details" />}
+          {failed && <Disclosure hide="Hide details" open={open} show="Details" onToggle={toggle} />}
         </NoticeActions>
         {showsDetails && <FailureDetails detail={detail} reference={reference} />}
       </NoticeBody>
@@ -170,10 +172,10 @@ export function HoldingComposer({
   isStopping,
   making,
 }: {
-  onHold: (text: string) => void;
-  onStop: () => void;
   isStopping: boolean;
   making: Making;
+  onHold: (text: string) => void;
+  onStop: () => void;
 }) {
   const [text, setText] = useState("");
   const send = () => {
@@ -202,8 +204,8 @@ export function MadeConversation({
 }: {
   contentId: string;
   held: string[];
-  onSent: () => void;
   onHeldSent: () => void;
+  onSent: () => void;
 }) {
   const comment = held.length > 0 ? { contentId, text: heldAsOne(held), highlight: null } : null;
   const conversation = {
@@ -220,9 +222,9 @@ export function MadeConversation({
 /** Where Approve stands for what was made: its words, whether it can be pressed, and what it does. */
 export type MadeApproval = {
   approved: boolean;
-  label: string;
   canApprove: boolean;
   isApproving: boolean;
+  label: string;
   onApprove: () => void;
 };
 
@@ -231,7 +233,7 @@ function ApproveControl({ approval }: { approval: MadeApproval }) {
   const cannotApprove = !canApprove;
   if (approved) return <Badge variant="success">Approved</Badge>;
   return (
-    <Button size="sm" isLoading={isApproving} disabled={cannotApprove} onClick={onApprove} data-testid="made-approve">
+    <Button data-testid="made-approve" disabled={cannotApprove} isLoading={isApproving} size="sm" onClick={onApprove}>
       {label}
     </Button>
   );
@@ -241,14 +243,14 @@ function ApproveControl({ approval }: { approval: MadeApproval }) {
  * The head of what was made, beside the chat: its title and state, a way to open it on its own
  * page, and Approve, the one primary action, where she reads it.
  */
-export function MadeHeader({ title, approval, openHref }: { title: ReactNode; approval: MadeApproval; openHref: string }) {
+export function MadeHeader({ title, approval, openHref }: { approval: MadeApproval; openHref: string; title: ReactNode; }) {
   const stateText = madeStateText(approval.approved);
   return (
     <MadeHeaderLayout>
       <MadeTitle>{title}</MadeTitle>
       <MadeToolbar>
         <MadeStatus>{stateText}</MadeStatus>
-        <Link href={openHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        <Link className={buttonVariants({ variant: "ghost", size: "sm" })} href={openHref}>
           <ExternalLinkIcon aria-hidden="true" />
           Full page
         </Link>

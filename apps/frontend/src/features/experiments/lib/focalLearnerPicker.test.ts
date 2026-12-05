@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentFocalLearnerOption } from "./experiments";
+
 import { candidateView, toggleLearnerId } from "./focalLearnerPicker";
 
 const candidate = (over: Partial<ExperimentFocalLearnerOption>) =>

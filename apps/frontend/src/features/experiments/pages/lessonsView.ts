@@ -1,10 +1,10 @@
 import type { LessonProgress } from "./parts/LessonList";
 
 export type LessonsView =
-  | { kind: "signed-out" }
+  | { all: boolean; kind: "empty"; }
+  | { kind: "lessons"; lessons: LessonProgress[] }
   | { kind: "loading" }
-  | { kind: "empty"; all: boolean }
-  | { kind: "lessons"; lessons: LessonProgress[] };
+  | { kind: "signed-out" };
 
 /** Which one thing the teacher's lessons page shows. */
 export function lessonsView({
@@ -13,10 +13,10 @@ export function lessonsView({
   lessons,
   all,
 }: {
-  signedOut: boolean;
-  loading: boolean;
-  lessons: LessonProgress[];
   all: boolean;
+  lessons: LessonProgress[];
+  loading: boolean;
+  signedOut: boolean;
 }): LessonsView {
   if (signedOut) return { kind: "signed-out" };
   if (loading) return { kind: "loading" };

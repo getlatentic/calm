@@ -1,4 +1,4 @@
-import { EVENT_KINDS, type AnySessionEvent, type EventKind, type EventPayloads, type ProbeOrigin, type SessionEvent } from "./events";
+import { type AnySessionEvent, EVENT_KINDS, type EventKind, type EventPayloads, type ProbeOrigin, type SessionEvent } from "./events";
 
 /** Where events are kept. The browser keeps them in extension storage; tests keep them in memory. */
 export type EventStore = {
@@ -6,25 +6,25 @@ export type EventStore = {
 }
 
 export type RecordOptions = {
-  sectionId?: string;
   origin?: ProbeOrigin;
+  sectionId?: string;
 }
 
 export type RecorderDeps = {
-  sessionId: string;
-  objectiveId: string;
-  now: () => number;
   newId: () => string;
+  now: () => number;
+  objectiveId: string;
+  sessionId: string;
   store: EventStore;
 }
 
 export type SessionExport = {
+  events: AnySessionEvent[];
   format: "calm-srl-session";
-  version: 1;
   /** A random id made for this session. It names no learner and no device. */
   sessionId: string;
   thresholdVersion: string;
-  events: AnySessionEvent[];
+  version: 1;
 }
 
 /**
@@ -33,7 +33,11 @@ export type SessionExport = {
  */
 export class Recorder {
   readonly sessionId: string;
+  get events(): readonly AnySessionEvent[] {
+    return this.log;
+  }
   private readonly log: AnySessionEvent[] = [];
+
   private readonly startedAtMs: number;
 
   constructor(private readonly deps: RecorderDeps) {
@@ -41,12 +45,17 @@ export class Recorder {
     this.startedAtMs = deps.now();
   }
 
-  get events(): readonly AnySessionEvent[] {
-    return this.log;
-  }
-
   elapsedMs(): number {
     return this.deps.now() - this.startedAtMs;
+  }
+
+  /** Free text a learner typed leaves only when they choose to include it. */
+  export(thresholdVersion: string, includeText: boolean): SessionExport {
+    const events = this.log.map((event) => {
+      if (includeText || event.kind !== "reflection") return event;
+      return { ...event, payload: { ...event.payload, text: null } };
+    });
+    return { format: "calm-srl-session", version: 1, sessionId: this.sessionId, thresholdVersion, events };
   }
 
   record<K extends EventKind>(kind: K, payload: EventPayloads[K], options: RecordOptions = {}): SessionEvent<K> {
@@ -57,21 +66,12 @@ export class Recorder {
       objectiveId: this.deps.objectiveId,
       kind,
       payload,
-      ...(options.sectionId !== undefined ? { sectionId: options.sectionId } : {}),
-      ...(options.origin !== undefined ? { origin: options.origin } : {}),
+      ...(options.sectionId === undefined ? {} : { sectionId: options.sectionId }),
+      ...(options.origin === undefined ? {} : { origin: options.origin }),
     };
     this.log.push(event as unknown as AnySessionEvent);
     this.deps.store.append(this.sessionId, event as unknown as AnySessionEvent);
     return event;
-  }
-
-  /** Free text a learner typed leaves only when they choose to include it. */
-  export(thresholdVersion: string, includeText: boolean): SessionExport {
-    const events = this.log.map((event) => {
-      if (includeText || event.kind !== "reflection") return event;
-      return { ...event, payload: { ...event.payload, text: null } };
-    });
-    return { format: "calm-srl-session", version: 1, sessionId: this.sessionId, thresholdVersion, events };
   }
 }
 

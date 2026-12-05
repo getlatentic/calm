@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+
 import { ArrowUpRightIcon } from "lucide-react";
 
 import { OPEN_DATA_URL } from "@/shared/brand/brand";
 import { Section } from "@/shared/components/site/Section";
-import { Link } from "@/shared/router";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { Link } from "@/shared/router";
 
 /**
  * Part 1 of the study: every answered rating (1,212 of 1,224 cells) from the canonical results
@@ -35,7 +36,7 @@ function HeadlineCard({ children }: { children: ReactNode }) {
 
 function HeadlineNumber({ children }: { children: string }) {
   return (
-    <p data-count={children} className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-foreground">
+    <p className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-foreground" data-count={children}>
       {children}
     </p>
   );
@@ -88,8 +89,8 @@ function TeaserActions({ children }: { children: ReactNode }) {
 export function StudyTeaser() {
   return (
     <Section
-      title="Tested and evaluated by experts"
       lede="Four expert raters scored CALM's revision notes for six Mathematics lessons on each criterion, from 1 to 5."
+      title="Tested and evaluated by experts"
     >
       <TeaserGrid>
         <HeadlineCard>
@@ -107,10 +108,10 @@ export function StudyTeaser() {
         </CriteriaList>
       </TeaserGrid>
       <TeaserActions>
-        <Link href="/study" className={buttonVariants({ size: "lg" })}>
+        <Link className={buttonVariants({ size: "lg" })} href="/study">
           Read the study
         </Link>
-        <a href={OPEN_DATA_URL} target="_blank" rel="noreferrer" className={buttonVariants({ size: "lg", variant: "outline" })}>
+        <a className={buttonVariants({ size: "lg", variant: "outline" })} href={OPEN_DATA_URL} rel="noreferrer" target="_blank">
           Open data
           <ArrowUpRightIcon aria-hidden="true" className="size-4" />
         </a>

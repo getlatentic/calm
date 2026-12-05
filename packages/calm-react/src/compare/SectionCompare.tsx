@@ -1,21 +1,20 @@
 import { blockKey } from "../blocks/blockKey";
 import { ContentBlockRenderer } from "../blocks/ContentBlockRenderer";
-
 import { EmptyNote } from "../layout/NoteParts";
-import { CellLayout, ColumnLabel, CompareLayout, CompareRow, LabelRow, NarrowLabel } from "./CompareParts";
-import { alignSections } from "./compareAlign";
 import { ComparePackManifest, ComparePackStep } from "./compare-types";
+import { alignSections } from "./compareAlign";
+import { CellLayout, ColumnLabel, CompareLayout, CompareRow, LabelRow, NarrowLabel } from "./CompareParts";
 
 type LeftColumn = {
-  leftLabel: string;
-  leftBadge?: string;
   left: ComparePackManifest | null;
+  leftBadge?: string;
+  leftLabel: string;
 };
 
 type RightColumn = {
-  rightLabel: string;
-  rightBadge?: string;
   right: ComparePackManifest | null;
+  rightBadge?: string;
+  rightLabel: string;
 };
 
 type Backing = {
@@ -23,7 +22,7 @@ type Backing = {
   onSurface?: boolean;
 };
 
-type SectionCompareProps = LeftColumn & RightColumn & Backing;
+type SectionCompareProps = Backing & LeftColumn & RightColumn;
 
 function CellBlocks({ step }: { step: ComparePackStep | null }) {
   if (!step) return <EmptyNote>No section here.</EmptyNote>;
@@ -36,7 +35,7 @@ function CellBlocks({ step }: { step: ComparePackStep | null }) {
   );
 }
 
-function Cell({ step, label }: { step: ComparePackStep | null; label: string }) {
+function Cell({ step, label }: { label: string; step: ComparePackStep | null; }) {
   return (
     <CellLayout>
       {/* Stacked on a narrow screen, each note names itself; side by side, the sticky row does. */}
@@ -65,13 +64,13 @@ export function SectionCompare({
   return (
     <CompareLayout>
       <LabelRow onSurface={onSurface}>
-        <ColumnLabel text={leftLabel} badge={leftBadge} />
-        <ColumnLabel text={rightLabel} badge={rightBadge} />
+        <ColumnLabel badge={leftBadge} text={leftLabel} />
+        <ColumnLabel badge={rightBadge} text={rightLabel} />
       </LabelRow>
       {rows.map((row) => (
         <CompareRow key={row.key} title={row.title}>
-          <Cell step={row.left} label={leftLabel} />
-          <Cell step={row.right} label={rightLabel} />
+          <Cell label={leftLabel} step={row.left} />
+          <Cell label={rightLabel} step={row.right} />
         </CompareRow>
       ))}
     </CompareLayout>

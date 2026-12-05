@@ -1,25 +1,26 @@
-import { Section } from "@/shared/components/ui/Section";
-import { assertNever } from "@/shared/lib/assertNever";
-
-import { ProvenanceSection } from "@/features/experiments/components/ProvenanceSection";
 import type { InvestigationDetail } from "@/features/experiments/lib/experiments";
-import { StudyWideResults } from "@/features/study-ratings/StudyWideResults";
 import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
-import { LimitsSection, PartList, PartRow, ScopeItem, ScopeList, StepStack } from "./StepParts";
-import { resolveDesignView } from "./designView";
+import { ProvenanceSection } from "@/features/experiments/components/ProvenanceSection";
+import { StudyWideResults } from "@/features/study-ratings/StudyWideResults";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Section } from "@/shared/components/ui/Section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { assertNever } from "@/shared/lib/assertNever";
+
 import type { LessonRow } from "./lessonRows";
 import type { StudyDesign } from "./studyData";
-import { LessonRecord } from "./useLessonRecord";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
-import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
-function DesignTable({ scope, parts, rows }: { scope: [number, string][]; parts: [string, string][]; rows: LessonRow[] }) {
+import { resolveDesignView } from "./designView";
+import { LimitsSection, PartList, PartRow, ScopeItem, ScopeList, StepStack } from "./StepParts";
+import { LessonRecord } from "./useLessonRecord";
+
+function DesignTable({ scope, parts, rows }: { parts: [string, string][]; rows: LessonRow[]; scope: [number, string][]; }) {
   return (
     <StepStack gap={10}>
       <ScopeList>
         {scope.map(([count, label]) => (
-          <ScopeItem key={label} label={label} count={count} />
+          <ScopeItem key={label} count={count} label={label} />
         ))}
       </ScopeList>
       <PartList>
@@ -64,15 +65,15 @@ export function DesignStep({
   investigation,
   design,
 }: {
-  investigation: InvestigationDetail;
   design: StudyDesign | undefined;
+  investigation: InvestigationDetail;
 }) {
   const view = resolveDesignView(investigation, design);
   switch (view.kind) {
     case "loading":
       return <TableSkeleton label="Loading the study design" />;
     case "ready":
-      return <DesignTable scope={view.scope} parts={view.parts} rows={view.rows} />;
+      return <DesignTable parts={view.parts} rows={view.rows} scope={view.scope} />;
     default:
       return assertNever(view);
   }
@@ -116,8 +117,8 @@ export function ProvenanceStep({
   record,
 }: {
   investigation: InvestigationDetail;
-  tallies: StudyRatingsTally[];
   record: LessonRecord;
+  tallies: StudyRatingsTally[];
 }) {
   return (
     <StepStack gap={8}>

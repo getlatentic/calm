@@ -14,9 +14,9 @@ export function ButtonRow({
   className,
   children,
 }: {
-  spacing?: keyof typeof SPACING;
-  className?: string;
   children: ReactNode;
+  className?: string;
+  spacing?: keyof typeof SPACING;
 }) {
   const classes = cn(SPACING[spacing], className) || undefined;
   return <div className={classes}>{children}</div>;

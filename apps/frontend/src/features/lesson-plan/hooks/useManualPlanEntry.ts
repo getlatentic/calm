@@ -29,8 +29,8 @@ export function useCreateExperimentManualPlan() {
   return useMutation({
     mutationFn: (input: {
       experimentId: string;
+      originalDocumentAttachmentId?: null | string;
       sessionPlan: Record<string, unknown>;
-      originalDocumentAttachmentId?: string | null;
     }) =>
       createManualExperimentPlan(
         input.experimentId,

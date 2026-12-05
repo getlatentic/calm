@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+
 import { DEFAULT_PROBES, DEFAULT_TRIGGER } from "./config";
 import { classify, type Rect } from "./gaze";
 import { ProbeRunner, scheduleProbes } from "./probes";
 import { seeded } from "./random";
-import { REPLAYS, ReplaySensor, type ReplaySegment } from "./replay";
-import { TriggerController, type TriggerContext, type TriggerResult } from "./trigger";
+import { REPLAYS, type ReplaySegment, ReplaySensor } from "./replay";
+import { type TriggerContext, TriggerController, type TriggerResult } from "./trigger";
 
 const CONTENT: Rect = { left: 100, top: 100, right: 700, bottom: 600 };
 const GEOMETRY = { content: () => ({ x: 400, y: 350 }), away: () => ({ x: 1200, y: 800 }) };

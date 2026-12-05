@@ -5,6 +5,6 @@ export function awaitingPackTitle(count: number): string {
 }
 
 /** What the failed badge says, with the failure's category when it has one. */
-export function failedBadgeText(category: string | null | undefined): string {
+export function failedBadgeText(category: null | string | undefined): string {
   return category ? `Failed (${category})` : "Failed";
 }

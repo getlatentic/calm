@@ -1,8 +1,8 @@
-import { useEffect, useState, type RefObject } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 type MathJaxApi = {
-  typesetPromise?: (elements?: Element[]) => Promise<unknown>;
   startup?: { promise?: Promise<unknown> };
+  typesetPromise?: (elements?: Element[]) => Promise<unknown>;
 };
 
 type MathJaxWindow = Window & { MathJax?: MathJaxApi };

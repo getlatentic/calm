@@ -1,13 +1,14 @@
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 
+import type { EvaluationHypothesis } from "../types";
+
 import { NextItemLink } from "../components/NextItemLink";
 import { RaterQueueBody } from "../components/RaterQueueBody";
 import { useWorkQueuePage } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 import { queueLede } from "../services/queueLede";
 import { workKindOf } from "../services/workItems";
-import type { EvaluationHypothesis } from "../types";
 
 const TITLE: Record<EvaluationHypothesis, string> = { H1: "Revision-note reviews", H2: "Learner comparisons" };
 
@@ -21,17 +22,17 @@ export function RaterQueuePage({ hypothesis }: { hypothesis: EvaluationHypothesi
     <ListPage
       header={
         <PageHeader
-          title={TITLE[hypothesis]}
+          action={<NextItemLink label="Continue next" queue={data} />}
           lede={queueLede(data)}
-          action={<NextItemLink queue={data} label="Continue next" />}
+          title={TITLE[hypothesis]}
         />
       }
     >
       <RaterQueueBody
-        isHydrated={isHydrated}
-        session={session}
-        queue={queue}
         empty="No revision notes are ready for review yet."
+        isHydrated={isHydrated}
+        queue={queue}
+        session={session}
         signedOut="Sign in with your rater account to view this queue."
       />
     </ListPage>

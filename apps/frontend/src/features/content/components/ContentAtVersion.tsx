@@ -19,20 +19,20 @@ function MaterialBody({ children }: { children: ReactNode }) {
  * A material as its type is read on its own page, at one version (the newest when none is given):
  * slides one at a time, a test with its marks. For a place that shows content beside a chat.
  */
-export function ContentAtVersion({ contentId, version }: { contentId: string; version: number | null }): ReactElement {
+export function ContentAtVersion({ contentId, version }: { contentId: string; version: null | number }): ReactElement {
   const { item, isLoading } = useContentAt(contentId, version);
   const view = contentAtView(item, isLoading);
   switch (view.kind) {
     case "loading":
       return <ContentSkeleton label="Loading" />;
-    case "unreadable":
-      return <Unreadable>This version could not be read.</Unreadable>;
     case "ready":
       return (
         <MaterialBody>
           <ContentView item={view.item} />
         </MaterialBody>
       );
+    case "unreadable":
+      return <Unreadable>This version could not be read.</Unreadable>;
     default:
       return assertNever(view);
   }

@@ -1,6 +1,5 @@
-import { withoutInternalIds } from "./revisionSummaryText";
-
 import { RichText } from "../text/RichText";
+import { withoutInternalIds } from "./revisionSummaryText";
 
 const BLOCKS =
   "prose prose-sm max-w-none prose-headings:mb-1 prose-headings:mt-3 prose-headings:text-sm prose-headings:font-semibold";
@@ -15,17 +14,17 @@ export function RevisionSummary({
   className = "",
   blocks = false,
 }: {
-  text: string;
-  className?: string;
   blocks?: boolean;
+  className?: string;
+  text: string;
 }) {
   const shape = blocks ? BLOCKS : "prose max-w-none [&_p]:inline";
   return (
     <div className={`${shape} ${className}`}>
       <RichText
-        text={withoutInternalIds(text)}
         breaks={false}
         tables={blocks}
+        text={withoutInternalIds(text)}
       />
     </div>
   );

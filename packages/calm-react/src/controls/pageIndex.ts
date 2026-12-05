@@ -18,10 +18,10 @@ export function pagerTitle({
   label,
   heading,
 }: {
-  index: number;
   count: number;
-  label: string;
   heading?: (index: number) => string;
+  index: number;
+  label: string;
 }): string {
   return heading ? heading(index) : `${label} ${index + 1} of ${count}`;
 }

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import type { StudySession } from "@/features/self-study/api/selfStudy";
+
 import { canRefocus, checkinHeading } from "@/features/self-study/services/readingScreen";
 
 import { answerRows, sectionName, START_LABEL } from "../components/checkin/copy";

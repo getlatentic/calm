@@ -4,7 +4,7 @@ import type { Line } from "@/features/content-chat/transcript";
 
 import { latestShown } from "./latestShown";
 
-const view = (id: string, tool: string, content_id: string, version: number | null): Line => ({
+const view = (id: string, tool: string, content_id: string, version: null | number): Line => ({
   id,
   from: "view",
   tool,

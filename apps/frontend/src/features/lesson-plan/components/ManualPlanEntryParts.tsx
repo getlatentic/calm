@@ -6,8 +6,9 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import type { useManualPlanForm } from "../hooks/useManualPlanForm";
 import type { ManualEntryLoad } from "../lib/manualEntryView";
-import { ExperimentLessonSection } from "./ManualPlanLessonCard";
+
 import { CreateBar, IssuesCard } from "./ManualPlanFooter";
+import { ExperimentLessonSection } from "./ManualPlanLessonCard";
 import {
   EvaluationSummaryCard,
   IntroCard,
@@ -55,8 +56,8 @@ function ManualPlanFields({
   experimentId,
   lesson,
 }: {
-  form: ManualPlanForm;
   experimentId?: string;
+  form: ManualPlanForm;
   lesson: Extract<ManualEntryLoad, { kind: "ready" }>["lesson"];
 }) {
   const { draft, patch, issues } = form;
@@ -66,22 +67,22 @@ function ManualPlanFields({
     <>
       {experimentId && (
         <ExperimentLessonSection
-          lesson={lesson}
           experimentId={experimentId}
+          lesson={lesson}
           originalDocId={form.originalDocId}
-          onOriginalDoc={form.setOriginalDocId}
           onImported={form.openExperimentPlan}
+          onOriginalDoc={form.setOriginalDocId}
         />
       )}
       <IntroCard draft={draft} patch={patch} />
-      <ObjectivesCard draft={draft} patch={patch} curriculumOptions={form.curriculumOptions} />
+      <ObjectivesCard curriculumOptions={form.curriculumOptions} draft={draft} patch={patch} />
       <EvaluationSummaryCard draft={draft} patch={patch} />
       <ListFieldsCard draft={draft} patch={patch} />
       {showIssues && <IssuesCard issues={issues} />}
       {form.createError && <ErrorLine>{form.createError}</ErrorLine>}
       <CreateBar
-        issues={issues}
         creating={form.creating}
+        issues={issues}
         label={createLabel}
         onCreate={form.submit}
       />
@@ -95,25 +96,25 @@ export function ManualPlanBody({
   form,
   experimentId,
 }: {
-  load: ManualEntryLoad;
-  form: ManualPlanForm;
   experimentId?: string;
+  form: ManualPlanForm;
+  load: ManualEntryLoad;
 }) {
   switch (load.kind) {
-    case "loading":
-      return (
-        <LessonNotice>
-          <ContentSkeleton label="Loading lesson" />
-        </LessonNotice>
-      );
     case "failed":
       return (
         <LessonNotice>
           <ErrorLine>Could not load that lesson.</ErrorLine>
         </LessonNotice>
       );
+    case "loading":
+      return (
+        <LessonNotice>
+          <ContentSkeleton label="Loading lesson" />
+        </LessonNotice>
+      );
     case "ready":
-      return <ManualPlanFields form={form} experimentId={experimentId} lesson={load.lesson} />;
+      return <ManualPlanFields experimentId={experimentId} form={form} lesson={load.lesson} />;
     default:
       return assertNever(load);
   }

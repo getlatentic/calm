@@ -1,5 +1,5 @@
 import { apiFetch } from "@/shared/api/client";
-import { PAGE_SIZE, type Page } from "@/shared/api/page";
+import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
 import type { GeneratorRow, PluginFiles, PluginRevision } from "./types";
 

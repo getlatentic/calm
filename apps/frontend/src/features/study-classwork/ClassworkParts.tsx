@@ -36,7 +36,7 @@ export function ObjectiveStack({ children }: { children: ReactNode }) {
   return <div className="space-y-6">{children}</div>;
 }
 
-export function ObjectiveSection({ title, children }: { title: string; children: ReactNode }) {
+export function ObjectiveSection({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <section className="space-y-3">
       <h3 className="font-medium text-foreground">{title}</h3>

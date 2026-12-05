@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
-import { Section } from "@/shared/components/ui/Section";
 import { LINK } from "@/shared/components/ui/link-style";
+import { Section } from "@/shared/components/ui/Section";
 
-import { Note } from "./ExperimentText";
 import { useExperimentProvenance } from "../hooks/useExperimentProvenance";
 import { assertNever } from "../lib/assertNever";
-import { DatasetRelease, Provenance, hubTreeUrl } from "../lib/provenance";
+import { DatasetRelease, hubTreeUrl, Provenance } from "../lib/provenance";
 import { type ProvenanceView, resolveProvenance } from "../lib/provenanceView";
+import { Note } from "./ExperimentText";
 
 const short = (sha: string) => sha.slice(0, 7);
 
@@ -21,10 +21,10 @@ function Releases({ datasets }: { datasets: DatasetRelease[] }) {
       {datasets.map((dataset) => (
         <li key={dataset.repo}>
           <a
-            href={hubTreeUrl(dataset)}
-            target="_blank"
-            rel="noreferrer"
             className={LINK}
+            href={hubTreeUrl(dataset)}
+            rel="noreferrer"
+            target="_blank"
             title={`PROVENANCE.json sha256 ${dataset.provenance_sha256}`}
           >
             {dataset.repo}
@@ -62,7 +62,7 @@ function PromptVersions({ lines }: { lines: string[] }) {
   );
 }
 
-function Row({ term, children }: { term: string; children: ReactNode }) {
+function Row({ term, children }: { children: ReactNode; term: string; }) {
   return (
     <>
       <dt className="text-muted-foreground">{term}</dt>

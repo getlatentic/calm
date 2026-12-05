@@ -1,8 +1,9 @@
+import type { ReactElement } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
 
@@ -16,7 +17,6 @@ vi.mock("../api", async (actual) => ({
   createTeacher: vi.fn(async () => ({ id: "t-new" })),
 }));
 
-afterEach(cleanup);
 
 const inQueryClient = (ui: ReactElement) =>
   render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);

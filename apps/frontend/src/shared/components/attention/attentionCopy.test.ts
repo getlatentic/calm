@@ -1,4 +1,5 @@
 import type { SupportOption } from "@calm/attention";
+
 import { describe, expect, it } from "vitest";
 
 import { actionsLine, breakDescription, probeDescription, supportOptionKey } from "./attentionCopy";

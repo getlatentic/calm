@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
-import { scaleEnds, scoreChoices, selectedLabel, type CompactScoreOption } from "../services/compactScore";
+import { type CompactScoreOption, scaleEnds, scoreChoices, selectedLabel } from "../services/compactScore";
 
 type CompactScoreFieldProps = {
-  label: string;
   description?: string;
-  value: number | string | undefined;
-  options: CompactScoreOption[];
+  label: string;
   onChange: (nextValue: number | string) => void;
+  options: CompactScoreOption[];
+  value: number | string | undefined;
 };
 
 function FieldBox({ children }: { children: ReactNode }) {
@@ -22,8 +22,8 @@ function FieldHeading({
   description,
   selected,
 }: {
-  label: string;
   description?: string;
+  label: string;
   selected: string;
 }) {
   return (
@@ -43,7 +43,7 @@ function ScoreButtons({ children }: { children: ReactNode }) {
   return <div className="flex gap-1.5">{children}</div>;
 }
 
-function ScaleEnds({ start, end }: { start: string; end: string }) {
+function ScaleEnds({ start, end }: { end: string; start: string; }) {
   return (
     <div className="flex items-center justify-between text-[11px] text-muted-foreground">
       <span>{start}</span>
@@ -66,29 +66,29 @@ export function CompactScoreField({
   return (
     <FieldBox>
       <FieldHeading
-        label={label}
         description={description}
+        label={label}
         selected={selectedLabel(options, value)}
       />
 
       <ScoreButtons>
         {choices.map(({ option, isSelected, variant }) => (
           <Button
-            aria-label={option.label}
             key={String(option.value)}
+            aria-label={option.label}
             className={cn(
               "h-auto min-w-0 flex-1 rounded-none px-0 py-2 text-sm font-semibold",
               isSelected && "border-primary",
             )}
-            onClick={() => onChange(option.value)}
             variant={variant}
+            onClick={() => onChange(option.value)}
           >
             {String(option.value)}
           </Button>
         ))}
       </ScoreButtons>
 
-      {ends && <ScaleEnds start={ends.start} end={ends.end} />}
+      {ends && <ScaleEnds end={ends.end} start={ends.start} />}
     </FieldBox>
   );
 }

@@ -1,9 +1,8 @@
 import { MenuIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Button } from "@/shared/components/ui/button";
-import { assertNever } from "@/shared/lib/assertNever";
 import { Separator } from "@/shared/components/ui/separator";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import {
@@ -20,9 +19,11 @@ import { PanelResizer } from "@/shared/components/workspace/PanelResizer";
 import { usePanelWidth } from "@/shared/components/workspace/panelWidth";
 import { PANEL_COLUMN_CLASS, PanelSlotContext } from "@/shared/components/workspace/WorkspacePage";
 import { LG_UP, useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import type { PageFrame } from "../lib/pagesWithPanel";
+
 import { TeacherCrumbs } from "./TeacherCrumbs";
 import {
   ColumnPage,
@@ -37,7 +38,7 @@ import {
 import { TeacherSidebar } from "./TeacherSidebar";
 
 const home = (
-  <Link href="/app" aria-label="CALM home" className="flex h-8 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+  <Link aria-label="CALM home" className="flex h-8 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring" href="/app">
     <Wordmark size="sm" />
   </Link>
 );
@@ -64,7 +65,7 @@ function NavigationTrigger() {
   const label = isMobile ? "Open menu" : "Toggle sidebar";
   const Icon = isMobile ? MenuIcon : PanelLeftIcon;
   return (
-    <Button variant="ghost" size="icon-sm" className="-ml-1" onClick={toggleSidebar} aria-label={label}>
+    <Button aria-label={label} className="-ml-1" size="icon-sm" variant="ghost" onClick={toggleSidebar}>
       <Icon />
     </Button>
   );
@@ -73,24 +74,24 @@ function NavigationTrigger() {
 /** The left of the bar above the page: CALM when signed out, else the menu trigger and where the teacher is. */
 function TopBarStart({ session }: { session: ShellSession }): ReactElement {
   switch (session) {
-    case "signed-out":
-      return home;
-    case "signed-in":
-      return (
-        <>
-          <NavigationTrigger />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-          <TeacherCrumbs />
-        </>
-      );
     case "loading":
       return (
         <>
           <NavigationTrigger />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <Separator className="mr-2 data-[orientation=vertical]:h-4" orientation="vertical" />
           <CrumbsSkeleton />
         </>
       );
+    case "signed-in":
+      return (
+        <>
+          <NavigationTrigger />
+          <Separator className="mr-2 data-[orientation=vertical]:h-4" orientation="vertical" />
+          <TeacherCrumbs />
+        </>
+      );
+    case "signed-out":
+      return home;
     default:
       return assertNever(session);
   }
@@ -98,11 +99,11 @@ function TopBarStart({ session }: { session: ShellSession }): ReactElement {
 
 type AgentPanelProps = {
   besidePage: boolean;
-  panelOpen: boolean;
   onPanelOpen: (open: boolean) => void;
-  setPanelColumn: (element: HTMLElement | null) => void;
+  panelOpen: boolean;
   /** The width of the panel beside the page, and how dragging its edge changes it. */
-  resize: { width: number; onChange: (width: number) => void };
+  resize: { onChange: (width: number) => void; width: number; };
+  setPanelColumn: (element: HTMLElement | null) => void;
 };
 
 function AgentPanel({ besidePage, panelOpen, onPanelOpen, setPanelColumn, resize }: AgentPanelProps) {
@@ -120,7 +121,7 @@ function AgentPanel({ besidePage, panelOpen, onPanelOpen, setPanelColumn, resize
   }
   return (
     <Sheet open={panelOpen} onOpenChange={onPanelOpen}>
-      <SheetContent ref={setPanelColumn} side="right" className="w-[min(380px,90vw)] gap-0 overflow-y-auto p-0 pt-10">
+      <SheetContent ref={setPanelColumn} className="w-[min(380px,90vw)] gap-0 overflow-y-auto p-0 pt-10" side="right">
         <SheetTitle className="sr-only">Needs you and agent</SheetTitle>
       </SheetContent>
     </Sheet>
@@ -135,9 +136,9 @@ function FramedPage({
   children,
 }: {
   besidePage: boolean;
-  panelOpen: boolean;
-  onPanelOpen: (open: boolean) => void;
   children: ReactNode;
+  onPanelOpen: (open: boolean) => void;
+  panelOpen: boolean;
 }) {
   const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
   const [width, onChange] = usePanelWidth();
@@ -148,9 +149,9 @@ function FramedPage({
         <AgentPanel
           besidePage={besidePage}
           panelOpen={panelOpen}
-          onPanelOpen={onPanelOpen}
-          setPanelColumn={setPanelColumn}
           resize={{ width, onChange }}
+          setPanelColumn={setPanelColumn}
+          onPanelOpen={onPanelOpen}
         />
       </SplitPage>
     </PanelSlotContext.Provider>
@@ -164,23 +165,23 @@ function PageBody({
   onPanelOpen,
   children,
 }: {
-  frame: PageFrame;
   besidePage: boolean;
-  panelOpen: boolean;
-  onPanelOpen: (open: boolean) => void;
   children: ReactNode;
+  frame: PageFrame;
+  onPanelOpen: (open: boolean) => void;
+  panelOpen: boolean;
 }): ReactElement {
   switch (frame) {
     case "full":
       return <FullPage>{children}</FullPage>;
+    case "padded":
+      return <ColumnPage>{children}</ColumnPage>;
     case "panel":
       return (
         <FramedPage besidePage={besidePage} panelOpen={panelOpen} onPanelOpen={onPanelOpen}>
           {children}
         </FramedPage>
       );
-    case "padded":
-      return <ColumnPage>{children}</ColumnPage>;
     default:
       return assertNever(frame);
   }
@@ -197,11 +198,11 @@ export function TeacherShell({
   frame,
   children,
 }: {
-  session: ShellSession;
+  children: ReactNode;
   /** "panel": the page beside the agent panel; "full": the page fills the frame; "padded": a column. */
   frame: PageFrame;
+  session: ShellSession;
   userMenu: ReactNode;
-  children: ReactNode;
 }) {
   const besidePage = useMediaQuery(LG_UP);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -226,13 +227,13 @@ export function TeacherShell({
         <TopBar>
           <TopBarStart session={session} />
           {showAgentButton && (
-            <Button variant="outline" size="sm" className="ml-auto" onClick={openPanel}>
+            <Button className="ml-auto" size="sm" variant="outline" onClick={openPanel}>
               <PanelRightIcon />
               Agent
             </Button>
           )}
         </TopBar>
-        <PageBody frame={frame} besidePage={besidePage} panelOpen={panelOpen} onPanelOpen={setPanelOpen}>
+        <PageBody besidePage={besidePage} frame={frame} panelOpen={panelOpen} onPanelOpen={setPanelOpen}>
           {children}
         </PageBody>
       </SidebarInset>

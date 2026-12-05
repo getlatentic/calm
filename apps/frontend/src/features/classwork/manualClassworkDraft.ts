@@ -7,14 +7,14 @@ import type {
 export type OptionDraft = { key: string; text: string };
 
 export type ClassworkItemDraft = {
-  lessonObjectiveId: string;
-  stem: string;
-  options: OptionDraft[];
   correctOption: string;
-  knowledgeComponentId: string;
   difficulty: string;
   // Wrong option key -> misconception code (FD-03: derived then teacher-edited).
   distractorMisconceptions: Record<string, string>;
+  knowledgeComponentId: string;
+  lessonObjectiveId: string;
+  options: OptionDraft[];
+  stem: string;
 };
 
 export type ClassworkDraft = { items: ClassworkItemDraft[] };

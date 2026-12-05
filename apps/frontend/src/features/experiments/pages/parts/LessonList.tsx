@@ -1,10 +1,11 @@
 import { Link } from "@/shared/router";
 
 import type { PreparedLesson } from "../../hooks/useLessonsToPrepare";
+
 import { lessonHeading } from "../../lib/lessonHeading";
 import { Panel } from "./Panel";
 
-export type LessonProgress = Pick<PreparedLesson, "experiment" | "doneCount" | "total" | "current">;
+export type LessonProgress = Pick<PreparedLesson, "current" | "doneCount" | "experiment" | "total">;
 
 function LessonLink({ lesson }: { lesson: LessonProgress }) {
   const { experiment, doneCount, total, current } = lesson;
@@ -12,7 +13,7 @@ function LessonLink({ lesson }: { lesson: LessonProgress }) {
   const nextLabel = current ? `Next: ${current.title}` : "Ready";
   const progressLabel = ` · ${doneCount}/${total} steps done`;
   return (
-    <Link href={`/app/experiment-plans/${experiment.experiment_id}`} className="block">
+    <Link className="block" href={`/app/experiment-plans/${experiment.experiment_id}`}>
       <Panel
         cardClassName="transition hover:border-primary/50"
         className="flex items-center justify-between gap-4"

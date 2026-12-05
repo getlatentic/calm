@@ -1,10 +1,10 @@
 import type { ExitAssessmentObjective, SurveyScale } from "@/features/student/api/exitAssessment";
 
 /** Wizard step for the exit-assessment flow. */
-export type ExitAssessmentStep = "select" | "assess";
+export type ExitAssessmentStep = "assess" | "select";
 
 /** Sub-phase within "assess": test first, survey only after the score is in. */
-export type ExitAssessmentPhase = "questions" | "survey" | "done";
+export type ExitAssessmentPhase = "done" | "questions" | "survey";
 
 /** Per-item selected option (react-hook-form field). */
 export type AssessmentAnswerField = {
@@ -15,17 +15,17 @@ export type AssessmentAnswerField = {
 
 /** Per-objective survey (react-hook-form field): 1-5 per the learner-model spec. */
 export type AssessmentSurveyField = {
+  confidence: null | SurveyScale;
   lesson_objective_id: string;
-  confidence: SurveyScale | null;
-  perceived_difficulty: SurveyScale | null;
+  perceived_difficulty: null | SurveyScale;
 };
 
 /** The full react-hook-form value shape. */
 export type AssessmentFormValues = {
   answers: AssessmentAnswerField[];
-  survey: AssessmentSurveyField[];
   /** Session-level Interest + Affect (asked once for the whole session). */
-  session: { interest: SurveyScale | null; affect: SurveyScale | null };
+  session: { affect: null | SurveyScale; interest: null | SurveyScale; };
+  survey: AssessmentSurveyField[];
 };
 
 export type AnswerTally = { answered: number; total: number };
@@ -68,15 +68,15 @@ export function answeredByObjectiveOf(answers: readonly AssessmentAnswerField[])
 }
 
 type PhaseInput = {
-  diagnosticId: string | null;
-  surveyDone: boolean;
   /** The diagnostic was found from an earlier visit, not made in this one. */
   alreadySubmitted: boolean;
+  diagnosticId: null | string;
+  surveyDone: boolean;
   surveyPending: boolean;
 };
 
 /**
- * questions -> (answers graded) -> survey -> done. The survey only appears after the score is
+ * Questions -> (answers graded) -> survey -> done. The survey only appears after the score is
  * submitted so it can't colour how students answer.
  */
 export function assessmentPhase({ diagnosticId, surveyDone, alreadySubmitted, surveyPending }: PhaseInput): ExitAssessmentPhase {
@@ -84,14 +84,14 @@ export function assessmentPhase({ diagnosticId, surveyDone, alreadySubmitted, su
   return surveyDone || (alreadySubmitted && !surveyPending) ? "done" : "survey";
 }
 
-type EarlierSubmission = { plan_version_id: string; diagnostic_id: string; survey_pending?: boolean };
+type EarlierSubmission = { diagnostic_id: string; plan_version_id: string; survey_pending?: boolean };
 
 /** Which diagnostic the flow is on: the one just graded, else the one an earlier visit left for this lesson. */
 export function resolveDiagnostic(
   submissions: readonly EarlierSubmission[] | undefined,
-  planVersionId: string | null,
-  gradedId: string | null,
-): { diagnosticId: string | null; alreadySubmitted: boolean; surveyPending: boolean } {
+  planVersionId: null | string,
+  gradedId: null | string,
+): { alreadySubmitted: boolean; diagnosticId: null | string; surveyPending: boolean } {
   const earlier = submissions?.find((row) => row.plan_version_id === planVersionId);
   return {
     diagnosticId: gradedId ?? earlier?.diagnostic_id ?? null,

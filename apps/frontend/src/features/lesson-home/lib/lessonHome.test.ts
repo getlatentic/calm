@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
 
 import type { ContentSummary, ContentTypeInfo } from "@/features/content/types";
-import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
-
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
+import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
 
 import {
   approvedVersionOf,

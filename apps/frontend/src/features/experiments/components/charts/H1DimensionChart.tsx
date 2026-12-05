@@ -9,9 +9,9 @@ import {
   YAxis,
 } from "recharts";
 
-import { CHART, H1_DIMENSION_LABELS, formatTooltipValue, labelFor, seriesColor } from "./chartTheme";
+import { CHART, formatTooltipValue, H1_DIMENSION_LABELS, labelFor, seriesColor } from "./chartTheme";
 
-type DimensionMeans = Record<string, Record<string, number | null>>;
+type DimensionMeans = Record<string, Record<string, null | number>>;
 
 /** H1 per-dimension means by condition (grouped bars) — shows which dimensions improve. */
 export function H1DimensionChart({ dimensions }: { dimensions: DimensionMeans }) {
@@ -20,7 +20,7 @@ export function H1DimensionChart({ dimensions }: { dimensions: DimensionMeans })
     new Set(dimensionIds.flatMap((id) => Object.keys(dimensions[id])))
   );
   const data = codes.map((code) => {
-    const row: Record<string, string | number> = { code };
+    const row: Record<string, number | string> = { code };
     dimensionIds.forEach((id) => {
       row[id] = dimensions[id][code] ?? 0;
     });
@@ -28,19 +28,19 @@ export function H1DimensionChart({ dimensions }: { dimensions: DimensionMeans })
   });
 
   return (
-    <ResponsiveContainer width="100%" height={280}>
+    <ResponsiveContainer height={280} width="100%">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 4, left: -12 }}>
         <CartesianGrid stroke={CHART.line} vertical={false} />
-        <XAxis dataKey="code" stroke={CHART.muted} fontSize={12} />
-        <YAxis domain={[1, 5]} stroke={CHART.muted} fontSize={12} />
+        <XAxis dataKey="code" fontSize={12} stroke={CHART.muted} />
+        <YAxis domain={[1, 5]} fontSize={12} stroke={CHART.muted} />
         <Tooltip formatter={formatTooltipValue} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
         {dimensionIds.map((id, index) => (
           <Bar
             key={id}
             dataKey={id}
-            name={labelFor(H1_DIMENSION_LABELS, id)}
             fill={seriesColor(index)}
+            name={labelFor(H1_DIMENSION_LABELS, id)}
             radius={[2, 2, 0, 0]}
           />
         ))}

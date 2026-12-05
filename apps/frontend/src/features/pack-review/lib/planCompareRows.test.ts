@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ReviewLessonPlan } from "../api/lessonPlan";
+
 import { compareViewOf } from "./planCompareRows";
 
 const plan = (extra: Partial<ReviewLessonPlan>): ReviewLessonPlan => ({

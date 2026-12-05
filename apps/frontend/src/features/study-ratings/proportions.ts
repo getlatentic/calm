@@ -22,7 +22,7 @@ export const favourable = (mean: ConditionMean): Share =>
 export const bothFavourable = (mean: ConditionMean): Share =>
   shareOf(mean.both_favourable, mean.double_rated);
 
-export type ShareRow = { criterion: string } & Record<string, number | string>;
+export type ShareRow = Record<string, number | string> & { criterion: string };
 
 /** Each condition's favourable percentage, keyed by condition. */
 function percentsByCondition(means: Iterable<ConditionMean>): Record<string, number> {
@@ -42,7 +42,7 @@ export function favourableRows(
   return [...rows, all];
 }
 
-export type SpreadRow = { condition: string; n: number } & Record<string, number | string>;
+export type SpreadRow = Record<string, number | string> & { condition: string; n: number };
 
 /** One row per condition: each score's percentage of its scores, every criterion pooled. */
 export function spreadRows(results: LessonResults): SpreadRow[] {

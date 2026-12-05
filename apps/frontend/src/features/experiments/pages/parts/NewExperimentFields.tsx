@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
+
 import { Controller, type ControllerRenderProps } from "react-hook-form";
 
 import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 import { Link } from "@/shared/router";
 
-import { lessonLabel, workspaceLabel } from "../newExperimentOptions";
 import type { NewExperimentForm, NewExperimentValues } from "../useNewExperimentForm";
+
+import { lessonLabel, workspaceLabel } from "../newExperimentOptions";
 
 type FormField = ControllerRenderProps<NewExperimentValues, keyof NewExperimentValues>;
 
@@ -22,15 +24,15 @@ function Choice({
   wide,
   children,
 }: {
+  children: ReactNode;
   id: string;
   label: string;
   wide?: boolean;
-  children: ReactNode;
 }) {
   const className = wide ? WIDE_CHOICE_CLASS : NARROW_CHOICE_CLASS;
   return (
     <div className={className}>
-      <Label htmlFor={id} className={LABEL_CLASS}>
+      <Label className={LABEL_CLASS} htmlFor={id}>
         {label}
       </Label>
       {children}
@@ -39,17 +41,17 @@ function Choice({
 }
 
 type ChoiceSpec = {
-  id: string;
-  placeholder: string;
-  options: { value: string; label: string }[];
   disabled?: boolean;
+  id: string;
+  options: { label: string; value: string; }[];
+  placeholder: string;
 };
 
 type ChoiceSelectProps = {
-  spec: ChoiceSpec;
   field: FormField;
   /** Runs after the choice is stored, to clear the choices that depended on it. */
   onPicked?: () => void;
+  spec: ChoiceSpec;
 };
 
 /** The select of one form field: shows nothing chosen for an empty value, stores what is picked. */
@@ -77,17 +79,17 @@ export function StudyChoice({ page }: { page: NewExperimentForm }) {
     })),
   };
   return (
-    <Choice id="new-experiment-study" label="Step 1 · Study" wide>
+    <Choice wide id="new-experiment-study" label="Step 1 · Study">
       <Controller
         control={page.form.control}
         name="investigation_id"
         render={({ field }) => (
-          <ChoiceSelect spec={spec} field={field} />
+          <ChoiceSelect field={field} spec={spec} />
         )}
       />
       <span className="text-xs text-muted-foreground">
         Every experiment belongs to a study.{" "}
-        <Link href="/research/investigations/new" className="font-semibold underline">
+        <Link className="font-semibold underline" href="/research/investigations/new">
           New study
         </Link>
       </span>
@@ -128,7 +130,7 @@ export function SchoolChoice({ page }: { page: NewExperimentForm }) {
         control={form.control}
         name="school_id"
         render={({ field }) => (
-          <ChoiceSelect spec={spec} field={field} onPicked={clearWorkspaceAndLesson} />
+          <ChoiceSelect field={field} spec={spec} onPicked={clearWorkspaceAndLesson} />
         )}
       />
     </Choice>
@@ -153,7 +155,7 @@ export function WorkspaceChoice({ page }: { page: NewExperimentForm }) {
         control={form.control}
         name="teacher_workspace_id"
         render={({ field }) => (
-          <ChoiceSelect spec={spec} field={field} onPicked={clearLesson} />
+          <ChoiceSelect field={field} spec={spec} onPicked={clearLesson} />
         )}
       />
     </Choice>
@@ -177,7 +179,7 @@ export function LessonChoice({ page }: { page: NewExperimentForm }) {
         control={page.form.control}
         name="lesson_period_id"
         render={({ field }) => (
-          <ChoiceSelect spec={spec} field={field} />
+          <ChoiceSelect field={field} spec={spec} />
         )}
       />
     </Choice>

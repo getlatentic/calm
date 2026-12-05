@@ -6,52 +6,52 @@ export type Attached = { contentId: string; version: number };
 /** One line of a chat as it is drawn. */
 export type Line =
   | {
-      id: string;
-      from: "teacher";
-      text: string;
-      pointed?: string;
       /** The materials she attached, each at the version she meant. */
       attached?: Attached[];
-    }
-  | { id: string; from: "agent"; text: string; minor?: boolean }
-  | {
+      from: "teacher";
       id: string;
-      from: "tool";
-      tool: string;
-      unit?: string;
+      pointed?: string;
+      text: string;
+    }
+  | {
       detail?: string;
+      failed: boolean;
+      from: "tool";
+      id: string;
       /** What the call found, in a line. */
       observed?: string;
       /** What the agent thought just before the call: why it made it. */
       said?: string;
-      failed: boolean;
-    }
-  | { id: string; from: "thinking"; text: string }
-  | { id: string; from: "note"; text: string }
-  | { id: string; from: "error"; text: string }
-  | {
-      id: string;
-      from: "view";
       tool: string;
+      unit?: string;
+    }
+  | { from: "agent"; id: string; minor?: boolean; text: string; }
+  | { from: "error"; id: string; text: string }
+  | { from: "note"; id: string; text: string }
+  | { from: "thinking"; id: string; text: string }
+  | {
+      from: "view";
+      id: string;
       input: Record<string, unknown>;
-      version: number | null;
+      tool: string;
+      version: null | number;
     };
 
 /** A chat as the events so far make it. */
 export type Transcript = {
-  lines: Line[];
   /** The last kept event seen: where to resume from after a lost connection. */
   lastSeq: number;
+  lines: Line[];
   /** The agent's text so far, before it is a line. */
-  partial: { partId: string; text: string } | null;
+  partial: null | { partId: string; text: string };
+  /** The version the content last reached in this chat. */
+  version: null | number;
   /** The agent is busy with a message. */
   working: boolean;
   /** The tool the agent has just started, while it runs. */
-  workingOn: string | null;
+  workingOn: null | string;
   /** The agent has spoken since its last tool call, so the turn's summary adds nothing. */
   wrote: boolean;
-  /** The version the content last reached in this chat. */
-  version: number | null;
 };
 
 export const empty: Transcript = {
@@ -77,7 +77,7 @@ const HIDDEN_TOOLS = new Set(["StructuredOutput"]);
 
 type Handler = (state: Transcript, id: string, data: Record<string, unknown>) => Transcript;
 
-const whole = (value: unknown): number | null =>
+const whole = (value: unknown): null | number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
 
 /** The materials a message attached, from the `attached` of its highlight. */
@@ -195,7 +195,7 @@ const onView: Handler = (state, id, data) => {
   return { ...state, lines: [...state.lines, line] };
 };
 
-function savedNote(changed: boolean, version: number | null): string {
+function savedNote(changed: boolean, version: null | number): string {
   if (!changed) return "No change was made.";
   return version === null ? "Saved." : `Saved as version ${version}.`;
 }

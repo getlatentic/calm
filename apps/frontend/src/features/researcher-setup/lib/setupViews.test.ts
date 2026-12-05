@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ResearchLearner, SchoolClass, SchoolSetupCatalog, SchoolSetupWorkspace } from "../types";
+
 import {
   classOptions,
   learnerLine,

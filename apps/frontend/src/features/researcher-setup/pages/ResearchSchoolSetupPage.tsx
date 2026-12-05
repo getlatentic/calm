@@ -1,9 +1,9 @@
-import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { tableView } from "@/shared/components/data-table/tableView";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Link, useSearchParams } from "@/shared/router";
 
@@ -24,21 +24,21 @@ export function ResearchSchoolSetupPage() {
     <ListPage
       header={
         <PageHeader
-          title="Schools"
           action={
-            <Link href="/admin/schools/new" className={buttonVariants()}>
+            <Link className={buttonVariants()} href="/admin/schools/new">
               New school
             </Link>
           }
+          title="Schools"
         />
       }
     >
       <DataTable
-        label="Schools"
         columns={SCHOOL_COLUMNS}
-        view={view}
         getRowId={(school) => school.id}
         highlightRowId={createdId}
+        label="Schools"
+        view={view}
       />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </ListPage>

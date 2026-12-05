@@ -1,6 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
-import { useTeachingWorkspaceState, type TeachingWorkspaceState } from "../hooks/useTeachingWorkspaceState";
+import { type TeachingWorkspaceState, useTeachingWorkspaceState } from "../hooks/useTeachingWorkspaceState";
 
 const TeachingWorkspaceContext = createContext<TeachingWorkspaceState | undefined>(undefined);
 

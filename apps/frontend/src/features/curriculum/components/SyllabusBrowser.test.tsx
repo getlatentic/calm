@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import type { SchemeOfWork, TermClassSubject } from "../hooks/useSchemeOfWork";
+
 import { SyllabusBrowser } from "./SyllabusBrowser";
 
 const data = vi.hoisted(() => ({
@@ -49,7 +50,6 @@ beforeEach(() => {
     ],
   };
 });
-afterEach(cleanup);
 
 const noop = () => undefined;
 
@@ -67,7 +67,7 @@ it("opens week 1 first and opens another week from its header button", () => {
 });
 
 it("opens the week of the selected lesson", () => {
-  render(<SyllabusBrowser onSessionSelect={noop} selectedSessionId="d-tenths" />);
+  render(<SyllabusBrowser selectedSessionId="d-tenths" onSessionSelect={noop} />);
 
   expect(screen.getByRole("button", { name: "Decimals" }).getAttribute("aria-expanded")).toBe("true");
 });
@@ -105,11 +105,11 @@ it("edits a lesson from its row or its pencil, and deletes it only once confirme
   render(
     <SyllabusBrowser
       isEditable
-      onSessionSelect={noop}
-      onEditDay={edit}
-      onDeleteDay={remove}
       onAddDay={noop}
+      onDeleteDay={remove}
+      onEditDay={edit}
       onEditWeek={noop}
+      onSessionSelect={noop}
     />
   );
   const [halves] = screen.getAllByTestId("session-item");
@@ -133,10 +133,10 @@ it("adds a session to a week and edits a week without toggling it", () => {
   render(
     <SyllabusBrowser
       isEditable
-      onSessionSelect={noop}
       onAddDay={add}
-      onEditWeek={editWeek}
       onEditDay={noop}
+      onEditWeek={editWeek}
+      onSessionSelect={noop}
     />
   );
 

@@ -7,15 +7,15 @@ import {
 export type H2ScaleValue = 1 | 2 | 3 | 4 | 5;
 
 /** Misconception support may also be "na" (no recorded misconception applies). */
-export type H2MisconceptionValue = H2ScaleValue | "na";
+export type H2MisconceptionValue = "na" | H2ScaleValue;
 
 /** One section's in-progress draft across the five H2 dimensions. */
 export type H2SectionDraft = {
-  learner_state_suitability?: H2ScaleValue;
-  scaffolding_appropriateness?: H2ScaleValue;
   challenge_calibration?: H2ScaleValue;
+  learner_state_suitability?: H2ScaleValue;
   misconception_support?: H2MisconceptionValue;
   objective_preservation?: H2ScaleValue;
+  scaffolding_appropriateness?: H2ScaleValue;
 };
 
 /** All sections' drafts for the blinded candidates: candidateKey -> sectionKey -> draft. */
@@ -29,9 +29,9 @@ export type H2CandidateDrafts = Record<string, Record<string, H2SectionDraft>>;
 export type H2RubricFormValues = {
   candidate_scores: H2CandidateDrafts;
   notes: {
-    strengths: string;
     concerns: string;
     recommendation: string;
+    strengths: string;
   };
 };
 
@@ -198,7 +198,7 @@ export const sectionStatusSummary = (draft?: H2SectionDraft) => {
 
 /** Short status across all candidates' drafts for one section, by candidate label. */
 export const sectionCandidatesStatus = (
-  drafts: { label: string; draft?: H2SectionDraft }[]
+  drafts: { draft?: H2SectionDraft; label: string; }[]
 ) => {
   if (drafts.every(({ draft }) => isSectionComplete(draft))) {
     return "All candidates rated";

@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
-import { slidesOf } from "./slideDeck";
 import { EngineManifest } from "../content-types";
+import { slidesOf } from "./slideDeck";
 import { SlideDeckView } from "./SlideDeckView";
 
-afterEach(cleanup);
 
 const manifest = (sections: EngineManifest["sections"]): EngineManifest => ({
   content_type: "slide-deck",
@@ -136,13 +135,11 @@ it("draws the maths in a slide's title instead of showing its dollar signs", () 
     ),
   ]);
 
-  const { container } = render(
-    <SlideDeckView manifest={maths} />,
-  );
+  render(<SlideDeckView manifest={maths} />);
 
-  const heading = container.querySelector("h2");
-  expect(heading?.querySelector(".katex")).not.toBeNull();
-  expect(heading?.textContent).not.toContain("$");
+  const heading = screen.getByRole("heading", { level: 2 });
+  expect(heading.innerHTML).toContain('class="katex"');
+  expect(heading.textContent).not.toContain("$");
 });
 
 it("shows a window of thumbnails that keeps the slide being read in view", async () => {

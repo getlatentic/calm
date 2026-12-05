@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import ManualClassworkEntryPage from "./ManualClassworkEntryPage";
 
@@ -14,7 +15,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../api/manualClasswork", () => api);
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
 }));
 
 const lesson = (over: object = {}) => ({
@@ -61,7 +62,6 @@ function wrapper({ children }: { children: ReactNode }) {
 const open = () => render(<ManualClassworkEntryPage experimentId="ex1" planVersionId="pv1" />, { wrapper });
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 it("shows a loading state, then says the lesson did not load when it fails", async () => {
   api.fetchClassworkContext.mockRejectedValue(new Error("offline"));

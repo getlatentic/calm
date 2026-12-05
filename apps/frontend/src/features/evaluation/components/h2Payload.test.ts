@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { H2PacketDetail } from "../types";
 import { candidate, COMPLETE_DRAFT, drafts, section } from "./h2PacketFixture";
 import { h2FormDefaults, liveDraft, toScorePayload, withLiveSection } from "./h2Payload";
-import { H2PacketDetail } from "../types";
 
 const A = candidate("A", 0);
 const B = candidate("B", 1);

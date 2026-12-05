@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { lastRevision, savedByHand } from "./lastRevision";
 import type { NumberedVersion } from "./planVersions";
+
+import { lastRevision, savedByHand } from "./lastRevision";
 
 const version = (
   number: number,

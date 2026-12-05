@@ -13,8 +13,8 @@ export function Eyebrow({
   size = "small",
 }: {
   children: ReactNode;
-  tone?: keyof typeof EYEBROW_TONE;
   size?: keyof typeof EYEBROW_SIZE;
+  tone?: keyof typeof EYEBROW_TONE;
 }) {
   return (
     <p
@@ -46,12 +46,12 @@ export function TextLink({
   children,
   className,
 }: {
-  href: string;
   children: ReactNode;
   className?: string;
+  href: string;
 }) {
   return (
-    <Link href={href} className={cn("text-sm font-semibold text-primary hover:underline", className)}>
+    <Link className={cn("text-sm font-semibold text-primary hover:underline", className)} href={href}>
       {children}
     </Link>
   );
@@ -63,12 +63,12 @@ export function BackLink({
   children,
   className,
 }: {
-  href: string;
   children: ReactNode;
   className?: string;
+  href: string;
 }) {
   return (
-    <Link href={href} className={cn("text-sm text-primary hover:underline", className)}>
+    <Link className={cn("text-sm text-primary hover:underline", className)} href={href}>
       {children}
     </Link>
   );

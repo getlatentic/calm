@@ -29,7 +29,7 @@ export function referenceAidsSummary(objectives: number, masteredSections: numbe
 }
 
 /** The label of a jump link: its one-based number and the step's title. */
-export function stepJumpLabel(index: number, title: string | null | undefined): string {
+export function stepJumpLabel(index: number, title: null | string | undefined): string {
   const name = title ?? `Section ${index + 1}`;
   return `${index + 1}. ${name}`;
 }

@@ -1,15 +1,16 @@
-import { apiFetch, apiFetchBlob } from "@/shared/api/client";
+import { Level, Spec } from "@calm/react";
+
 import type { JobAccepted } from "@/shared/api/jobs";
 
-import { Level, Spec } from "@calm/react";
 import { Approval, ContentItem, ContentSummary, ContentTypeInfo, ExpertSources, Revision } from "@/features/content/types";
+import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 
 const CONTENT = "/content";
 const id = (contentId: string) => `${CONTENT}/${encodeURIComponent(contentId)}`;
 
 /** Every content type with its current spec. */
 /** Every type; with a workspace, only those its classes can make. */
-export const listContentTypes = (workspaceId?: string | null): Promise<ContentTypeInfo[]> =>
+export const listContentTypes = (workspaceId?: null | string): Promise<ContentTypeInfo[]> =>
   apiFetch<ContentTypeInfo[]>(
     workspaceId ? `${CONTENT}/types?workspace=${encodeURIComponent(workspaceId)}` : `${CONTENT}/types`,
   );
@@ -84,7 +85,7 @@ export const generateContent = (
   planVersionId: string,
   type: string,
   level: Level = "class",
-  { sources, instructions }: { sources?: ExpertSources; instructions?: string } = {},
+  { sources, instructions }: { instructions?: string; sources?: ExpertSources; } = {},
 ): Promise<JobAccepted> =>
   apiFetch<JobAccepted>(CONTENT, {
     method: "POST",

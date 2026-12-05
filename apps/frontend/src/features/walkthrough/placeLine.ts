@@ -8,7 +8,7 @@ export function placeLine(curriculum: Curriculum): string {
     curriculum?.subject,
     curriculum?.grade,
     curriculum?.term,
-    curriculum?.week != null ? `Week ${curriculum.week}` : null,
+    curriculum?.week == null ? null : `Week ${curriculum.week}`,
   ];
   return parts.filter(Boolean).join(" · ");
 }

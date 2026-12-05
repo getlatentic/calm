@@ -1,14 +1,14 @@
-import { Button } from "@/shared/components/ui/button";
 import type { LessonVersionSummary } from "@/features/student/api/exitAssessment";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { lessonChoiceLabel } from "@/features/student/lib/exitAssessmentRows";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Button } from "@/shared/components/ui/button";
 
 import { LeadText } from "./PageParts";
 
 type Props = {
-  lessons: LessonVersionSummary[];
   isLoading: boolean;
+  lessons: LessonVersionSummary[];
   onSelect: (versionId: string) => void;
 };
 
@@ -28,9 +28,9 @@ function LessonChoice({ lesson, onSelect }: { lesson: LessonVersionSummary; onSe
   return (
     <li>
       <Button
+        className="h-auto w-full flex-col items-start gap-0 rounded-2xl border-border bg-card p-4 text-left text-base font-normal whitespace-normal hover:border-primary hover:bg-card"
         variant="ghost"
         onClick={onSelect}
-        className="h-auto w-full flex-col items-start gap-0 rounded-2xl border-border bg-card p-4 text-left text-base font-normal whitespace-normal hover:border-primary hover:bg-card"
       >
         <span className="font-medium text-foreground">{lessonChoiceLabel(lesson)}</span>
         <span className="block text-sm text-muted-foreground">{lesson.version_id}</span>

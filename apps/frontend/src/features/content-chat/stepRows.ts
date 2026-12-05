@@ -1,16 +1,17 @@
-import { toolLine } from "./toolLine";
 import type { Step } from "./steps";
+
+import { toolLine } from "./toolLine";
 
 /** One step on the timeline: a done or failed mark, its title, and what opens under it. */
 export type StepRow = {
-  id: string;
-  state: "done" | "failed";
-  title: string;
-  /** What came before the step. */
-  said?: string;
+  failed: boolean;
   /** What the step found, or why it failed. */
   found?: string;
-  failed: boolean;
+  id: string;
+  /** What came before the step. */
+  said?: string;
+  state: "done" | "failed";
+  title: string;
 };
 
 export function stepRow(step: Step): StepRow {

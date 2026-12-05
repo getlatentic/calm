@@ -1,7 +1,8 @@
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 
-import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import type { useLoadedPlan } from "../hooks/useLoadedPlan";
+import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
+
 import { AgentChangeBanner } from "./AgentChangeBanner";
 import { PlanAgentColumn } from "./PlanAgentColumn";
 import { planNeeds } from "./planNeeds";
@@ -11,17 +12,15 @@ import { WithdrawApproval } from "./WithdrawApproval";
 type Loaded = ReturnType<typeof useLoadedPlan>;
 
 /** Beside the plan: what waits for the teacher, and the agent. */
-export function LoadedPlanPanel({ plan, loaded }: { plan: PlanGenerationResponse; loaded: Loaded }) {
+export function LoadedPlanPanel({ plan, loaded }: { loaded: Loaded; plan: PlanGenerationResponse; }) {
   const { interaction } = loaded;
   return (
     <RightPanel
       key={plan.version_status}
-      defaultTab={loaded.defaultTab}
-      needs={planNeeds(plan, loaded.standing, loaded.deciding)}
       agent={
         <PlanAgentColumn
-          plan={plan}
           approved={loaded.approved}
+          plan={plan}
           pointing={{
             highlight: interaction.selection,
             onSent: interaction.messageSent,
@@ -30,6 +29,8 @@ export function LoadedPlanPanel({ plan, loaded }: { plan: PlanGenerationResponse
           }}
         />
       }
+      defaultTab={loaded.defaultTab}
+      needs={planNeeds(plan, loaded.standing, loaded.deciding)}
     />
   );
 }
@@ -40,10 +41,10 @@ export function LoadedPlanBanner({ loaded }: { loaded: Loaded }) {
   if (!banner) return null;
   return (
     <AgentChangeBanner
-      number={banner.number}
       diff={banner.diff}
-      isUndoing={loaded.manualEdit.isPending}
       error={loaded.undoError}
+      isUndoing={loaded.manualEdit.isPending}
+      number={banner.number}
       onUndo={loaded.undo}
     />
   );
@@ -57,14 +58,14 @@ export function LoadedPlanBubble({ loaded }: { loaded: Loaded }) {
     <SelectionBubble
       rect={bubbleRect}
       onAsk={interaction.askAboutSelection}
-      onEdit={loaded.onEditSelection}
       onDismiss={interaction.hideBubble}
+      onEdit={loaded.onEditSelection}
     />
   );
 }
 
 /** The form that takes an approval back; nothing until the teacher asks for it. */
-export function LoadedPlanWithdraw({ plan, loaded }: { plan: PlanGenerationResponse; loaded: Loaded }) {
+export function LoadedPlanWithdraw({ plan, loaded }: { loaded: Loaded; plan: PlanGenerationResponse; }) {
   if (!loaded.showWithdraw) return null;
   const withdrawal = {
     planVersionId: plan.version_id,

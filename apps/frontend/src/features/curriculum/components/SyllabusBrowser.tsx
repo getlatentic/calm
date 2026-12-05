@@ -1,17 +1,19 @@
-import { useSyllabus } from "../hooks/useSyllabus";
-import type { SessionPick } from "../lib/syllabusView";
-import { SyllabusWeek, type SyllabusEditing, type SyllabusInteraction } from "./SyllabusWeek";
 import { assertNever } from "@/shared/lib/assertNever";
 
+import type { SessionPick } from "../lib/syllabusView";
+
+import { useSyllabus } from "../hooks/useSyllabus";
+import { type SyllabusEditing, type SyllabusInteraction, SyllabusWeek } from "./SyllabusWeek";
+
 type SyllabusBrowserProps = Partial<SyllabusEditing> & {
-  tcsId?: string;
   onSessionSelect: (session: SessionPick) => void;
   selectedSessionId?: string;
+  tcsId?: string;
 };
 
 function SyllabusPlaceholder() {
   return (
-    <div role="status" aria-label="Loading the syllabus" className="animate-pulse space-y-4">
+    <div aria-label="Loading the syllabus" className="animate-pulse space-y-4" role="status">
       {[1, 2, 3].map((placeholder) => (
         <div key={placeholder} className="h-20 rounded-xl bg-muted/20" />
       ))}
@@ -34,15 +36,15 @@ export const SyllabusBrowser = ({ tcsId, onSessionSelect, selectedSessionId, ...
   const interaction: SyllabusInteraction = { selectedSessionId, onSessionSelect, editing };
 
   switch (syllabus.kind) {
-    case "loading":
-      return <SyllabusPlaceholder />;
     case "empty":
       return <NoSyllabus />;
+    case "loading":
+      return <SyllabusPlaceholder />;
     case "weeks":
       return (
         <div className="space-y-3 p-1">
           {syllabus.weeks.map((week) => (
-            <SyllabusWeek key={week.id} syllabus={syllabus} week={week} interaction={interaction} />
+            <SyllabusWeek key={week.id} interaction={interaction} syllabus={syllabus} week={week} />
           ))}
         </div>
       );

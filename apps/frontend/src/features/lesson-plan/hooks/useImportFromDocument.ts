@@ -1,16 +1,16 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState, type ChangeEvent } from "react";
+import { type ChangeEvent, useState } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { runJob } from "@/shared/api/jobs";
 
-import { importPlanFromDocument, type ImportedPlan } from "../api/importPlan";
+import { type ImportedPlan, importPlanFromDocument } from "../api/importPlan";
 import { canImport, documentOf, importLabel } from "../lib/importDraft";
 
 type Source = {
-  sessionId: string;
   experimentId?: string;
   onImported: (plan: ImportedPlan) => void;
+  sessionId: string;
 };
 
 /** The text pasted and the file picked, and importing them as a draft plan. */

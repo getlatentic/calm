@@ -3,8 +3,9 @@ import { useState } from "react";
 
 import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
-import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
 import type { StaffRole, UserCreateRequest } from "../types";
+
+import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
 
 /** Every role: a toggle cannot carry an empty value. */
 export const ALL_ROLES = "all";
@@ -44,7 +45,7 @@ export function useCreateUser() {
 export function useChangeUserRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, role }: { userId: string; role: StaffRole }) =>
+    mutationFn: ({ userId, role }: { role: StaffRole; userId: string; }) =>
       changeUserRole(userId, role),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });

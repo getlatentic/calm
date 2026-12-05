@@ -7,10 +7,10 @@
  */
 
 export type ObjectiveStateRow = {
+  band: null | string;
+  mastery: null | string;
+  misconception: null | string;
   objectiveId: string;
-  band: string | null;
-  mastery: string | null;
-  misconception: string | null;
 };
 
 type Json = Record<string, unknown>;
@@ -18,10 +18,10 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const text = (value: unknown): string | null =>
+const text = (value: unknown): null | string =>
   typeof value === "string" && value.trim() ? value : null;
 
-function misconception(value: unknown): string | null {
+function misconception(value: unknown): null | string {
   if (isObject(value)) return text(value.description) ?? text(value.code);
   return text(value);
 }
@@ -63,11 +63,11 @@ export function objectiveStates(snapshot: unknown): ObjectiveStateRow[] {
 const NO_VALUE = "—";
 
 export type LearnerStateTableRow = {
-  objectiveId: string;
-  objective: string;
   band: string;
   evidence: string;
-  misconception: string | null;
+  misconception: null | string;
+  objective: string;
+  objectiveId: string;
 };
 
 /** The table's rows: each objective by its text (else its id), with a dash where nothing was kept. */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { lessonContentView, typesToShow } from "./lessonSections";
 import type { ContentSummary, ContentTypeInfo } from "./types";
+
+import { lessonContentView, typesToShow } from "./lessonSections";
 
 const idle = { isLoading: false, isError: false };
 

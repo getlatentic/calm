@@ -1,5 +1,6 @@
-import { ArrowUpIcon, SquareIcon } from "lucide-react";
 import type { ComponentProps, FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
+
+import { ArrowUpIcon, SquareIcon } from "lucide-react";
 
 import {
   InputGroup,
@@ -10,32 +11,32 @@ import {
 
 import { composerView, stopLook } from "./composerView";
 
-type Working = { onStop: () => void; isStopping: boolean } | null;
+type Working = null | { isStopping: boolean; onStop: () => void; };
 
 type ComposerText = {
-  value: string;
+  label?: string;
   onChange: (value: string) => void;
   onSend: () => void;
   placeholder: string;
-  label?: string;
+  value: string;
 };
 
 type ComposerExtras = {
-  working?: Working;
-  hint?: string | null;
   boxRef?: Ref<HTMLTextAreaElement>;
-  testId?: string;
+  hint?: null | string;
   /** A control at the start of the box's foot, such as a way to attach something. */
   leading?: ReactNode;
+  testId?: string;
+  working?: Working;
 };
 
-type ChatComposerProps = ComposerText & ComposerExtras;
+type ChatComposerProps = ComposerExtras & ComposerText;
 
 type ComposerFootProps = {
-  view: ReturnType<typeof composerView>;
-  hint: string | null;
-  working: Working;
+  hint: null | string;
   leading: ReactNode;
+  view: ReturnType<typeof composerView>;
+  working: Working;
 };
 
 function SendButton({ view }: { view: ReturnType<typeof composerView> }) {
@@ -54,7 +55,7 @@ function SendButton({ view }: { view: ReturnType<typeof composerView> }) {
   );
 }
 
-function StopButton({ onStop, isStopping, quiet }: { onStop: () => void; isStopping: boolean; quiet: boolean }) {
+function StopButton({ onStop, isStopping, quiet }: { isStopping: boolean; onStop: () => void; quiet: boolean }) {
   const look = stopLook(quiet);
   const stop = {
     type: "button",
@@ -117,7 +118,7 @@ export function ChatComposer({ value, onChange, onSend, placeholder, label = "Me
       <InputGroup className="rounded-2xl bg-card">
         <InputGroupTextarea {...textarea} data-testid={testId} />
         <InputGroupAddon align="block-end">
-          <ComposerFoot view={view} hint={hint} working={working} leading={leading} />
+          <ComposerFoot hint={hint} leading={leading} view={view} working={working} />
         </InputGroupAddon>
       </InputGroup>
     </form>
@@ -128,14 +129,14 @@ export function ChatComposer({ value, onChange, onSend, placeholder, label = "Me
 export function RestingComposer({ hint }: { hint: string }) {
   return (
     <InputGroup className="rounded-2xl bg-card">
-      <InputGroupTextarea aria-label="Message the agent" placeholder={hint} readOnly tabIndex={-1} />
+      <InputGroupTextarea readOnly aria-label="Message the agent" placeholder={hint} tabIndex={-1} />
       <InputGroupAddon align="block-end">
         <InputGroupButton
-          variant="secondary"
-          size="icon-sm"
-          className="ml-auto cursor-default rounded-full text-muted-foreground"
-          aria-label="Send"
           aria-disabled="true"
+          aria-label="Send"
+          className="ml-auto cursor-default rounded-full text-muted-foreground"
+          size="icon-sm"
+          variant="secondary"
         >
           <ArrowUpIcon />
         </InputGroupButton>

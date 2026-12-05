@@ -1,33 +1,33 @@
 import type { ExitAssessmentPhase, ExitAssessmentStep } from "@/features/student/hooks/useExitAssessment";
 
 export type ExitAssessmentViewInput = {
-  step: ExitAssessmentStep;
-  phase: ExitAssessmentPhase;
+  hasError: boolean;
   hasItems: boolean;
   isCheckingSubmission: boolean;
-  questionsLoading: boolean;
-  questionsFailed: boolean;
-  questionsLoaded: boolean;
-  hasError: boolean;
   isSubmitting: boolean;
   isSubmittingSurvey: boolean;
+  phase: ExitAssessmentPhase;
+  questionsFailed: boolean;
+  questionsLoaded: boolean;
+  questionsLoading: boolean;
+  step: ExitAssessmentStep;
   surveyComplete: boolean;
 };
 
 export type ExitAssessmentView = {
-  showLessonPicker: boolean;
   showAssess: boolean;
-  showLoading: boolean;
-  showNotReleased: boolean;
-  showNoItems: boolean;
-  showQuestions: boolean;
-  submitLabel: string;
-  showSurvey: boolean;
-  surveyDisabled: boolean;
-  surveyLabel: string;
-  showSurveyHint: boolean;
   showDone: boolean;
   showError: boolean;
+  showLessonPicker: boolean;
+  showLoading: boolean;
+  showNoItems: boolean;
+  showNotReleased: boolean;
+  showQuestions: boolean;
+  showSurvey: boolean;
+  showSurveyHint: boolean;
+  submitLabel: string;
+  surveyDisabled: boolean;
+  surveyLabel: string;
 };
 
 /** Which parts of the exit-assessment page show, and what its buttons say, for the wizard's current state. */

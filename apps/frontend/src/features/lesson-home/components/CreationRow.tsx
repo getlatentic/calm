@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { Button } from "@/shared/components/ui/button";
 import { RuledItem } from "@/shared/components/ui/RuledList";
 
@@ -16,20 +17,20 @@ export function CreationRow({
   onToggle,
   children,
 }: {
+  /** The agent's work, shown while the row is open. */
+  children: ReactNode;
   creation: Creation;
   isOpen: boolean;
   onToggle: () => void;
-  /** The agent's work, shown while the row is open. */
-  children: ReactNode;
 }) {
   const statusText = creation.stopped ? "Stopped" : "Writing";
   return (
     <RuledItem>
       <Button
-        variant="ghost"
         aria-expanded={isOpen}
-        onClick={onToggle}
         className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal"
+        variant="ghost"
+        onClick={onToggle}
       >
         <StatusDot stopped={creation.stopped} />
         <span className="flex-1 font-semibold text-foreground">{creation.info.label}</span>

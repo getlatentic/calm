@@ -1,33 +1,33 @@
 import { apiFetch } from "@/shared/api/client";
 
 /** Discrete self-report scale for survey signals (legacy 3-bucket). */
-export type SignalLevel = "low" | "medium" | "high";
+export type SignalLevel = "high" | "low" | "medium";
 
 /** Canonical 1-5 survey answer (learner-model spec: values in {1..5}). */
 export type SurveyScale = 1 | 2 | 3 | 4 | 5;
 
 /** One MCQ item served to the student (stem + options only — no answer/tags). */
 export type ExitAssessmentItem = {
+  difficulty?: null | string;
   item_id: string;
-  stem: string;
   options: Record<string, string>;
-  difficulty?: string | null;
+  stem: string;
 };
 
 /** A lesson objective with its MCQ items. */
 export type ExitAssessmentObjective = {
-  lesson_objective_id: string;
-  objective_text: string | null;
   items: ExitAssessmentItem[];
+  lesson_objective_id: string;
+  objective_text: null | string;
 };
 
 /** The lesson's per-objective MCQ assessment. */
 export type ExitAssessmentQuestions = {
-  plan_version_id: string;
-  subject?: string | null;
-  topic?: string | null;
-  subtopic?: string | null;
   objectives: ExitAssessmentObjective[];
+  plan_version_id: string;
+  subject?: null | string;
+  subtopic?: null | string;
+  topic?: null | string;
 };
 
 /** One MCQ answer: the option key the student selected. */
@@ -38,64 +38,64 @@ export type ExitAssessmentAnswer = {
 
 /** Per-objective post-class survey: Confidence + Difficulty, 1-5. */
 export type ExitAssessmentObjectiveSurvey = {
+  confidence?: null | SurveyScale;
   lesson_objective_id: string;
-  confidence?: SurveyScale | null;
-  perceived_difficulty?: SurveyScale | null;
+  perceived_difficulty?: null | SurveyScale;
 };
 
 /** Session-level survey: Interest + Affect, asked once for the whole session. */
 export type ExitAssessmentSessionSurvey = {
-  interest?: SurveyScale | null;
-  affect?: SurveyScale | null;
+  affect?: null | SurveyScale;
+  interest?: null | SurveyScale;
 };
 
 /** Body for submitting MCQ answers (graded server-side). */
 export type ExitAssessmentSubmitRequest = {
-  student_id: string;
-  plan_version_id: string;
   answers: ExitAssessmentAnswer[];
-  survey: ExitAssessmentObjectiveSurvey[];
+  plan_version_id: string;
   session_survey?: ExitAssessmentSessionSurvey | null;
+  student_id: string;
+  survey: ExitAssessmentObjectiveSurvey[];
   /** Two-step flow: true defers pack generation until the survey is attached. */
   survey_pending?: boolean;
 };
 
 /** Body for attaching the post-class survey to a graded diagnostic (step 2). */
 export type ExitAssessmentSurveyAttachRequest = {
-  survey: ExitAssessmentObjectiveSurvey[];
   session_survey?: ExitAssessmentSessionSurvey | null;
+  survey: ExitAssessmentObjectiveSurvey[];
 };
 
 /** Response from submitting an exit assessment. */
 export type ExitAssessmentSubmitResponse = {
   diagnostic_id: string;
-  student_id: string;
   plan_version_id: string;
+  student_id: string;
 };
 
 /** A lesson-plan version summary, used for lesson selection. */
 export type LessonVersionSummary = {
-  plan_id: string;
-  version_id: string;
-  session_id: string;
-  subject: string;
-  track: string;
   grade: string;
-  term?: string | null;
-  week?: number | null;
-  topic?: string | null;
-  subtopic?: string | null;
-  status?: string | null;
+  plan_id: string;
+  session_id: string;
+  status?: null | string;
+  subject: string;
+  subtopic?: null | string;
+  term?: null | string;
+  topic?: null | string;
+  track: string;
+  version_id: string;
+  week?: null | number;
 };
 
 const EXIT = "/assessments/exit-assessment";
 
 /** One exit-assessment a student has submitted (per-lesson status signal). */
 export type ExitAssessmentSubmissionRow = {
+  created_at?: null | string;
   diagnostic_id: string;
-  student_id: string;
   plan_version_id: string;
-  created_at?: string | null;
+  student_id: string;
   /** The answers are in and the survey is still to come. */
   survey_pending?: boolean;
 };
@@ -120,8 +120,8 @@ export const listPackStatuses = (studentId: string) =>
 
 /** Per-lesson assessment state: created + whether the teacher has released it. */
 export type AssessmentStatusRow = {
-  plan_version_id: string;
   has_assessment: boolean;
+  plan_version_id: string;
   released: boolean;
 };
 

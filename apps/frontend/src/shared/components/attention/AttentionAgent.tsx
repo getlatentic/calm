@@ -1,4 +1,4 @@
-import { useAttentionAgent, type AttentionAgentProps } from "@/shared/hooks/attention/useAttentionAgent";
+import { type AttentionAgentProps, useAttentionAgent } from "@/shared/hooks/attention/useAttentionAgent";
 
 import { AttentionModals } from "./AttentionModals";
 import { AttentionOverlays } from "./AttentionOverlays";
@@ -24,10 +24,10 @@ export function AttentionAgent(props: AttentionAgentProps) {
   };
   return (
     <>
-      <AttentionPanel state={state} handlers={handlers} />
+      <AttentionPanel handlers={handlers} state={state} />
       <AttentionModals agent={agent} />
       {showSelfReport && <SelfReportButton floating onReport={() => session.selfCaught()} />}
-      <AttentionOverlays session={session} overlay={state.overlay} placement="dock" />
+      <AttentionOverlays overlay={state.overlay} placement="dock" session={session} />
     </>
   );
 }

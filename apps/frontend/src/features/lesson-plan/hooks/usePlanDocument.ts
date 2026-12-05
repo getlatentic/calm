@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import type { SessionPlanData } from "../components/SessionPlanView";
+
 import { objectiveTextsOf, stepRowsOf } from "../lib/planDocumentRows";
 import { useOpenSteps } from "./useOpenSteps";
 import { useTypesetMath } from "./useTypesetMath";
@@ -8,7 +9,7 @@ import { useTypesetMath } from "./useTypesetMath";
 /** What the plan document shows: its objectives, its step rows, and which steps are open. */
 export function usePlanDocument(
   sessionPlan: SessionPlanData,
-  revisingStepId: string | null | undefined,
+  revisingStepId: null | string | undefined,
   changedStepIds: ReadonlySet<string> | undefined,
 ) {
   const contentRef = useRef<HTMLDivElement | null>(null);

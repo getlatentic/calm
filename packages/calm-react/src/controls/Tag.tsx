@@ -11,8 +11,8 @@ export function Tag({
   tone = "accent",
   children,
 }: {
-  tone?: keyof typeof TONES;
   children: ReactNode;
+  tone?: keyof typeof TONES;
 }) {
   return (
     <span

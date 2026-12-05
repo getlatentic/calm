@@ -2,16 +2,16 @@ import type { LessonPeriod, SchemeOfWork } from "../hooks/useSchemeOfWork";
 
 /** What the teacher picks when they open a lesson of the syllabus. */
 export type SessionPick = {
-  term: string;
-  week: number;
+  existingPlanId?: string;
   /** The lesson period's id. */
   session_id: string;
-  topic: string;
   subtopic_title: string;
-  existingPlanId?: string;
+  term: string;
+  topic: string;
+  week: number;
 };
 
-type PlanOfSession = { session_id: string; plan_id: string };
+type PlanOfSession = { plan_id: string; session_id: string; };
 
 /** The plan of each lesson that has one: the first listed for the lesson. */
 export function planBySession(plans: readonly PlanOfSession[] | undefined): Map<string, string> {
@@ -21,11 +21,11 @@ export function planBySession(plans: readonly PlanOfSession[] | undefined): Map<
 }
 
 /** The week a person last opened or closed, for the lesson that was selected then. */
-export type WeekChoice = { session: string | null | undefined; week: number | null };
+export type WeekChoice = { session: null | string | undefined; week: null | number };
 
 export function weekOfSession(
   weeks: readonly SchemeOfWork[],
-  sessionId: string | null | undefined
+  sessionId: null | string | undefined
 ): number | undefined {
   return weeks.find((week) => week.lesson_periods.some((day) => day.id === sessionId))?.week_number;
 }
@@ -34,8 +34,8 @@ export function weekOfSession(
 export function openWeek(
   weeks: readonly SchemeOfWork[],
   selectedSessionId: string | undefined,
-  choice: WeekChoice | null
-): number | null {
+  choice: null | WeekChoice
+): null | number {
   if (choice && choice.session === selectedSessionId) return choice.week;
   return weekOfSession(weeks, selectedSessionId) ?? 1;
 }
@@ -59,7 +59,7 @@ export function sessionPick(
 /** How a lesson's row looks. Rows that are being edited show neither. */
 export type RowState = { open: boolean; planned: boolean };
 
-export function rowState(input: { isSelected: boolean; hasPlan: boolean; isEditable: boolean }): RowState {
+export function rowState(input: { hasPlan: boolean; isEditable: boolean; isSelected: boolean; }): RowState {
   return {
     open: input.isSelected && !input.isEditable,
     planned: input.hasPlan && !input.isEditable,

@@ -1,9 +1,9 @@
+import type { ComparePackManifest } from "@calm/react";
 import type { ReactNode } from "react";
 
 import { ContentBlockRenderer } from "@calm/react";
-import type { ComparePackManifest } from "@calm/react";
-import { Badge } from "@/shared/components/ui/badge";
 
+import { Badge } from "@/shared/components/ui/badge";
 
 import { Note } from "./ExperimentText";
 

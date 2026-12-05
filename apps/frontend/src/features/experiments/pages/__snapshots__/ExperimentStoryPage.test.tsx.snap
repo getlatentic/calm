@@ -72,7 +72,7 @@ exports[`draws a learner from the diagnostic, with the study's ratings 1`] = `
         <div
           data-stub="LearnerStateTable"
         >
-          ["states","objectives"]
+          ["objectives","states"]
         </div>
       </section>
       <section
@@ -176,7 +176,7 @@ exports[`draws a learner with class work and two notes 1`] = `
         <div
           data-stub="LearnerStateTable"
         >
-          ["states","objectives"]
+          ["objectives","states"]
         </div>
       </section>
       <section

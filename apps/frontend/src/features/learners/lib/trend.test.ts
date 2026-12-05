@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import { trendOf } from "./trend";
 
-const score = (correct: number | null, out_of: number | null = 10) => ({ band: "reinforce" as const, correct, out_of });
+const score = (correct: null | number, out_of: null | number = 10) => ({ band: "reinforce" as const, correct, out_of });
 
 it("reads the latest score against the first of the recent ones", () => {
   expect(trendOf([score(8), score(6), score(3)])).toBe("down");

@@ -11,12 +11,12 @@ export function ContentSkeleton({
   lines = 3,
   className,
 }: {
+  className?: string;
   label: string;
   lines?: number;
-  className?: string;
 }) {
   return (
-    <div role="status" aria-label={label} className={cn("flex w-full flex-col gap-2.5 py-1", className)}>
+    <div aria-label={label} className={cn("flex w-full flex-col gap-2.5 py-1", className)} role="status">
       {Array.from({ length: lines }, (_, line) => (
         <Skeleton key={line} aria-hidden="true" className={cn("h-4", lineWidth(line))} />
       ))}
@@ -25,9 +25,9 @@ export function ContentSkeleton({
 }
 
 /** A page's shape while it loads: its title, a line under it, and a block for its body. */
-export function PageSkeleton({ label, className }: { label: string; className?: string }) {
+export function PageSkeleton({ label, className }: { className?: string; label: string; }) {
   return (
-    <div role="status" aria-label={label} className={cn("flex w-full flex-col gap-6", className)}>
+    <div aria-label={label} className={cn("flex w-full flex-col gap-6", className)} role="status">
       <div aria-hidden="true" className="flex flex-col gap-2">
         <Skeleton className="h-7 w-56 max-w-full" />
         <Skeleton className="h-4 w-80 max-w-full" />

@@ -8,21 +8,21 @@ const ROLE_LABEL: Record<string, string> = {
   evaluation: "Evaluation",
 };
 
-export type CompareBlock = { key: string; block: ContentBlock };
+export type CompareBlock = { block: ContentBlock; key: string; };
 
 export type CompareStep = {
+  blocks: CompareBlock[];
+  hasBlocks: boolean;
   key: number;
   kind: string;
   title: string;
-  blocks: CompareBlock[];
-  hasBlocks: boolean;
 };
 
 export type CompareView = {
-  title: string;
-  objectives: string[];
   hasObjectives: boolean;
+  objectives: string[];
   steps: CompareStep[];
+  title: string;
 };
 
 /** What the comparison draws: the plan's title, its objectives, and each step named and keyed. */

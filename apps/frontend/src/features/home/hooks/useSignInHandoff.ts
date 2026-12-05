@@ -7,12 +7,12 @@ import { setSessionToken } from "@/shared/lib/auth";
 import { useRouter } from "@/shared/router";
 
 type SignedIn = {
-  session_token: string;
   role: string;
+  session_token: string;
 }
 
 /** The one-time code Google sign-in left in the address, taken out of it at once. */
-function takeHandoffCode(): string | null {
+function takeHandoffCode(): null | string {
   const code = new URLSearchParams(window.location.hash.slice(1)).get("code");
   if (window.location.hash) {
     window.history.replaceState(

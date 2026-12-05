@@ -1,18 +1,18 @@
-import { Controller, useForm, useWatch, type Control } from "react-hook-form";
+import { type Control, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import {
   AUDIT_SCORE_OPTIONS,
+  type AuditFormValues,
   auditSaveCopy,
   chosenScore,
   isAuditComplete,
   toAuditSaveRequest,
-  type AuditFormValues,
 } from "../services/auditRating";
-import { CompactScoreField } from "./CompactScoreField";
 import { SourceAuditItemDetail, SourceAuditRatingSaveRequest } from "../types";
+import { CompactScoreField } from "./CompactScoreField";
 
 type AuditRatingFormProps = {
   detail: SourceAuditItemDetail;
@@ -20,7 +20,7 @@ type AuditRatingFormProps = {
   onSubmit: (payload: SourceAuditRatingSaveRequest) => Promise<void>;
 };
 
-function CriterionFields({ criteria, control }: { criteria: SourceAuditItemDetail["criteria"]; control: Control<AuditFormValues> }) {
+function CriterionFields({ criteria, control }: { control: Control<AuditFormValues>; criteria: SourceAuditItemDetail["criteria"]; }) {
   return criteria.map((criterion) => (
     <Controller
       key={criterion.criterion_id}
@@ -30,9 +30,9 @@ function CriterionFields({ criteria, control }: { criteria: SourceAuditItemDetai
         <CompactScoreField
           description={criterion.description}
           label={criterion.label}
-          onChange={(nextValue) => field.onChange(Number(nextValue))}
           options={AUDIT_SCORE_OPTIONS}
           value={chosenScore(field.value)}
+          onChange={(nextValue) => field.onChange(Number(nextValue))}
         />
       )}
     />
@@ -80,7 +80,7 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
       className="space-y-3"
       onSubmit={submit}
     >
-      <CriterionFields criteria={detail.criteria} control={form.control} />
+      <CriterionFields control={form.control} criteria={detail.criteria} />
 
       <Textarea
         className="min-h-20"

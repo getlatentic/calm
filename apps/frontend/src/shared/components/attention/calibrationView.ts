@@ -9,20 +9,20 @@ export type Point = {
 
 /** What the calibration screen is asking for: clicks on a dot, or a steady look at one. */
 export type CalibrationView =
-  | { kind: "training"; point: Point | undefined; dot: number; dots: number; clicksLeft: number }
-  | { kind: "verifying"; point: Point | undefined; dot: number; dots: number };
+  | { clicksLeft: number; dot: number; dots: number; kind: "training"; point: Point | undefined; }
+  | { dot: number; dots: number; kind: "verifying"; point: Point | undefined; };
 
-export function calibrationCopy(view: CalibrationView): { title: string; text: string } {
+export function calibrationCopy(view: CalibrationView): { text: string; title: string; } {
   switch (view.kind) {
-    case "verifying":
-      return {
-        title: "Now just look at each dot",
-        text: `Keep your head still and look at the dot (${view.dot} of ${view.dots}). Nothing to click.`,
-      };
     case "training":
       return {
         title: "Look at each dot and click it",
         text: `Click each dot ${CLICKS_PER_POINT} times while you look at it. Dot ${view.dot} of ${view.dots}.`,
+      };
+    case "verifying":
+      return {
+        title: "Now just look at each dot",
+        text: `Keep your head still and look at the dot (${view.dot} of ${view.dots}). Nothing to click.`,
       };
     default:
       return assertNever(view);

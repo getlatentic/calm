@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { stepRow } from "./stepRows";
 import type { Step } from "./steps";
+
+import { stepRow } from "./stepRows";
 
 describe("stepRow", () => {
   it("shows a thought as a done step that has something to open", () => {

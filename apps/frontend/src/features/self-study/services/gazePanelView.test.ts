@@ -1,4 +1,5 @@
 import type { GazeSlot, SessionState } from "@calm/attention";
+
 import { expect, it } from "vitest";
 
 import { gazePanelView, lookOf, pauseLabel, sourceOf } from "./gazePanelView";

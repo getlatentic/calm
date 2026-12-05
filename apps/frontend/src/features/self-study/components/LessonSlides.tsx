@@ -1,23 +1,24 @@
 import { ReviewNoteSectionCard } from "@calm/react";
 
-import { Button } from "@/shared/components/ui/button";
-import { slideView } from "@/features/self-study/services/slideView";
 import type { StrategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
 import type { LessonSlide } from "@/features/self-study/services/lessonSlides";
 
-import { SectionMarks } from "./SectionMarks";
+import { slideView } from "@/features/self-study/services/slideView";
+import { Button } from "@/shared/components/ui/button";
+
 import { SlideBody, SlideDots, SlideHeader, SlideLayout, SlideNav, SlideProgress } from "./LessonSlidesParts";
+import { SectionMarks } from "./SectionMarks";
 
 type Props = {
-  lesson: { slides: readonly LessonSlide[]; sections: number };
-  slide: { index: number; onIndexChange: (index: number) => void };
+  lesson: { sections: number; slides: readonly LessonSlide[]; };
   marks: {
     /** The section gaze left when a check-in began. */
-    lastRead: string | null;
-    /** A support the learner chose that is carried out in the lesson. */
-    strategy: StrategyInNote | null;
+    lastRead: null | string;
     onFinishStrategy: () => void;
+    /** A support the learner chose that is carried out in the lesson. */
+    strategy: null | StrategyInNote;
   };
+  slide: { index: number; onIndexChange: (index: number) => void };
 }
 
 /**
@@ -34,18 +35,18 @@ export function LessonSlides({ lesson, slide, marks }: Props) {
     <SlideLayout sectionIndex={view.slide.sectionIndex}>
       <SlideHeader>
         <SlideProgress>{view.progress}</SlideProgress>
-        <SlideDots keys={view.dotKeys} index={index} />
+        <SlideDots index={index} keys={view.dotKeys} />
       </SlideHeader>
       <SlideBody key={view.slide.key}>
         <SectionMarks lastRead={view.isLastRead} strategy={view.strategy} onFinish={onFinishStrategy}>
-          <ReviewNoteSectionCard section={view.slide.section} index={view.slide.sectionIndex} showBand={false} />
+          <ReviewNoteSectionCard index={view.slide.sectionIndex} section={view.slide.section} showBand={false} />
         </SectionMarks>
       </SlideBody>
       <SlideNav>
-        <Button variant="outline" onClick={() => onIndexChange(view.previousIndex)} disabled={view.backDisabled} data-testid="slide-previous">
+        <Button data-testid="slide-previous" disabled={view.backDisabled} variant="outline" onClick={() => onIndexChange(view.previousIndex)}>
           Previous
         </Button>
-        <Button onClick={() => onIndexChange(view.nextIndex)} disabled={view.forwardDisabled} data-testid="slide-next">
+        <Button data-testid="slide-next" disabled={view.forwardDisabled} onClick={() => onIndexChange(view.nextIndex)}>
           {view.nextLabel}
         </Button>
       </SlideNav>

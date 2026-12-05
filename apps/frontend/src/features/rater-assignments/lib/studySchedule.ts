@@ -9,10 +9,10 @@ export type Part1Grid = {
 
 /** One rater's Part 1 load: how many notes, how many came back short, and the dates written. */
 export type RaterLoad = {
-  rater: string;
-  notes: number;
-  short: number;
   dates: string[];
+  notes: number;
+  rater: string;
+  short: number;
 };
 
 const compare = <T>(a: T, b: T): number => {
@@ -64,7 +64,7 @@ export function part2ByLearner(sets: RatedSet[]): Map<string, RatedSet[]> {
 }
 
 /** Which note a Part 2 set showed as Candidate A and which as B, e.g. "A: P1 · B: P0". */
-export function candidateOrder(set: RatedSet): string | null {
+export function candidateOrder(set: RatedSet): null | string {
   if (set.condition === "P1") return "A: P1 · B: P0";
   if (set.condition === "P0") return "A: P0 · B: P1";
   return null;

@@ -9,22 +9,22 @@ import { Chevron } from "./Chevron";
 function WaitingDot({ count }: { count: number }) {
   return (
     <span
-      role="img"
       aria-label={`${count} waiting`}
-      title={`${count} waiting`}
       className="size-2 self-center rounded-full bg-primary"
+      role="img"
+      title={`${count} waiting`}
     />
   );
 }
 
-function WeekButton({ week, open, onToggle }: { week: WeekRow; open: boolean; onToggle: () => void }) {
+function WeekButton({ week, open, onToggle }: { onToggle: () => void; open: boolean; week: WeekRow; }) {
   const hasWaiting = week.waiting > 0;
   return (
     <Button
-      variant="ghost"
       aria-expanded={open}
-      onClick={onToggle}
       className="h-auto w-full justify-start gap-4 rounded-none px-4 py-3 text-left font-normal whitespace-normal aria-expanded:bg-transparent"
+      variant="ghost"
+      onClick={onToggle}
     >
       <span className="w-12 text-sm text-muted-foreground">Wk {week.number}</span>
       <span className="flex flex-1 flex-wrap items-baseline gap-x-3 text-sm font-semibold text-foreground">
@@ -43,8 +43,8 @@ function LessonLink({ lesson }: { lesson: WeekRow["lessons"][number] }) {
   return (
     <li className="border-t border-border">
       <Link
-        href={`/app/lessons/${lesson.id}`}
         className="flex items-center gap-4 py-2.5 pl-20 pr-4 hover:bg-border/40"
+        href={`/app/lessons/${lesson.id}`}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-sm text-foreground">{lesson.title}</span>
@@ -62,10 +62,10 @@ function LessonLink({ lesson }: { lesson: WeekRow["lessons"][number] }) {
 }
 
 /** One week: its number, topic and lesson count, opening to its lessons. */
-function Week({ week, open, onToggle }: { week: WeekRow; open: boolean; onToggle: () => void }) {
+function Week({ week, open, onToggle }: { onToggle: () => void; open: boolean; week: WeekRow; }) {
   return (
-    <li id={`week-${week.id}`} className="border-t border-border first:border-t-0">
-      <WeekButton week={week} open={open} onToggle={onToggle} />
+    <li className="border-t border-border first:border-t-0" id={`week-${week.id}`}>
+      <WeekButton open={open} week={week} onToggle={onToggle} />
       {open && (
         <ul className="bg-muted">
           {week.lessons.map((lesson) => (
@@ -96,16 +96,16 @@ export function WeekList({
   isOpen,
   onToggle,
 }: {
-  weeks: WeekRow[];
   isOpen: (week: WeekRow) => boolean;
   onToggle: (week: WeekRow) => void;
+  weeks: WeekRow[];
 }) {
   return (
     <WeekTable>
       <WeekTableHeader />
       <ul>
         {weeks.map((week) => (
-          <Week key={week.id} week={week} open={isOpen(week)} onToggle={() => onToggle(week)} />
+          <Week key={week.id} open={isOpen(week)} week={week} onToggle={() => onToggle(week)} />
         ))}
       </ul>
     </WeekTable>

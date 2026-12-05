@@ -2,8 +2,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
 
-import { useBundleForm } from "../hooks/useBundleForm";
 import type { RaterOption } from "../types";
+
+import { useBundleForm } from "../hooks/useBundleForm";
 import {
   ActionRow,
   AssignmentSection,

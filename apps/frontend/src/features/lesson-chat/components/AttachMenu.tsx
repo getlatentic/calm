@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
-import { attachable, isAttached, type Attached, type Material } from "../lib/attachments";
+import { attachable, type Attached, isAttached, type Material } from "../lib/attachments";
 import { versionTag } from "../lib/versionTag";
 
 /**
@@ -22,8 +22,8 @@ export function AttachMenu({
   attached,
   onToggle,
 }: {
-  materials: readonly Material[];
   attached: readonly Attached[];
+  materials: readonly Material[];
   onToggle: (item: Attached) => void;
 }) {
   if (materials.length === 0) return null;
@@ -32,10 +32,10 @@ export function AttachMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="ghost"
-            size="icon-sm"
             aria-label="Attach a material"
             className="rounded-full text-muted-foreground"
+            size="icon-sm"
+            variant="ghost"
           />
         }
       >
@@ -51,8 +51,8 @@ export function AttachMenu({
                 <DropdownMenuCheckboxItem
                   key={version}
                   checked={isAttached(attached, item)}
-                  onCheckedChange={() => onToggle(item)}
                   data-testid={`attach-${material.contentId}-${version}`}
+                  onCheckedChange={() => onToggle(item)}
                 >
                   v{version}
                   {versionTag(approved, version, material.newestVersion)}

@@ -1,7 +1,7 @@
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
-import { Stack, TabPage } from "./parts/Layout";
 import { ClassNotesSection, LearnerNotesSection } from "./parts/CompareSections";
+import { Stack, TabPage } from "./parts/Layout";
 import { ErrorText } from "./parts/Text";
 import { useExperimentCompare } from "./useExperimentCompare";
 

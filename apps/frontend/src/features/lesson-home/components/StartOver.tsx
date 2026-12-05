@@ -5,17 +5,17 @@ import { BodyText, ErrorText } from "@/shared/components/ui/Text";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import { useStartOver } from "../hooks/useStartOver";
-import { canClear, clearsText, startOverNoticeOf, type StartOverNotice } from "../lib/startOverNotice";
+import { canClear, clearsText, type StartOverNotice, startOverNoticeOf } from "../lib/startOverNotice";
 import { StartOverLink, StartOverPanel } from "./StartOverParts";
 
 function NoticeText({ notice }: { notice: StartOverNotice }) {
   switch (notice.kind) {
-    case "none":
-      return null;
     case "blocked":
       return <BodyText role="alert">{notice.text}</BodyText>;
     case "clears":
       return <BodyText>{clearsText(notice.summary)}</BodyText>;
+    case "none":
+      return null;
     default:
       return assertNever(notice);
   }
@@ -41,11 +41,11 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
       )}
       <ButtonRow spacing="close">
         {clearable && (
-          <Button variant="destructive" size="sm" disabled={clear.isPending} onClick={() => clear.mutate()}>
+          <Button disabled={clear.isPending} size="sm" variant="destructive" onClick={() => clear.mutate()}>
             {clearLabel}
           </Button>
         )}
-        <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
+        <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
           Cancel
         </Button>
       </ButtonRow>

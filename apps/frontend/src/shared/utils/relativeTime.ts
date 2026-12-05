@@ -7,7 +7,7 @@ export function parseApiMoment(iso: string): number {
 
 /** "3 min ago", "2 hr ago", "4 days ago"; a date after a month. */
 export function formatRelativeTime(
-  iso: string | null | undefined,
+  iso: null | string | undefined,
   now: number = Date.now(),
 ): string | undefined {
   if (!iso) return undefined;

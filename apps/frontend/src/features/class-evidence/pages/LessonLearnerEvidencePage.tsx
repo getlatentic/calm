@@ -1,5 +1,5 @@
-import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { useLearnerResults } from "@/features/learners/hooks/useLearnerResults";
+import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
@@ -19,7 +19,7 @@ import { lessonPageFacts, lessonSubtitle, resultsForLesson } from "../lib/lesson
 
 const AGENT_HINT = "Each material has its own chat with the agent. Open a material to talk to it.";
 
-function LearnerLoadState({ isLoading, isError }: { isLoading: boolean; isError: boolean }) {
+function LearnerLoadState({ isLoading, isError }: { isError: boolean; isLoading: boolean; }) {
   return (
     <>
       {isLoading && <ContentSkeleton label="Loading" />}
@@ -41,7 +41,7 @@ function LearnerLessonResult({
     <>
       {facts.noResult && <Muted>This learner has no result on this lesson yet.</Muted>}
 
-      {facts.test && <LearnerResultBlock test={facts.test} objectives={facts.objectives} />}
+      {facts.test && <LearnerResultBlock objectives={facts.objectives} test={facts.test} />}
 
       {facts.test && <LearnerAnswersSection lessonPeriodId={lessonPeriodId} studentId={studentId} />}
 
@@ -71,16 +71,16 @@ export function LessonLearnerEvidencePage({
     <WorkspacePage
       panel={
         <RightPanel
-          needs={[]}
           agent={<AgentHint>{AGENT_HINT}</AgentHint>}
+          needs={[]}
         />
       }
     >
       <EvidenceLayout>
         <BackLink href={`/app/lessons/${lessonPeriodId}/evidence`}>‹ Class evidence</BackLink>
-        <EvidenceHeader title={title} subtitle={subtitle} />
+        <EvidenceHeader subtitle={subtitle} title={title} />
 
-        <LearnerLoadState isLoading={learner.isLoading} isError={learner.isError} />
+        <LearnerLoadState isError={learner.isError} isLoading={learner.isLoading} />
         <LearnerLessonResult facts={facts} lessonPeriodId={lessonPeriodId} studentId={studentId} />
 
         <FooterLink href={`/app/learners/${studentId}`}>

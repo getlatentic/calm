@@ -9,11 +9,11 @@ function PreviewRow({ children }: { children: ReactNode }) {
   return <div className="flex items-start gap-3">{children}</div>;
 }
 
-function AttachmentPreview({ url, onRemove }: { url: string; onRemove: () => void }) {
+function AttachmentPreview({ url, onRemove }: { onRemove: () => void; url: string; }) {
   return (
     <PreviewRow>
-      <img src={url} alt="Attached original" className="max-h-32 rounded-sm border border-input" />
-      <Button variant="ghost" size="sm" onClick={onRemove} className="hover:text-destructive">
+      <img alt="Attached original" className="max-h-32 rounded-sm border border-input" src={url} />
+      <Button className="hover:text-destructive" size="sm" variant="ghost" onClick={onRemove}>
         Remove
       </Button>
     </PreviewRow>
@@ -25,18 +25,18 @@ function FilePicker({
   disabled,
   onPick,
 }: {
-  inputRef: RefObject<HTMLInputElement | null>;
   disabled: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
   onPick: (file: File | undefined) => void;
 }) {
   return (
     <input
       ref={inputRef}
-      type="file"
       accept="image/png,image/jpeg,image/webp,image/gif"
-      disabled={disabled}
-      onChange={(event) => onPick(event.target.files?.[0])}
       className="block text-sm text-muted-foreground file:mr-3 file:border file:border-input file:bg-(--surface-2) file:px-3 file:py-1 file:text-xs file:font-semibold"
+      disabled={disabled}
+      type="file"
+      onChange={(event) => onPick(event.target.files?.[0])}
     />
   );
 }
@@ -48,14 +48,14 @@ function AttachmentPicker({
   onPick,
   onRemove,
 }: {
-  previewUrl: string | null;
   inputRef: RefObject<HTMLInputElement | null>;
-  uploading: boolean;
   onPick: (file: File | undefined) => void;
   onRemove: () => void;
+  previewUrl: null | string;
+  uploading: boolean;
 }) {
   if (previewUrl) return <AttachmentPreview url={previewUrl} onRemove={onRemove} />;
-  return <FilePicker inputRef={inputRef} disabled={uploading} onPick={onPick} />;
+  return <FilePicker disabled={uploading} inputRef={inputRef} onPick={onPick} />;
 }
 
 function FieldLayout({ children }: { children: ReactNode }) {
@@ -81,10 +81,10 @@ export function AttachmentField({
   label,
   onChange,
 }: {
-  value: string | null;
   kind: string;
   label: string;
-  onChange: (attachmentId: string | null) => void;
+  onChange: (attachmentId: null | string) => void;
+  value: null | string;
 }) {
   const upload = useAttachmentUpload({ value, kind, onChange });
 
@@ -92,8 +92,8 @@ export function AttachmentField({
     <FieldLayout>
       <FieldLabelText>{label}</FieldLabelText>
       <AttachmentPicker
-        previewUrl={upload.previewUrl}
         inputRef={upload.inputRef}
+        previewUrl={upload.previewUrl}
         uploading={upload.uploading}
         onPick={(file) => {
           void upload.select(file);

@@ -9,7 +9,7 @@ export function routeIds(route: LessonRoute | null) {
   };
 }
 
-type FoundVersions = { packVersionId: string | undefined; contentVersionId: string | undefined };
+type FoundVersions = { contentVersionId: string | undefined; packVersionId: string | undefined; };
 
 /** The plan version a page belongs to: named in the address, or the one its pack or content points to. */
 export function versionIdFor(route: LessonRoute | null, found: FoundVersions): string {
@@ -18,9 +18,9 @@ export function versionIdFor(route: LessonRoute | null, found: FoundVersions): s
   return found.contentVersionId ?? "";
 }
 
-export type LessonScope = { lessonPeriodId: string | null; resolving: boolean };
+export type LessonScope = { lessonPeriodId: null | string; resolving: boolean };
 
-type FoundLessons = { planLessonId: string | undefined; versionLessonId: string | undefined; loading: boolean };
+type FoundLessons = { loading: boolean; planLessonId: string | undefined; versionLessonId: string | undefined; };
 
 /** The lesson the page is in: named in the address, or the one its plan or plan version belongs to. */
 export function lessonScope(route: LessonRoute | null, found: FoundLessons): LessonScope {

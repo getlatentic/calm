@@ -1,20 +1,21 @@
-import { Button } from "@/shared/components/ui/button";
 import type { CheckinRecord } from "@/shared/lib/attention/checkinRecords";
+
 import { AgentSaid } from "@/features/self-study/components/ChatLines";
 import { SmallHint } from "@/features/self-study/components/Text";
+import { Button } from "@/shared/components/ui/button";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import { CheckinFrame } from "./CheckinFrame";
 import { outcomeView } from "./outcomeView";
 
 type Props = {
-  record: CheckinRecord;
   number: number;
-  /** Where the chosen support sits in the note, such as "section 3". */
-  where: string | null;
+  onSeeHow: () => void;
+  record: CheckinRecord;
   /** True while the chosen support is still being worked through in the note. */
   underway: boolean;
-  onSeeHow: () => void;
+  /** Where the chosen support sits in the note, such as "section 3". */
+  where: null | string;
 }
 
 /**
@@ -26,22 +27,22 @@ export function CheckinOutcome({ record, number, where, underway, onSeeHow }: Pr
   switch (view.kind) {
     case "closed":
       return <SmallHint testId="checkin-outcome">{view.text}</SmallHint>;
-    case "underway":
-      return (
-        <>
-          <CheckinFrame header={{ label: view.label }} testId="checkin-underway" active={false} rows={view.rows} />
-          <AgentSaid>{view.prompt}</AgentSaid>
-        </>
-      );
     case "done":
       return (
         <>
-          <CheckinFrame header={{ label: view.label, meta: view.meta }} testId="checkin-outcome" active={false} rows={view.rows}>
-            <Button size="sm" variant="outline" className="justify-self-start" onClick={onSeeHow} data-testid="see-how-calm-decided">
+          <CheckinFrame active={false} header={{ label: view.label, meta: view.meta }} rows={view.rows} testId="checkin-outcome">
+            <Button className="justify-self-start" data-testid="see-how-calm-decided" size="sm" variant="outline" onClick={onSeeHow}>
               See how CALM decided ›
             </Button>
           </CheckinFrame>
           {view.closing && <AgentSaid>{view.closing}</AgentSaid>}
+        </>
+      );
+    case "underway":
+      return (
+        <>
+          <CheckinFrame active={false} header={{ label: view.label }} rows={view.rows} testId="checkin-underway" />
+          <AgentSaid>{view.prompt}</AgentSaid>
         </>
       );
     default:

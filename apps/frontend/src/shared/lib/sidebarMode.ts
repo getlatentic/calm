@@ -1,15 +1,15 @@
-export type SidebarCollapsible = "offcanvas" | "icon" | "none"
+export type SidebarCollapsible = "icon" | "none" | "offcanvas"
 
 export type SidebarMode =
-  | { kind: "static" }
+  | { collapsedMode: "" | SidebarCollapsible; kind: "desktop"; }
   | { kind: "mobile" }
-  | { kind: "desktop"; collapsedMode: SidebarCollapsible | "" }
+  | { kind: "static" }
 
 /** How the sidebar is drawn: fixed in place, as a sheet on a phone, or collapsible beside the page. */
 export function resolveSidebarMode(input: {
   collapsible: SidebarCollapsible
   isMobile: boolean
-  state: "expanded" | "collapsed"
+  state: "collapsed" | "expanded"
 }): SidebarMode {
   if (input.collapsible === "none") return { kind: "static" }
   if (input.isMobile) return { kind: "mobile" }

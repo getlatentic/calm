@@ -1,8 +1,8 @@
 import { errorDetail } from "@/shared/api/errors";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { signOut } from "@/shared/auth/signOut";
 import { SignInHeading, SignInLayout, SignInPicture } from "@/shared/components/site/SignInLayout";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { ErrorAlert, MutedText } from "../components/PageParts";
@@ -13,19 +13,19 @@ const MIN_LENGTH = 6;
 const TABLET = { src: "/brand/tablet.webp", width: 640, height: 616 };
 
 /** Who is signed in, and a way out for someone who is not them. */
-function NotYou({ name }: { name: string | null }) {
+function NotYou({ name }: { name: null | string }) {
   const refreshAuthMe = useRefreshAuthMe();
   const signedInAs = name ? `Signed in as ${name} · ` : null;
   return (
     <MutedText>
       {signedInAs}
       <Button
-        variant="link"
         className="h-auto p-0 text-sm"
+        data-testid="not-you"
+        variant="link"
         onClick={() => {
           void signOut().finally(refreshAuthMe);
         }}
-        data-testid="not-you"
       >
         Not you?
       </Button>
@@ -34,8 +34,8 @@ function NotYou({ name }: { name: string | null }) {
 }
 
 type PasswordFieldProps = {
-  value: string;
   onChange: (value: string) => void;
+  value: string;
 }
 
 const CARD_PASSWORD = {
@@ -101,14 +101,14 @@ export default function ChangePasswordPage() {
   return (
     <SignInLayout aside={<SignInPicture {...TABLET} />} corner={<NotYou name={fullName} />}>
       <SignInHeading
-        title={title}
         line="The password on your card is your surname. Choose a new one that only you know."
+        title={title}
       />
       <FormStack onSubmit={submit}>
         <CardPasswordField value={current} onChange={setCurrent} />
         <NewPasswordField value={next} onChange={setNext} />
         <RepeatPasswordField value={again} onChange={setAgain} />
-        <Button type="submit" data-testid="save-password" isLoading={change.isPending} size="lg" className="h-12 w-full text-base">
+        <Button className="h-12 w-full text-base" data-testid="save-password" isLoading={change.isPending} size="lg" type="submit">
           Save and continue
         </Button>
         {mismatch && <ErrorAlert>The two new passwords are not the same.</ErrorAlert>}

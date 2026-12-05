@@ -2,10 +2,11 @@ import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 
-import { Chevron, Mark, Part, Row, StepDetail, StepDetails, StepList, StepsItem, StepText } from "./StepsParts";
-import { stepRow } from "./stepRows";
 import type { Step } from "./steps";
+
+import { stepRow } from "./stepRows";
 import { toolCount } from "./steps";
+import { Chevron, Mark, Part, Row, StepDetail, StepDetails, StepList, StepsItem, StepText } from "./StepsParts";
 import { runningLine } from "./toolLine";
 
 /** A step with something to open: the title, and in a click what came before it and what it found. */
@@ -15,10 +16,10 @@ function Detailed({
   found,
   failed,
 }: {
-  title: string;
-  said?: string;
-  found?: string;
   failed: boolean;
+  found?: string;
+  said?: string;
+  title: string;
 }) {
   const [open, setOpen] = useState(false);
   const tone = failed ? "text-destructive" : "text-foreground";
@@ -29,10 +30,10 @@ function Detailed({
   return (
     <>
       <Button
-        variant="ghost"
         aria-expanded={open}
-        onClick={toggle}
         className={`h-auto w-full justify-start gap-0 rounded-none px-2 py-1.5 text-left text-xs font-normal whitespace-normal hover:text-inherit aria-expanded:bg-transparent aria-expanded:text-inherit ${tone}`}
+        variant="ghost"
+        onClick={toggle}
       >
         <span>{title}</span>
         <Chevron open={open} />
@@ -55,14 +56,14 @@ function Detailed({
   );
 }
 
-function StepRows({ steps, workingLine }: { steps: readonly Step[]; workingLine: string | null }) {
+function StepRows({ steps, workingLine }: { steps: readonly Step[]; workingLine: null | string }) {
   return (
     <StepList>
       {steps.map((step) => {
         const row = stepRow(step);
         return (
           <Row key={row.id} state={row.state}>
-            <Detailed title={row.title} said={row.said} found={row.found} failed={row.failed} />
+            <Detailed failed={row.failed} found={row.found} said={row.said} title={row.title} />
           </Row>
         );
       })}
@@ -86,9 +87,9 @@ export function StepsCard({
   active,
   workingOn,
 }: {
-  steps: readonly Step[];
   active: boolean;
-  workingOn: string | null;
+  steps: readonly Step[];
+  workingOn: null | string;
 }) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const open = chosen ?? active;
@@ -101,10 +102,10 @@ export function StepsCard({
   return (
     <StepsItem>
       <Button
-        variant="ghost"
         aria-expanded={open}
-        onClick={toggle}
         className="h-auto w-full justify-start gap-2 rounded-xl px-1 py-1.5 text-left text-xs font-normal whitespace-normal"
+        variant="ghost"
+        onClick={toggle}
       >
         <Mark state={markState} />
         <span className="text-[13px] font-medium text-foreground">

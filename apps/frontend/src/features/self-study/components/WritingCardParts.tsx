@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function WritingPanel({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Writing the lesson" className="grid gap-2.5 rounded-2xl border border-line bg-surface p-4" role="status" data-testid="writing-card">
+    <section aria-label="Writing the lesson" className="grid gap-2.5 rounded-2xl border border-line bg-surface p-4" data-testid="writing-card" role="status">
       {children}
     </section>
   );
@@ -14,7 +14,7 @@ export function WritingTitle({ children }: { children: ReactNode }) {
 
 export function WritingBar() {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+    <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-sunken">
       <div className="h-1.5 w-1/3 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
     </div>
   );

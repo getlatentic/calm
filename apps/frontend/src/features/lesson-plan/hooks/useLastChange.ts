@@ -1,27 +1,28 @@
 import type { EditableSessionPlan } from "../api/manualEdit";
-import { diffPlans, type PlanDiff } from "../lib/planDiff";
-import { lastRevision, savedByHand } from "../lib/lastRevision";
-import { versionsOfPlan } from "../lib/planVersions";
 import type { PlanGenerationResponse } from "./usePlanGenerator";
+
+import { lastRevision, savedByHand } from "../lib/lastRevision";
+import { diffPlans, type PlanDiff } from "../lib/planDiff";
+import { versionsOfPlan } from "../lib/planVersions";
 import { usePlanVersion } from "./usePlanVersion";
 import { useSessionPlans } from "./useSessionPlans";
 
 export type LastChange = {
+  diff: PlanDiff;
   /** The version the agent's revision made. */
   number: number;
   /** What the plan was before it, to go back to. */
   previous: EditableSessionPlan;
-  diff: PlanDiff;
 };
 
-function useLastRevision(plan: PlanGenerationResponse | null) {
+function useLastRevision(plan: null | PlanGenerationResponse) {
   const summaries = useSessionPlans(plan?.session_id);
   return lastRevision(versionsOfPlan(summaries.data ?? [], plan?.plan_id ?? ""));
 }
 
 /** What the agent's latest revision of this plan changed, once both versions are read. */
 export function useLastChange(
-  plan: PlanGenerationResponse | null,
+  plan: null | PlanGenerationResponse,
 ): LastChange | null {
   const revision = useLastRevision(plan);
   const after = usePlanVersion(revision?.latest.version_id);

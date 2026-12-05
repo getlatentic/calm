@@ -68,9 +68,9 @@ function ExampleQuestion({ children }: { children: ReactNode }) {
 export function LearnerBands() {
   return (
     <Section
-      title="A note for each learner"
-      lede="Each learner's class test score decides which kind of note they get."
       tinted
+      lede="Each learner's class test score decides which kind of note they get."
+      title="A note for each learner"
     >
       <BandList>
         {BANDS.map((band) => (

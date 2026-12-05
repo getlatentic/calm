@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  type Attachment,
   lessonChatsKey,
   listLessonChats,
   sendLessonMessage,
   startLessonChat,
   stopLessonChat,
-  type Attachment,
 } from "../api/lessonChats";
 
 /** The chats about a lesson, read again now and then so one that is working shows. */
@@ -36,9 +36,9 @@ export function useSendLessonMessage(lessonId: string) {
       text,
       attached,
     }: {
+      attached: readonly Attachment[];
       chatId: string;
       text: string;
-      attached: readonly Attachment[];
     }) => sendLessonMessage(lessonId, chatId, text, attached),
     // The first message names the chat.
     onSuccess: () => {

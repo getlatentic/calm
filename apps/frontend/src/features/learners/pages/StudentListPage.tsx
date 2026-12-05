@@ -1,6 +1,6 @@
-import { LearnersPanel } from "@/features/learners/components/LearnersPanel";
 import { AddLearnerDialog } from "@/features/learners/components/AddLearnerDialog";
 import { ClassListBody, ClassListToolbar, ListActions } from "@/features/learners/components/LearnerListParts";
+import { LearnersPanel } from "@/features/learners/components/LearnersPanel";
 import { useLearnerListPage } from "@/features/learners/hooks/useLearnerListPage";
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
@@ -13,7 +13,7 @@ export function LearnerListPage() {
     <WorkspacePage panel={<LearnersPanel notesToReview={page.notesToReview} whose="" />}>
       <ListPage
         as="div"
-        header={<PageHeader title="Learners" lede={page.lede} action={page.hasLearners && <ListActions onAdd={page.startAdding} />} />}
+        header={<PageHeader action={page.hasLearners && <ListActions onAdd={page.startAdding} />} lede={page.lede} title="Learners" />}
         toolbar={page.showToolbar && <ClassListToolbar page={page} />}
       >
         <ClassListBody page={page} />

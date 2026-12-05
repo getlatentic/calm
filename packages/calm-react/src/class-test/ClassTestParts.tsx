@@ -50,7 +50,7 @@ export function OptionList({ children }: { children: ReactNode }) {
   return <ul className="mt-3 space-y-1">{children}</ul>;
 }
 
-export function OptionRow({ correct, children }: { correct: boolean; children: ReactNode }) {
+export function OptionRow({ correct, children }: { children: ReactNode; correct: boolean; }) {
   const tone = correct ? "bg-success/10 text-success" : "text-foreground";
   return (
     <li className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${tone}`}>

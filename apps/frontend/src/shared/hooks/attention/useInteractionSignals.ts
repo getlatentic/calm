@@ -1,5 +1,6 @@
-import { useEffect } from "react";
 import type { Session } from "@calm/attention";
+
+import { useEffect } from "react";
 
 /** No pointer, key, wheel or scroll input for this long counts as idle. */
 export const IDLE_MS = 30_000;
@@ -11,8 +12,8 @@ type Noter = Pick<Session, "noteInteraction">;
 type Timer = ReturnType<typeof setTimeout>;
 
 function createIdleTracker(session: Noter) {
-  let timer: Timer | null = null;
-  let idleSince: number | null = null;
+  let timer: null | Timer = null;
+  let idleSince: null | number = null;
   const goIdle = () => {
     idleSince = Date.now() - IDLE_MS;
     session.noteInteraction("idle", "start");
@@ -32,7 +33,7 @@ function createIdleTracker(session: Noter) {
 }
 
 function createScrollTracker(session: Noter, onInput: () => void) {
-  let timer: Timer | null = null;
+  let timer: null | Timer = null;
   let scrolled = 0;
   const lastTop = new WeakMap<EventTarget, number>();
   const settle = () => {

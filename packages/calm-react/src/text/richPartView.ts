@@ -1,8 +1,8 @@
 import type { TextPart } from "../figures/figures";
 
 export type RichPartView =
-  | { kind: "figure"; source: string }
   | { kind: "blank" }
+  | { kind: "figure"; source: string }
   | { kind: "markdown"; text: string };
 
 /** What one piece of a text shows: a drawing, nothing for whitespace, or its markdown. */

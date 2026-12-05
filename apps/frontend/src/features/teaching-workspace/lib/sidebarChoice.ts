@@ -1,20 +1,20 @@
 /** The one sidebar the teacher's frame shows. */
 export type SidebarChoice =
-  | { kind: "empty" }
   | { kind: "admin" }
-  | { kind: "lesson"; lessonPeriodId: string }
-  | { kind: "class" };
+  | { kind: "class" }
+  | { kind: "empty" }
+  | { kind: "lesson"; lessonPeriodId: string };
 
 export type SidebarFacts = {
   classesLoading: boolean;
   hasClass: boolean;
+  inChat: boolean;
   isAdmin: boolean;
+  /** The lesson the teacher was last in, kept while the next page's lesson is found. */
+  lastLesson: null | string;
+  lessonPeriodId: null | string;
   /** The page's lesson is still being found. */
   lessonResolving: boolean;
-  lessonPeriodId: string | null;
-  /** The lesson the teacher was last in, kept while the next page's lesson is found. */
-  lastLesson: string | null;
-  inChat: boolean;
 };
 
 /**

@@ -1,6 +1,7 @@
 import { ErrorText } from "@/shared/components/ui/Text";
 
 import type { EditableSessionPlan } from "../api/manualEdit";
+
 import { useManualPlanDraft } from "../hooks/useManualPlanDraft";
 import { EditingNotice, EditorLayout } from "./EditorParts";
 import { ManualEditorFooter } from "./ManualEditorFooter";
@@ -23,11 +24,11 @@ export function LessonPlanManualEditor({
   isSaving,
   error,
 }: {
-  sessionPlan: EditableSessionPlan;
-  onSave: (next: EditableSessionPlan) => void;
-  onCancel: () => void;
+  error?: null | string;
   isSaving: boolean;
-  error?: string | null;
+  onCancel: () => void;
+  onSave: (next: EditableSessionPlan) => void;
+  sessionPlan: EditableSessionPlan;
 }) {
   const draft = useManualPlanDraft(sessionPlan);
   return (
@@ -38,9 +39,9 @@ export function LessonPlanManualEditor({
       <PlanListSections draft={draft} />
       {error && <ErrorText>{error}</ErrorText>}
       <ManualEditorFooter
-        status={draft.changeLine}
-        noChanges={draft.noChanges}
         isSaving={isSaving}
+        noChanges={draft.noChanges}
+        status={draft.changeLine}
         onCancel={onCancel}
         onSave={() => onSave(draft.plan)}
       />

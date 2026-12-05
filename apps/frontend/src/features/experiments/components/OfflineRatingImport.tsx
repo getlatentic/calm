@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -11,7 +13,6 @@ import { Textarea } from "@/shared/components/ui/textarea";
 
 import { useRatingImport } from "../hooks/useRatingImport";
 import { RatingImportResult } from "../lib/experiments";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
 type FormValues = { payload: string };
 
@@ -36,8 +37,8 @@ function ImportStatus({
   parseError,
   result,
 }: {
-  parseError: string | null;
-  result: RatingImportResult | null;
+  parseError: null | string;
+  result: null | RatingImportResult;
 }) {
   const errorCount = result?.errors.length ?? 0;
   const errorSuffix = errorCount ? ` · ${errorCount} error(s)` : "";
@@ -89,13 +90,13 @@ export function OfflineRatingImport() {
             <ImportHint />
             <Textarea
               {...register("payload")}
-              rows={6}
-              placeholder={PLACEHOLDER}
               className="mt-3 min-h-32 p-2 font-mono text-xs md:text-xs"
+              placeholder={PLACEHOLDER}
+              rows={6}
             />
             <ImportFooter>
               <ImportStatus parseError={parseError} result={result} />
-              <Button size="sm" onClick={onImport} isLoading={isPending}>
+              <Button isLoading={isPending} size="sm" onClick={onImport}>
                 Import ratings
               </Button>
             </ImportFooter>

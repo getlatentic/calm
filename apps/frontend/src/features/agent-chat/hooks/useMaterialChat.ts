@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { ContentSummary } from "@/features/content/types";
+
 import { contentGenerationSubject, GENERATE_CONTENT, stopGeneration } from "@/features/content/api/content";
 import {
   useApproveContent,
@@ -8,7 +10,6 @@ import {
   useGenerateContent,
   useLessonContent,
 } from "@/features/content/hooks/useContent";
-import type { ContentSummary } from "@/features/content/types";
 import { useGenerationProgress } from "@/features/content/hooks/useGenerationProgress";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
@@ -22,7 +23,7 @@ import { failureReference } from "../lib/failureText";
 import { approvedVersionOf, madeOfType } from "../lib/materialSource";
 import { useChatsRefresh, useHeldMessages, useSawWriting, useStartOnce } from "./useChatSession";
 
-const labelOfType = (types: { type: string; label: string }[] | undefined, type: string): string =>
+const labelOfType = (types: undefined | { label: string; type: string; }[], type: string): string =>
   types?.find((info) => info.type === type)?.label ?? type;
 
 /** What the material is made from and what has been made: the lesson, its approved plan, the material. */
@@ -55,10 +56,10 @@ function useMaterialWriter({
   versionId,
   hasMade,
 }: {
+  hasMade: boolean;
   lessonPeriodId: string;
   type: string;
-  versionId: string | null;
-  hasMade: boolean;
+  versionId: null | string;
 }) {
   const queryClient = useQueryClient();
   const generate = useGenerateContent(versionId, type);

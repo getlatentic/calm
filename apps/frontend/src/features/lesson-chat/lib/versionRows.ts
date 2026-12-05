@@ -4,24 +4,24 @@ export type VersionState = "approved" | "draft" | "earlier";
 
 /** One version of a material as the pane lists it. */
 export type VersionRow = {
+  chatId: null | string;
+  createdAt: null | string;
+  /** Where it came from, such as `From v2`. */
+  from: null | string;
+  /** What it does not include, such as `Leaves out v3`. */
+  leavesOut: null | string;
   number: number;
   state: VersionState;
-  /** Where it came from, such as `From v2`. */
-  from: string | null;
-  /** What it does not include, such as `Leaves out v3`. */
-  leavesOut: string | null;
-  summary: string | null;
-  chatId: string | null;
-  createdAt: string | null;
+  summary: null | string;
 };
 
-function leavesOutLine(leftOut: readonly number[]): string | null {
+function leavesOutLine(leftOut: readonly number[]): null | string {
   if (leftOut.length === 0) return null;
   const versionNames = leftOut.map((n) => `v${n}`).join(", ");
   return `Leaves out ${versionNames}`;
 }
 
-function versionState(number: number, approved: number | null, newest: number): VersionState {
+function versionState(number: number, approved: null | number, newest: number): VersionState {
   if (number === approved) return "approved";
   const isAfterApproved = approved !== null && number > approved;
   const isNewestUnapproved = approved === null && number === newest;

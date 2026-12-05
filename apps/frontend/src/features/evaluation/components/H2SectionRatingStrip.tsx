@@ -1,6 +1,5 @@
 import { Control, Controller, FieldPath } from "react-hook-form";
 
-import { CompactScoreField } from "./CompactScoreField";
 import {
   H2_FIELD_COPY,
   H2_MISCONCEPTION_OPTIONS,
@@ -9,6 +8,7 @@ import {
   H2ScaleValue,
   H2SectionFieldPrefix,
 } from "../services/h2Rating";
+import { CompactScoreField } from "./CompactScoreField";
 
 type H2SectionRatingStripProps = {
   control: Control<H2RubricFormValues>;
@@ -36,8 +36,8 @@ function DimensionField({
   parse = toScale,
 }: H2SectionRatingStripProps & {
   dimension: Dimension;
-  options?: typeof H2_SCORE_OPTIONS | typeof H2_MISCONCEPTION_OPTIONS;
-  parse?: (nextValue: number | string) => H2ScaleValue | "na";
+  options?: typeof H2_MISCONCEPTION_OPTIONS | typeof H2_SCORE_OPTIONS;
+  parse?: (nextValue: number | string) => "na" | H2ScaleValue;
 }) {
   return (
     <Controller
@@ -47,9 +47,9 @@ function DimensionField({
         <CompactScoreField
           description={H2_FIELD_COPY[dimension].description}
           label={H2_FIELD_COPY[dimension].label}
-          onChange={(nextValue) => field.onChange(parse(nextValue))}
           options={options}
-          value={field.value as unknown as H2ScaleValue | "na" | undefined}
+          value={field.value as unknown as "na" | H2ScaleValue | undefined}
+          onChange={(nextValue) => field.onChange(parse(nextValue))}
         />
       )}
     />
@@ -65,16 +65,16 @@ export function H2SectionRatingStrip({ control, namePrefix }: H2SectionRatingStr
   return (
     <div className="space-y-3">
       {SCALE_DIMENSIONS.map((dimension) => (
-        <DimensionField key={dimension} control={control} namePrefix={namePrefix} dimension={dimension} />
+        <DimensionField key={dimension} control={control} dimension={dimension} namePrefix={namePrefix} />
       ))}
       <DimensionField
         control={control}
-        namePrefix={namePrefix}
         dimension="misconception_support"
+        namePrefix={namePrefix}
         options={H2_MISCONCEPTION_OPTIONS}
         parse={toScaleOrNa}
       />
-      <DimensionField control={control} namePrefix={namePrefix} dimension="objective_preservation" />
+      <DimensionField control={control} dimension="objective_preservation" namePrefix={namePrefix} />
     </div>
   );
 }

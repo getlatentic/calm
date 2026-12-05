@@ -6,7 +6,7 @@ import { Link } from "@/shared/router";
 import { SignInAside, SignInBody, SignInColumn, SignInHeadingBox, SignInPage, SignInRule, SignInTopBar } from "./SignInParts";
 
 const HOME_LINK = (
-  <Link href="/" className="text-sm font-medium text-muted-foreground no-underline hover:text-foreground">
+  <Link className="text-sm font-medium text-muted-foreground no-underline hover:text-foreground" href="/">
     Back to home
   </Link>
 );
@@ -22,14 +22,14 @@ export function SignInLayout({
   children,
 }: {
   aside?: ReactNode;
-  corner?: ReactNode;
   children: ReactNode;
+  corner?: ReactNode;
 }) {
   const hasAside = Boolean(aside);
   return (
     <SignInPage>
       <SignInTopBar>
-        <Link href="/" className="no-underline">
+        <Link className="no-underline" href="/">
           <Wordmark />
         </Link>
         {corner}
@@ -43,7 +43,7 @@ export function SignInLayout({
 }
 
 /** The page heading and the line under it. */
-export function SignInHeading({ title, line }: { title: string; line?: string }) {
+export function SignInHeading({ title, line }: { line?: string; title: string; }) {
   const hasLine = Boolean(line);
   return (
     <SignInHeadingBox>
@@ -65,6 +65,6 @@ export function SignInDivider() {
 }
 
 /** A transparent cut-out picture for ``aside``. */
-export function SignInPicture({ src, width, height }: { src: string; width: number; height: number }) {
-  return <img src={src} alt="" width={width} height={height} className="max-h-[60dvh] w-auto object-contain" />;
+export function SignInPicture({ src, width, height }: { height: number; src: string; width: number; }) {
+  return <img alt="" className="max-h-[60dvh] w-auto object-contain" height={height} src={src} width={width} />;
 }

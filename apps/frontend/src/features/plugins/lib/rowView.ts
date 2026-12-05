@@ -7,11 +7,11 @@ const GENERATOR_STATUS_LABEL = { default: "Default", available: "Available", ret
 
 /** What a generator's Status and Make-default cells show. */
 export type GeneratorCells = {
-  statusLabel: string;
-  statusVariant: "success" | "outline";
-  isDefault: boolean;
   chooseDisabled: boolean;
   chooseTitle: string | undefined;
+  isDefault: boolean;
+  statusLabel: string;
+  statusVariant: "outline" | "success";
 };
 
 export function generatorCells(generator: GeneratorRow, busy: boolean): GeneratorCells {
@@ -30,7 +30,7 @@ export function madeWithLine(generator: GeneratorRow): string {
   return [
     generator.harness === "dspy-pipeline" ? "DSPy pipeline" : "Content engine",
     generator.schema_source === "code" ? "schema in code" : "schema from a spec",
-    generator.spec_revision !== null ? `spec ${generator.spec_revision}` : null,
+    generator.spec_revision === null ? null : `spec ${generator.spec_revision}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -41,12 +41,12 @@ export function startsPluginGroup(previous: PluginRevision | undefined, plugin: 
   return previous?.plugin !== plugin.plugin;
 }
 
-export function pluginStatus(plugin: PluginRevision): { label: string; variant: "success" | "outline" } {
+export function pluginStatus(plugin: PluginRevision): { label: string; variant: "outline" | "success" } {
   return plugin.status === "removed" ? { label: "Removed", variant: "outline" } : { label: "Installed", variant: "success" };
 }
 
 /** Why a plugin cannot be changed, if it cannot. */
-export function frozenReason(plugin: PluginRevision): string | null {
+export function frozenReason(plugin: PluginRevision): null | string {
   if (plugin.system) return SHIPS_WITH_APP;
   return plugin.status === "removed" ? "A removed plugin is not changed." : null;
 }

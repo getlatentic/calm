@@ -2,7 +2,7 @@ import { resolveExitAssessmentView } from "../lib/exitAssessmentView";
 import { useExitAssessment } from "./useExitAssessment";
 
 /** The exit assessment with what its screen draws from it: the lessons, the numbered objectives and which part shows. */
-export function useExitAssessmentScreen(studentId: string | null, preselectedLesson: string | null) {
+export function useExitAssessmentScreen(studentId: null | string, preselectedLesson: null | string) {
   const assessment = useExitAssessment(studentId, preselectedLesson);
   const { lessonsQuery, questionsQuery, objectives } = assessment;
   const view = resolveExitAssessmentView({

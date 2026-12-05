@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   listChats,
+  type OutgoingMessage,
   sendMessage,
   startChat,
   stopChat,
-  type OutgoingMessage,
 } from "./chatApi";
 
 /** The chats on a piece of content, read again now and then while the panel is open. */

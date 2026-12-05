@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { StudyLearnerResult, StudySource } from "../api/studyResults";
+
 import { learnerCount, misconceptionSuffix, sourceOptions } from "./studyResultText";
 
 const learner = (objectives: { misconceptions: string[] }[]) => ({ objectives }) as unknown as StudyLearnerResult;

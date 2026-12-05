@@ -1,4 +1,4 @@
-import { h2HeaderView, type H2HeaderInput, type H2HeaderView } from "../services/h2HeaderView";
+import { type H2HeaderInput, h2HeaderView, type H2HeaderView } from "../services/h2HeaderView";
 import {
   CellNote,
   CellStack,
@@ -16,15 +16,15 @@ import { PacketBriefButton } from "./PacketActions";
 /** The words the header shows for the section in view. */
 export type H2HeaderCopy = {
   activeObjectiveText: string;
-  activeSectionTitle?: string | null;
+  activeSectionTitle?: null | string;
   learnerSummary: string;
   sectionStatus: string;
 };
 
 type H2PacketHeaderProps = {
+  copy: H2HeaderCopy;
   /** Counts and names the header turns into its position, scope and lesson lines. */
   facts: H2HeaderInput;
-  copy: H2HeaderCopy;
   onOpenPacketBrief?: () => void;
 };
 
@@ -33,12 +33,12 @@ function HeaderProgress({
   activeSectionTitle,
   onOpenPacketBrief,
 }: {
-  view: H2HeaderView;
-  activeSectionTitle?: string | null;
+  activeSectionTitle?: null | string;
   onOpenPacketBrief?: () => void;
+  view: H2HeaderView;
 }) {
   return (
-    <ProgressRow action={onOpenPacketBrief && <PacketBriefButton onOpen={onOpenPacketBrief} size="sm" />}>
+    <ProgressRow action={onOpenPacketBrief && <PacketBriefButton size="sm" onOpen={onOpenPacketBrief} />}>
       <ProgressItem tone="muted">{view.sectionPosition}</ProgressItem>
       <ProgressItem tone="accent">{view.scopeLabel}</ProgressItem>
       {activeSectionTitle && <ProgressItem tone="quiet">{activeSectionTitle}</ProgressItem>}
@@ -46,20 +46,20 @@ function HeaderProgress({
   );
 }
 
-function HeaderContext({ view, copy }: { view: H2HeaderView; copy: H2HeaderCopy }) {
+function HeaderContext({ view, copy }: { copy: H2HeaderCopy; view: H2HeaderView; }) {
   return (
     <ContextGrid>
-      <ContextCell label="Lesson focus" edge="first">
+      <ContextCell edge="first" label="Lesson focus">
         <CellTitle>{view.lessonFocus}</CellTitle>
         {view.secondaryLessonLine && <CellNote offset="small">{view.secondaryLessonLine}</CellNote>}
       </ContextCell>
 
-      <ContextCell label="Active objective" edge="second">
+      <ContextCell edge="second" label="Active objective">
         <CellText>{copy.activeObjectiveText}</CellText>
         <CellNote offset="medium">{view.misconceptionNote}</CellNote>
       </ContextCell>
 
-      <ContextCell label="Learner profile in view" edge="third">
+      <ContextCell edge="third" label="Learner profile in view">
         <CellStack>
           <CellTitle>{copy.learnerSummary}</CellTitle>
           {view.learnerTraitSummary && <CellNote>{view.learnerTraitSummary}</CellNote>}
@@ -67,7 +67,7 @@ function HeaderContext({ view, copy }: { view: H2HeaderView; copy: H2HeaderCopy 
         </CellStack>
       </ContextCell>
 
-      <ContextCell label="Section status" edge="last" accent>
+      <ContextCell accent edge="last" label="Section status">
         <CellText>{copy.sectionStatus}</CellText>
       </ContextCell>
     </ContextGrid>
@@ -80,13 +80,13 @@ export function H2PacketHeader({ facts, copy, onOpenPacketBrief }: H2PacketHeade
 
   return (
     <HeaderCard>
-      <HeaderProgress view={view} activeSectionTitle={copy.activeSectionTitle} onOpenPacketBrief={onOpenPacketBrief} />
+      <HeaderProgress activeSectionTitle={copy.activeSectionTitle} view={view} onOpenPacketBrief={onOpenPacketBrief} />
 
       <HeaderTitle title="Compare the candidate versions">
         Decide how well each candidate version fits this learner without losing the lesson goal.
       </HeaderTitle>
 
-      <HeaderContext view={view} copy={copy} />
+      <HeaderContext copy={copy} view={view} />
     </HeaderCard>
   );
 }

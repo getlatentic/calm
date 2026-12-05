@@ -1,7 +1,8 @@
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { NoObjectives } from "./EditorParts";
 import type { Objective } from "./editorTypes";
+
+import { NoObjectives } from "./EditorParts";
 
 /** One box for each objective's words, or a note that there are none. */
 export function ObjectiveFields({
@@ -18,8 +19,8 @@ export function ObjectiveFields({
       {fields.map(({ objective, index, label }) => (
         <Textarea
           key={objective.lesson_objective_id}
-          rows={2}
           aria-label={label}
+          rows={2}
           value={objective.objective_text}
           onChange={(event) => onText(index, event.target.value)}
         />

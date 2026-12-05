@@ -1,13 +1,13 @@
 type MadeByVersion = ReadonlyMap<string, number> | undefined;
 type Pending = readonly { plan_version_id: string }[] | undefined;
-type StudyResults = { imported: boolean; learners: readonly unknown[] } | undefined;
+type StudyResults = undefined | { imported: boolean; learners: readonly unknown[] };
 
 /** The notes the learners have for a plan version: every one made, and the ones awaiting review among them. */
 export function noteCounts(
   madeByVersion: MadeByVersion,
   pending: Pending,
-  planVersionId: string | null,
-): { made: number; awaiting: number } {
+  planVersionId: null | string,
+): { awaiting: number; made: number; } {
   if (planVersionId === null) return { made: 0, awaiting: 0 };
   return {
     made: madeByVersion?.get(planVersionId) ?? 0,

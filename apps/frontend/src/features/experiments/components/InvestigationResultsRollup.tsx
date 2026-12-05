@@ -1,16 +1,15 @@
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import { InvestigationResultsRollup as Rollup } from "../lib/experiments";
 import { resolveRollupView } from "../lib/investigationRollupView";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
-import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
-import { assertNever } from "@/shared/lib/assertNever";
-
 import { Stack } from "./ExperimentLayout";
 import { EmptyNotice } from "./ExperimentText";
 import { Stat, TileGrid } from "./StatTile";
 
-const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
+const fmt = (value: null | number) => (value === null ? "—" : value.toFixed(2));
 
 const shortExperimentId = (id: string) => id.slice(0, 16);
 
@@ -69,8 +68,8 @@ export function InvestigationResultsRollup({
   rollup,
   isLoading,
 }: {
-  rollup: Rollup | undefined;
   isLoading: boolean;
+  rollup: Rollup | undefined;
 }) {
   const view = resolveRollupView(rollup, isLoading);
   switch (view.kind) {

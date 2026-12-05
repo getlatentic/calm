@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { gateView, type GateInput } from "./gateView";
+import { type GateInput, gateView } from "./gateView";
 
 const base: GateInput = { isLoading: false, isError: false, error: null, signedIn: false, location: "/research?x=1" };
 

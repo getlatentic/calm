@@ -1,15 +1,16 @@
-import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import type { RatingImportResult } from "../lib/experiments";
 
 import { importRatings } from "../lib/api";
-import type { RatingImportResult } from "../lib/experiments";
 import { parseRatingImport } from "../lib/ratingImportPayload";
 
 /** Bulk-imports pasted offline ratings, keeping the last result or the reason the paste was refused. */
 export function useRatingImport() {
   const queryClient = useQueryClient();
-  const [parseError, setParseError] = useState<string | null>(null);
-  const [result, setResult] = useState<RatingImportResult | null>(null);
+  const [parseError, setParseError] = useState<null | string>(null);
+  const [result, setResult] = useState<null | RatingImportResult>(null);
 
   const mutation = useMutation({
     mutationFn: importRatings,

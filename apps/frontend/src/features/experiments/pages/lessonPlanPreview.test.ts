@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentDetail } from "../lib/experiments";
+
 import { resolveLessonPlanPreview } from "./lessonPlanPreview";
 
 const experiment = { experiment_id: "e1" } as ExperimentDetail;

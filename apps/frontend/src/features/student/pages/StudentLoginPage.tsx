@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useStudentAuth } from "../context/StudentContext";
+
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+
 import { LoginCard, LoginError, LoginField, LoginForm, LoginIntro, LoginMain } from "../components/LoginParts";
+import { useStudentAuth } from "../context/StudentContext";
 
 const LEARNER_ID = {
   id: "code",
@@ -30,11 +32,11 @@ export default function StudentLoginPage() {
   return (
     <LoginMain>
       <LoginCard>
-        <LoginIntro eyebrow="Student Portal" title="Open a learner's portal" line="See the portal as a learner does. Learners sign in at /student." />
+        <LoginIntro eyebrow="Student Portal" line="See the portal as a learner does. Learners sign in at /student." title="Open a learner's portal" />
 
         <LoginForm onSubmit={handleSubmit}>
           <LoginField>
-            <Label htmlFor="code" className="text-muted-foreground">
+            <Label className="text-muted-foreground" htmlFor="code">
               Learner ID
             </Label>
             <Input {...LEARNER_ID} value={code} onChange={(e) => setCode(e.target.value)} />

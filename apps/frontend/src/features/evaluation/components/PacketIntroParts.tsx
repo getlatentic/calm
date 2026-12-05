@@ -90,7 +90,7 @@ export function IntroActions({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap justify-end gap-2">{children}</div>;
 }
 
-export function LabelledBlock({ label, children }: { label: string; children: ReactNode }) {
+export function LabelledBlock({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <div className="space-y-2">
       <Eyebrow>{label}</Eyebrow>

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { ContentTypeInfo } from "@/features/content/types";
+
 import { CreateMaterial } from "./CreateMaterial";
 
 const generation = vi.hoisted(() => ({
@@ -10,9 +11,9 @@ const generation = vi.hoisted(() => ({
     create: vi.fn(),
     isPending: false,
     isError: false,
-    failure: null as string | null,
+    failure: null as null | string,
   },
-  lines: [] as { id: number; kind: string; data: Record<string, unknown> }[],
+  lines: [] as { data: Record<string, unknown>; id: number; kind: string; }[],
 }));
 
 vi.mock("../hooks/useContent", () => ({
@@ -45,11 +46,10 @@ beforeEach(() => {
   };
   generation.lines = [];
 });
-afterEach(cleanup);
 
 const row = () => (
   <ul>
-    <CreateMaterial info={deck} planVersionId="LPV-1" noteApproved />
+    <CreateMaterial noteApproved info={deck} planVersionId="LPV-1" />
   </ul>
 );
 

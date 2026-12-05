@@ -1,8 +1,9 @@
-import { expect, it } from "vitest";
-
 import type { LessonStepStructured } from "@calm/react";
 
+import { expect, it } from "vitest";
+
 import type { SessionPlanData } from "../components/SessionPlanView";
+
 import { diffPlans, isUnchanged } from "./planDiff";
 
 const step = (

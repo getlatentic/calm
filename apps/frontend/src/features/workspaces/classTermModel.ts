@@ -1,15 +1,16 @@
-import { termsOf } from "@/features/class-landing/lib/weeks";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
+import { termsOf } from "@/features/class-landing/lib/weeks";
+
 export type ClassTermView =
-  | { kind: "hidden" }
-  | { kind: "choose"; current: TeachingWorkspace; terms: TeachingWorkspace[] };
+  | { current: TeachingWorkspace; kind: "choose"; terms: TeachingWorkspace[] }
+  | { kind: "hidden" };
 
 /** The terms to choose among, shown only for the open class and only when it has more than one. */
 export function resolveClassTerm(
   classId: string,
   workspaces: TeachingWorkspace[],
-  currentWorkspace: TeachingWorkspace | null,
+  currentWorkspace: null | TeachingWorkspace,
 ): ClassTermView {
   if (currentWorkspace?.class_id !== classId) return { kind: "hidden" };
   const terms = termsOf(workspaces, currentWorkspace);

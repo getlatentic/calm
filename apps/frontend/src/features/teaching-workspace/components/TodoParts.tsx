@@ -11,9 +11,9 @@ export function TodoHeader({
   subtitle,
   action,
 }: {
-  title: string;
-  subtitle: string;
   action: ReactNode;
+  subtitle: string;
+  title: string;
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -63,10 +63,10 @@ export function LessonCard({
   when,
   action,
 }: {
-  title: string;
-  badge: ReactNode;
-  when: string;
   action: ReactNode;
+  badge: ReactNode;
+  title: string;
+  when: string;
 }) {
   return (
     <li>

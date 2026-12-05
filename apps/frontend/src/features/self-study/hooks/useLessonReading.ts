@@ -1,6 +1,8 @@
-import { useMemo, useState, type RefObject } from "react";
+import { type RefObject, useMemo, useState } from "react";
 
 import type { StudySession } from "@/features/self-study/api/selfStudy";
+import type { AttentionAgentHandle } from "@/shared/hooks/attention/useAttentionAgent";
+
 import { useNoteQuestions } from "@/features/self-study/components/NoteQuestions";
 import {
   firstSlideOf,
@@ -11,8 +13,6 @@ import {
   type TourStep,
 } from "@/features/self-study/services/tourStep";
 
-import type { AttentionAgentHandle } from "@/shared/hooks/attention/useAttentionAgent";
-
 import { useReadingCompanion } from "./useReadingCompanion";
 import { useReadingEntrance } from "./useReadingEntrance";
 import { useReadingPlace } from "./useReadingPlace";
@@ -20,10 +20,10 @@ import { useSessionDataToggle } from "./useSessionDataToggle";
 
 /** The boxes the reading screen owns: its root, scroll pane, chat panel and session-data panel. */
 export type ReadingBoxes = {
-  view: RefObject<HTMLDivElement | null>;
-  pane: RefObject<HTMLDivElement | null>;
   chat: RefObject<HTMLElement | null>;
   data: RefObject<HTMLElement | null>;
+  pane: RefObject<HTMLDivElement | null>;
+  view: RefObject<HTMLDivElement | null>;
 }
 
 /** The slide shown, and the moves between slides and sections. */

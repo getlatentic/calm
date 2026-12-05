@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
+
 import { planLoadOf } from "./planLoad";
 
 const plan = { plan_id: "LP-1" } as PlanGenerationResponse;

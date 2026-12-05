@@ -1,13 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { realEmail, signInLabel } from "../services/signIn";
 import type { UserSummary } from "../types";
+
 import { roleLabel } from "../services/roleLabel";
+import { realEmail, signInLabel } from "../services/signIn";
 import { UserActions } from "./UserActions";
 
 /** The users table's columns; ``currentUserId`` keeps you from changing your own role, ``onChangeRole`` opens the dialog. */
 export function userColumns(
-  currentUserId: string | null,
+  currentUserId: null | string,
   onChangeRole: (user: UserSummary) => void,
 ): ColumnDef<UserSummary>[] {
   return [
@@ -33,7 +34,7 @@ export function userColumns(
     {
       id: "actions",
       meta: { className: "w-12 text-right" },
-      cell: ({ row }) => <UserActions user={row.original} currentUserId={currentUserId} onChangeRole={onChangeRole} />,
+      cell: ({ row }) => <UserActions currentUserId={currentUserId} user={row.original} onChangeRole={onChangeRole} />,
     },
   ];
 }

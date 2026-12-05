@@ -1,19 +1,20 @@
 import type { ExperimentConditionRun } from "./experiments";
+
 import { runSucceeded } from "./conditionRuns";
 
 /** Conditions whose pack has a dedicated researcher preview route. */
 const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 
-export type BadgeVariant = "destructive" | "success" | "default" | "secondary";
+export type BadgeVariant = "default" | "destructive" | "secondary" | "success";
 
 export type ConditionGridRow = {
-  run: ExperimentConditionRun;
+  artefactId: null | string;
+  badge: { label: string; variant: BadgeVariant; };
   code: string;
   failed: boolean;
   isC4: boolean;
-  badge: { variant: BadgeVariant; label: string };
-  previewHref: string | null;
-  artefactId: string | null;
+  previewHref: null | string;
+  run: ExperimentConditionRun;
 };
 
 /** A run's status as a badge: failed, finished, or still to do (running, queued, at the teacher's gate). */
@@ -46,7 +47,7 @@ const drawQuery = (draw?: number): string => (draw ? `?draw=${draw}` : "");
 
 function toRow(
   run: ExperimentConditionRun,
-  context: { experimentBaseHref: string; draw?: number; c4Approved: boolean },
+  context: { c4Approved: boolean; draw?: number; experimentBaseHref: string; },
 ): ConditionGridRow {
   const code = run.condition_code;
   const isC4 = code.toUpperCase() === "C4";
@@ -72,7 +73,7 @@ function toRow(
 /** The condition table's rows, one per condition code, in code order. */
 export function conditionGridRows(
   runs: readonly ExperimentConditionRun[],
-  context: { experimentBaseHref: string; draw?: number; c4Approved: boolean },
+  context: { c4Approved: boolean; draw?: number; experimentBaseHref: string; },
 ): ConditionGridRow[] {
   return runPerCondition(runs).map((run) => toRow(run, context));
 }

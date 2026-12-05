@@ -3,9 +3,10 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 
+import type { PluginRevision } from "../types";
+
 import { usePluginActions } from "../hooks/usePluginActions";
 import { pluginStatus, SHIPS_WITH_APP, startsPluginGroup } from "../lib/rowView";
-import type { PluginRevision } from "../types";
 import { FolderPicker } from "./FolderPicker";
 
 type Column = ColumnDef<PluginRevision>;
@@ -65,7 +66,7 @@ const statusColumn: Column = {
       <div className="flex flex-wrap gap-1.5">
         <Badge variant={status.variant}>{status.label}</Badge>
         {plugin.system && (
-          <Badge variant="default" title={SHIPS_WITH_APP}>
+          <Badge title={SHIPS_WITH_APP} variant="default">
             System
           </Badge>
         )}
@@ -75,20 +76,20 @@ const statusColumn: Column = {
 };
 
 /** Update a plugin from its folder, or remove it after a second click. */
-function PluginActions({ plugin, onProblems }: { plugin: PluginRevision; onProblems: (problems: string[]) => void }) {
+function PluginActions({ plugin, onProblems }: { onProblems: (problems: string[]) => void; plugin: PluginRevision; }) {
   const actions = usePluginActions(plugin, onProblems);
 
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <FolderPicker
-        label="Update"
-        frozenReason={actions.frozenTitle}
         busy={actions.isUpdating}
+        frozenReason={actions.frozenTitle}
+        label="Update"
         onPick={{ files: actions.updateFrom, problem: (problem) => onProblems([problem]) }}
       />
       {actions.isConfirming && (
         <>
-          <Button size="sm" variant="destructive" isLoading={actions.isRemoving} onClick={actions.confirmRemoval}>
+          <Button isLoading={actions.isRemoving} size="sm" variant="destructive" onClick={actions.confirmRemoval}>
             Confirm removal
           </Button>
           <Button size="sm" variant="ghost" onClick={actions.keep}>
@@ -98,10 +99,10 @@ function PluginActions({ plugin, onProblems }: { plugin: PluginRevision; onProbl
       )}
       {actions.isRemovable && (
         <Button
-          size="sm"
-          variant="outline"
           disabled={actions.isFrozen}
+          size="sm"
           title={actions.removeTitle}
+          variant="outline"
           onClick={actions.askToConfirm}
         >
           Remove

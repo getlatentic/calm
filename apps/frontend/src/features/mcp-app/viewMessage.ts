@@ -4,13 +4,13 @@ import type { ChatHighlight } from "@/features/content-chat/chatApi";
 export const COMMENT_EVENT = "content-chat:comment";
 
 export type ViewComment = {
-  contentId: string;
-  text: string;
-  highlight: ChatHighlight | null;
   /** The version of the content the comment is about, when the view chose one. */
-  baseVersion?: number | null;
+  baseVersion?: null | number;
+  contentId: string;
+  highlight: ChatHighlight | null;
   /** Set by the chat of this content that takes the comment. */
   taken?: boolean;
+  text: string;
 };
 
 /** Where in the content the page itself knows the teacher pointed. */
@@ -35,7 +35,7 @@ function highlightOf(meta: unknown): ChatHighlight | null {
 }
 
 /** The version a view chose, which it puts in the `_meta` of its text block; a whole number. */
-function baseVersionOf(meta: unknown): number | null {
+function baseVersionOf(meta: unknown): null | number {
   const given = record(meta).base_version;
   return typeof given === "number" && Number.isInteger(given) && given >= 1 ? given : null;
 }
@@ -49,7 +49,7 @@ function baseVersionOf(meta: unknown): number | null {
 export function commentFromMessage(
   params: unknown,
   contentId: unknown,
-): ViewComment | null {
+): null | ViewComment {
   const {content} = record(params);
   const blocks = (Array.isArray(content) ? content : []).map(record);
   const said = blocks

@@ -28,9 +28,9 @@ const DATASETS = [
   },
 ];
 
-function DatasetLink({ name, children }: { name: string; children: ReactNode }) {
+function DatasetLink({ name, children }: { children: ReactNode; name: string; }) {
   return (
-    <a href={DATASET_URL(name)} target="_blank" rel="noreferrer" className="group block h-full no-underline">
+    <a className="group block h-full no-underline" href={DATASET_URL(name)} rel="noreferrer" target="_blank">
       {children}
     </a>
   );
@@ -50,7 +50,7 @@ function DatasetName({ children }: { children: ReactNode }) {
 
 function AllDatasetsLink() {
   return (
-    <a href={OPEN_DATA_URL} target="_blank" rel="noreferrer" className="mt-6 inline-flex text-sm font-semibold text-primary underline underline-offset-4">
+    <a className="mt-6 inline-flex text-sm font-semibold text-primary underline underline-offset-4" href={OPEN_DATA_URL} rel="noreferrer" target="_blank">
       All datasets on Hugging Face
     </a>
   );
@@ -58,7 +58,7 @@ function AllDatasetsLink() {
 
 export function Datasets() {
   return (
-    <Section id="data" title="Datasets" tinted>
+    <Section tinted id="data" title="Datasets">
       <CardGrid columns={2}>
         {DATASETS.map((dataset) => (
           <li key={dataset.name}>

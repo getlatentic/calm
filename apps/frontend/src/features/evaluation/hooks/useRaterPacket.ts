@@ -1,17 +1,18 @@
 import { useState } from "react";
 
-import {
-  laneHref,
-  packetHref,
-  queuePosition,
-  type QueuePosition,
-} from "../services/packetQueue";
 import type {
   EvaluationHypothesis,
   EvaluationRatingSaveRequest,
   H1PacketDetail,
   H2PacketDetail,
 } from "../types";
+
+import {
+  laneHref,
+  packetHref,
+  queuePosition,
+  type QueuePosition,
+} from "../services/packetQueue";
 import {
   useDownloadH1Worksheet,
   useDownloadH2Worksheet,
@@ -24,38 +25,38 @@ import { useRaterSession } from "./useRaterSession";
 /** What both lanes share once a packet is open. */
 type PacketContext = {
   backHref: string;
+  continueToReview: () => void;
+  downloadWorksheet: () => Promise<void>;
+  isDownloadingWorksheet: boolean;
+  isSaving: boolean;
   nextPacketHref: string | undefined;
   position: QueuePosition;
+  reopenBrief: () => void;
+  save: (payload: EvaluationRatingSaveRequest) => Promise<void>;
   sessionName: string;
   /** The brief the rater reads first, then the review itself. */
   stage: "intro" | "review";
-  continueToReview: () => void;
-  reopenBrief: () => void;
-  isSaving: boolean;
-  save: (payload: EvaluationRatingSaveRequest) => Promise<void>;
-  isDownloadingWorksheet: boolean;
-  downloadWorksheet: () => Promise<void>;
 };
 
-export type H1Packet = PacketContext & { hypothesis: "H1"; detail: H1PacketDetail };
+export type H1Packet = PacketContext & { detail: H1PacketDetail; hypothesis: "H1"; };
 
 export type H2Packet = PacketContext & {
-  hypothesis: "H2";
-  detail: H2PacketDetail;
-  /** The candidate whose full pack is open in the preview dialog. */
-  openPackId: string | null;
-  openPack: (candidateId: string) => void;
   closePack: () => void;
+  detail: H2PacketDetail;
+  hypothesis: "H2";
+  openPack: (candidateId: string) => void;
+  /** The candidate whose full pack is open in the preview dialog. */
+  openPackId: null | string;
 };
 
 export type RaterPacket = H1Packet | H2Packet;
 
 export type RaterPacketView =
-  | { status: "restoring" }
-  | { status: "signed-out" }
-  | { status: "missing"; backHref: string }
+  | { backHref: string; status: "missing"; }
+  | { packet: RaterPacket; status: "ready"; }
   | { status: "loading" }
-  | { status: "ready"; packet: RaterPacket };
+  | { status: "restoring" }
+  | { status: "signed-out" };
 
 /** The worksheet download of the lane being rated; the other lane's stays idle. */
 function useWorksheetDownload(
@@ -78,7 +79,7 @@ function useWorksheetDownload(
 /** The brief shows first; the rater moves on to the review and can open the brief again. */
 function usePacketBrief(packetKey: string) {
   // Keyed by packet, so opening another packet shows its brief again.
-  const [briefReadFor, setBriefReadFor] = useState<string | null>(null);
+  const [briefReadFor, setBriefReadFor] = useState<null | string>(null);
   return {
     stage: briefReadFor === packetKey ? ("review" as const) : ("intro" as const),
     continueToReview: () => setBriefReadFor(packetKey),
@@ -87,7 +88,7 @@ function usePacketBrief(packetKey: string) {
 }
 
 function usePackPreview() {
-  const [openPackId, setOpenPackId] = useState<string | null>(null);
+  const [openPackId, setOpenPackId] = useState<null | string>(null);
   return { openPackId, openPack: setOpenPackId, closePack: () => setOpenPackId(null) };
 }
 

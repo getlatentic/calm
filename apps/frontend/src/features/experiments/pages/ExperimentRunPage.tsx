@@ -16,8 +16,6 @@ export default function ExperimentRunPage({ experimentId }: { experimentId: stri
         Results.
       </MutedText>
       <SyntheticTestPanel
-        experimentId={experimentId}
-        readiness={experiment?.readiness}
         context={{
           schoolName: experiment?.school_name,
           className: experiment?.class_name,
@@ -26,6 +24,8 @@ export default function ExperimentRunPage({ experimentId }: { experimentId: stri
           term: experiment?.term,
           lessonTitle: experiment?.lesson_title,
         }}
+        experimentId={experimentId}
+        readiness={experiment?.readiness}
       />
     </TabPage>
   );

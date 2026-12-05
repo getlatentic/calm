@@ -7,7 +7,7 @@ const CLASS_NAME = {
 export function Chevron({ open }: { open: boolean }) {
   const className = CLASS_NAME[open ? "open" : "closed"];
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className={className}>
+    <svg aria-hidden="true" className={className} height="16" viewBox="0 0 16 16" width="16">
       <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );

@@ -1,18 +1,18 @@
 import type { LessonStepStructured } from "@calm/react";
 
 import { timelineOf } from "./planSummary";
-import { stepMarkOf, type StepMark } from "./stepMark";
+import { type StepMark, stepMarkOf } from "./stepMark";
 
 type ObjectiveSource = {
-  lesson_plan_objectives?: readonly { objective_text: string }[] | null;
-  curriculum_objectives?: readonly { objective_text: string }[] | null;
+  curriculum_objectives?: null | readonly { objective_text: string }[];
+  lesson_plan_objectives?: null | readonly { objective_text: string }[];
 };
 
 export type PlanStepRowFacts = {
-  step: LessonStepStructured;
+  mark: StepMark | undefined;
   number: number;
   share: number;
-  mark: StepMark | undefined;
+  step: LessonStepStructured;
 };
 
 /** The objectives a plan states: its own when it has any, otherwise the curriculum's. */
@@ -25,7 +25,7 @@ export function objectiveTextsOf(plan: ObjectiveSource): string[] {
 /** Each step with its number, its share of the lesson and how the agent's work flags it. */
 export function stepRowsOf(
   steps: LessonStepStructured[],
-  revisingStepId: string | null | undefined,
+  revisingStepId: null | string | undefined,
   changedStepIds: ReadonlySet<string> | undefined,
 ): PlanStepRowFacts[] {
   const shares = timelineOf(steps);

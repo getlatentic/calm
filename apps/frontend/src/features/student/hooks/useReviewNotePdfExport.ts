@@ -5,8 +5,8 @@ import { saveBlob } from "@/shared/lib/saveBlob";
 
 export type ReviewNotePdfExport = {
   downloading: boolean;
-  failed: boolean;
   exportPdf: (artefactId: string) => Promise<void>;
+  failed: boolean;
 };
 
 /** Downloading a revision note as a PDF: whether it is under way, whether the last try failed, and how to start one. */

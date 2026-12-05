@@ -1,5 +1,6 @@
-import { apiFetch } from "@/shared/api/client";
 import type { Page } from "@/shared/api/page";
+
+import { apiFetch } from "@/shared/api/client";
 
 import {
   ClassResponse,
@@ -10,18 +11,20 @@ import {
 
 type ExperimentContextEnvelope = {
   experiment: {
-    experiment_id: string;
+    class_id?: null | string;
     experiment_code: string;
-    lesson_title?: string | null;
-    school_id?: string | null;
-    class_id?: string | null;
+    experiment_id: string;
+    lesson_title?: null | string;
+    school_id?: null | string;
     teacher_workspace_id: string;
   };
 };
 
 /** The schools the learner directory's filter offers: the newest 100, the most the API sends at once. */
-export const listResearchLearnerSchools = async () =>
-  (await apiFetch<Page<ResearchSchoolOption>>("/school/schools?page=1&page_size=100")).items;
+export const listResearchLearnerSchools = async () => {
+  const page = await apiFetch<Page<ResearchSchoolOption>>("/school/schools?page=1&page_size=100");
+  return page.items;
+};
 
 const schoolQuery = (schoolId?: string): string => (schoolId ? `?school_id=${schoolId}` : "");
 
@@ -50,8 +53,8 @@ export const getResearchLearnerExperimentContext = async (experimentId: string) 
 
 /** Lists learners for the research directory. */
 export const listResearchLearners = async (filters: {
-  grade?: string;
   classId?: string;
+  grade?: string;
   /** Unset, the first 100: a whole class. */
   page?: number;
   pageSize?: number;

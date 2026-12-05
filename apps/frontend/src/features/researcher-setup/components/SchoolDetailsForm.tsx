@@ -3,14 +3,15 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { autofillSafeSubmit } from "@/shared/lib/autofillSafeSubmit";
 
-import { useSchoolDetailsForm } from "../hooks/useSchoolDetailsForm";
 import type { SchoolDetails } from "../types";
+
+import { useSchoolDetailsForm } from "../hooks/useSchoolDetailsForm";
 
 type SchoolDetailsFormProps = {
   initialValues: SchoolDetails;
   isLoading: boolean;
-  submitLabel: string;
   onSubmit: (values: SchoolDetails) => Promise<void>;
+  submitLabel: string;
 };
 
 /** Create or rename a school: its name is all a person gives. */
@@ -20,7 +21,8 @@ export function SchoolDetailsForm({
   submitLabel,
   onSubmit,
 }: SchoolDetailsFormProps) {
-  "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
+  // React-hook-form 7 fills a registered input only when register() runs again on render.
+  "use no memo";
   const form = useSchoolDetailsForm(initialValues);
   const { errors } = form.formState;
 

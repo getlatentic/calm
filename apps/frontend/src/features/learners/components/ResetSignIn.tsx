@@ -10,7 +10,7 @@ import { SignInCardView } from "./SignInCardView";
 
 function ResetResult({ card }: { card: SignInCard | undefined }) {
   if (!card) return <SmallHint>A reset puts the password back to their surname.</SmallHint>;
-  return <SignInCardView fullName={card.full_name} username={card.username} password={card.password} />;
+  return <SignInCardView fullName={card.full_name} password={card.password} username={card.username} />;
 }
 
 /** Put a learner's password back to their surname, or give them a sign-in, and show the card. */
@@ -23,16 +23,16 @@ export function ResetSignIn({ learnerId }: { learnerId: string }) {
     },
   });
   return (
-    <LabelledSection label="Sign-in" gap={3}>
+    <LabelledSection gap={3} label="Sign-in">
       <SectionHeader>
         <SectionTitle bold>Sign-in</SectionTitle>
-        <Button variant="outline" size="sm" isLoading={reset.isPending} onClick={() => reset.mutate()}>
+        <Button isLoading={reset.isPending} size="sm" variant="outline" onClick={() => reset.mutate()}>
           Reset password
         </Button>
       </SectionHeader>
       <ResetResult card={reset.data} />
       {reset.isError && (
-        <ErrorMessage size="xs" alert>
+        <ErrorMessage alert size="xs">
           {errorDetail(reset.error, "The password could not be reset.")}
         </ErrorMessage>
       )}

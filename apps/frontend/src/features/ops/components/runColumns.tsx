@@ -5,13 +5,14 @@ import { LINK } from "@/shared/components/ui/link-style";
 import { Link } from "@/shared/router";
 
 import type { ExecutionRow } from "../api";
+
 import { canCancelRun, canRedispatchRun } from "../services/jobStates";
 import { StateBadge } from "./StateBadge";
 
 type RunActionHandlers = {
-  onRedispatch: (run: ExecutionRow) => void;
-  onCancel: (run: ExecutionRow) => void;
   isBusy: boolean;
+  onCancel: (run: ExecutionRow) => void;
+  onRedispatch: (run: ExecutionRow) => void;
 };
 
 function RunError({ run }: { run: ExecutionRow }) {
@@ -22,18 +23,18 @@ function RunError({ run }: { run: ExecutionRow }) {
   );
 }
 
-function RunActions({ run, actions }: { run: ExecutionRow; actions: RunActionHandlers }) {
+function RunActions({ run, actions }: { actions: RunActionHandlers; run: ExecutionRow; }) {
   const canRedispatch = canRedispatchRun(run.status);
   const canCancel = canCancelRun(run.status);
   return (
     <div className="flex justify-end gap-2">
       {canRedispatch && (
-        <Button variant="outline" size="sm" disabled={actions.isBusy} onClick={() => actions.onRedispatch(run)}>
+        <Button disabled={actions.isBusy} size="sm" variant="outline" onClick={() => actions.onRedispatch(run)}>
           Re-dispatch
         </Button>
       )}
       {canCancel && (
-        <Button variant="destructive" size="sm" disabled={actions.isBusy} onClick={() => actions.onCancel(run)}>
+        <Button disabled={actions.isBusy} size="sm" variant="destructive" onClick={() => actions.onCancel(run)}>
           Cancel
         </Button>
       )}
@@ -49,7 +50,7 @@ export function runColumns(actions: RunActionHandlers): ColumnDef<ExecutionRow>[
       header: "Experiment",
       cell: ({ row: { original: run } }) => (
         <>
-          <Link href={`/research/experiments/${run.experiment_id}/results`} className={`font-medium ${LINK}`}>
+          <Link className={`font-medium ${LINK}`} href={`/research/experiments/${run.experiment_id}/results`}>
             {run.experiment_code}
           </Link>
           <div className="text-xs text-muted-foreground">{run.execution_id}</div>
@@ -67,7 +68,7 @@ export function runColumns(actions: RunActionHandlers): ColumnDef<ExecutionRow>[
     {
       id: "actions",
       meta: { className: "text-right" },
-      cell: ({ row: { original: run } }) => <RunActions run={run} actions={actions} />,
+      cell: ({ row: { original: run } }) => <RunActions actions={actions} run={run} />,
     },
   ];
 }

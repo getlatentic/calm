@@ -1,12 +1,12 @@
 /** Head pose and eye openness from MediaPipe face-mesh landmarks. Pure arithmetic on points. */
 
 export type FacePose = {
-  /** Nose offset from the face midline as a share of face width: 0 faces the screen, ±0.5 is a full profile. */
-  yaw: number;
-  /** Nose offset from the forehead-chin midpoint as a share of face height: 0 faces the screen, positive looks down. */
-  pitch: number;
   /** Eye height over eye width, averaged over both eyes: about 0.3 open, near 0 closed. */
   eyeOpenness: number;
+  /** Nose offset from the forehead-chin midpoint as a share of face height: 0 faces the screen, positive looks down. */
+  pitch: number;
+  /** Nose offset from the face midline as a share of face width: 0 faces the screen, ±0.5 is a full profile. */
+  yaw: number;
 }
 
 type Landmark = readonly number[];
@@ -24,7 +24,7 @@ const EYES = [
 
 export const MESH_LANDMARKS = 468;
 
-function at(points: readonly Landmark[], index: number): Point | null {
+function at(points: readonly Landmark[], index: number): null | Point {
   const p = points[index];
   const x = p?.[0];
   const y = p?.[1];
@@ -34,7 +34,7 @@ function at(points: readonly Landmark[], index: number): Point | null {
 type Point = { x: number; y: number };
 type Eye = readonly [upper: number, lower: number, outer: number, inner: number];
 
-function eyeRatio(points: readonly Landmark[], [upper, lower, outer, inner]: Eye): number | null {
+function eyeRatio(points: readonly Landmark[], [upper, lower, outer, inner]: Eye): null | number {
   const u = at(points, upper);
   const l = at(points, lower);
   const a = at(points, outer);
@@ -44,13 +44,13 @@ function eyeRatio(points: readonly Landmark[], [upper, lower, outer, inner]: Eye
   return width === 0 ? null : Math.abs(u.y - l.y) / width;
 }
 
-function eyeOpenness(points: readonly Landmark[]): number | null {
+function eyeOpenness(points: readonly Landmark[]): null | number {
   const ratios = EYES.map((eye) => eyeRatio(points, eye)).filter((ratio): ratio is number => ratio !== null);
   if (ratios.length < EYES.length) return null;
   return ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length;
 }
 
-type FaceMarks = { nose: Point; left: Point; right: Point; top: Point; bottom: Point };
+type FaceMarks = { bottom: Point; left: Point; nose: Point; right: Point; top: Point; };
 
 function faceMarks(points: readonly Landmark[]): FaceMarks | null {
   const nose = at(points, NOSE_TIP);
@@ -63,7 +63,7 @@ function faceMarks(points: readonly Landmark[]): FaceMarks | null {
 }
 
 /** Null when the mesh is missing a point or the face has no extent: the sample then carries no pose. */
-export function poseFromLandmarks(points: readonly Landmark[] | null | undefined): FacePose | null {
+export function poseFromLandmarks(points: null | readonly Landmark[] | undefined): FacePose | null {
   if (points === null || points === undefined || points.length < MESH_LANDMARKS) return null;
   const marks = faceMarks(points);
   const openness = eyeOpenness(points);

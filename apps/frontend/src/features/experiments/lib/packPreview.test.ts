@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isH1Condition, previewStage, type PreviewFacts } from "./packPreview";
+import { isH1Condition, type PreviewFacts, previewStage } from "./packPreview";
 
 const FACTS: PreviewFacts<string, string, string> = {
   validCode: true,

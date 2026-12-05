@@ -1,41 +1,43 @@
-import type { JobAccepted } from "@/shared/api/jobs";
-import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
-import { PAGE_SIZE, type Page } from "@/shared/api/page";
-import { approveContent, findContent } from "@/features/content/api/content";
-import type { ContentItem } from "@/features/content/types";
-
 import type { ComparePackManifest } from "@calm/react";
-import { ExperimentApprovedVersion, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentFilters, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, EvaluationPacket, DiagnosticQuestions, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults, buildExperimentQuery } from "./experiments";
+
+import type { ContentItem } from "@/features/content/types";
+import type { JobAccepted } from "@/shared/api/jobs";
+
+import { approveContent, findContent } from "@/features/content/api/content";
+import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
+import { type Page, PAGE_SIZE } from "@/shared/api/page";
+
+import { buildExperimentQuery, DiagnosticQuestions, EvaluationPacket, ExperimentApprovedVersion, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFilters, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults } from "./experiments";
 
 type ExperimentConditionRunPayload = {
+  artefact_build_job_id?: null | string;
+  artefact_id?: null | string;
+  artefact_plan_id?: null | string;
+  condition_code: ExperimentConditionRun["condition_code"];
+  error_message?: null | string;
   experiment_condition_run_id: string;
   hypothesis: ExperimentConditionRun["hypothesis"];
-  condition_code: ExperimentConditionRun["condition_code"];
-  learner_id?: string | null;
-  artefact_plan_id?: string | null;
-  artefact_build_job_id?: string | null;
-  artefact_id?: string | null;
+  learner_id?: null | string;
   status: string;
-  error_message?: string | null;
 };
 
 type ExperimentFocalCasePayload = {
   experiment_focal_case_id: string;
-  learner_id: string;
   focal_case_type: ExperimentFocalCase["focal_type"];
-  learner_state_snapshot?: Record<string, unknown> | null;
-  selection_metadata?: Record<string, unknown> | null;
+  learner_id: string;
+  learner_state_snapshot?: null | Record<string, unknown>;
+  selection_metadata?: null | Record<string, unknown>;
 };
 
 type EvaluationPacketPayload = {
-  evaluation_packet_id: string;
-  packet_code: string;
-  hypothesis: ExperimentConditionRun["hypothesis"];
-  status: string;
-  primary_condition_run_id: string;
-  experiment_focal_case_id?: string | null;
-  export_refs?: Record<string, unknown> | null;
   condition_run_ids?: string[];
+  evaluation_packet_id: string;
+  experiment_focal_case_id?: null | string;
+  export_refs?: null | Record<string, unknown>;
+  hypothesis: ExperimentConditionRun["hypothesis"];
+  packet_code: string;
+  primary_condition_run_id: string;
+  status: string;
 };
 
 type ExperimentExecutionPayload = Omit<
@@ -48,16 +50,16 @@ type ExperimentExecutionPayload = Omit<
 };
 
 type ExperimentDetailPayload = {
-  experiment: ExperimentSummary;
   executions?: ExperimentExecutionPayload[];
+  experiment: ExperimentSummary;
   focal_learner_candidates?: ExperimentFocalLearnerOption[];
   selected_focal_learners?: ExperimentFocalLearnerOption[];
 };
 
 type ExperimentFocalLearnerSelectionPayload = {
+  candidates?: ExperimentFocalLearnerOption[];
   experiment_id: string;
   learner_ids: string[];
-  candidates?: ExperimentFocalLearnerOption[];
 };
 
 type ExperimentPacketExportPayload = {
@@ -157,11 +159,13 @@ export const authorExperimentPlan = async (experimentId: string) =>
     method: "POST",
   });
 
-/** Freeze the experiment's plan (the teacher's acceptance) — triggers generation.
- *  ``acceptedVersionId`` re-binds to a revised head version from the feedback loop. */
+/**
+ * Freeze the experiment's plan (the teacher's acceptance) — triggers generation.
+ *  ``acceptedVersionId`` re-binds to a revised head version from the feedback loop.
+ */
 export const freezeExperimentPlan = async (
   experimentId: string,
-  acceptedVersionId?: string | null
+  acceptedVersionId?: null | string
 ) =>
   apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan/freeze`, {
     method: "POST",
@@ -306,7 +310,7 @@ export const getExperimentWorkflow = async (experimentId: string) =>
 
 /** Queues N synthetic LLM students to answer the lesson's diagnostic (seeds H2). */
 export const triggerSyntheticStudents = async (experimentId: string, n: number) =>
-  apiFetch<{ status: string; n: number }>(
+  apiFetch<{ n: number; status: string; }>(
     `/experiments/${experimentId}/synthetic-students?n=${n}`,
     { method: "POST" }
   );
@@ -449,8 +453,8 @@ export const createReviewNote = async (experimentId: string): Promise<Experiment
 
 /** Per-lesson assessment state for the lesson-prep queue. */
 export type AssessmentStatus = {
-  plan_version_id: string;
   has_assessment: boolean;
+  plan_version_id: string;
   released: boolean;
 };
 
@@ -472,9 +476,8 @@ export const listAssessmentStatus = async (
  * is kept. Refused if the questions changed since they were loaded.
  */
 export const sendAssessment = async (planVersionId: string): Promise<ContentItem> => {
-  const classTest = (await findContent(planVersionId)).find(
-    (item) => item.type === "class-test",
-  );
+  const contents = await findContent(planVersionId);
+  const classTest = contents.find((item) => item.type === "class-test");
   if (!classTest) throw new Error("This lesson has no class test to send.");
   return approveContent(classTest.id, classTest.version);
 };
@@ -482,8 +485,8 @@ export const sendAssessment = async (planVersionId: string): Promise<ContentItem
 /** One per-student revision note awaiting the teacher's approval (queue-count shape). */
 export type PendingStudentNote = {
   artefact_id: string;
+  learner_id?: null | string;
   plan_version_id: string;
-  learner_id?: string | null;
 };
 
 /**

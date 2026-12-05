@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
-
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import {
   attachExitAssessmentSurvey,
@@ -12,12 +11,12 @@ import {
 } from "@/features/student/api/exitAssessment";
 import {
   answeredByObjectiveOf,
+  type AssessmentFormValues,
   assessmentPhase,
   emptyFormValues,
+  type ExitAssessmentStep,
   itemOffsetsOf,
   resolveDiagnostic,
-  type AssessmentFormValues,
-  type ExitAssessmentStep,
 } from "@/features/student/lib/exitAssessmentForm";
 import { isSurveyComplete } from "@/features/student/lib/surveyCompletion";
 
@@ -32,7 +31,7 @@ export type {
 const NO_SURVEY = { interest: null, affect: null };
 
 /** The lessons to pick from, the chosen lesson's questions, and this student's earlier submissions. */
-function useAssessmentQueries(studentId: string | null, step: ExitAssessmentStep, planVersionId: string | null) {
+function useAssessmentQueries(studentId: null | string, step: ExitAssessmentStep, planVersionId: null | string) {
   const lessonsQuery = useQuery({
     queryKey: ["exitAssessmentLessons", studentId],
     queryFn: listMyClassLessons,
@@ -67,7 +66,7 @@ function useAssessmentForm(objectives: Parameters<typeof emptyFormValues>[0]) {
   return { form, itemOffsets, answeredByObjective, surveyComplete };
 }
 
-type SubmitIds = { studentId: string | null; planVersionId: string | null; diagnosticId: string | null };
+type SubmitIds = { diagnosticId: null | string; planVersionId: null | string; studentId: null | string; };
 
 /**
  * Step 1 grades the answers at once and the survey screen follows (survey_pending defers pack
@@ -100,9 +99,9 @@ function useAssessmentSubmit(form: UseFormReturn<AssessmentFormValues>, ids: Sub
 }
 
 /** The wizard's step and chosen lesson: a lesson known up front skips the picker. */
-function useLessonChoice(initialPlanVersionId: string | null | undefined) {
+function useLessonChoice(initialPlanVersionId: null | string | undefined) {
   const [step, setStep] = useState<ExitAssessmentStep>(initialPlanVersionId ? "assess" : "select");
-  const [planVersionId, setPlanVersionId] = useState<string | null>(initialPlanVersionId ?? null);
+  const [planVersionId, setPlanVersionId] = useState<null | string>(initialPlanVersionId ?? null);
   const selectLesson = (versionId: string) => {
     setPlanVersionId(versionId);
     setStep("assess");
@@ -117,11 +116,11 @@ function useLessonChoice(initialPlanVersionId: string | null | undefined) {
  * generation. UI/wizard state uses local state; form inputs use react-hook-form.
  */
 export const useExitAssessment = (
-  studentId: string | null,
-  initialPlanVersionId?: string | null
+  studentId: null | string,
+  initialPlanVersionId?: null | string
 ) => {
   const { step, planVersionId, selectLesson } = useLessonChoice(initialPlanVersionId);
-  const [gradedId, setGradedId] = useState<string | null>(null);
+  const [gradedId, setGradedId] = useState<null | string>(null);
   const [surveyDone, setSurveyDone] = useState(false);
 
   const { lessonsQuery, questionsQuery, submissionsQuery } = useAssessmentQueries(studentId, step, planVersionId);

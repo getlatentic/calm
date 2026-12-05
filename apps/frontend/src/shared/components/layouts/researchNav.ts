@@ -29,8 +29,8 @@ function matchLength(item: ResearchNavItem, pathname: string): number {
 }
 
 /** The tab to light for the page: the best match, the earlier tab on a tie; none when nothing matches. */
-export function activeNavHref(pathname: string): string | null {
+export function activeNavHref(pathname: string): null | string {
   const scored = RESEARCH_NAV.map((item) => ({ href: item.href, length: matchLength(item, pathname) }));
-  const best = scored.reduce((top, each) => (each.length > top.length ? each : top), { href: null as string | null, length: 0 });
+  const best = scored.reduce((top, each) => (each.length > top.length ? each : top), { href: null as null | string, length: 0 });
   return best.href;
 }

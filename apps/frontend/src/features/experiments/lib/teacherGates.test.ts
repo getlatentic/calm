@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentSummary } from "./experiments";
+
 import {
   basePackBuilding,
   resolveAssessmentGate,
@@ -10,10 +11,10 @@ import {
 } from "./teacherGates";
 
 function experiment(over: {
+  executions?: number;
   planned?: boolean;
   readiness?: Partial<ExperimentSummary["readiness"]>;
-  executions?: number;
-  status?: string | null;
+  status?: null | string;
 }): ExperimentSummary {
   const planned = over.planned ?? true;
   return {

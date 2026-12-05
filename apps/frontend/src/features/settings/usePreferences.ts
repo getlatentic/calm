@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getPreferences, switchMaterial, type Preferences } from "./api";
+import { getPreferences, type Preferences, switchMaterial } from "./api";
 
 const PREFERENCES = ["teacherPreferences"] as const;
 
@@ -15,7 +15,7 @@ export function usePreferences() {
     void queryClient.invalidateQueries({ queryKey: ["contentTypes"] });
   };
   const material = useMutation({
-    mutationFn: ({ type, enabled }: { type: string; enabled: boolean }) =>
+    mutationFn: ({ type, enabled }: { enabled: boolean; type: string; }) =>
       switchMaterial(type, enabled),
     onSuccess: saved,
   });

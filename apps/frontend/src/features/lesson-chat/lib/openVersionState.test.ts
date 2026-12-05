@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MaterialVersion } from "../api/versions";
+
 import { openVersionState } from "./openVersionState";
 
 const v = (number: number): MaterialVersion => ({

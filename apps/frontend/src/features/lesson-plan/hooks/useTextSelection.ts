@@ -35,7 +35,7 @@ function resolveAnchor(node: Node | null): Partial<ChatHighlight> {
 }
 
 /** The text selected inside the plan content with the ids it falls under, and where it is on screen; null for any other selection. */
-function readPlanSelection(): { selection: ChatHighlight; rect: DOMRect } | null {
+function readPlanSelection(): null | { rect: DOMRect; selection: ChatHighlight; } {
   const current = window.getSelection();
   const node = current?.anchorNode;
   const container = document.getElementById(PLAN_CONTENT_ID);

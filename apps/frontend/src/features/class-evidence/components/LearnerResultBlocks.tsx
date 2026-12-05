@@ -10,13 +10,13 @@ import { BlockSection, CardRow, RowDetail, RowText, RowTitle, ScoreLine, SmallMu
 import { ResultObjectives } from "./ResultObjectives";
 
 /** The learner's score, band and objectives on one lesson. */
-export function LearnerResultBlock({ test, objectives }: { test: LearnerTest; objectives: LearnerObjectiveResult[] }) {
+export function LearnerResultBlock({ test, objectives }: { objectives: LearnerObjectiveResult[]; test: LearnerTest; }) {
   const score = `Scored ${scoreText(test.correct, test.out_of)}`;
   const band = BAND_LABEL[test.band];
   const hasObjectives = objectives.length > 0;
   return (
     <BlockSection label="Result on this lesson">
-      <ScoreLine score={score} band={band} />
+      <ScoreLine band={band} score={score} />
       {test.entered_by && <SmallMuted>Entered on their behalf: {test.entered_by}</SmallMuted>}
       {hasObjectives && <ResultObjectives objectives={objectives} />}
     </BlockSection>
@@ -33,7 +33,7 @@ export function RevisionNoteCard({ lesson }: { lesson: LearnerLesson }) {
         <RowDetail>{status}</RowDetail>
       </RowText>
       {lesson.revision_note_id && (
-        <Link href={noteHref(lesson.revision_note_id)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href={noteHref(lesson.revision_note_id)}>
           Open note
         </Link>
       )}

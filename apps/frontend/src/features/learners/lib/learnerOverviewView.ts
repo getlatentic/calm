@@ -1,8 +1,9 @@
 import type { LearnerObjectiveResult } from "../types";
 import type { LearnerOverview } from "./learnerOverview";
+
 import { noteHref, scoreChange, scoreText } from "./learnerResults";
 import { lessonShort } from "./lessonTitle";
-import { trendOf, type Trend } from "./trend";
+import { type Trend, trendOf } from "./trend";
 
 const NOTE_STATE: Record<string, string> = { to_review: "Waiting for you", approved: "Approved" };
 const TREND_WORDS: Record<Trend, string> = { up: "Going up", down: "Going down", level: "Holding level" };
@@ -10,7 +11,7 @@ const TREND_WORDS: Record<Trend, string> = { up: "Going up", down: "Going down",
 /** How many gaps the learner's page lists before "Show all". */
 export const GAPS_SHOWN = 5;
 
-export type StatView = { label: string; value: string; detail: string | undefined };
+export type StatView = { detail: string | undefined; label: string; value: string; };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -39,12 +40,12 @@ export function overviewStats({ latest, recent, trend, counts, note }: LearnerOv
 }
 
 export type NeedsHelpView = {
-  hasGaps: boolean;
-  shown: LearnerObjectiveResult[];
   canToggle: boolean;
-  toggleLabel: string;
+  hasGaps: boolean;
   /** The revision note waiting for the teacher, if there is one. */
-  reviewNote: { href: string; lessonTitle: string } | null;
+  reviewNote: null | { href: string; lessonTitle: string };
+  shown: LearnerObjectiveResult[];
+  toggleLabel: string;
 };
 
 /** What the "needs help" card lists: the gaps shown, the toggle, and the note waiting for review. */

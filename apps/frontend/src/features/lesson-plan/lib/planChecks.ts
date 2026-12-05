@@ -1,6 +1,6 @@
 import type { StatusKind } from "@/shared/components/ui/StatusMark";
 
-export type PlanCheck = { text: string; status: StatusKind };
+export type PlanCheck = { status: StatusKind; text: string; };
 
 /** What the plan was checked against, for the teacher deciding on it: each unmet requirement, or that all are met. */
 export function planChecks(

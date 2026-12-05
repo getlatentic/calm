@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
 import { calibrationPoints, DEFAULT_TRIGGER, meanErrorPx, qualityFor, verificationPoints, type VerificationRun } from "@calm/attention";
+import { useEffect, useState } from "react";
 
 import type { CalibrationResult } from "@/shared/hooks/attention/useCameraSetup";
 import type { WebGazerSensor } from "@/shared/lib/gaze/webgazerSensor";
 
-import { CLICKS_PER_POINT, type CalibrationView } from "./calibrationView";
+import { type CalibrationView, CLICKS_PER_POINT } from "./calibrationView";
 
 const SETTLE_MS = 700;
 const COLLECT_MS = 1_600;
@@ -17,14 +17,14 @@ const pause = (ms: number) =>
 type VerificationTargets = ReturnType<typeof verificationPoints>;
 
 type Verification = {
+  isLive: () => boolean;
+  onTarget: (index: number) => void;
   sensor: WebGazerSensor;
   targets: VerificationTargets;
-  onTarget: (index: number) => void;
-  isLive: () => boolean;
 };
 
 /** Looks at each target in turn; null when the screen was closed before the last one. */
-async function verify(run: Verification, index = 0, done: VerificationRun[] = []): Promise<VerificationRun[] | null> {
+async function verify(run: Verification, index = 0, done: VerificationRun[] = []): Promise<null | VerificationRun[]> {
   if (index >= run.targets.length) return done;
   const target = run.targets[index];
   run.onTarget(index);
@@ -57,7 +57,7 @@ export function useGazeCalibration(sensor: WebGazerSensor, onDone: (result: Cali
   useEffect(() => {
     if (!verifying) return undefined;
     let live = true;
-    const report = (runs: VerificationRun[] | null) => {
+    const report = (runs: null | VerificationRun[]) => {
       if (runs) onDone(calibrationResult(runs));
     };
     void verify({ sensor, targets: checking, onTarget: setCheckIndex, isLive: () => live }).then(report);

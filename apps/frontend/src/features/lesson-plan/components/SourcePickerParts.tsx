@@ -3,9 +3,9 @@ import type { ReactNode, Ref } from "react";
 import { Button } from "@/shared/components/ui/button";
 
 /** The ways to choose a plan, side by side on a wide screen. */
-export function ModeGroup({ label, children }: { label: string; children: ReactNode }) {
+export function ModeGroup({ label, children }: { children: ReactNode; label: string; }) {
   return (
-    <div role="group" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+    <div aria-label={label} className="grid gap-2 sm:grid-cols-2" role="group">
       {children}
     </div>
   );
@@ -26,17 +26,17 @@ export function ModeButton({
   onClick,
 }: {
   active: boolean;
-  label: string;
   hint: string;
+  label: string;
   onClick: () => void;
 }) {
   const className = `${MODE_BUTTON_CLASS} ${MODE_TONE_CLASS[active ? "active" : "idle"]}`;
   return (
     <Button
-      variant="ghost"
       aria-pressed={active}
-      onClick={onClick}
       className={className}
+      variant="ghost"
+      onClick={onClick}
     >
       <span className="text-sm font-semibold text-foreground">{label}</span>
       <span className="text-xs text-muted-foreground">{hint}</span>
@@ -45,7 +45,7 @@ export function ModeButton({
 }
 
 /** The controls for one way of choosing a plan, named for a screen reader. */
-export function SourceFieldset({ legend, children }: { legend: string; children: ReactNode }) {
+export function SourceFieldset({ legend, children }: { children: ReactNode; legend: string; }) {
   return (
     <fieldset className="space-y-2">
       <legend className="sr-only">{legend}</legend>
@@ -61,18 +61,18 @@ export function HiddenFileInput({
   accept,
   onPick,
 }: {
+  accept: string;
   inputRef: Ref<HTMLInputElement>;
   label: string;
-  accept: string;
   onPick: (file: File | undefined) => void;
 }) {
   return (
     <input
       ref={inputRef}
-      type="file"
       accept={accept}
       aria-label={label}
       className="sr-only"
+      type="file"
       onChange={(event) => onPick(event.target.files?.[0])}
     />
   );

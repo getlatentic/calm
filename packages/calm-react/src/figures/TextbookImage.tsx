@@ -19,5 +19,5 @@ export function TextbookImage({
     const image = event.currentTarget;
     if (needsOriginal({ local, src, shown: image.src })) image.src = src;
   };
-  return <img {...rest} src={local} alt={alt} onError={loadOriginal} />;
+  return <img {...rest} alt={alt} src={local} onError={loadOriginal} />;
 }

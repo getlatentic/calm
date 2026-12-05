@@ -2,17 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addWorkspacePlugin,
+  type Assignment,
+  getTeaching,
   getWorkspace,
   getWorkspacePlugins,
   getWorkspaces,
   inviteTo,
   removeMember,
   removeWorkspacePlugin,
-  revokeInvite,
-  getTeaching,
   renameClass,
+  revokeInvite,
   setTeaching,
-  type Assignment,
   type WorkspacePlugins,
   type WorkspaceTeaching,
 } from "./api";
@@ -47,7 +47,7 @@ export function useWorkspacePlugins(id: string) {
     void queryClient.invalidateQueries({ queryKey: ["teacherPreferences"] });
   };
   const change = useMutation({
-    mutationFn: ({ folder, add }: { folder: string; add: boolean }) =>
+    mutationFn: ({ folder, add }: { add: boolean; folder: string; }) =>
       add ? addWorkspacePlugin(id, folder) : removeWorkspacePlugin(id, folder),
     onSuccess: saved,
   });

@@ -12,11 +12,11 @@ export function Panel({
   className,
   children,
 }: {
-  gap?: keyof typeof GAP;
-  as?: "section" | "div";
-  label?: string;
-  className?: string;
+  as?: "div" | "section";
   children: ReactNode;
+  className?: string;
+  gap?: keyof typeof GAP;
+  label?: string;
 }) {
   return (
     <Tag

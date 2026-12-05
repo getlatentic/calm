@@ -3,34 +3,35 @@ import type { SupportKind } from "./events";
 import type { ItemAnsweredDetail, LessonManifest } from "./lesson";
 import type { Decision } from "./policy";
 import type { Recorder } from "./recorder";
-import type { Intent, Overlay } from "./session-types";
 import type { SessionLearning } from "./session-learning";
-import { supportOptions, type SupportOption } from "./support";
+import type { Intent, Overlay } from "./session-types";
+
+import { type SupportOption, supportOptions } from "./support";
 
 /** How long the learner must spend in a section for a reread or review to count as enacted. */
 export const ENACT_DWELL_MS = 8_000;
 
 /** What the flow needs from the session it belongs to. */
 export type FlowHost = {
-  readonly recorder: Recorder;
-  manifest(): LessonManifest;
   catalog(): ApprovedCatalog;
-  readonly learning: SessionLearning;
-  sectionId(): string;
-  sectionEnteredAtMs(): number;
-  overlay(): Overlay | null;
-  setOverlay(overlay: Overlay | null): void;
-  emit(intent: Intent): void;
   decision(): Decision;
+  emit(intent: Intent): void;
+  readonly learning: SessionLearning;
+  manifest(): LessonManifest;
+  overlay(): null | Overlay;
   ranking(): SupportKind[];
+  readonly recorder: Recorder;
+  sectionEnteredAtMs(): number;
+  sectionId(): string;
+  setOverlay(overlay: null | Overlay): void;
 }
 
 type PendingStrategy = {
+  actionId: null | string;
+  sectionId: null | string;
+  selectedAtMs: number;
   selectedEventId: string;
   support: SupportKind;
-  actionId: string | null;
-  sectionId: string | null;
-  selectedAtMs: number;
 }
 
 /**
@@ -38,15 +39,19 @@ type PendingStrategy = {
  * choice, whether it was carried out, and the follow-up question about whether it helped.
  */
 export class SupportFlow {
-  private pending: PendingStrategy | null = null;
+  private pending: null | PendingStrategy = null;
   private readonly reflectionOffered = new Set<string>();
 
   constructor(private readonly host: FlowHost) {}
 
-  open(cause: "awareness" | "self_caught"): void {
+  /** A reread or worked example counts as carried out once the learner has stayed in its section. */
+  checkEnactment(elapsed: number): void {
     const h = this.host;
-    const options = supportOptions(h.manifest(), h.catalog(), { sectionId: h.sectionId(), decision: h.decision(), ranking: h.ranking() });
-    h.setOverlay({ kind: "support", options, cause });
+    const p = this.pending;
+    if (p === null || (p.support !== "reread_section" && p.support !== "worked_example") || p.sectionId !== h.sectionId()) return;
+    if (elapsed - Math.max(p.selectedAtMs, h.sectionEnteredAtMs()) < ENACT_DWELL_MS) return;
+    h.recorder.record("strategy_enacted", { support: p.support, actionId: p.actionId, selectedEventId: p.selectedEventId }, { sectionId: h.sectionId() });
+    this.pending = null;
   }
 
   choose(option: SupportOption): void {
@@ -81,14 +86,22 @@ export class SupportFlow {
     h.setOverlay(null);
   }
 
-  /** A reread or worked example counts as carried out once the learner has stayed in its section. */
-  checkEnactment(elapsed: number): void {
+  /**
+   * The learner says they have finished the reread or worked example they chose. It counts as
+   * carried out now, if the dwell has not already counted it, and they are asked once whether it helped.
+   */
+  finishStrategy(): void {
     const h = this.host;
+    if (h.overlay() !== null) return;
     const p = this.pending;
-    if (p === null || (p.support !== "reread_section" && p.support !== "worked_example") || p.sectionId !== h.sectionId()) return;
-    if (elapsed - Math.max(p.selectedAtMs, h.sectionEnteredAtMs()) < ENACT_DWELL_MS) return;
-    h.recorder.record("strategy_enacted", { support: p.support, actionId: p.actionId, selectedEventId: p.selectedEventId }, { sectionId: h.sectionId() });
-    this.pending = null;
+    if (p !== null && (p.support === "reread_section" || p.support === "worked_example")) {
+      const enacted = h.recorder.record("strategy_enacted", { support: p.support, actionId: p.actionId, selectedEventId: p.selectedEventId }, { sectionId: h.sectionId() });
+      this.pending = null;
+      this.askWhetherHelped(enacted.eventId);
+      return;
+    }
+    const last = [...h.recorder.events].reverse().find((e) => e.kind === "strategy_enacted" && e.payload.support !== "continue");
+    if (last !== undefined && !this.reflectionOffered.has(last.eventId)) this.askWhetherHelped(last.eventId);
   }
 
   itemAnswered(detail: ItemAnsweredDetail): void {
@@ -118,22 +131,20 @@ export class SupportFlow {
     this.askWhetherHelped(enactedId);
   }
 
-  /**
-   * The learner says they have finished the reread or worked example they chose. It counts as
-   * carried out now, if the dwell has not already counted it, and they are asked once whether it helped.
-   */
-  finishStrategy(): void {
+  open(cause: "awareness" | "self_caught"): void {
     const h = this.host;
-    if (h.overlay() !== null) return;
-    const p = this.pending;
-    if (p !== null && (p.support === "reread_section" || p.support === "worked_example")) {
-      const enacted = h.recorder.record("strategy_enacted", { support: p.support, actionId: p.actionId, selectedEventId: p.selectedEventId }, { sectionId: h.sectionId() });
-      this.pending = null;
-      this.askWhetherHelped(enacted.eventId);
-      return;
-    }
-    const last = [...h.recorder.events].reverse().find((e) => e.kind === "strategy_enacted" && e.payload.support !== "continue");
-    if (last !== undefined && !this.reflectionOffered.has(last.eventId)) this.askWhetherHelped(last.eventId);
+    const options = supportOptions(h.manifest(), h.catalog(), { sectionId: h.sectionId(), decision: h.decision(), ranking: h.ranking() });
+    h.setOverlay({ kind: "support", options, cause });
+  }
+
+  submitReflection(helped: "no" | "somewhat" | "yes" | null, text: null | string): void {
+    const h = this.host;
+    const overlay = h.overlay();
+    if (overlay?.kind !== "reflection") return;
+    h.recorder.record("reflection", { helped, text: text === null || text.trim() === "" ? null : text.trim(), refersToEventId: overlay.refersToEventId }, { sectionId: h.sectionId() });
+    const enacted = h.recorder.events.find((e) => e.eventId === overlay.refersToEventId);
+    h.learning.reflected(enacted?.kind === "strategy_enacted" ? enacted.payload.support : null, helped);
+    h.setOverlay(null);
   }
 
   private askWhetherHelped(enactedId: string): void {
@@ -141,17 +152,7 @@ export class SupportFlow {
     this.reflectionOffered.add(enactedId);
     const enacted = h.recorder.events.find((e) => e.eventId === enactedId);
     const label = enacted?.kind === "strategy_enacted" ? h.manifest().actions.find((a) => a.id === enacted.payload.actionId)?.label : undefined;
-    const summary = label !== undefined ? `You chose: ${label}.` : "You chose a support option.";
+    const summary = label === undefined ? "You chose a support option." : `You chose: ${label}.`;
     h.setOverlay({ kind: "reflection", refersToEventId: enactedId, summary });
-  }
-
-  submitReflection(helped: "yes" | "somewhat" | "no" | null, text: string | null): void {
-    const h = this.host;
-    const overlay = h.overlay();
-    if (overlay?.kind !== "reflection") return;
-    h.recorder.record("reflection", { helped, text: text !== null && text.trim() !== "" ? text.trim() : null, refersToEventId: overlay.refersToEventId }, { sectionId: h.sectionId() });
-    const enacted = h.recorder.events.find((e) => e.eventId === overlay.refersToEventId);
-    h.learning.reflected(enacted?.kind === "strategy_enacted" ? enacted.payload.support : null, helped);
-    h.setOverlay(null);
   }
 }

@@ -37,9 +37,9 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
         {home.isLoading && <ContentSkeleton label="Loading lesson" />}
         {isLoaded && (
           <>
-            <HomeSection title="Plan" rows={[home.rows.plan]} planVersionId={home.planVersionId} />
-            <HomeSection title="Class materials" rows={home.rows.materials} planVersionId={home.planVersionId} />
-            <HomeSection title="For each learner" rows={home.rows.learners} planVersionId={home.planVersionId} />
+            <HomeSection planVersionId={home.planVersionId} rows={[home.rows.plan]} title="Plan" />
+            <HomeSection planVersionId={home.planVersionId} rows={home.rows.materials} title="Class materials" />
+            <HomeSection planVersionId={home.planVersionId} rows={home.rows.learners} title="For each learner" />
             <StartOver lessonPeriodId={lessonPeriodId} />
           </>
         )}

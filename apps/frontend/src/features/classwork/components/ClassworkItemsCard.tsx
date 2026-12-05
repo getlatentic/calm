@@ -4,6 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 
 import type { ManualClassworkEditor } from "../hooks/useManualClassworkEntry";
+
 import { ManualClassworkItemCard } from "./ManualClassworkItemCard";
 import { SectionLabel } from "./SectionLabel";
 
@@ -32,9 +33,9 @@ export function ClassworkItemsCard({ editor }: { editor: ManualClassworkEditor }
           <SectionLabel>Classwork items</SectionLabel>
           <HeaderButtons>
             <Button
-              variant="secondary"
-              isLoading={editor.isSuggesting}
               disabled={cannotSuggest}
+              isLoading={editor.isSuggesting}
+              variant="secondary"
               onClick={editor.suggestMisconceptions}
             >
               Suggest misconceptions

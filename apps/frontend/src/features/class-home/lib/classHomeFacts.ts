@@ -2,7 +2,7 @@ import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
 /** The lessons whose plan is approved, each with the plan version its materials are made from. */
 export function approvedVersionsOf(
-  lessons: { lesson_period_id: string; latest_approved_version_id?: string | null }[],
+  lessons: { latest_approved_version_id?: null | string; lesson_period_id: string; }[],
 ): Map<string, string> {
   return new Map(
     lessons.flatMap((lesson) =>
@@ -18,7 +18,7 @@ export function draftedLessonsOf(reviews: { lesson_period_id: string; plans_to_a
 
 /** The lessons of the teaching week that have an approved plan, with the version to look their materials up by. */
 export function approvedLessonsOf(
-  week: WeekRow | null,
+  week: null | WeekRow,
   versions: Map<string, string>,
 ): { id: string; versionId: string }[] {
   return (week?.lessons ?? []).flatMap((lesson) => {
@@ -29,7 +29,7 @@ export function approvedLessonsOf(
 
 /** What the open class says about itself on Home: its name, term and where its settings are. */
 export function workspaceFacts(
-  workspace: { class_name?: string | null; subject_name: string; term?: string; school_id?: string | null } | null,
+  workspace: null | { class_name?: null | string; school_id?: null | string; subject_name: string; term?: string; },
 ) {
   return {
     classLabel: [workspace?.class_name, workspace?.subject_name].filter(Boolean).join(" "),

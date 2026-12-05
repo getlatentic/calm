@@ -1,10 +1,11 @@
-import { outcomeCounts } from "./lessonResults";
-import { shareOf, type Share } from "./proportions";
 import type { InstrumentCriterion, LessonResults } from "./types";
+
+import { outcomeCounts } from "./lessonResults";
+import { type Share, shareOf } from "./proportions";
 
 export const formatPercent = (share: Share): string => `${share.percent.toFixed(1)}%`;
 
-export type SideView = { share: Share; clearly: number; showClearly: boolean };
+export type SideView = { clearly: number; share: Share; showClearly: boolean };
 
 /** One side of a comparison: its share of all comparisons, and how many were clear. */
 export function sideView(clearly: number, slightly: number, of: number): SideView {
@@ -12,7 +13,7 @@ export function sideView(clearly: number, slightly: number, of: number): SideVie
   return { share: shareOf(chosen, of), clearly, showClearly: chosen > 0 };
 }
 
-export type Part2Row = { id: string; name: string; p1: SideView; same: Share; p0: SideView };
+export type Part2Row = { id: string; name: string; p0: SideView; p1: SideView; same: Share; };
 
 /** Part 2: each criterion's comparisons split by the note preferred. */
 export function part2Rows(results: LessonResults, criteria: readonly InstrumentCriterion[]): Part2Row[] {

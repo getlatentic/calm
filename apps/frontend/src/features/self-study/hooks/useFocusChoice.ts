@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-import { adultTickMissing, focusChoices, resolveFocusStart, type FocusSource } from "../services/focusChoice";
+import { adultTickMissing, focusChoices, type FocusSource, resolveFocusStart } from "../services/focusChoice";
 
 /** The focus-support dialog's picks: the gaze source, the adult box, and what Start does with them. */
-export function useFocusChoice({ onClose, onCamera, onRecorded }: { onClose: () => void; onCamera: () => void; onRecorded: () => void }) {
+export function useFocusChoice({ onClose, onCamera, onRecorded }: { onCamera: () => void; onClose: () => void; onRecorded: () => void }) {
   const [source, setSource] = useState<FocusSource>("camera");
   const [adult, setAdult] = useState(false);
   const [nudged, setNudged] = useState(false);

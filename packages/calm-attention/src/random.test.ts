@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { seeded } from "./random";
 
 const draws = (seed: number, count: number): number[] => {

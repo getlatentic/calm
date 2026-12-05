@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Link } from "@/shared/router";
 
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
+
+import type { PacketLane } from "./packetLane";
 
 import { railPositionLabel } from "../services/queuePosition";
-import type { PacketLane } from "./packetLane";
 import { laneBadge } from "./raterShell";
 
 const ICON_CLASS =
@@ -17,8 +18,8 @@ export function RaterIconRail({
   lane,
   drawer,
 }: {
-  lane: PacketLane;
   drawer: { isOpen: boolean; toggle: () => void };
+  lane: PacketLane;
 }): ReactNode {
   const { hypothesis, packetPosition, queueLength, backHref } = lane;
   const { isOpen: isDrawerOpen, toggle: onToggleDrawer } = drawer;

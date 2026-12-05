@@ -4,18 +4,18 @@ import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
 
 
 /** What a teacher asks to make: the lesson plan, or a material type from the class's plugins. */
-export type Making = { kind: "plan" } | { kind: "material"; type: string; label: string };
+export type Making = { kind: "material"; label: string; type: string; } | { kind: "plan" };
 
 export type LessonMatch = { id: string; title: string; weekNumber: number };
 
 /** What the ask resolved to: one lesson, a few to choose from, or nothing in the scheme. */
 export type AskResult =
-  | { kind: "lesson"; lesson: LessonMatch; making: Making }
   | { kind: "choose"; lessons: LessonMatch[]; making: Making }
+  | { kind: "lesson"; lesson: LessonMatch; making: Making }
   | { kind: "none" };
 
 /** The material a word names. A plan is asked for by "plan"; the rest by their plugin type. */
-const MATERIAL_WORDS: { words: string[]; type: string }[] = [
+const MATERIAL_WORDS: { type: string; words: string[]; }[] = [
   { words: ["questions"], type: "exam-questions" },
   { words: ["examples", "worked"], type: "worked-examples" },
   { words: ["test", "tests", "quiz", "assessment", "exam"], type: "class-test" },
@@ -33,7 +33,7 @@ const IGNORED = new Set([
 const words = (text: string): string[] => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
 
 /** The week the text names: "week 4", "wk 4", "this week", "next week", "last week". */
-function weekNamed(text: string, current: number | null): number | null {
+function weekNamed(text: string, current: null | number): null | number {
   const numbered = /\b(?:week|wk)\s*(\d{1,2})\b/.exec(text.toLowerCase());
   if (numbered) return Number(numbered[1]);
   if (current === null) return null;
@@ -43,7 +43,7 @@ function weekNamed(text: string, current: number | null): number | null {
   return null;
 }
 
-function makingNamed(text: string, materials: { type: string; label: string }[]): Making {
+function makingNamed(text: string, materials: { label: string; type: string; }[]): Making {
   const said = new Set(words(text));
   const named = MATERIAL_WORDS.flatMap((entry): Making[] => {
     const material = materials.find((m) => m.type === entry.type);
@@ -74,8 +74,8 @@ const lessonsOf = (week: WeekRow): LessonMatch[] =>
 export function resolveAsk(
   text: string,
   weeks: WeekRow[],
-  currentWeek: number | null,
-  materials: { type: string; label: string }[],
+  currentWeek: null | number,
+  materials: { label: string; type: string; }[],
 ): AskResult {
   const making = makingNamed(text, materials);
   const weekNumber = weekNamed(text, currentWeek);

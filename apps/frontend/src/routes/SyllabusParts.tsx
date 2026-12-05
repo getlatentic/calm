@@ -4,7 +4,7 @@ export function SyllabusLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col h-full bg-muted/50">{children}</div>;
 }
 
-export function SyllabusHeader({ title, lede }: { title: string; lede: string }) {
+export function SyllabusHeader({ title, lede }: { lede: string; title: string; }) {
   return (
     <header className="px-8 py-6 bg-white border-b border-border">
       <div className="max-w-5xl mx-auto">
@@ -28,9 +28,9 @@ export function CurriculumPanel({
   term,
   children,
 }: {
-  title: string;
-  term: string | undefined;
   children: ReactNode;
+  term: string | undefined;
+  title: string;
 }) {
   return (
     <section className="bg-white rounded-xl border border-border p-6">

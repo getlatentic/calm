@@ -1,5 +1,6 @@
-import { AttentionModals } from "@/shared/components/attention/AttentionModals";
 import type { StudySession } from "@/features/self-study/api/selfStudy";
+
+import { AttentionModals } from "@/shared/components/attention/AttentionModals";
 
 import { useReadingView } from "../hooks/useReadingView";
 import { FocusChoiceDialog } from "./FocusChoiceDialog";
@@ -18,8 +19,8 @@ export function ReadingView({
   session,
   guided,
 }: {
-  session: StudySession;
   guided: boolean;
+  session: StudySession;
 }) {
   const screen = useReadingView(session, guided);
   const { reading, actions, replay, viewRef, dataRef, panelRef, launcherRef } = screen;
@@ -34,19 +35,19 @@ export function ReadingView({
 
   return (
     <ReadingLayout viewRef={viewRef}>
-      <ReadingNote session={session} screen={screen} />
+      <ReadingNote screen={screen} session={session} />
       {sessionData.open && (
         <SessionDataPanel ref={dataRef} {...dataPanel} />
       )}
       {reading.started && <ReadingChat screen={screen} />}
       <FocusChoiceDialog
         open={reading.choosing}
-        onClose={() => reading.setChoosing(false)}
         onCamera={actions.chooseCamera}
+        onClose={() => reading.setChoosing(false)}
         onRecorded={actions.chooseRecorded}
         onWithout={actions.chooseWithout}
       />
-      <ReadingTourTip tip={reading.tip} panel={panelRef} launcher={launcherRef} onDone={reading.dismiss} />
+      <ReadingTourTip launcher={launcherRef} panel={panelRef} tip={reading.tip} onDone={reading.dismiss} />
       <AttentionModals agent={reading.agent} />
     </ReadingLayout>
   );

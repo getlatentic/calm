@@ -1,5 +1,6 @@
-import { blocksOf, type Block } from "./steps";
 import type { Transcript } from "./transcript";
+
+import { type Block, blocksOf } from "./steps";
 
 /** The teacher wrote after the card, so the agent has not begun its work on it. */
 function lastTeacherAfter(blocks: readonly Block[], index: number): boolean {

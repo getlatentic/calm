@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent } from "@/shared/components/ui/card";
 
 import type { ClassworkCoverage, ClassworkObjectiveCoverage } from "../api/manualClasswork";
+
 import { coverageHeading, gapsText, itemCountText, objectiveLabel } from "../classworkText";
 import { BackToLessonPreparation } from "./BackToLessonPreparation";
 import { SectionLabel } from "./SectionLabel";
@@ -26,8 +27,8 @@ export function ClassworkCoverageReport({
   experimentId,
 }: {
   coverage: ClassworkCoverage;
-  objectiveText: Map<string, string | null | undefined>;
   experimentId: string;
+  objectiveText: Map<string, null | string | undefined>;
 }) {
   const gaps = coverage.objectives_without_items.length;
   const hasGaps = gaps > 0;

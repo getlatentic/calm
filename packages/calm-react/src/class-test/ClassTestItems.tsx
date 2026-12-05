@@ -1,10 +1,11 @@
 import type { ReactElement } from "react";
 
-import { assertNever } from "../lib/assertNever";
+import type { DiagnosticItem, PlanObjective } from "./class-test-types";
+
 import { Pager } from "../controls/Pager";
 import { Tag } from "../controls/Tag";
+import { assertNever } from "../lib/assertNever";
 import { ClassTestText } from "../text/ClassTestText";
-import type { DiagnosticItem, PlanObjective } from "./class-test-types";
 import {
   EmptyTest,
   ItemCard,
@@ -29,8 +30,8 @@ function DiagnosticItemBody({
   objectives,
   showObjective = true,
 }: {
-  item: DiagnosticItem;
   index: number;
+  item: DiagnosticItem;
   objectives: PlanObjective[];
   showObjective?: boolean;
 }) {
@@ -76,6 +77,16 @@ export function ClassTestItems({
   switch (view.kind) {
     case "empty":
       return <EmptyTest>No diagnostic items yet for this lesson — generate the assessment to start.</EmptyTest>;
+    case "list":
+      return (
+        <ItemList>
+          {items.map((item, index) => (
+            <ItemCard key={itemKey(item, index)}>
+              <DiagnosticItemBody index={index} item={item} objectives={objectives} />
+            </ItemCard>
+          ))}
+        </ItemList>
+      );
     case "paged":
       return (
         <Pager count={view.groups.length} label="Objective">
@@ -85,23 +96,13 @@ export function ClassTestItems({
               <ItemDivider>
                 {view.groups[page].entries.map(({ item, index }) => (
                   <PagedItem key={itemKey(item, index)}>
-                    <DiagnosticItemBody item={item} index={index} objectives={objectives} showObjective={false} />
+                    <DiagnosticItemBody index={index} item={item} objectives={objectives} showObjective={false} />
                   </PagedItem>
                 ))}
               </ItemDivider>
             </ObjectivePage>
           )}
         </Pager>
-      );
-    case "list":
-      return (
-        <ItemList>
-          {items.map((item, index) => (
-            <ItemCard key={itemKey(item, index)}>
-              <DiagnosticItemBody item={item} index={index} objectives={objectives} />
-            </ItemCard>
-          ))}
-        </ItemList>
       );
     default:
       return assertNever(view);

@@ -1,23 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
+
 import { apiFetch } from "@/shared/api/client";
 
 export type SessionSummary = {
-  session_id: string;
-  subject: string;
-  track: string;
-  grade: string;
-  term: string;
-  week: number;
   day_index: number;
-  topic_key: string;
+  grade: string;
+  session_id: string;
+  session_objectives: string[];
+  subject: string;
   subtopic_id: string;
   subtopic_title?: string;
-  session_objectives: string[];
+  term: string;
+  topic_key: string;
+  track: string;
+  week: number;
 };
 
 type UseSessionsParams = {
-  subject: string;
   grade: string;
+  subject: string;
   term: string;
   week: number;
 };

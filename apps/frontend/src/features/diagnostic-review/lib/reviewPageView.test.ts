@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reviewPageView, type ReviewPageInput } from "./reviewPageView";
+import { type ReviewPageInput, reviewPageView } from "./reviewPageView";
 
 const base: ReviewPageInput = {
   lessonTitle: "Fractions",

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { contentAtView } from "./contentAtView";
 import type { ContentItem } from "./types";
+
+import { contentAtView } from "./contentAtView";
 
 const item = { id: "c" } as ContentItem;
 

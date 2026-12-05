@@ -1,10 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { cn } from "@/shared/lib/utils";
 
-import { barHeight } from "../lib/barHeight";
-import { BAND_FILL } from "../lib/bands";
-import { lessonShort, weekOf } from "../lib/lessonTitle";
 import type { LearnerTest } from "../types";
+
+import { BAND_FILL } from "../lib/bands";
+import { barHeight } from "../lib/barHeight";
+import { lessonShort, weekOf } from "../lib/lessonTitle";
 import { BarValue, ScoreBarItem, ScoreBars, WeekCaption, WeekLabel, WeekLabels } from "./LearnerParts";
 
 const scoreLabel = (test: LearnerTest) => (test.correct === null ? "Taken" : test.correct);

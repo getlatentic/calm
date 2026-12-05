@@ -1,9 +1,10 @@
 import type { PlanSource } from "../api/reusePlan";
-import { usePlanSourceChoice, type SourceMode } from "../hooks/usePlanSourceChoice";
+
+import { type SourceMode, usePlanSourceChoice } from "../hooks/usePlanSourceChoice";
 import { PlanSourceFields } from "./PlanSourceFields";
 import { ModeButton, ModeGroup, PickerLayout } from "./SourcePickerParts";
 
-const MODES: { mode: SourceMode; label: string; hint: string }[] = [
+const MODES: { hint: string; label: string; mode: SourceMode; }[] = [
   {
     mode: "lesson",
     label: "Another lesson's plan",
@@ -22,11 +23,11 @@ export function PlanSourcePicker({
   allowFile = true,
   exceptLessonId,
 }: {
-  onChange: (source: PlanSource | null) => void;
-  /** The lesson the plan is for, which is not offered as its own source. */
-  exceptLessonId?: string;
   /** Whether a plan file can be chosen too; a lesson note is copied from a saved plan only. */
   allowFile?: boolean;
+  /** The lesson the plan is for, which is not offered as its own source. */
+  exceptLessonId?: string;
+  onChange: (source: null | PlanSource) => void;
 }) {
   const choice = usePlanSourceChoice({ onChange, exceptLessonId });
   const modeIsChosen = (mode: SourceMode) => choice.mode === mode;
@@ -39,14 +40,14 @@ export function PlanSourcePicker({
             <ModeButton
               key={mode}
               active={modeIsChosen(mode)}
-              label={label}
               hint={hint}
+              label={label}
               onClick={() => choice.chooseMode(mode)}
             />
           ))}
         </ModeGroup>
       )}
-      <PlanSourceFields choice={choice} allowFile={allowFile} />
+      <PlanSourceFields allowFile={allowFile} choice={choice} />
     </PickerLayout>
   );
 }

@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getMyQueue } from "../api";
 
-/** Loads the actor-rater's assignments grouped by hypothesis (Phase H).
+/**
+ * Loads the actor-rater's assignments grouped by hypothesis (Phase H).
  *
  *  ``enabled`` lets the caller skip the fetch when the actor isn't a rater
  *  (e.g. a teacher or admin landed on the home — the queue endpoint exists

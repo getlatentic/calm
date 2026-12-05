@@ -1,6 +1,6 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 
-import { widthAfterDrag, widthAfterKey, type DragStart } from "./resizeStep";
+import { type DragStart, widthAfterDrag, widthAfterKey } from "./resizeStep";
 
 /** Drag and keyboard handlers for the edge of the right panel. */
 export function usePanelResize(width: number, onChange: (width: number) => void) {

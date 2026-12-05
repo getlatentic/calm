@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { SyllabusLesson } from "../hooks/useStudentSyllabus";
+
 import { learnerToday } from "./studentLessons";
 
 const lesson = (versionId: string, week: number, status: SyllabusLesson["status"]): SyllabusLesson => ({

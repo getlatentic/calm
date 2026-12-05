@@ -1,21 +1,22 @@
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
+
 import { Button } from "@/shared/components/ui/button";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { termOptions, termWithId } from "../lib/weeks";
 
 type TermPicker = {
-  terms: TeachingWorkspace[];
-  openTermId: string;
   onSwitch: (term: TeachingWorkspace) => void;
+  openTermId: string;
+  terms: TeachingWorkspace[];
 };
 
 type WeekJump = { exists: boolean; onGo: () => void };
 
 type LandingToolbarProps = {
+  nothingPlanned: boolean;
   termPicker: TermPicker;
   weekJump: WeekJump;
-  nothingPlanned: boolean;
 };
 
 /** Choosing another term of the class, jumping to this week, and a hint for a class with no plans. */
@@ -32,14 +33,14 @@ export function LandingToolbar({ termPicker, weekJump, nothingPlanned }: Landing
       {hasManyTerms && (
         <OptionSelect
           aria-label="Term"
+          className="w-auto bg-muted text-xs font-semibold text-foreground"
           options={options}
           value={termPicker.openTermId}
           onValueChange={pickTerm}
-          className="w-auto bg-muted text-xs font-semibold text-foreground"
         />
       )}
       {weekJump.exists && (
-        <Button variant="secondary" size="sm" onClick={weekJump.onGo}>
+        <Button size="sm" variant="secondary" onClick={weekJump.onGo}>
           Go to this week
         </Button>
       )}

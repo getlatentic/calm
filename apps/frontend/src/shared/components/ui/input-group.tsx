@@ -1,20 +1,20 @@
-import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/shared/lib/utils"
+import * as React from "react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
 import { Textarea } from "@/shared/components/ui/textarea"
+import { cn } from "@/shared/lib/utils"
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="input-group"
-      role="group"
       className={cn(
         "group/input-group relative flex h-8 w-full min-w-0 items-center rounded-lg border border-input transition-colors outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-disabled:bg-input/50 has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:bg-input/30 dark:has-disabled:bg-input/80 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
         className
       )}
+      data-slot="input-group"
+      role="group"
       {...props}
     />
   )
@@ -42,11 +42,11 @@ const inputGroupAddonVariants = cva(
 )
 
 /** A click on the addon, but not on a button inside it, focuses the group's input. */
-function focusInput(event: React.MouseEvent<HTMLDivElement>) {
+function focusInput(event: MouseEvent) {
   if ((event.target as HTMLElement).closest("button")) {
     return
   }
-  event.currentTarget.parentElement?.querySelector("input")?.focus()
+  (event.currentTarget as HTMLElement).parentElement?.querySelector("input")?.focus()
 }
 
 function InputGroupAddon({
@@ -54,13 +54,20 @@ function InputGroupAddon({
   align = "inline-start",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  // A pointer shortcut to the input; keyboard users reach the input by tabbing, so the div takes no key handler.
+  React.useEffect(() => {
+    const addon = ref.current
+    addon?.addEventListener("click", focusInput)
+    return () => addon?.removeEventListener("click", focusInput)
+  }, [])
   return (
     <div
-      role="group"
-      data-slot="input-group-addon"
-      data-align={align}
+      ref={ref}
       className={cn(inputGroupAddonVariants({ align }), className)}
-      onClick={focusInput}
+      data-align={align}
+      data-slot="input-group-addon"
+      role="group"
       {...props}
     />
   )
@@ -92,14 +99,14 @@ function InputGroupButton({
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "size" | "type"> &
   VariantProps<typeof inputGroupButtonVariants> & {
-    type?: "button" | "submit" | "reset"
+    type?: "button" | "reset" | "submit"
   }) {
   return (
     <Button
-      type={type}
-      data-size={size}
-      variant={variant}
       className={cn(inputGroupButtonVariants({ size }), className)}
+      data-size={size}
+      type={type}
+      variant={variant}
       {...props}
     />
   )
@@ -123,11 +130,11 @@ function InputGroupInput({
 }: React.ComponentProps<"input">) {
   return (
     <Input
-      data-slot="input-group-control"
       className={cn(
         "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
+      data-slot="input-group-control"
       {...props}
     />
   )
@@ -139,11 +146,11 @@ function InputGroupTextarea({
 }: React.ComponentProps<"textarea">) {
   return (
     <Textarea
-      data-slot="input-group-control"
       className={cn(
         "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
+      data-slot="input-group-control"
       {...props}
     />
   )
@@ -153,7 +160,7 @@ export {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
-  InputGroupText,
   InputGroupInput,
+  InputGroupText,
   InputGroupTextarea,
 }

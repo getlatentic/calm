@@ -1,4 +1,4 @@
-import type { McpUiStyleVariableKey, McpUiStyles } from "@modelcontextprotocol/ext-apps/app-bridge";
+import type { McpUiStyles, McpUiStyleVariableKey } from "@modelcontextprotocol/ext-apps/app-bridge";
 
 /** The app's own tokens, under the names an MCP App reads, so the view matches the page. */
 const STYLE_VARIABLES: Partial<Record<McpUiStyleVariableKey, string>> = {

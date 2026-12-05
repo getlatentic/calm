@@ -2,7 +2,7 @@ import { sortedUnique } from "@/shared/lib/sortedText";
 
 import { ComparativeJudgement } from "./types";
 
-type Rated = { rater: string; criterion_id: string };
+type Rated = { criterion_id: string; rater: string; };
 
 /** The raters in a set of rows, in name order, each once. */
 export function ratersOf<T extends Rated>(rows: T[]): string[] {

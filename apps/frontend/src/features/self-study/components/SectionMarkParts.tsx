@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { CheckIcon } from "lucide-react";
 
 export function MarkedSection({ children }: { children: ReactNode }) {
@@ -16,7 +17,7 @@ export function ChosenSection({ children }: { children: ReactNode }) {
 export function DoneMark() {
   return (
     <p className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-success-ink">
-      <CheckIcon className="size-4" aria-hidden />
+      <CheckIcon aria-hidden className="size-4" />
       Done
     </p>
   );

@@ -9,11 +9,11 @@ const blockedText = (reasons: string[]): string =>
 
 /** What the start-over panel says about the check: why it cannot, what it would clear, or nothing yet. */
 export type StartOverNotice =
-  | { kind: "none" }
   | { kind: "blocked"; text: string }
-  | { kind: "clears"; summary: string };
+  | { kind: "clears"; summary: string }
+  | { kind: "none" };
 
-export type StartOverPreview = { counts: Record<string, number>; blocked: string[] };
+export type StartOverPreview = { blocked: string[]; counts: Record<string, number>; };
 
 export function startOverNoticeOf(preview: StartOverPreview | undefined): StartOverNotice {
   if (!preview) return { kind: "none" };

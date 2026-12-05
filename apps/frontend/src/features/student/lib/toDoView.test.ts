@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SyllabusLesson } from "../hooks/useStudentSyllabus";
 import type { LearnerToday } from "./studentLessons";
+
 import { resolveToDoView } from "./toDoView";
 
 const lesson = (id: string) => ({ plan_version_id: id }) as unknown as SyllabusLesson;

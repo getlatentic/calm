@@ -3,9 +3,9 @@ import type { LessonStepStructured } from "@calm/react";
 import { totalMinutes } from "@/features/lesson-plan/lib/planSummary";
 
 type PlanShape = {
+  curriculum_objectives?: null | { objective_text: string }[];
+  lesson_plan_objectives?: null | { objective_text: string }[];
   steps: LessonStepStructured[];
-  lesson_plan_objectives?: { objective_text: string }[] | null;
-  curriculum_objectives?: { objective_text: string }[] | null;
 };
 
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

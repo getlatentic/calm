@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-export function HomeLayout({ scope, children }: { scope: Ref<HTMLDivElement>; children: ReactNode }) {
+export function HomeLayout({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement>; }) {
   return (
     <div ref={scope} className="mx-auto flex w-full max-w-2xl flex-col gap-6 pt-6 sm:pt-14">
       {children}
@@ -8,9 +8,9 @@ export function HomeLayout({ scope, children }: { scope: Ref<HTMLDivElement>; ch
   );
 }
 
-export function HomeHeading({ title, children }: { title: string; children: ReactNode }) {
+export function HomeHeading({ title, children }: { children: ReactNode; title: string; }) {
   return (
-    <header data-home="head" className="flex flex-col gap-1.5 sm:items-center sm:text-center">
+    <header className="flex flex-col gap-1.5 sm:items-center sm:text-center" data-home="head">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
       <p className="text-sm text-muted-foreground">{children}</p>
     </header>
@@ -22,14 +22,14 @@ export function HomeSection({
   heading,
   children,
 }: {
-  name: "ideas" | "waiting";
-  heading: string;
   children: ReactNode;
+  heading: string;
+  name: "ideas" | "waiting";
 }) {
   const headingId = `${name}-heading`;
   return (
-    <section data-home={name} aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="text-sm font-medium text-muted-foreground">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2" data-home={name}>
+      <h2 className="text-sm font-medium text-muted-foreground" id={headingId}>
         {heading}
       </h2>
       {children}
@@ -41,9 +41,9 @@ export function AskLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-2">{children}</div>;
 }
 
-export function AskProblem({ id, children }: { id: string; children: ReactNode }) {
+export function AskProblem({ id, children }: { children: ReactNode; id: string; }) {
   return (
-    <p id={id} role="alert" className="px-1 text-sm text-destructive">
+    <p className="px-1 text-sm text-destructive" id={id} role="alert">
       {children}
     </p>
   );
@@ -51,7 +51,7 @@ export function AskProblem({ id, children }: { id: string; children: ReactNode }
 
 export function LessonChoice({ children }: { children: ReactNode }) {
   return (
-    <div role="group" aria-label="Which lesson?" className="flex flex-col gap-2 px-1">
+    <div aria-label="Which lesson?" className="flex flex-col gap-2 px-1" role="group">
       <p className="text-sm text-muted-foreground">Which lesson?</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>

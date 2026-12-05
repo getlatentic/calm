@@ -1,12 +1,11 @@
 import { useState } from "react";
 
+import { EngineManifest } from "../content-types";
 import { Pager } from "../controls/Pager";
+import { TikzFigure } from "../figures/TikzFigure";
 import { EmptyNote } from "../layout/NoteParts";
 import { RichText } from "../text/RichText";
-import { TikzFigure } from "../figures/TikzFigure";
-
 import { Slide, slideHeading, slidesOf } from "./slideDeck";
-import { EngineManifest } from "../content-types";
 import { CoverCard, CoverObjectives, CoverPoint, CoverTitle, DeckColumn, PointItem, PointList, SlideCard, SlideTitle, SpeakerNotes } from "./SlideParts";
 import { SlideThumbnails } from "./SlideThumbnails";
 
@@ -16,7 +15,7 @@ function CoverSlide({ slide }: { slide: Slide }) {
   return (
     <CoverCard>
       <CoverTitle>
-        <RichText text={slide.title} breaks={false} />
+        <RichText breaks={false} text={slide.title} />
       </CoverTitle>
       {slide.points.map((point, at) => (
         <CoverPoint key={at}>{point}</CoverPoint>
@@ -32,7 +31,7 @@ function ContentSlide({ slide }: { slide: Slide }) {
   return (
     <SlideCard>
       <SlideTitle>
-        <RichText text={slide.title} breaks={false} />
+        <RichText breaks={false} text={slide.title} />
       </SlideTitle>
       {hasPoints && (
         <PointList>
@@ -54,12 +53,12 @@ function SlideFace({ slide }: { slide: Slide }) {
 }
 
 /** One slide as the class sees it, the strip of slides above it and the teacher's notes beneath. */
-function DeckPage({ slides, index, onSelect }: { slides: Slide[]; index: number; onSelect: (index: number) => void }) {
+function DeckPage({ slides, index, onSelect }: { index: number; onSelect: (index: number) => void; slides: Slide[]; }) {
   const slide = slides[index];
   const hasNotes = slide.notes !== "";
   return (
     <DeckColumn>
-      <SlideThumbnails slides={slides} current={index} onSelect={onSelect} />
+      <SlideThumbnails current={index} slides={slides} onSelect={onSelect} />
       <SlideFace slide={slide} />
       {hasNotes && (
         <SpeakerNotes>
@@ -80,12 +79,12 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
   return (
     <>
       <Pager
-        index={shown}
-        onIndexChange={setShown}
         count={slides.length}
         heading={(index) => slideHeading(slides, index)}
+        index={shown}
+        onIndexChange={setShown}
       >
-        {(index) => <DeckPage slides={slides} index={index} onSelect={setShown} />}
+        {(index) => <DeckPage index={index} slides={slides} onSelect={setShown} />}
       </Pager>
     </>
   );

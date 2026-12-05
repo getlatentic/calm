@@ -1,6 +1,6 @@
 import type { WorkQueuePage } from "../types";
 
-type QueueCounts = Pick<WorkQueuePage, "total" | "to_rate"> | undefined;
+type QueueCounts = Pick<WorkQueuePage, "to_rate" | "total"> | undefined;
 
 const LANDING_FALLBACK = "Everything assigned to you, in one queue. Your ratings stay anonymous.";
 

@@ -8,7 +8,7 @@ import { BackLink, MutedText, TextLink } from "./Text";
 export function PlanReviewLayout({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
-      <BackLink href="/app/experiment-plans" className="self-start">
+      <BackLink className="self-start" href="/app/experiment-plans">
         ← Back to your lessons
       </BackLink>
       {children}
@@ -78,9 +78,9 @@ export function AcceptBar({
   accepting,
   onAccept,
 }: {
+  accepting: boolean;
   experimentId: string;
   isAccepted: boolean;
-  accepting: boolean;
   onAccept: () => void;
 }) {
   const canAccept = !isAccepted;

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type FormEvent } from "react";
+import { type ComponentProps, type FormEvent, useState } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
@@ -7,12 +7,13 @@ import { Input } from "@/shared/components/ui/input";
 
 import type { WorkspaceClass } from "./api";
 import type { useWorkspaceTeaching } from "./useWorkspaces";
+
 import { InlineRow } from "./WorkspaceParts";
 
 type Rename = ReturnType<typeof useWorkspaceTeaching>["rename"];
 
 /** The class's name, which its owner changes, such as "JSS1" to "JSS1 Gold". */
-export function RenameClass({ classroom, rename, onDone }: { classroom: WorkspaceClass; rename: Rename; onDone: () => void }) {
+export function RenameClass({ classroom, rename, onDone }: { classroom: WorkspaceClass; onDone: () => void; rename: Rename; }) {
   const [name, setName] = useState(classroom.name);
   const id = `class-name-${classroom.class_id}`;
   const save = (event: FormEvent) => {
@@ -28,7 +29,7 @@ export function RenameClass({ classroom, rename, onDone }: { classroom: Workspac
     onChange: (event) => setName(event.target.value),
   } satisfies ComponentProps<typeof Input>;
   return (
-    <form onSubmit={save} className="flex flex-col gap-3">
+    <form className="flex flex-col gap-3" onSubmit={save}>
       <Field data-invalid={invalid}>
         <FieldLabel htmlFor={id}>Class name</FieldLabel>
         <Input {...nameInput} data-testid="class-name-input" />
@@ -36,10 +37,10 @@ export function RenameClass({ classroom, rename, onDone }: { classroom: Workspac
         {rename.isError && <FieldError>{errorDetail(rename.error, "The name could not be saved.")}</FieldError>}
       </Field>
       <InlineRow>
-        <Button type="submit" size="sm" isLoading={rename.isPending} data-testid="class-name-save">
+        <Button data-testid="class-name-save" isLoading={rename.isPending} size="sm" type="submit">
           Save
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+        <Button size="sm" type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
       </InlineRow>

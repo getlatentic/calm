@@ -1,17 +1,17 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { H1OpenRating } from "./H1OpenRating";
-import { H1LockedRating } from "./H1LockedRating";
-import { useH1Rating } from "./useH1Rating";
 import { EvaluationNoteFields, H1PacketDetail } from "../types";
+import { H1LockedRating } from "./H1LockedRating";
+import { H1OpenRating } from "./H1OpenRating";
+import { useH1Rating } from "./useH1Rating";
 
 type H1RubricFormProps = {
   detail: H1PacketDetail;
   isSaving: boolean;
   nextPacketHref?: string;
   onSubmit: (payload: {
-    rubric_scores: Record<string, number>;
     notes?: EvaluationNoteFields | null;
+    rubric_scores: Record<string, number>;
   }) => Promise<void>;
 };
 

@@ -7,15 +7,15 @@ import { usePagedQuery } from "@/shared/api/usePagedQuery";
 import {
   getResearchLearnerExperimentContext,
   listResearchLearnerClasses,
-  listResearchLearnerSchools,
   listResearchLearners,
+  listResearchLearnerSchools,
   listResearchLearnerWorkspaces,
 } from "../api";
 import {
   chooseWorkspace,
+  type DirectoryChoices,
   NO_CHOICES,
   resolveDirectoryFilters,
-  type DirectoryChoices,
 } from "../lib/directoryDefaults";
 
 function useDirectoryChoices() {
@@ -53,8 +53,8 @@ export function useResearchLearnerDirectory({
   experimentId,
   workspaceId,
 }: {
-  experimentId?: string | null;
-  workspaceId?: string | null;
+  experimentId?: null | string;
+  workspaceId?: null | string;
 }) {
   const { choices, ...choose } = useDirectoryChoices();
   const experimentContextQuery = useQuery({

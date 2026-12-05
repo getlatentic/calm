@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type FormEvent, type ReactElement } from "react";
+import { type ComponentProps, type FormEvent, type ReactElement, useState } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
@@ -15,7 +15,7 @@ import { Input } from "@/shared/components/ui/input";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { InviteSent, Member, Workspace } from "./api";
-import { useWorkspace } from "./useWorkspaces";
+
 import {
   canRemoveMember,
   inviteLine,
@@ -25,7 +25,7 @@ import {
   memberLabel,
   showOpenInvitations,
 } from "./membersModel";
-import { resolveMembersView } from "./workspaceViews";
+import { useWorkspace } from "./useWorkspaces";
 import {
   BoxedList,
   CenteredRow,
@@ -42,6 +42,7 @@ import {
   Stack,
   Truncated,
 } from "./WorkspaceParts";
+import { resolveMembersView } from "./workspaceViews";
 
 function SentLink({ sent }: { sent: InviteSent }) {
   const [copied, setCopied] = useState(false);
@@ -69,7 +70,7 @@ function SentLink({ sent }: { sent: InviteSent }) {
         </Button>
       </CenteredRow>
       {copyFailed && (
-        <ErrorMessage size="xs" alert>
+        <ErrorMessage alert size="xs">
           The link could not be copied. Select it and copy it by hand.
         </ErrorMessage>
       )}
@@ -83,8 +84,8 @@ function ConfirmRemoval({
   onCancel,
   onConfirm,
 }: {
-  member: Member | null;
   isPending: boolean;
+  member: Member | null;
   onCancel: () => void;
   onConfirm: (member: Member) => void;
 }) {
@@ -108,7 +109,7 @@ function ConfirmRemoval({
           <Button variant="outline" onClick={onCancel}>
             Keep them
           </Button>
-          <Button variant="destructive" isLoading={isPending} onClick={confirm}>
+          <Button isLoading={isPending} variant="destructive" onClick={confirm}>
             Remove
           </Button>
         </DialogFooter>
@@ -133,15 +134,15 @@ function InviteForm({ invite }: { invite: ReturnType<typeof useWorkspace>["invit
     className: "flex-1",
   } satisfies ComponentProps<typeof Input>;
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
+    <form className="flex flex-col gap-2" onSubmit={submit}>
       <InlineRow>
         <Input {...emailInput} />
-        <Button type="submit" size="sm" isLoading={invite.isPending}>
+        <Button isLoading={invite.isPending} size="sm" type="submit">
           Invite
         </Button>
       </InlineRow>
       {invite.isError && (
-        <ErrorMessage size="xs" alert>
+        <ErrorMessage alert size="xs">
           {errorDetail(invite.error, "The invitation could not be made.")}
         </ErrorMessage>
       )}
@@ -159,9 +160,9 @@ function MemberItem({
   onRemove,
 }: {
   member: Member;
+  onRemove: () => void;
   removable: boolean;
   removing: boolean;
-  onRemove: () => void;
 }) {
   return (
     <ListRow>
@@ -170,7 +171,7 @@ function MemberItem({
         <ItemDetail>{memberDetail(member)}</ItemDetail>
       </RowText>
       {removable && (
-        <Button size="sm" variant="ghost" isLoading={removing} onClick={onRemove}>
+        <Button isLoading={removing} size="sm" variant="ghost" onClick={onRemove}>
           Remove
         </Button>
       )}
@@ -187,9 +188,9 @@ function OpenInvitations({ invites, revoke }: { invites: Workspace["invites"]; r
           <InviteRow key={open.id}>
             <Truncated>{inviteLine(open)}</Truncated>
             <Button
+              isLoading={isBusyWith(revoke.isPending, revoke.variables, open.id)}
               size="sm"
               variant="ghost"
-              isLoading={isBusyWith(revoke.isPending, revoke.variables, open.id)}
               onClick={() => revoke.mutate(open.id)}
             >
               Revoke
@@ -209,11 +210,11 @@ function MembersBlock({
   revoke,
   remove,
 }: {
-  workspace: Workspace;
-  owner: boolean;
   invite: WorkspaceActions["invite"];
-  revoke: WorkspaceActions["revoke"];
+  owner: boolean;
   remove: WorkspaceActions["remove"];
+  revoke: WorkspaceActions["revoke"];
+  workspace: Workspace;
 }) {
   const [removing, onRemoving] = useState<Member | null>(null);
   const showInvites = showOpenInvitations(owner, workspace);
@@ -232,8 +233,8 @@ function MembersBlock({
       </BoxedList>
       {remove.isError && <ErrorMessage alert>{errorDetail(remove.error, "The teacher could not be removed.")}</ErrorMessage>}
       <ConfirmRemoval
-        member={removing}
         isPending={remove.isPending}
+        member={removing}
         onCancel={() => onRemoving(null)}
         onConfirm={(member) => remove.mutate(member.user_id, { onSettled: () => onRemoving(null) })}
       />
@@ -244,7 +245,7 @@ function MembersBlock({
 }
 
 /** A workspace's teachers; its owner invites more, revokes an open invitation, or removes one. */
-export function WorkspaceMembers({ workspaceId }: { workspaceId: string }): ReactElement | null {
+export function WorkspaceMembers({ workspaceId }: { workspaceId: string }): null | ReactElement {
   const { workspace, isError, invite, revoke, remove } = useWorkspace(workspaceId);
   const view = resolveMembersView({ isError, workspace });
   switch (view.kind) {
@@ -255,11 +256,11 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }): Reac
     case "members":
       return (
         <MembersBlock
-          workspace={view.workspace}
-          owner={view.owner}
           invite={invite}
-          revoke={revoke}
+          owner={view.owner}
           remove={remove}
+          revoke={revoke}
+          workspace={view.workspace}
         />
       );
     default:

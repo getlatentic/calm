@@ -1,16 +1,16 @@
-import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { tableView } from "@/shared/components/data-table/tableView";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { Input } from "@/shared/components/ui/input";
-import { OptionSelect, type Option } from "@/shared/components/ui/option-select";
+import { type Option, OptionSelect } from "@/shared/components/ui/option-select";
 import { useSearchParams } from "@/shared/router";
 
 import { LEARNER_DIRECTORY_COLUMNS } from "../components/learnerDirectoryColumns";
-import { directoryLede, filterOptions, fromFilterValue, toFilterValue } from "../lib/directoryFilters";
 import { useResearchLearnerDirectory } from "../hooks/useResearchLearnerDirectory";
+import { directoryLede, filterOptions, fromFilterValue, toFilterValue } from "../lib/directoryFilters";
 
 function FilterSelect({
   label,
@@ -19,11 +19,11 @@ function FilterSelect({
   chosen,
   onChoose,
 }: {
+  chosen: string;
   label: string;
   minWidth: string;
-  options: Option[];
-  chosen: string;
   onChoose: (value: string) => void;
+  options: Option[];
 }) {
   const select = {
     "aria-label": label,
@@ -49,30 +49,30 @@ function LearnerFilters({ directory }: { directory: ReturnType<typeof useResearc
   return (
     <>
       <FilterSelect
+        chosen={directory.schoolId}
         label="School"
         minWidth="min-w-48"
         options={schoolOptions}
-        chosen={directory.schoolId}
         onChoose={directory.chooseSchool}
       />
       <FilterSelect
+        chosen={directory.selectedWorkspaceId}
         label="Workspace"
         minWidth="min-w-48"
         options={workspaceOptions}
-        chosen={directory.selectedWorkspaceId}
         onChoose={directory.chooseWorkspace}
       />
       <FilterSelect
+        chosen={directory.classId}
         label="Class"
         minWidth="min-w-40"
         options={classOptions}
-        chosen={directory.classId}
         onChoose={directory.chooseClass}
       />
       <Input
         aria-label="Year"
-        placeholder="Year"
         className="h-8 w-28"
+        placeholder="Year"
         value={directory.grade}
         onChange={(event) => directory.chooseGrade(event.target.value)}
       />
@@ -98,10 +98,10 @@ export function ResearchLearnerDirectoryPage() {
 
   return (
     <ListPage
-      header={<PageHeader title="All learners" lede={lede} />}
+      header={<PageHeader lede={lede} title="All learners" />}
       toolbar={<LearnerFilters directory={directory} />}
     >
-      <DataTable label="Learners" columns={LEARNER_DIRECTORY_COLUMNS} view={view} getRowId={(learner) => learner.student_id} />
+      <DataTable columns={LEARNER_DIRECTORY_COLUMNS} getRowId={(learner) => learner.student_id} label="Learners" view={view} />
       <DataTablePager page={directory.page} pageSize={PAGE_SIZE} total={total} onPage={directory.setPage} />
     </ListPage>
   );

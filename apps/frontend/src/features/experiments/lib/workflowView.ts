@@ -8,30 +8,30 @@ const COMPLETE_COUNT_CLASS = "text-emerald-700";
 const OPEN_COUNT_CLASS = "text-primary";
 
 export type WorkflowRowView = {
-  id: string;
-  label: string;
-  status: WorkflowStatusKind;
-  detail: string | null;
-  /** Where the row leads, or null when it is plain text. */
-  linkHref: string | null;
   actionLabel: string;
   /** A done row's action previews what was produced; every other row's action is the next step. */
   actionVariant: "preview" | "primary";
+  detail: null | string;
+  id: string;
+  label: string;
+  /** Where the row leads, or null when it is plain text. */
+  linkHref: null | string;
+  status: WorkflowStatusKind;
 };
 
 export type WorkflowPhaseView = {
-  id: string;
-  title: string;
-  description: string | null;
-  rows: WorkflowRowView[];
+  countClass: string;
+  description: null | string;
   done: number;
-  total: number;
+  id: string;
+  rows: WorkflowRowView[];
   /** A finished phase starts collapsed. */
   startsOpen: boolean;
-  countClass: string;
+  title: string;
+  total: number;
 };
 
-export type WorkflowProgress = { done: number; total: number; percent: number };
+export type WorkflowProgress = { done: number; percent: number; total: number; };
 
 function workflowRow(item: WorkflowItem, base: string): WorkflowRowView {
   const bits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(Boolean);
@@ -65,7 +65,7 @@ export function workflowPhaseView(phase: WorkflowPhase, base: string): WorkflowP
 /** The backend's rollup when it has one; else counted from the phases. */
 export function workflowProgress(
   phases: readonly WorkflowPhase[],
-  summary: WorkflowSummary | undefined,
+  summary: undefined | WorkflowSummary,
 ): WorkflowProgress {
   const total = summary?.total ?? phases.reduce((sum, phase) => sum + phase.items.length, 0);
   const done =

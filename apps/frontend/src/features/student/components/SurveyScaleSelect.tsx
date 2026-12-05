@@ -1,18 +1,19 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import {
   Controller,
   type FieldPath,
   type UseFormReturn,
 } from "react-hook-form";
 
-import { Label } from "@/shared/components/ui/label";
-import { OptionSelect } from "@/shared/components/ui/option-select";
 import type { SurveyScale } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
+
 export type SurveyScaleOption = {
-  readonly value: SurveyScale;
   readonly label: string;
+  readonly value: SurveyScale;
 };
 
 function ScaleQuestion({ children }: { children: ReactNode }) {
@@ -28,8 +29,8 @@ export function SurveyScaleSelect({
 }: {
   form: UseFormReturn<AssessmentFormValues>;
   name: FieldPath<AssessmentFormValues>;
-  question: string;
   options: readonly SurveyScaleOption[];
+  question: string;
 }) {
   const id = useId();
   const selected = (value: unknown) => (typeof value === "number" ? String(value) : null);
@@ -41,7 +42,7 @@ export function SurveyScaleSelect({
       name={name}
       render={({ field }) => (
         <ScaleQuestion>
-          <Label htmlFor={id} className="block text-sm leading-normal font-normal text-muted-foreground">
+          <Label className="block text-sm leading-normal font-normal text-muted-foreground" htmlFor={id}>
             {question}
           </Label>
           <OptionSelect

@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { snapshotMarkup } from "./snapshotMarkup";
 import { StoryNavigatorPage } from "./StoryNavigatorPage";
@@ -11,8 +12,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -35,17 +36,19 @@ const experiment = (id: string, status: string, over: object = {}) => ({
 beforeEach(() => {
   state.query = { data: [], isLoading: false, isError: false };
 });
-afterEach(cleanup);
 
-const draw = () => snapshotMarkup(render(<StoryNavigatorPage />).container);
+const draw = () => {
+  const view = render(<StoryNavigatorPage />);
+  const snapshot = snapshotMarkup(view.container);
+  view.unmount();
+  return snapshot;
+};
 
 it("draws the loading, error and empty states", () => {
   state.query = { data: undefined, isLoading: true, isError: false };
   expect(draw()).toMatchSnapshot("loading");
-  cleanup();
   state.query = { data: undefined, isLoading: false, isError: true };
   expect(draw()).toMatchSnapshot("error");
-  cleanup();
   expect(draw()).toMatchSnapshot("empty") ;
 });
 

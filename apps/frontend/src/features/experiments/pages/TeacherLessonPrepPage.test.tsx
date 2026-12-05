@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { snapshotMarkup } from "./snapshotMarkup";
 import { TeacherLessonPrepPage } from "./TeacherLessonPrepPage";
@@ -11,8 +12,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -53,13 +54,12 @@ const experiment = {
   grade_level: "JSS1",
   term: "T1",
   plan_version_id: "PV-1",
-  baseline_approved_by: null as string | null,
+  baseline_approved_by: null as null | string,
 };
 
 beforeEach(() => {
   state.experiment = { data: experiment, isLoading: false };
 });
-afterEach(cleanup);
 
 it("draws the loading state", () => {
   state.experiment = { data: undefined, isLoading: true };

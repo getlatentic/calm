@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -19,7 +19,6 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   auth.role = "anonymous";
   auth.isError = false;
 });
@@ -34,14 +33,14 @@ function renderGate(entry = "/research") {
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route
-          path="/research/*"
           element={
             <ResearchManagerGate>
               <p>workspace</p>
             </ResearchManagerGate>
           }
+          path="/research/*"
         />
-        <Route path="/sign-in" element={<SignInPageStub />} />
+        <Route element={<SignInPageStub />} path="/sign-in" />
       </Routes>
     </MemoryRouter>,
   );

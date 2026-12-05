@@ -45,15 +45,15 @@ export function RuledLink({
   hint,
   stacked = false,
 }: {
-  href: string;
-  title: string;
   hint: string;
+  href: string;
   stacked?: boolean;
+  title: string;
 }) {
   const layout = stacked ? LINK_LAYOUT.stacked : LINK_LAYOUT.inline;
   return (
     <RuledItem>
-      <Link href={href} className={cn("flex px-3 py-2.5 text-sm hover:bg-muted", layout)}>
+      <Link className={cn("flex px-3 py-2.5 text-sm hover:bg-muted", layout)} href={href}>
         <span className="font-semibold text-foreground">{title}</span>
         <span className="text-xs text-muted-foreground">{hint}</span>
       </Link>

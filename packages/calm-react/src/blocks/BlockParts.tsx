@@ -5,7 +5,7 @@ const TITLE_TONE = {
   foreground: "text-foreground",
 };
 
-export function BlockTitle({ tone, children }: { tone: keyof typeof TITLE_TONE; children: ReactNode }) {
+export function BlockTitle({ tone, children }: { children: ReactNode; tone: keyof typeof TITLE_TONE; }) {
   return <div className={`mb-3 font-bold uppercase tracking-wider ${TITLE_TONE[tone]} text-xs`}>{children}</div>;
 }
 
@@ -21,7 +21,7 @@ export function ExampleSteps({ children }: { children: ReactNode }) {
   return <div className="space-y-3">{children}</div>;
 }
 
-export function ExampleStep({ number, children }: { number: number; children: ReactNode }) {
+export function ExampleStep({ number, children }: { children: ReactNode; number: number; }) {
   return (
     <div className="flex gap-3">
       <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-none bg-accent text-xs font-bold text-primary">{number}</div>
@@ -63,15 +63,15 @@ export function AnswerBox({ children }: { children: ReactNode }) {
 export function CheckAnswerButton({ onCheck }: { onCheck: () => void }) {
   return (
     <button
-      onClick={onCheck}
       className="rounded-md bg-card px-4 py-2 text-sm font-medium text-foreground border border-border hover:bg-muted transition-colors"
+      onClick={onCheck}
     >
       Check Answer
     </button>
   );
 }
 
-export function Hints({ hints, children }: { hints: readonly string[]; children: (hint: string) => ReactNode }) {
+export function Hints({ hints, children }: { children: (hint: string) => ReactNode; hints: readonly string[]; }) {
   return (
     <div className="mt-4 text-xs text-muted-foreground">
       <details>

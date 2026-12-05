@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import type { OpsHealth } from "./api";
+
 import { QueueSummary } from "./components/QueueSummary";
 
-afterEach(cleanup);
 
 const base: OpsHealth = {
   runners: [{ runner: "r1", running: 1, slots: 4, started_at: "2026-11-01T10:00:00Z", online: true } as never],
@@ -15,13 +15,18 @@ const base: OpsHealth = {
   slots_per_runner: 4,
 };
 
+const htmlOf = (ui: React.ReactElement) => {
+  const view = render(ui);
+  const html = view.container.innerHTML;
+  view.unmount();
+  return html;
+};
+
 it("queue summary", () => {
   const out = [
-    render(<QueueSummary health={base} />).container.innerHTML,
+    htmlOf(<QueueSummary health={base} />),
   ];
-  cleanup();
-  out.push(render(<QueueSummary health={{ ...base, runners: [], stopped_runners: 1 }} />).container.innerHTML);
-  cleanup();
-  out.push(render(<QueueSummary health={{ ...base, stopped_runners: 0 }} />).container.innerHTML);
+  out.push(htmlOf(<QueueSummary health={{ ...base, runners: [], stopped_runners: 1 }} />));
+  out.push(htmlOf(<QueueSummary health={{ ...base, stopped_runners: 0 }} />));
   expect(out).toMatchSnapshot();
 });

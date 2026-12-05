@@ -12,40 +12,42 @@
 
 export type KcType = "concept" | "procedure" | "representation";
 
-export type WorkedExampleStepDraft = { label: string; content: string };
+export type WorkedExampleStepDraft = { content: string; label: string; };
 
 export type ObjectiveDraft = {
   /** From the lesson's curriculum-objective picker (server-validated). */
   curriculumObjectiveId: string;
-  objectiveText: string;
-  kcType: KcType;
-  kcFocus: string;
   explanation: string;
+  kcFocus: string;
+  kcType: KcType;
+  objectiveText: string;
+  /**
+   * One check-for-understanding item, used in the evaluation step (and the core
+   *  step for procedure/representation objectives).
+   */
+  practice: { answer: string; question: string; };
   /** Captured only when kcType !== "concept". */
   workedExample: {
+    finalAnswer: string;
     problem: string;
     steps: WorkedExampleStepDraft[];
-    finalAnswer: string;
   };
-  /** One check-for-understanding item, used in the evaluation step (and the core
-   *  step for procedure/representation objectives). */
-  practice: { question: string; answer: string };
 };
 
 export type ManualPlanDraft = {
-  intro: { title: string; content: string };
-  objectives: ObjectiveDraft[];
-  evaluationSummary: string;
-  misconceptions: string[];
-  instructionalMaterials: string[];
   entryBehaviour: string[];
+  evaluationSummary: string;
+  instructionalMaterials: string[];
+  intro: { content: string; title: string; };
+  misconceptions: string[];
+  objectives: ObjectiveDraft[];
   references: string[];
 };
 
 export type CurriculumObjectiveOption = {
   curriculum_objective_id: string;
-  objective_text: string;
   objective_order: number;
+  objective_text: string;
 };
 
 export function emptyObjectiveDraft(): ObjectiveDraft {
@@ -109,9 +111,11 @@ function coreBlocks(objective: ObjectiveDraft, index: number): Block[] {
   return blocks;
 }
 
-/** The instructional_type the schema requires for a core step, derived from its
+/**
+ * The instructional_type the schema requires for a core step, derived from its
  *  blocks: concept = explanation only; procedure/representation also carry a
- *  worked example, so they are explain_example_practice. */
+ *  worked example, so they are explain_example_practice.
+ */
 function coreInstructionalType(kcType: KcType): string {
   return kcType === "concept" ? "explain_only" : "explain_example_practice";
 }

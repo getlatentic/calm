@@ -2,6 +2,7 @@ import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 
 import type { OnBehalfItem } from "../api/onBehalf";
+
 import { QuestionBox, Stack } from "./ResponseParts";
 
 /** Each multiple-choice item with the option the student chose. */
@@ -10,8 +11,8 @@ export function ChosenAnswers({
   answers,
   onChoose,
 }: {
-  items: OnBehalfItem[];
   answers: Record<string, string>;
+  items: OnBehalfItem[];
   onChoose: (itemId: string, option: string) => void;
 }) {
   const rows = items.map((item, index) => ({

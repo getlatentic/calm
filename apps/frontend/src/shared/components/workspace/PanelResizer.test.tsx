@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { PanelResizer } from "./PanelResizer";
 import { DEFAULT_PANEL_WIDTH } from "./panelWidth";
 
-afterEach(cleanup);
 
 const open = (width = 400) => {
   const onChange = vi.fn();

@@ -3,16 +3,16 @@ import type { ReactNode } from "react";
 import { Link } from "@/shared/router";
 
 export type LandingCard = {
+  body: string;
   href: string;
   label: string;
-  body: string;
 };
 
 export function RoleMain({ children }: { children: ReactNode }) {
   return <main className="flex w-full flex-col gap-8 py-8">{children}</main>;
 }
 
-export function RoleHeader({ eyebrow, title, lede }: { eyebrow: string; title: string; lede: string }) {
+export function RoleHeader({ eyebrow, title, lede }: { eyebrow: string; lede: string; title: string; }) {
   return (
     <header className="space-y-2">
       <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</div>
@@ -29,7 +29,7 @@ export function CardList({ children }: { children: ReactNode }) {
 export function CardItem({ card }: { card: LandingCard }) {
   return (
     <li>
-      <Link href={card.href} className="block h-full border border-border bg-card p-5 transition hover:border-primary">
+      <Link className="block h-full border border-border bg-card p-5 transition hover:border-primary" href={card.href}>
         <p className="text-base font-semibold text-foreground">{card.label}</p>
         <p className="mt-1 text-sm text-muted-foreground">{card.body}</p>
       </Link>

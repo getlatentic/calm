@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { AskBox } from "./AskBox";
 
-afterEach(cleanup);
 
 it("sends on Enter, then clears the box for the next message", async () => {
   const onSend = vi.fn();

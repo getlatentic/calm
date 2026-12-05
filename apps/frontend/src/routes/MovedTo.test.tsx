@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { MovedTo } from "./redirects";
 
-afterEach(cleanup);
 
 function Where() {
   const { pathname, search, hash } = useLocation();
@@ -21,9 +20,9 @@ function open(path: string) {
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
+  const view = render(<RouterProvider router={router} />);
   const where = screen.getByTestId("where").textContent;
-  cleanup();
+  view.unmount();
   return where;
 }
 

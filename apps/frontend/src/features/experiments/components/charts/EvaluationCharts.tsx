@@ -1,6 +1,7 @@
+import { assertNever } from "@/shared/lib/assertNever";
+
 import { type HeadlineCharts, resolveEvaluationCharts } from "../../lib/evaluationChartsView";
 import { ExperimentStatistics } from "../../lib/experiments";
-import { assertNever } from "@/shared/lib/assertNever";
 import { FigureCard } from "./FigureCard";
 import { H1CompositeChart } from "./H1CompositeChart";
 import { H1DimensionChart } from "./H1DimensionChart";
@@ -19,16 +20,16 @@ function HeadlineFigures({ charts }: { charts: HeadlineCharts }) {
   return (
     <>
       <FigureCard
-        title="H1 composite quality by condition"
         caption={caption}
         filename="h1-composite"
+        title="H1 composite quality by condition"
       >
         <H1CompositeChart conditions={statistics.h1.conditions} />
       </FigureCard>
-      <FigureCard title="H2 personalisation lift (P0 → P1)" caption={caption} filename="h2-paired">
+      <FigureCard caption={caption} filename="h2-paired" title="H2 personalisation lift (P0 → P1)">
         <H2PairedChart pairs={h2Pairs} />
       </FigureCard>
-      <FigureCard title="Source-grounding audit" caption={caption} filename="source-grounding">
+      <FigureCard caption={caption} filename="source-grounding" title="Source-grounding audit">
         <SourceGroundingChart audit={statistics.source_audit} />
       </FigureCard>
     </>
@@ -41,16 +42,16 @@ function FullDashboard({ charts }: { charts: HeadlineCharts }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <HeadlineFigures charts={charts} />
       <FigureCard
-        title="H1 dimension scores by condition"
         caption={caption}
         filename="h1-dimensions"
+        title="H1 dimension scores by condition"
       >
         <H1DimensionChart dimensions={statistics.h1.dimensions} />
       </FigureCard>
       <FigureCard
-        title="Adjacent-condition effects"
         caption={caption}
         filename="pairwise-effects"
+        title="Adjacent-condition effects"
       >
         <PairwiseEffectChart contrasts={statistics.h1.contrasts} />
       </FigureCard>
@@ -62,16 +63,16 @@ function FullDashboard({ charts }: { charts: HeadlineCharts }) {
 export function EvaluationCharts({ statistics, variant = "full" }: EvaluationChartsProps) {
   const view = resolveEvaluationCharts(statistics, variant);
   switch (view.kind) {
-    case "none":
-      return null;
+    case "full":
+      return <FullDashboard charts={view.charts} />;
     case "headline":
       return (
         <div className="grid gap-4 lg:grid-cols-3">
           <HeadlineFigures charts={view.charts} />
         </div>
       );
-    case "full":
-      return <FullDashboard charts={view.charts} />;
+    case "none":
+      return null;
     default:
       return assertNever(view);
   }

@@ -1,12 +1,11 @@
+import { LINK } from "@/shared/components/ui/link-style";
+import { Section } from "@/shared/components/ui/Section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Link } from "@/shared/router";
 
-import { Section } from "@/shared/components/ui/Section";
-import { LINK } from "@/shared/components/ui/link-style";
-
 import { ExperimentConditionRun, ExperimentFocalCase } from "../lib/experiments";
-import { h2LearnerRows, type H2LearnerRow } from "../lib/h2LearnerRows";
+import { type H2LearnerRow, h2LearnerRows } from "../lib/h2LearnerRows";
 import { Note } from "./ExperimentText";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 function LearnerName({ row }: { row: H2LearnerRow }) {
   return (
@@ -19,18 +18,18 @@ function LearnerName({ row }: { row: H2LearnerRow }) {
   );
 }
 
-function CompareCell({ row, href }: { row: H2LearnerRow; href: string }) {
+function CompareCell({ row, href }: { href: string; row: H2LearnerRow; }) {
   if (!row.canCompare) {
     return <span className="text-muted-foreground">{row.unmadeLabel}</span>;
   }
   return (
-    <Link href={href} className={LINK}>
+    <Link className={LINK} href={href}>
       Compare P0 and P1 →
     </Link>
   );
 }
 
-function LearnerRow({ row, experimentBaseHref }: { row: H2LearnerRow; experimentBaseHref: string }) {
+function LearnerRow({ row, experimentBaseHref }: { experimentBaseHref: string; row: H2LearnerRow; }) {
   const compareHref = `${experimentBaseHref}/h2/learners/${encodeURIComponent(row.learnerId)}`;
   return (
     <TableRow>
@@ -44,7 +43,7 @@ function LearnerRow({ row, experimentBaseHref }: { row: H2LearnerRow; experiment
         )}
       </TableCell>
       <TableCell className="text-right">
-        <CompareCell row={row} href={compareHref} />
+        <CompareCell href={compareHref} row={row} />
       </TableCell>
     </TableRow>
   );
@@ -59,9 +58,9 @@ export function H2LearnerTable({
   runs,
   experimentBaseHref,
 }: {
+  experimentBaseHref: string;
   focalCases: ExperimentFocalCase[];
   runs: ExperimentConditionRun[];
-  experimentBaseHref: string;
 }) {
   if (focalCases.length === 0) {
     return <Note>No focal learners were chosen for this run.</Note>;
@@ -69,7 +68,7 @@ export function H2LearnerTable({
   const rows = h2LearnerRows(focalCases, runs);
 
   return (
-    <Section title="Focal learners" aside={`${focalCases.length} learners`}>
+    <Section aside={`${focalCases.length} learners`} title="Focal learners">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -81,7 +80,7 @@ export function H2LearnerTable({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <LearnerRow key={row.focalCaseId} row={row} experimentBaseHref={experimentBaseHref} />
+              <LearnerRow key={row.focalCaseId} experimentBaseHref={experimentBaseHref} row={row} />
             ))}
           </TableBody>
         </Table>

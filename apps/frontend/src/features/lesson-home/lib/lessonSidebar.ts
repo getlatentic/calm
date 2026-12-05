@@ -13,7 +13,7 @@ const pathOf = (href: string): string => href.split("?")[0];
  */
 export function lessonSidebarGroups(
   lessonHome: string,
-  rows: { plan: HomeRow; materials: HomeRow[]; learners: HomeRow[] },
+  rows: { learners: HomeRow[]; materials: HomeRow[]; plan: HomeRow; },
   pathname: string,
   working: ReadonlySet<string> = new Set(),
 ): NavGroup[] {

@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useContent } from "@/features/content/hooks/useContent";
-import { getPackArtefact } from "@/features/pack-review/api/packReview";
 import {
   latestVersionOf,
   type PlanGenerationResponse,
 } from "@/features/lesson-plan/hooks/usePlanGenerator";
+import { getPackArtefact } from "@/features/pack-review/api/packReview";
 import { apiFetch } from "@/shared/api/client";
 import { usePathname } from "@/shared/router";
 
-import { lessonRouteOf, type LessonRoute } from "../lib/lessonRoute";
-import { lessonScope, routeIds, versionIdFor, type LessonScope } from "../lib/lessonScope";
+import { type LessonRoute, lessonRouteOf } from "../lib/lessonRoute";
+import { lessonScope, type LessonScope, routeIds, versionIdFor } from "../lib/lessonScope";
 
 /** The lookups that find a page's lesson: its content or pack, then the plan or plan version. */
 function useLessonLookups(route: LessonRoute | null) {

@@ -1,36 +1,36 @@
 import { ExperimentSummary } from "../lib/experiments";
 
 /** Lifecycle state of a single lesson-preparation step. */
-export type LessonPrepStatus = "done" | "current" | "upcoming" | "auto";
+export type LessonPrepStatus = "auto" | "current" | "done" | "upcoming";
 
 /** A lesson's per-student revision notes: students who have one, and those awaiting review. */
-export type StudentNoteProgress = { made: number; awaiting: number };
+export type StudentNoteProgress = { awaiting: number; made: number; };
 
 /** One step in the teacher's lesson-preparation workflow (read-only view). */
 export type LessonPrepStep = {
-  title: string;
   detail: string;
-  status: LessonPrepStatus;
   /** Where the teacher acts on this step, when it's the current actionable one. */
   href?: string;
+  status: LessonPrepStatus;
+  title: string;
 };
 
 type Assessment = { ready: boolean; sent: boolean };
 
 /** The yes/no facts about one lesson that its prep steps are decided from. */
 type PrepFacts = {
-  experiment: ExperimentSummary;
   assessment: Assessment;
-  made: number;
   awaiting: number;
-  planAuthored: boolean;
-  planApproved: boolean;
-  lessonNoteId: string | null | undefined;
+  experiment: ExperimentSummary;
   lessonNoteApproved: boolean;
-  noteReady: boolean;
+  lessonNoteId: null | string | undefined;
+  made: number;
   noteApproved: boolean;
-  someSubmitted: boolean;
   noteBuildStarted: boolean;
+  noteReady: boolean;
+  planApproved: boolean;
+  planAuthored: boolean;
+  someSubmitted: boolean;
 };
 
 const prepFacts = (
@@ -183,9 +183,9 @@ export function buildLessonPrepSteps(
 
 /** Compact summary of a lesson's prep progress, for the lessons list. */
 export type LessonPrepSummary = {
+  current?: LessonPrepStep;
   doneCount: number;
   total: number;
-  current?: LessonPrepStep;
 };
 
 /**

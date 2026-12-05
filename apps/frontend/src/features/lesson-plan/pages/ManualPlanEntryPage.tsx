@@ -16,8 +16,8 @@ export default function ManualPlanEntryPage({
   initialSessionId = "",
   experimentId,
 }: {
-  initialSessionId?: string;
   experimentId?: string;
+  initialSessionId?: string;
 }) {
   const form = useManualPlanForm({ sessionId: initialSessionId, experimentId });
   const load = manualEntryLoadOf(form.context);
@@ -26,7 +26,7 @@ export default function ManualPlanEntryPage({
   return (
     <ManualPlanLayout>
       <ManualPlanHeading title={title} />
-      <ManualPlanBody load={load} form={form} experimentId={experimentId} />
+      <ManualPlanBody experimentId={experimentId} form={form} load={load} />
     </ManualPlanLayout>
   );
 }

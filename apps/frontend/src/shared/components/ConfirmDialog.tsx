@@ -9,11 +9,11 @@ export function ConfirmDialog({
   keepLabel = "No, keep it",
   confirmLabel = "Yes, cancel it",
 }: {
-  question: string | null;
+  confirmLabel?: string;
+  keepLabel?: string;
   onConfirm: () => void;
   onDismiss: () => void;
-  keepLabel?: string;
-  confirmLabel?: string;
+  question: null | string;
 }) {
   const isOpen = question !== null;
   const closeWhenShut = (open: boolean) => {

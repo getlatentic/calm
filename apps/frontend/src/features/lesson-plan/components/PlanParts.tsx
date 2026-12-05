@@ -1,6 +1,7 @@
-import { ContentBlockRenderer } from "@calm/react";
 import type { ContentBlock } from "@calm/react";
 import type { ReactNode, RefObject } from "react";
+
+import { ContentBlockRenderer } from "@calm/react";
 
 import { Stack } from "@/shared/components/ui/Layout";
 import { MutedText } from "@/shared/components/ui/Text";
@@ -42,16 +43,16 @@ export function PlanContent({
   scrolls = false,
   children,
 }: {
+  children: ReactNode;
   contentRef: RefObject<HTMLDivElement | null>;
   scrolls?: boolean;
-  children: ReactNode;
 }) {
   const className = CONTENT_CLASS[scrolls ? "scrolling" : "plain"];
   return (
     <div
       ref={contentRef}
-      id="lesson-plan-content"
       className={className}
+      id="lesson-plan-content"
     >
       {children}
     </div>
@@ -69,9 +70,9 @@ export function TitleBar({
   subtitle,
   aside,
 }: {
-  title: string;
-  subtitle: string;
   aside: ReactNode;
+  subtitle: string;
+  title: string;
 }) {
   return (
     <header className="flex items-start justify-between gap-4">

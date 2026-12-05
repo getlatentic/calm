@@ -5,9 +5,9 @@ import { RichText } from "@calm/react";
 import { Row } from "@/shared/components/ui/Layout";
 
 /** The outlined card one step is shown in. */
-export function StepCardBox({ stepId, children }: { stepId: string; children: ReactNode }) {
+export function StepCardBox({ stepId, children }: { children: ReactNode; stepId: string; }) {
   return (
-    <div data-step-id={stepId} className="rounded-xl border border-border bg-white overflow-hidden">
+    <div className="rounded-xl border border-border bg-white overflow-hidden" data-step-id={stepId}>
       {children}
     </div>
   );
@@ -20,10 +20,10 @@ export function StepCardHeader({
   title,
   minutes,
 }: {
-  number: number;
   kind: string;
+  minutes: null | number | undefined;
+  number: number;
   title: string;
-  minutes: number | null | undefined;
 }) {
   const hasMinutes = minutes != null;
   return (
@@ -35,7 +35,7 @@ export function StepCardHeader({
         </span>
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       </Row>
-      <Row gap={3} className="text-xs text-muted-foreground/70">
+      <Row className="text-xs text-muted-foreground/70" gap={3}>
         {hasMinutes && <span>{minutes} min</span>}
       </Row>
     </header>
@@ -48,13 +48,13 @@ export function ActivityPair({ children }: { children: ReactNode }) {
 }
 
 /** One side of the activity pair; the teacher's has a rule after it. */
-export function ActivitySide({ ruled = false, children }: { ruled?: boolean; children: ReactNode }) {
+export function ActivitySide({ ruled = false, children }: { children: ReactNode; ruled?: boolean; }) {
   const className = ruled ? "p-3 border-r border-border" : "p-3";
   return <div className={className}>{children}</div>;
 }
 
 /** One column of a step's activities; each activity is markdown with maths. */
-export function ActivityList({ label, activities }: { label: string; activities: string[] }) {
+export function ActivityList({ label, activities }: { activities: string[]; label: string; }) {
   return (
     <>
       <p className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-wider mb-1">

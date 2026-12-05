@@ -1,3 +1,4 @@
+import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
 import { Badge } from "@/shared/components/ui/badge";
 import {
   Item,
@@ -10,9 +11,8 @@ import {
 } from "@/shared/components/ui/item";
 import { Link } from "@/shared/router";
 
-import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
-
 import type { Idea } from "../lib/homeIdeas";
+
 import { HomeSection } from "./HomeParts";
 import { MakingIcon } from "./makingIcon";
 
@@ -38,14 +38,14 @@ export function IdeaList({
     leave(idea.href);
   };
   return (
-    <HomeSection name="ideas" heading="From your scheme of work">
+    <HomeSection heading="From your scheme of work" name="ideas">
       <ItemGroup className="gap-1">
         {ideas.map((idea) => (
           <Item
             key={idea.key}
-            size="sm"
-            render={<Link href={idea.href} onClick={choose(idea)} />}
             data-testid="home-idea"
+            render={<Link href={idea.href} onClick={choose(idea)} />}
+            size="sm"
           >
             <ItemMedia variant="icon">
               <MakingIcon making={idea.making} />

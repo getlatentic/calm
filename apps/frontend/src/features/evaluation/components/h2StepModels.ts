@@ -3,6 +3,9 @@ import type { Control, UseFormRegisterReturn, UseFormReturn } from "react-hook-f
 
 import { assertNever } from "@/shared/lib/assertNever";
 
+import type { H2PacketHeader } from "./H2PacketHeader";
+import type { H2Navigation } from "./useH2Navigation";
+
 import {
   candidateFormKey,
   H2CandidateDrafts,
@@ -18,12 +21,12 @@ import { CompactLearnerTrait, getLearnerSummary } from "../services/raterPresent
 import { EvaluationReviewPackStep, H2PacketDetail } from "../types";
 import {
   completion,
-  isSectionAllRated,
   H2_BLOCKED_MESSAGE,
   H2Candidate,
   H2Section,
-  missingSectionNames,
   H2Step,
+  isSectionAllRated,
+  missingSectionNames,
   nextStepIndex,
   nextStepLabel,
   previousStepIndex,
@@ -35,15 +38,13 @@ import {
   objectiveMisconception,
   objectiveText,
 } from "./h2SectionContext";
-import type { H2PacketHeader } from "./H2PacketHeader";
-import { commentSummary, SaveFooter, SaveFooterFacts, saveFooter } from "./ratingSave";
-import type { H2Navigation } from "./useH2Navigation";
+import { commentSummary, SaveFooter, saveFooter, SaveFooterFacts } from "./ratingSave";
 
 export type CandidateVersion = {
   id: string;
   label: string;
+  learnerProfile: null | string;
   step: EvaluationReviewPackStep | null;
-  learnerProfile: string | null;
 };
 
 export type RatingBandModel = {
@@ -54,49 +55,49 @@ export type RatingBandModel = {
   onPrevious: () => void;
   onRateNow: () => void;
   onSkipForNow: () => void;
-  status: string;
   showWarning: boolean;
+  status: string;
 };
 
 export type SectionStepModel = {
-  kind: "section";
-  header: ComponentProps<typeof H2PacketHeader>;
-  versions: CandidateVersion[];
   band: RatingBandModel;
-  groups: { id: string; label: string; status: string; namePrefix: H2SectionFieldPrefix }[];
   control: Control<H2RubricFormValues>;
+  groups: { id: string; label: string; namePrefix: H2SectionFieldPrefix; status: string; }[];
+  header: ComponentProps<typeof H2PacketHeader>;
+  kind: "section";
+  versions: CandidateVersion[];
 };
 
 export type FinalStepModel = {
-  kind: "final";
-  ratedCount: number;
-  sectionCount: number;
-  isComplete: boolean;
-  checklist: { id: string; title: string; objective: string; complete: boolean; open: () => void }[];
-  missingNames: string;
-  commentsSummary: string;
+  canSave: boolean;
+  checklist: { complete: boolean; id: string; objective: string; open: () => void; title: string; }[];
   comments: {
-    strengths: UseFormRegisterReturn;
     concerns: UseFormRegisterReturn;
     recommendation: UseFormRegisterReturn;
+    strengths: UseFormRegisterReturn;
   };
-  canSave: boolean;
+  commentsSummary: string;
   footer: SaveFooter;
+  isComplete: boolean;
+  kind: "final";
+  missingNames: string;
+  ratedCount: number;
+  sectionCount: number;
 };
 
-export type H2StepModel = SectionStepModel | FinalStepModel;
+export type H2StepModel = FinalStepModel | SectionStepModel;
 
 type SectionStepInputs = {
-  detail: H2PacketDetail;
   candidates: H2Candidate[];
-  section: H2Section;
-  index: number;
-  traits: CompactLearnerTrait[];
-  navigation: H2Navigation;
-  liveDraft: (candidateKey: string, sectionKey: string) => H2SectionDraft;
-  goToStep: (index: number) => void;
   control: Control<H2RubricFormValues>;
+  detail: H2PacketDetail;
+  goToStep: (index: number) => void;
+  index: number;
+  liveDraft: (candidateKey: string, sectionKey: string) => H2SectionDraft;
+  navigation: H2Navigation;
   onOpenPacketBrief?: () => void;
+  section: H2Section;
+  traits: CompactLearnerTrait[];
 };
 
 type CandidateDraft = { candidate: H2Candidate; draft: H2SectionDraft };
@@ -186,13 +187,13 @@ export const sectionStepModel = (inputs: SectionStepInputs): SectionStepModel =>
 };
 
 type FinalStepInputs = {
-  detail: H2PacketDetail;
-  candidates: H2Candidate[];
   accumulated: H2CandidateDrafts;
-  goToStep: (index: number) => void;
-  commentsSummary: string;
+  candidates: H2Candidate[];
   comments: FinalStepModel["comments"];
-  saved: Omit<SaveFooterFacts, "canSave" | "blockedMessage">;
+  commentsSummary: string;
+  detail: H2PacketDetail;
+  goToStep: (index: number) => void;
+  saved: Omit<SaveFooterFacts, "blockedMessage" | "canSave">;
 };
 
 export const finalStepModel = (inputs: FinalStepInputs): FinalStepModel => {
@@ -220,29 +221,22 @@ export const finalStepModel = (inputs: FinalStepInputs): FinalStepModel => {
 };
 
 type H2StepInputs = {
-  detail: H2PacketDetail;
-  candidates: H2Candidate[];
-  traits: CompactLearnerTrait[];
-  navigation: H2Navigation;
   accumulated: H2CandidateDrafts;
-  liveDraft: (candidateKey: string, sectionKey: string) => H2SectionDraft;
-  goToStep: (index: number) => void;
+  candidates: H2Candidate[];
+  detail: H2PacketDetail;
   form: UseFormReturn<H2RubricFormValues>;
+  goToStep: (index: number) => void;
+  liveDraft: (candidateKey: string, sectionKey: string) => H2SectionDraft;
+  navigation: H2Navigation;
   notes: Partial<H2RubricFormValues["notes"]> | undefined;
-  saved: FinalStepInputs["saved"];
   onOpenPacketBrief?: () => void;
+  saved: FinalStepInputs["saved"];
+  traits: CompactLearnerTrait[];
 };
 
 export const h2StepModel = (current: H2Step, inputs: H2StepInputs): H2StepModel => {
   const { form } = inputs;
   switch (current.kind) {
-    case "section":
-      return sectionStepModel({
-        ...inputs,
-        section: current.section,
-        index: current.index,
-        control: form.control,
-      });
     case "final":
       return finalStepModel({
         ...inputs,
@@ -252,6 +246,13 @@ export const h2StepModel = (current: H2Step, inputs: H2StepInputs): H2StepModel 
           concerns: form.register("notes.concerns"),
           recommendation: form.register("notes.recommendation"),
         },
+      });
+    case "section":
+      return sectionStepModel({
+        ...inputs,
+        section: current.section,
+        index: current.index,
+        control: form.control,
       });
     default:
       return assertNever(current);

@@ -2,14 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 
 import { getClassSignIns } from "../api/signIns";
 import { CardGrid, CardsHeader, CardsLayout, CardsTitle } from "../components/LearnerParts";
-import { rowsWithSignIn, signInCardsSubtitle } from "../lib/signInCards";
 import { SignInCardView } from "../components/SignInCardView";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { rowsWithSignIn, signInCardsSubtitle } from "../lib/signInCards";
 
 /** ``/app/learners/sign-in-cards``: the open class's sign-in cards, to print. */
 export function SignInCardsPage() {
@@ -30,10 +30,10 @@ export function SignInCardsPage() {
     <CardsLayout>
       <CardsHeader>
         <CardsTitle
-          title="Sign-in cards"
           subtitle={subtitle}
+          title="Sign-in cards"
         />
-        <Button variant="outline" size="sm" onClick={() => window.print()} disabled={nothingToPrint}>
+        <Button disabled={nothingToPrint} size="sm" variant="outline" onClick={() => window.print()}>
           Print
         </Button>
       </CardsHeader>
@@ -44,8 +44,8 @@ export function SignInCardsPage() {
           <SignInCardView
             key={row.learner_id}
             fullName={row.full_name}
-            username={row.username}
             password={row.starting_password}
+            username={row.username}
           />
         ))}
       </CardGrid>

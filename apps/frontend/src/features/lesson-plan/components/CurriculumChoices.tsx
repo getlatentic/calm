@@ -1,35 +1,35 @@
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
-import { MutedText } from "@/shared/components/ui/Text";
 import { OptionSelect } from "@/shared/components/ui/option-select";
+import { MutedText } from "@/shared/components/ui/Text";
 
 import type { CurriculumChoice, UnmappedObjective } from "../api/reusePlan";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { ChoiceItem, ChoiceList } from "./ChoiceParts";
 
-type ChoiceRowData = { id: string; label: string; value: string | null };
+type ChoiceRowData = { id: string; label: string; value: null | string };
 
 function ObjectiveChoice({
   row,
   options,
   onChoose,
 }: {
-  row: ChoiceRowData;
-  options: { value: string; label: string }[];
   onChoose: (lessonObjectiveId: string, curriculumObjectiveId: string) => void;
+  options: { label: string; value: string; }[];
+  row: ChoiceRowData;
 }) {
   const { id, label, value } = row;
   return (
     <ChoiceItem>
-      <Label htmlFor={`choice-${id}`} className="block font-normal leading-normal text-foreground">
+      <Label className="block font-normal leading-normal text-foreground" htmlFor={`choice-${id}`}>
         {label}
       </Label>
       <OptionSelect
         id={`choice-${id}`}
+        options={options}
         placeholder="Choose one"
         value={value}
         onValueChange={(next) => onChoose(id, next)}
-        options={options}
       />
     </ChoiceItem>
   );
@@ -42,10 +42,10 @@ export function CurriculumChoices({
   chosen,
   onChoose,
 }: {
-  unmapped: UnmappedObjective[];
   choices: CurriculumChoice[];
   chosen: Record<string, string>;
   onChoose: (lessonObjectiveId: string, curriculumObjectiveId: string) => void;
+  unmapped: UnmappedObjective[];
 }) {
   const options = choices.map((choice) => ({
     value: choice.curriculum_objective_id,
@@ -68,7 +68,7 @@ export function CurriculumChoices({
         </MutedText>
         <ChoiceList>
           {rows.map((row) => (
-            <ObjectiveChoice key={row.id} row={row} options={options} onChoose={onChoose} />
+            <ObjectiveChoice key={row.id} options={options} row={row} onChoose={onChoose} />
           ))}
         </ChoiceList>
       </CardContent>

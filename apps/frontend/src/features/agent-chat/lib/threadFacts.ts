@@ -2,12 +2,12 @@ import type { ChatPhase, DraftEnd } from "./chatPhase";
 
 /** Which blocks of a lesson's chat thread are shown, given where the chat stands. */
 export type ThreadFacts = {
-  isWriting: boolean;
   /** How the draft ended when nothing was saved; null otherwise. */
   ended: DraftEnd | null;
+  isDone: boolean;
+  isWriting: boolean;
   /** The agent offers to start; only when nothing is asked yet and it can be made. */
   offersStart: boolean;
-  isDone: boolean;
   /** Before the thing is made, what she typed while waiting is listed. */
   showsHeld: boolean;
 };

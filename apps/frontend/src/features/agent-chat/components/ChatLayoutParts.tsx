@@ -28,7 +28,7 @@ export function StickyComposer({ children }: { children: ReactNode }) {
 }
 
 /** The foot of the chat: before anything is said, the intro with the composer in the middle; after, the composer alone. */
-export function ChatFoot({ intro, composer }: { intro?: ReactNode; composer: ReactNode }) {
+export function ChatFoot({ intro, composer }: { composer: ReactNode; intro?: ReactNode; }) {
   if (intro) {
     return (
       <ChatIntro>
@@ -40,15 +40,15 @@ export function ChatFoot({ intro, composer }: { intro?: ReactNode; composer: Rea
   return <StickyComposer>{composer}</StickyComposer>;
 }
 
-export function PaneSection({ label, children }: { label: string; children: ReactNode }) {
+export function PaneSection({ label, children }: { children: ReactNode; label: string; }) {
   return (
-    <section data-chat="pane" aria-label={label} className="min-h-0 flex-1 overflow-y-auto bg-card px-4 py-5 sm:px-6 lg:py-6">
+    <section aria-label={label} className="min-h-0 flex-1 overflow-y-auto bg-card px-4 py-5 sm:px-6 lg:py-6" data-chat="pane">
       {children}
     </section>
   );
 }
 
-export function SideBySide({ scope, children }: { scope: Ref<HTMLDivElement>; children: ReactNode }) {
+export function SideBySide({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement>; }) {
   return (
     <div ref={scope} className="grid min-h-0 flex-1 grid-cols-[minmax(22rem,1fr)_minmax(0,1.15fr)]">
       {children}
@@ -66,28 +66,28 @@ export function TwoTabs({
   chat,
   pane,
 }: {
+  chat: ReactNode;
+  onChange: (next: "chat" | "pane") => void;
+  pane: ReactNode;
+  paneLabel: string;
+  paneStatus: null | string;
   scope: Ref<HTMLDivElement>;
   value: "chat" | "pane";
-  onChange: (next: "chat" | "pane") => void;
-  paneLabel: string;
-  paneStatus: string | null;
-  chat: ReactNode;
-  pane: ReactNode;
 }) {
   return (
-    <Tabs ref={scope} value={value} onValueChange={(next) => onChange(next as "chat" | "pane")} className="min-h-0 flex-1 gap-0">
+    <Tabs ref={scope} className="min-h-0 flex-1 gap-0" value={value} onValueChange={(next) => onChange(next as "chat" | "pane")}>
       <TabsList className="mx-4 mt-3 grid h-9 w-auto grid-cols-2">
         <TabsTrigger value="chat">Chat</TabsTrigger>
-        <TabsTrigger value="pane" data-testid="chat-pane-tab">
+        <TabsTrigger data-testid="chat-pane-tab" value="pane">
           {paneLabel}
           {paneStatus && <span className="font-normal text-muted-foreground">· {paneStatus}</span>}
         </TabsTrigger>
       </TabsList>
       {/* An inactive panel is marked hidden; its flex class would otherwise show it. */}
-      <TabsContent value="chat" className="flex min-h-0 flex-col [&[hidden]]:hidden">
+      <TabsContent className="flex min-h-0 flex-col [&[hidden]]:hidden" value="chat">
         {chat}
       </TabsContent>
-      <TabsContent value="pane" className="flex min-h-0 flex-col [&[hidden]]:hidden">
+      <TabsContent className="flex min-h-0 flex-col [&[hidden]]:hidden" value="pane">
         {pane}
       </TabsContent>
     </Tabs>

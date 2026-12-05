@@ -1,11 +1,11 @@
 
 /** Which lesson a teacher page belongs to, as far as its address says. */
 export type LessonRoute =
+  | { artefactId: string; kind: "pack"; }
+  | { contentId: string; kind: "content"; }
+  | { kind: "diagnostic"; planVersionId: string }
   | { kind: "lesson"; lessonPeriodId: string }
-  | { kind: "plan"; planId: string }
-  | { kind: "content"; contentId: string }
-  | { kind: "pack"; artefactId: string }
-  | { kind: "diagnostic"; planVersionId: string };
+  | { kind: "plan"; planId: string };
 
 const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
   [

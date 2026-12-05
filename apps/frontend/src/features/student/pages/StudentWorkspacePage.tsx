@@ -22,9 +22,9 @@ import { resolveToDoView, type ToDoView } from "../lib/toDoView";
 import { toDoCount, toDoTabLabel, workspaceHeading } from "../lib/workspaceCopy";
 
 /** The heading: a welcome until the learner has taken a test, then their lessons. */
-function Heading({ firstVisit, name, className }: { firstVisit: boolean; name: string | null; className: string | null }) {
+function Heading({ firstVisit, name, className }: { className: null | string; firstVisit: boolean; name: null | string; }) {
   const { title, lede } = workspaceHeading(firstVisit, name, className);
-  return <PageHeader title={title} lede={lede} />;
+  return <PageHeader lede={lede} title={title} />;
 }
 
 function NothingToDo({ onSeeAll }: { onSeeAll: () => void }) {
@@ -69,7 +69,7 @@ function NowToDo({ view }: { view: Extract<ToDoView, { kind: "now" }> }) {
 }
 
 /** Now: one lesson to act on, the notes to read, and older open tests folded away. */
-function ToDo({ today, onSeeAll }: { today: LearnerToday; onSeeAll: () => void }) {
+function ToDo({ today, onSeeAll }: { onSeeAll: () => void; today: LearnerToday; }) {
   const view = resolveToDoView(today);
   switch (view.kind) {
     case "nothing":
@@ -81,7 +81,7 @@ function ToDo({ today, onSeeAll }: { today: LearnerToday; onSeeAll: () => void }
   }
 }
 
-function ToDoTab({ loading, today, onSeeAll }: { loading: boolean; today: LearnerToday; onSeeAll: () => void }) {
+function ToDoTab({ loading, today, onSeeAll }: { loading: boolean; onSeeAll: () => void; today: LearnerToday; }) {
   if (loading) return <ContentSkeleton label="Loading your lessons" />;
   return <ToDo today={today} onSeeAll={onSeeAll} />;
 }
@@ -94,8 +94,8 @@ const SUBJECT_TOGGLE = {
   className: "flex-wrap",
 } as const;
 
-function AllLessons({ subjects, loading }: { subjects: ReturnType<typeof useStudentSyllabus>["subjects"]; loading: boolean }) {
-  const [chosen, setChosen] = useState<string | null>(null);
+function AllLessons({ subjects, loading }: { loading: boolean; subjects: ReturnType<typeof useStudentSyllabus>["subjects"]; }) {
+  const [chosen, setChosen] = useState<null | string>(null);
   const subject = chosen ?? subjects[0]?.subject ?? null;
   const lessons = subjects.find((each) => each.subject === subject)?.lessons ?? [];
   const showSubjectPicker = subjects.length > 1;
@@ -127,7 +127,7 @@ export default function StudentWorkspacePage() {
   const today = learnerToday(subjects);
   const hasNow = Boolean(today.now);
   const toDoLabel = toDoTabLabel(toDoCount(hasNow, today.notes.length));
-  const [tab, setTab] = useState<string | null>(null);
+  const [tab, setTab] = useState<null | string>(null);
   const openTab = tab ?? (hasNow ? "to-do" : "all");
   const firstName = student?.full_name.trim().split(/\s+/)[0] ?? null;
   const className = student?.class_name ?? null;
@@ -137,18 +137,18 @@ export default function StudentWorkspacePage() {
 
   return (
     <HomeMain>
-      <Heading firstVisit={today.firstVisit} name={firstName} className={className} />
+      <Heading className={className} firstVisit={today.firstVisit} name={firstName} />
       {showLoadError && <ErrorAlert>Your lessons did not load. Refresh in a moment.</ErrorAlert>}
       <Tabs value={openTab} onValueChange={(next) => setTab(String(next))}>
         <TabsList>
           <TabsTrigger value="to-do">{toDoLabel}</TabsTrigger>
           <TabsTrigger value="all">All lessons</TabsTrigger>
         </TabsList>
-        <TabsContent value="to-do" className="pt-4">
+        <TabsContent className="pt-4" value="to-do">
           <ToDoTab loading={isLoading} today={today} onSeeAll={showAll} />
         </TabsContent>
-        <TabsContent value="all" className="flex flex-col gap-4 pt-4">
-          <AllLessons subjects={subjects} loading={isLoading} />
+        <TabsContent className="flex flex-col gap-4 pt-4" value="all">
+          <AllLessons loading={isLoading} subjects={subjects} />
         </TabsContent>
       </Tabs>
     </HomeMain>

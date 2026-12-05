@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { runningLine, toolLine } from "./toolLine";
 import type { Line } from "./transcript";
+
+import { runningLine, toolLine } from "./toolLine";
 
 const tool = (
   fields: Partial<Extract<Line, { from: "tool" }>>,

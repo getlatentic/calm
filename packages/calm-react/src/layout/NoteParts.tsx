@@ -4,7 +4,7 @@ export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function SectionLabel({ fixed = false, children }: { fixed?: boolean; children: ReactNode }) {
+export function SectionLabel({ fixed = false, children }: { children: ReactNode; fixed?: boolean; }) {
   const sizing = fixed ? "shrink-0 " : "";
   return <p className={`${sizing}text-[11px] font-semibold uppercase tracking-[0.18em] text-primary`}>{children}</p>;
 }

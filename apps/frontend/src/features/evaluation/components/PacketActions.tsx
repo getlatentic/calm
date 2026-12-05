@@ -8,7 +8,7 @@ export function PacketBriefButton({
   size?: "sm";
 }) {
   return (
-    <Button onClick={onOpen} size={size} type="button" variant="outline">
+    <Button size={size} type="button" variant="outline" onClick={onOpen}>
       View packet brief
     </Button>
   );
@@ -19,13 +19,13 @@ export function WorksheetButton({
   isLoading,
   size,
 }: {
-  onDownload?: () => void;
   isLoading: boolean;
+  onDownload?: () => void;
   size?: "sm";
 }) {
   if (!onDownload) return null;
   return (
-    <Button isLoading={isLoading} onClick={onDownload} size={size} type="button" variant="outline">
+    <Button isLoading={isLoading} size={size} type="button" variant="outline" onClick={onDownload}>
       Download worksheet PDF
     </Button>
   );

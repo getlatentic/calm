@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { LearnerAnswersSection } from "./components/LearnerAnswersSection";
 import { StudyResultsSection } from "./components/StudyResultsSection";
@@ -48,7 +48,6 @@ vi.mock("./hooks/useStudyResults", () => ({
   useLearnerAnswers: () => state.answers,
 }));
 
-afterEach(cleanup);
 
 const shot = (ui: React.ReactElement) =>
   render(<MemoryRouter>{ui}</MemoryRouter>).container.innerHTML;

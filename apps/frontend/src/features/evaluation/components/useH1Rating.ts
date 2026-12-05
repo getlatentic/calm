@@ -4,36 +4,36 @@ import { useForm, useWatch } from "react-hook-form";
 import { assertNever } from "@/shared/lib/assertNever";
 import { useRouter } from "@/shared/router";
 
+import { EvaluationNoteFields, H1PacketDetail } from "../types";
 import {
   canSaveH1,
   H1_BLOCKED_MESSAGE,
-  H1FormValues,
   h1CriterionLabels,
   h1DefaultValues,
+  H1FormValues,
+  H1LockedRow,
   h1NotesPayload,
   h1Schema,
   h1ScoresPayload,
   h1View,
-  H1LockedRow,
 } from "./h1Rating";
 import { commentSummary, saveFooter } from "./ratingSave";
 import { useSavedRating } from "./useSavedRating";
-import { EvaluationNoteFields, H1PacketDetail } from "../types";
 
 type UseH1RatingArgs = {
   detail: H1PacketDetail;
   nextPacketHref?: string;
   onSubmit: (payload: {
-    rubric_scores: Record<string, number>;
     notes?: EvaluationNoteFields | null;
+    rubric_scores: Record<string, number>;
   }) => Promise<void>;
 };
 
 type H1OpenModel = ReturnType<typeof useH1OpenRating>;
 
 export type H1RatingModel =
-  | { kind: "locked"; rows: H1LockedRow[]; openNext: (() => void) | null }
-  | ({ kind: "open" } & H1OpenModel);
+  | (H1OpenModel & { kind: "open" })
+  | { kind: "locked"; openNext: (() => void) | null; rows: H1LockedRow[]; };
 
 function useH1OpenRating({ detail, nextPacketHref, onSubmit }: UseH1RatingArgs) {
   const router = useRouter();
@@ -45,7 +45,7 @@ function useH1OpenRating({ detail, nextPacketHref, onSubmit }: UseH1RatingArgs) 
   });
   const notes = useWatch({ control: form.control, name: "notes" });
   const scores = useWatch({ control: form.control, name: "rubric_scores" });
-  // formState is a subscription proxy: read isDirty here, in render, so the compiler
+  // FormState is a subscription proxy: read isDirty here, in render, so the compiler
   // keeps the read and the footer re-renders on the first edit.
   const { isDirty } = form.formState;
   const canSave = canSaveH1(detail, scores);

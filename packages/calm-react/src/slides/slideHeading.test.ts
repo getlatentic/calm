@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { slideHeading, type Slide } from "./slideDeck";
+import { type Slide, slideHeading } from "./slideDeck";
 
 const slide = (step: string): Slide => ({ title: "T", points: [], figure: null, notes: "", step, cover: false, objectives: [] });
 

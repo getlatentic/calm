@@ -2,15 +2,15 @@ import type { ReactNode } from "react";
 
 import { RichText } from "@calm/react";
 
-import { CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Chevron } from "@/shared/components/ui/Chevron";
-import { Overline } from "@/shared/components/ui/Overline";
+import { CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Stack } from "@/shared/components/ui/Layout";
+import { Overline } from "@/shared/components/ui/Overline";
 
 import { MarkedItem } from "./PlanParts";
 
 /** One side of a step's activities: who does them, and each one. */
-export function ActivityPoints({ label, items }: { label: string; items: string[] }) {
+export function ActivityPoints({ label, items }: { items: string[]; label: string; }) {
   return (
     <Stack gap={2}>
       <Overline level="h4">{label}</Overline>
@@ -32,7 +32,7 @@ export function ActivityColumns({ children }: { children: ReactNode }) {
   return <div className="grid gap-6 sm:grid-cols-2">{children}</div>;
 }
 
-function Tag({ tone, children }: { tone: "changed" | "revising"; children: ReactNode }) {
+function Tag({ tone, children }: { children: ReactNode; tone: "changed" | "revising"; }) {
   return tone === "changed" ? (
     <span className="bg-accent px-1.5 py-0.5 text-[11px] font-medium text-primary">{children}</span>
   ) : (
@@ -48,11 +48,11 @@ export function StepTrigger({
   share,
   minutes,
 }: {
-  number: number;
-  title: string;
   mark?: "changed" | "revising";
+  minutes: null | number | undefined;
+  number: number;
   share: number;
-  minutes: number | null | undefined;
+  title: string;
 }) {
   const isChanged = mark === "changed";
   const isRevising = mark === "revising";

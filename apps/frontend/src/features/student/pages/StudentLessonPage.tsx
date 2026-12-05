@@ -1,18 +1,14 @@
-import { useStudentAuth } from "@/features/student/context/StudentContext";
-import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
-import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
 import { LessonStages } from "@/features/student/components/LessonStages";
 import { BackLink, Eyebrow, MutedText, PageHeading, PageMain, Title } from "@/features/student/components/PageParts";
-import { findLesson, resolveLessonPage, type LessonPageView } from "@/features/student/lib/lessonPageView";
-import { assertNever } from "@/shared/lib/assertNever";
+import { useStudentAuth } from "@/features/student/context/StudentContext";
+import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
+import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
+import { findLesson, type LessonPageView, resolveLessonPage } from "@/features/student/lib/lessonPageView";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 
 function LessonBody({ view }: { view: LessonPageView }) {
   switch (view.kind) {
-    case "loading":
-      return <ContentSkeleton label="Loading lesson" />;
-    case "missing":
-      return <MutedText>This lesson isn&rsquo;t in your syllabus.</MutedText>;
     case "lesson":
       return (
         <>
@@ -23,6 +19,10 @@ function LessonBody({ view }: { view: LessonPageView }) {
           <LessonStages stages={view.stages} />
         </>
       );
+    case "loading":
+      return <ContentSkeleton label="Loading lesson" />;
+    case "missing":
+      return <MutedText>This lesson isn&rsquo;t in your syllabus.</MutedText>;
     default:
       return assertNever(view);
   }

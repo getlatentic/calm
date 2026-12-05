@@ -15,11 +15,11 @@ export function useRichContentEditor({
   placeholder,
   rows,
 }: {
-  value: string;
   onChange: (markdown: string) => void;
   placeholder?: string;
   /** Approximate visible lines, mapped to a min-height. */
   rows?: number;
+  value: string;
 }) {
   const minHeight = rows ? rows * LINE_HEIGHT_PX + EDITOR_PADDING_PX : EMPTY_MIN_HEIGHT_PX;
   return useEditor({

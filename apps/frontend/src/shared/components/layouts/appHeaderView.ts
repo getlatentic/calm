@@ -1,9 +1,9 @@
 export type AppHeaderView = { kind: "hidden" } | { kind: "shown"; links: readonly AppHeaderLink[] };
 
 export type AppHeaderLink = {
+  active: boolean;
   href: string;
   title: string;
-  active: boolean;
 }
 
 const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/student", "/study", "/try"]);

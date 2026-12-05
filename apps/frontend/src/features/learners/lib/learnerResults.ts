@@ -1,4 +1,5 @@
 import type { LearnerLesson, LearnerTest } from "../types";
+
 import { BAND_LABEL } from "./bands";
 
 const RECENT = 3;
@@ -9,7 +10,7 @@ export function recentTests(tests: LearnerTest[]): LearnerTest[] {
 }
 
 /** One line on where the scores are heading, when the tests can be compared. */
-export function trendSentence(recent: LearnerTest[]): string | null {
+export function trendSentence(recent: LearnerTest[]): null | string {
   const first = recent[0];
   const last = recent[recent.length - 1];
   const comparable =
@@ -24,12 +25,12 @@ export function trendSentence(recent: LearnerTest[]): string | null {
 }
 
 /** A score as a teacher reads it, or nothing when the test was recorded without counts. */
-export function scoreText(correct: number | null, outOf: number | null): string {
+export function scoreText(correct: null | number, outOf: null | number): string {
   return correct === null || outOf === null ? "Taken" : `${correct} of ${outOf}`;
 }
 
 /** The score and band words for a lesson's row; empty until the learner has a band. */
-export function lessonResultText(lesson: Pick<LearnerLesson, "band" | "correct" | "out_of">): { score: string; band: string } {
+export function lessonResultText(lesson: Pick<LearnerLesson, "band" | "correct" | "out_of">): { band: string; score: string; } {
   if (!lesson.band) return { score: "", band: "" };
   return { score: scoreText(lesson.correct, lesson.out_of), band: BAND_LABEL[lesson.band] };
 }
@@ -44,10 +45,10 @@ export const noteHref = (artefactId: string): string =>
 
 /** Where a lesson's revision note stands for the learner. */
 export type RevisionNoteView =
-  | { kind: "to_review"; noteId: string }
   | { kind: "approved" }
-  | { kind: "waiting_for_test" }
-  | { kind: "none" };
+  | { kind: "none" }
+  | { kind: "to_review"; noteId: string }
+  | { kind: "waiting_for_test" };
 
 export function revisionNoteView(lesson: Pick<LearnerLesson, "revision_note" | "revision_note_id">): RevisionNoteView {
   if (lesson.revision_note === "to_review" && lesson.revision_note_id) {

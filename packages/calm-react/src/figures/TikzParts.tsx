@@ -8,8 +8,8 @@ export function FigureBox({ children }: { children: ReactNode }) {
   return <figure className="my-3 flex justify-center">{children}</figure>;
 }
 
-export function DrawnFigure({ src, alt, onError }: { src: string; alt: string; onError: () => void }) {
-  return <img src={src} alt={alt} loading="lazy" decoding="async" className="h-auto max-w-full" onError={onError} />;
+export function DrawnFigure({ src, alt, onError }: { alt: string; onError: () => void; src: string; }) {
+  return <img alt={alt} className="h-auto max-w-full" decoding="async" loading="lazy" src={src} onError={onError} />;
 }
 
 export function FigurePlaceholder() {

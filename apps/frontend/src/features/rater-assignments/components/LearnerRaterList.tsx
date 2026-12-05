@@ -1,5 +1,6 @@
-import { learnerName } from "../lib/slotView";
 import type { H2AssignmentSlot } from "../types";
+
+import { learnerName } from "../lib/slotView";
 import { RaterChips } from "./RaterChips";
 
 export function LearnerRaterList({ slots }: { slots: H2AssignmentSlot[] }) {

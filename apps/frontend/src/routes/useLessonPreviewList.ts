@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { listLessonPreviews, type LessonPreviewFilters } from "@/features/lesson-preview/api";
+import { type LessonPreviewFilters, listLessonPreviews } from "@/features/lesson-preview/api";
 import { usePagedQuery } from "@/shared/api/usePagedQuery";
 import { tableView } from "@/shared/components/data-table/tableView";
 

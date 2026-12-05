@@ -1,14 +1,15 @@
 import { useQueries } from "@tanstack/react-query";
 
+import { useStudyResults } from "@/features/class-evidence/hooks/useStudyResults";
 import { findContent } from "@/features/content/api/content";
 import { useClassContentTypes } from "@/features/content/hooks/useContent";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { usePendingStudentNotes } from "@/features/experiments/hooks/usePendingStudentNotes";
 import { useStudentNotesMade } from "@/features/experiments/hooks/useStudentNotesMade";
-import { useStudyResults } from "@/features/class-evidence/hooks/useStudyResults";
-import { useSessionPlans, type PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
+import { type PlanVersionSummary, useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
+import { importedLearnerCount, noteCounts } from "../lib/learnerEvidence";
 import {
   approvedVersionOf,
   learnerRows,
@@ -17,7 +18,6 @@ import {
   planRow,
   versionsWithMaterials,
 } from "../lib/lessonHome";
-import { importedLearnerCount, noteCounts } from "../lib/learnerEvidence";
 
 /** The class's content made from every version of the plan that has materials, newest first. */
 function useLoadedContent(versions: PlanVersionSummary[]) {
@@ -35,7 +35,7 @@ function useLoadedContent(versions: PlanVersionSummary[]) {
 }
 
 /** What the learners have done for the lesson: their notes, and the results imported for it. */
-function useLearnerEvidence(lessonPeriodId: string, planVersionId: string | null) {
+function useLearnerEvidence(lessonPeriodId: string, planVersionId: null | string) {
   const studyResults = useStudyResults(lessonPeriodId);
   const pending = usePendingStudentNotes(true);
   const made = useStudentNotesMade(true);

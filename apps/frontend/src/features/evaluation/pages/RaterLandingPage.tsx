@@ -1,10 +1,10 @@
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 
-import { NextItemLink } from "../components/NextItemLink";
 import { LandingHeader } from "../components/LandingHeader";
-import { RaterStudyBanner } from "../components/RaterStudyBanner";
+import { NextItemLink } from "../components/NextItemLink";
 import { RaterQueueBody } from "../components/RaterQueueBody";
+import { RaterStudyBanner } from "../components/RaterStudyBanner";
 import { useEvaluationMeta, useWorkQueuePage } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 import { landingLede } from "../services/queueLede";
@@ -25,18 +25,18 @@ export function RaterLandingPage() {
         <LandingHeader>
           <RaterStudyBanner meta={meta.data} />
           <PageHeader
-            title="Review revision notes"
+            action={<NextItemLink label="Continue next item" queue={data} />}
             lede={landingLede(data)}
-            action={<NextItemLink queue={data} label="Continue next item" />}
+            title="Review revision notes"
           />
         </LandingHeader>
       }
     >
       <RaterQueueBody
-        isHydrated={isHydrated}
-        session={session}
-        queue={queue}
         empty="Nothing is ready for review yet. Items appear once a researcher assigns work to you."
+        isHydrated={isHydrated}
+        queue={queue}
+        session={session}
         signedOut="Sign in with your rater account to review revision notes."
       />
     </ListPage>

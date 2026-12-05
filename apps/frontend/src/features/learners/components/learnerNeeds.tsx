@@ -1,5 +1,6 @@
-import { buttonVariants } from "@/shared/components/ui/button";
 import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
+
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import { notesNeedDetail } from "../lib/notesNeed";
@@ -13,7 +14,7 @@ export function learnerNeeds(notesToReview: number, whose: string): NeedsItem[] 
       title: "Personalised notes",
       detail: notesNeedDetail(notesToReview, whose),
       actions: (
-        <Link href="/app/pack-reviews" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href="/app/pack-reviews">
           Review
         </Link>
       ),

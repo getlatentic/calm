@@ -1,10 +1,10 @@
 import type { Hypothesis } from "./experiments";
 
 type ExperimentsPageViewInput = {
-  title: string;
-  hypothesis: Hypothesis | undefined;
-  total: number;
   filterCount: number;
+  hypothesis: Hypothesis | undefined;
+  title: string;
+  total: number;
 };
 
 /** The heading, count line and filter button text of the experiments list. */

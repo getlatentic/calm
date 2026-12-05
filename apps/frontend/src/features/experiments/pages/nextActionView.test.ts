@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WorkflowSnapshot } from "../lib/workflow";
+
 import { resolveNextAction } from "./nextActionView";
 
 const snapshot = (parts: object) => parts as WorkflowSnapshot;

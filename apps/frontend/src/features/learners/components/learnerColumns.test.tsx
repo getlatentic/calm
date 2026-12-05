@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { DataTable } from "@/shared/components/data-table/DataTable";
 
 import type { ClassLearner } from "../types";
+
 import { LEARNER_COLUMNS } from "./learnerColumns";
 
-// jsdom lays nothing out; the virtualizer needs a scroll box with a height to fill.
+// Jsdom lays nothing out; the virtualizer needs a scroll box with a height to fill.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
 });
 afterEach(() => {
-  cleanup();
   vi.restoreAllMocks();
 });
 
@@ -48,7 +48,7 @@ function renderTable(learners: ClassLearner[]) {
   const view = learners.length ? { state: "rows" as const, rows: learners } : { state: "empty" as const, message: "No learners to show." };
   return render(
     <MemoryRouter>
-      <DataTable label="Learners" columns={LEARNER_COLUMNS} view={view} getRowId={(learner) => learner.student_id} />
+      <DataTable columns={LEARNER_COLUMNS} getRowId={(learner) => learner.student_id} label="Learners" view={view} />
     </MemoryRouter>,
   );
 }

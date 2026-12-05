@@ -1,9 +1,11 @@
 import { NoteText } from "@calm/react";
+
 import { Badge } from "@/shared/components/ui/badge";
 
-import { ExpectedAnswer, Misconception, MutedNote, QuestionHeader, QuestionItem, QuestionList, QuestionNumber, Working } from "./ClassworkParts";
-import { questionRows, type MarkView, type QuestionRow } from "./classworkView";
 import type { LearnerClasswork } from "./types";
+
+import { ExpectedAnswer, Misconception, MutedNote, QuestionHeader, QuestionItem, QuestionList, QuestionNumber, Working } from "./ClassworkParts";
+import { type MarkView, type QuestionRow, questionRows } from "./classworkView";
 
 function Mark({ mark }: { mark: MarkView }) {
   return <Badge variant={mark.variant}>{mark.label}</Badge>;

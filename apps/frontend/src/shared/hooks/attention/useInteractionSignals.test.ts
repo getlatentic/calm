@@ -1,6 +1,7 @@
+import type { Session } from "@calm/attention";
+
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
-import type { Session } from "@calm/attention";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { IDLE_MS, useInteractionSignals } from "./useInteractionSignals";

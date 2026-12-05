@@ -7,23 +7,23 @@ import type {
   SchoolSetupWorkspace,
 } from "../types";
 
-export type StepState = "done" | "current" | "todo";
+export type StepState = "current" | "done" | "todo";
 
 export type SetupStep = {
-  n: number;
-  label: string;
-  href: string;
-  state: StepState;
-  /** What the step's marker shows: a tick once done, its number otherwise. */
-  marker: string | number;
   /** An arrow leads to the next step, so every step but the last has one. */
   hasArrow: boolean;
+  href: string;
+  label: string;
+  /** What the step's marker shows: a tick once done, its number otherwise. */
+  marker: number | string;
+  n: number;
+  state: StepState;
 };
 
-type StepInput = Omit<SetupStep, "marker" | "hasArrow">;
+type StepInput = Omit<SetupStep, "hasArrow" | "marker">;
 
 /** The numbered steps above the school-setup tabs. Learners need a class first; only a research manager sees the experiment step. */
-export function setupSteps(input: { schoolId: string; workspaceCount: number; isResearchManager: boolean }): SetupStep[] {
+export function setupSteps(input: { isResearchManager: boolean; schoolId: string; workspaceCount: number; }): SetupStep[] {
   const { schoolId, workspaceCount, isResearchManager } = input;
   const hasWorkspace = workspaceCount > 0;
   const steps: StepInput[] = [
@@ -79,8 +79,8 @@ export type WorkspaceChoices = {
   grades: Option[];
   subjects: Option[];
   teachers: Option[];
-  years: Option[];
   terms: Option[];
+  years: Option[];
 };
 
 const plain = (values: string[]): Option[] => values.map((value) => ({ value, label: value }));

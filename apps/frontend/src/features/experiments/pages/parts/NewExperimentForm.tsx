@@ -4,11 +4,12 @@ import { Button } from "@/shared/components/ui/button";
 import { numbered } from "@/shared/lib/numbered";
 import { Link } from "@/shared/router";
 
+import type { NewExperimentForm as PageState } from "../useNewExperimentForm";
+
 import {
   STEPS_PREFILLED_STUDY,
   STEPS_WITH_STUDY,
 } from "../newExperimentOptions";
-import type { NewExperimentForm as PageState } from "../useNewExperimentForm";
 import {
   ChosenStudy,
   LessonChoice,
@@ -55,7 +56,7 @@ function LessonNote({ noLessons }: { noLessons: boolean }) {
         This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to
         study. Pick a workspace with a mapped curriculum (e.g. a JSS1 Mathematics research
         class), or map subtopics to its scheme of work in{" "}
-        <Link href="/admin/schools" className="font-semibold underline">
+        <Link className="font-semibold underline" href="/admin/schools">
           Setup
         </Link>
         .
@@ -85,7 +86,7 @@ export function NewExperimentForm({ page }: { page: PageState }) {
         <LessonNote noLessons={page.workspaceHasNoLessons} />
         {page.createError && <ErrorText className="md:col-span-2">{page.createError}</ErrorText>}
         <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-          <Button type="submit" isLoading={page.creating} disabled={cannotCreate}>
+          <Button disabled={cannotCreate} isLoading={page.creating} type="submit">
             Create experiment
           </Button>
           <TextLink href="/research">Back to research</TextLink>

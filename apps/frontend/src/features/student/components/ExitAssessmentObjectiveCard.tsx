@@ -1,12 +1,12 @@
 import type { UseFormReturn } from "react-hook-form";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
-import {
-  SurveyScaleSelect,
-  type SurveyScaleOption,
-} from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
+import {
+  type SurveyScaleOption,
+  SurveyScaleSelect,
+} from "@/features/student/components/SurveyScaleSelect";
 import { objectiveTitle } from "@/features/student/lib/exitAssessmentRows";
 
 import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
@@ -39,10 +39,10 @@ export function ExitAssessmentObjectiveCard({
   surveyIndex,
   form,
 }: {
+  form: UseFormReturn<AssessmentFormValues>;
   objective: ExitAssessmentObjective;
   objectiveNumber: number;
   surveyIndex: number;
-  form: UseFormReturn<AssessmentFormValues>;
 }) {
   const title = objectiveTitle(objective);
   return (
@@ -55,14 +55,14 @@ export function ExitAssessmentObjectiveCard({
         <SurveyScaleSelect
           form={form}
           name={`survey.${surveyIndex}.confidence`}
-          question="How sure are you that you can do this by yourself?"
           options={CONFIDENCE_OPTIONS}
+          question="How sure are you that you can do this by yourself?"
         />
         <SurveyScaleSelect
           form={form}
           name={`survey.${surveyIndex}.perceived_difficulty`}
-          question="How difficult was this for you?"
           options={DIFFICULTY_OPTIONS}
+          question="How difficult was this for you?"
         />
       </SurveyStack>
     </Panel>

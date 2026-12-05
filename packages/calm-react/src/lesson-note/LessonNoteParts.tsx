@@ -4,7 +4,7 @@ export function StepActivities({ children }: { children: ReactNode }) {
   return <ul className="space-y-1 border-l-2 border-border pl-3 text-sm italic text-muted-foreground">{children}</ul>;
 }
 
-export function Activity({ who, children }: { who: string; children: ReactNode }) {
+export function Activity({ who, children }: { children: ReactNode; who: string; }) {
   return (
     <li>
       <span className="font-semibold not-italic">{who}: </span>
@@ -15,20 +15,20 @@ export function Activity({ who, children }: { who: string; children: ReactNode }
 
 export function SwitchGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="inline-flex rounded-full border border-border p-0.5" role="group" aria-label="Note layout">
+    <div aria-label="Note layout" className="inline-flex rounded-full border border-border p-0.5" role="group">
       {children}
     </div>
   );
 }
 
-export function SwitchButton({ selected, onSelect, children }: { selected: boolean; onSelect: () => void; children: ReactNode }) {
+export function SwitchButton({ selected, onSelect, children }: { children: ReactNode; onSelect: () => void; selected: boolean; }) {
   const tone = selected ? "bg-primary text-card" : "text-muted-foreground";
   return (
     <button
-      type="button"
       aria-pressed={selected}
-      onClick={onSelect}
       className={`rounded-full px-3 py-1 text-xs font-semibold ${tone}`}
+      type="button"
+      onClick={onSelect}
     >
       {children}
     </button>

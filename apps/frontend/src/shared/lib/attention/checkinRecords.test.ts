@@ -1,4 +1,5 @@
 import type { AnySessionEvent } from "@calm/attention";
+
 import { describe, expect, it } from "vitest";
 
 import { readCheckins } from "./checkinRecords";

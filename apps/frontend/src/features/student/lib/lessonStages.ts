@@ -1,12 +1,12 @@
 import type { SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 
-export type StageState = "done" | "now" | "waiting" | "locked";
+export type StageState = "done" | "locked" | "now" | "waiting";
 
 export type Stage = {
-  title: string;
+  action?: { href: string; label: string };
   detail: string;
   state: StageState;
-  action?: { href: string; label: string };
+  title: string;
 };
 
 const ASSESSMENT_TITLE = "Take the assessment";

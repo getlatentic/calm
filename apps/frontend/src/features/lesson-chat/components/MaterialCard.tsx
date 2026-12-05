@@ -3,6 +3,7 @@ import { ButtonRow } from "@/shared/components/ui/ButtonRow";
 import { MutedText } from "@/shared/components/ui/Text";
 
 import type { Material } from "../lib/attachments";
+
 import { materialState } from "../lib/materialState";
 import { ApprovalBadge } from "./ApprovalBadge";
 
@@ -13,8 +14,8 @@ export function MaterialCard({
   onChange,
 }: {
   material: Material;
-  onOpen: () => void;
   onChange: () => void;
+  onOpen: () => void;
 }) {
   const isApproved = material.approvedVersion !== null;
   return (
@@ -26,11 +27,11 @@ export function MaterialCard({
         <h3 className="mr-auto text-sm font-semibold text-foreground">{material.label}</h3>
         <ApprovalBadge approved={isApproved} />
       </header>
-      <MutedText size="xs" className="mt-0.5">
+      <MutedText className="mt-0.5" size="xs">
         {materialState(material)}
       </MutedText>
-      <ButtonRow spacing="close" className="mt-2">
-        <Button size="xs" variant="outline" onClick={onOpen} data-testid={`open-${material.contentId}`}>
+      <ButtonRow className="mt-2" spacing="close">
+        <Button data-testid={`open-${material.contentId}`} size="xs" variant="outline" onClick={onOpen}>
           Open
         </Button>
         <Button size="xs" variant="ghost" onClick={onChange}>

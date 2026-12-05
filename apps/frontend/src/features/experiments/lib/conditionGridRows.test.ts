@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentConditionRun } from "./experiments";
+
 import { conditionGridRows } from "./conditionGridRows";
 
-const run = (code: string, status: string, artefact: string | null = null) =>
+const run = (code: string, status: string, artefact: null | string = null) =>
   ({ condition_run_id: `${code}-${status}`, condition_code: code, status, artefact_id: artefact }) as ExperimentConditionRun;
 
 const context = { experimentBaseHref: "/x", c4Approved: false };

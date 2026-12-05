@@ -1,17 +1,18 @@
-import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 import { ReviewNoteSection } from "@calm/react";
+
+import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 
 /** A student's rendered revision note (the post-class review pack manifest). */
 export type ReviewNoteManifest = {
   artefact_id: string;
+  grade?: null | string;
   plan_version_id: string;
-  subject?: string | null;
-  grade?: string | null;
-  topic?: string | null;
-  subtopic?: string | null;
-  term?: string | null;
-  week?: number | null;
   steps: ReviewNoteSection[];
+  subject?: null | string;
+  subtopic?: null | string;
+  term?: null | string;
+  topic?: null | string;
+  week?: null | number;
 };
 
 /** Fetch a revision note by artefact id. */

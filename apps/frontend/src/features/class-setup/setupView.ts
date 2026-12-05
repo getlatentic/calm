@@ -4,19 +4,19 @@ import type { Curriculum } from "./api";
 
 /** What the setup page shows: why it cannot yet, or the form. */
 export type SetupView =
+  | { classes: WorkspaceClass[]; curricula: Curriculum[]; kind: "form"; workspaceId: string; }
   | { kind: "failed" }
   | { kind: "loading" }
   | { kind: "needsOwner" }
-  | { kind: "noCurriculum" }
-  | { kind: "form"; workspaceId: string; curricula: Curriculum[]; classes: WorkspaceClass[] };
+  | { kind: "noCurriculum" };
 
 export function resolveSetupView(input: {
-  failed: boolean;
-  workspacesLoaded: boolean;
   curricula: Curriculum[] | undefined;
+  failed: boolean;
   /** The workspace the person owns, when they own one. */
-  ownedId: string | null;
-  teaching: { classes: WorkspaceClass[] } | undefined;
+  ownedId: null | string;
+  teaching: undefined | { classes: WorkspaceClass[] };
+  workspacesLoaded: boolean;
 }): SetupView {
   if (input.failed) return { kind: "failed" };
   if (!input.workspacesLoaded || !input.curricula) return { kind: "loading" };

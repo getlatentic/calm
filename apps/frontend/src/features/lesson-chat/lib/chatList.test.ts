@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LessonChat } from "../api/lessonChats";
+
 import { ago, byRecent, chatSubtitle, lessonChatName } from "./chatList";
 
 const NOW = Date.parse("2026-11-21T12:00:00Z");

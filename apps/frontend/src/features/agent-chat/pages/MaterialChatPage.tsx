@@ -3,8 +3,8 @@ import { useState } from "react";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { ChatLayout } from "../components/ChatLayout";
-import { MaterialComposer, MaterialThread } from "../components/MaterialThread";
 import { MaterialPane } from "../components/MaterialPane";
+import { MaterialComposer, MaterialThread } from "../components/MaterialThread";
 import { useMaterialChat } from "../hooks/useMaterialChat";
 import { readAsk } from "../lib/chatRequest";
 import { paneStatus } from "../lib/chatViews";
@@ -26,6 +26,6 @@ export function MaterialChatPage({ lessonPeriodId, type }: { lessonPeriodId: str
     arriving,
   };
 
-  if (chat.isLoading) return <PageSkeleton label="Opening the chat" className="p-6" />;
+  if (chat.isLoading) return <PageSkeleton className="p-6" label="Opening the chat" />;
   return <ChatLayout {...layout} />;
 }

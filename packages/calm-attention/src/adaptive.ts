@@ -1,6 +1,7 @@
 import type { Decider, Verdict } from "./decider";
 import type { GazeFeatures } from "./events";
 import type { LearnerModel } from "./learner";
+
 import { featureVector, probability } from "./logistic";
 
 export const ADAPTIVE_VERSION = "adaptive-0.1";

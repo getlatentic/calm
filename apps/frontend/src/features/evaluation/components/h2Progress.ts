@@ -12,7 +12,7 @@ export const H2_BLOCKED_MESSAGE = "Finish every candidate's section scores befor
 export type H2Candidate = H2PacketDetail["candidates"][number];
 export type H2Section = H2PacketDetail["sections"][number];
 
-export type H2Step = { kind: "section"; index: number; section: H2Section } | { kind: "final" };
+export type H2Step = { index: number; kind: "section"; section: H2Section } | { kind: "final" };
 
 export const orderedCandidates = (detail: H2PacketDetail): H2Candidate[] =>
   [...detail.candidates].sort((a, b) => a.display_order - b.display_order);

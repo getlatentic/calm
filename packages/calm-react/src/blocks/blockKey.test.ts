@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { blockKey } from "./blockKey";
 import type { ContentBlock } from "./lesson-schema";
+
+import { blockKey } from "./blockKey";
 
 const block = (id?: string) => ({ type: "explanation", id, content: "" }) as unknown as ContentBlock;
 

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { LessonIntro } from "./LessonIntro";
 
-afterEach(cleanup);
 
 const toMake = ["slide-deck", "lesson-note", "class-test", "exam-questions", "flashcards"].map((type) => ({
   type,

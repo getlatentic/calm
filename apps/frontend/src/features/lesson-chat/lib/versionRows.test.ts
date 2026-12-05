@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { MaterialVersion } from "../api/versions";
+
 import { versionRows } from "./versionRows";
 
-const v = (number: number, based_on: number | null, left_out: number[] = []): MaterialVersion => ({
+const v = (number: number, based_on: null | number, left_out: number[] = []): MaterialVersion => ({
   number,
   based_on,
   created_at: null,

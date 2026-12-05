@@ -1,20 +1,22 @@
 import type { ReactElement } from "react";
-import { assertNever } from "@/shared/lib/assertNever";
+
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { TabBar } from "@/shared/components/ui/TabBar";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import type { LearnerProfile } from "../types";
 
 import { LearnerDetails } from "../components/LearnerDetails";
 import { LearnerHeader } from "../components/LearnerHeader";
-import { Notice, PageStack } from "../components/LearnerParts";
 import { LearnerOverview } from "../components/LearnerOverview";
+import { Notice, PageStack } from "../components/LearnerParts";
 import { LearnerLessons } from "../components/LearnerResults";
 import { LearnersPanel } from "../components/LearnersPanel";
 import { useLearnerResults } from "../hooks/useLearnerResults";
 import { useOpenLearner } from "../hooks/useOpenLearner";
 import { firstNameOf, learnerTabLinks } from "../lib/learnerPage";
 import { resolveLearnerResultsView, type ResultsTab } from "../lib/learnerResultsView";
-import type { LearnerProfile } from "../types";
 
 export const LEARNER_TABS = [
   { tab: "overview", label: "Overview" },
@@ -24,18 +26,18 @@ export const LEARNER_TABS = [
 
 export type LearnerTab = (typeof LEARNER_TABS)[number]["tab"];
 
-function LearnerResultsTab({ learnerId, tab, firstName }: { learnerId: string; tab: ResultsTab; firstName: string }): ReactElement | null {
+function LearnerResultsTab({ learnerId, tab, firstName }: { firstName: string; learnerId: string; tab: ResultsTab; }): null | ReactElement {
   const results = useLearnerResults(learnerId);
   const view = resolveLearnerResultsView({ tab, isError: results.isError, results: results.data });
   switch (view.kind) {
-    case "unavailable":
-      return <Notice>Results are not available for this learner in this class.</Notice>;
-    case "loading":
-      return null;
     case "lessons":
       return <LearnerLessons lessons={view.lessons} />;
+    case "loading":
+      return null;
     case "overview":
-      return <LearnerOverview overview={view.overview} studentId={learnerId} firstName={firstName} />;
+      return <LearnerOverview firstName={firstName} overview={view.overview} studentId={learnerId} />;
+    case "unavailable":
+      return <Notice>Results are not available for this learner in this class.</Notice>;
     default:
       return assertNever(view);
   }
@@ -47,17 +49,17 @@ function LearnerTabContent({
   learner,
   firstName,
 }: {
+  firstName: string;
+  learner: LearnerProfile | undefined;
   learnerId: string;
   tab: LearnerTab;
-  learner: LearnerProfile | undefined;
-  firstName: string;
-}): ReactElement | null {
+}): null | ReactElement {
   switch (tab) {
     case "details":
       return learner ? <LearnerDetails learner={learner} /> : null;
-    case "overview":
     case "lessons":
-      return <LearnerResultsTab learnerId={learnerId} tab={tab} firstName={firstName} />;
+    case "overview":
+      return <LearnerResultsTab firstName={firstName} learnerId={learnerId} tab={tab} />;
     default:
       return assertNever(tab);
   }
@@ -71,10 +73,10 @@ export function LearnerDetailPage({ learnerId, tab }: { learnerId: string; tab: 
   return (
     <WorkspacePage panel={<LearnersPanel notesToReview={notesToReview} whose={whose} />}>
       <PageStack>
-        <LearnerHeader name={name} line={line} band={band} />
+        <LearnerHeader band={band} line={line} name={name} />
         <TabBar label="Learner" tabs={tabLinks} />
         {isError && <ErrorMessage>The learner did not load. Refresh to try again.</ErrorMessage>}
-        <LearnerTabContent learnerId={learnerId} tab={tab} learner={learner} firstName={firstNameOf(name)} />
+        <LearnerTabContent firstName={firstNameOf(name)} learner={learner} learnerId={learnerId} tab={tab} />
       </PageStack>
     </WorkspacePage>
   );

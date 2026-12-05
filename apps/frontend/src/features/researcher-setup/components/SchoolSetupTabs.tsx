@@ -13,12 +13,12 @@ const tabs: { id: SchoolSetupTab; label: string }[] = [
   { id: "learners", label: "Learners" },
 ];
 
-function TabLink({ href, active, children }: { href: string; active: boolean; children: string }) {
+function TabLink({ href, active, children }: { active: boolean; children: string; href: string; }) {
   const state = active
     ? "border-primary text-foreground"
     : "border-transparent text-muted-foreground hover:text-foreground";
   return (
-    <Link href={href} className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${state}`}>
+    <Link className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${state}`} href={href}>
       {children}
     </Link>
   );
@@ -34,7 +34,7 @@ export function SchoolSetupTabs({ activeTab, schoolId }: SchoolSetupTabsProps) {
   return (
     <nav className="flex flex-wrap gap-6 border-b border-border text-sm">
       {links.map((tab) => (
-        <TabLink key={tab.id} href={tab.href} active={tab.active}>
+        <TabLink key={tab.id} active={tab.active} href={tab.href}>
           {tab.label}
         </TabLink>
       ))}

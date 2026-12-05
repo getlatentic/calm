@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Overline } from "@/shared/components/ui/Overline";
 import { Stack } from "@/shared/components/ui/Layout";
+import { Overline } from "@/shared/components/ui/Overline";
 
 import type { FieldChange } from "../lib/planDiff";
 
@@ -10,9 +10,9 @@ function Words({
   tone,
   children,
 }: {
-  side: "Before" | "After";
-  tone: "removed" | "added";
   children: ReactNode;
+  side: "After" | "Before";
+  tone: "added" | "removed";
 }) {
   const removed = tone === "removed";
   const boxClass = removed ? "bg-destructive/10 px-3 py-2" : "bg-success/10 px-3 py-2";

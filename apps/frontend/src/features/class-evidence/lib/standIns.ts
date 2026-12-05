@@ -1,5 +1,6 @@
-import { BAND_LABEL } from "@/features/learners/lib/bands";
 import type { ClassBand } from "@/features/learners/types";
+
+import { BAND_LABEL } from "@/features/learners/lib/bands";
 
 import type { StudyLearnerResult } from "../api/studyResults";
 
@@ -14,7 +15,7 @@ const BAND_ORDER: ClassBand[] = ["extend", "reinforce", "remediate"];
  * study learner from a different band while there are bands left, then the rest in turn.
  */
 export function suggestStandIns(
-  classLearners: { student_id: string; full_name: string; answered: boolean }[],
+  classLearners: { answered: boolean; full_name: string; student_id: string; }[],
   studyLearners: StudyLearnerResult[],
   count = 3,
 ): StandInPair[] {
@@ -34,12 +35,12 @@ export function suggestStandIns(
 }
 
 /** The class learners a stand-in can be made for, as choices. */
-export function learnerOptions(free: { student_id: string; full_name: string }[]): { value: string; label: string }[] {
+export function learnerOptions(free: { full_name: string; student_id: string; }[]): { label: string; value: string; }[] {
   return free.map((learner) => ({ value: learner.student_id, label: learner.full_name }));
 }
 
 /** The study learners whose marks can be taken, each with their band and score. */
-export function studyOptions(studyLearners: StudyLearnerResult[]): { value: string; label: string }[] {
+export function studyOptions(studyLearners: StudyLearnerResult[]): { label: string; value: string; }[] {
   return studyLearners.map((learner) => ({
     value: learner.student_id,
     label: `${learner.full_name} · ${BAND_LABEL[learner.band]} · ${learner.correct} of ${learner.out_of}`,

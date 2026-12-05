@@ -11,7 +11,7 @@ export function OpsPage() {
     <OpsLayout lede="Whether background work is being run, and by which runners. Refreshes every few seconds.">
       {health.isError && <p className="text-sm text-destructive">The operations API did not answer.</p>}
       {health.data && <QueueSummary health={health.data} />}
-      {health.isLoading && <TableSkeleton label="Loading the queue" headers={["Runner", "Running", "Started"]} rows={2} />}
+      {health.isLoading && <TableSkeleton headers={["Runner", "Running", "Started"]} label="Loading the queue" rows={2} />}
     </OpsLayout>
   );
 }

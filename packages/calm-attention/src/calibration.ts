@@ -20,8 +20,8 @@ export function verificationPoints(width: number, height: number): Point[] {
 }
 
 export type VerificationRun = {
-  target: Point;
   samples: readonly GazeSample[];
+  target: Point;
 }
 
 /** A point needs this many valid samples before its error is trusted. */
@@ -37,7 +37,7 @@ function median(values: number[]): number {
  * Mean distance, in pixels, between where the learner was asked to look and where the estimates
  * fell. Each point uses the median of its samples, so a blink or a lost frame does not skew it.
  */
-export function meanErrorPx(runs: readonly VerificationRun[]): number | null {
+export function meanErrorPx(runs: readonly VerificationRun[]): null | number {
   const errors = runs.flatMap((run) => {
     const valid = run.samples.filter((s) => s.valid);
     if (valid.length < MIN_SAMPLES_PER_POINT) return [];
@@ -49,7 +49,7 @@ export function meanErrorPx(runs: readonly VerificationRun[]): number | null {
   return errors.reduce((a, b) => a + b, 0) / errors.length;
 }
 
-export function qualityFor(meanError: number | null, maxErrorPx: number): GazeQuality {
+export function qualityFor(meanError: null | number, maxErrorPx: number): GazeQuality {
   if (meanError === null) return "missing";
   return meanError <= maxErrorPx ? "valid" : "poor";
 }

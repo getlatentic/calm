@@ -1,21 +1,19 @@
 // @vitest-environment jsdom
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { OPEN_AGENT_EVENT, RightPanel } from "./RightPanel";
 
-afterEach(cleanup);
 
 /** On screen: there, and not in a tab that is hidden. */
 const visible = (text: string): boolean => {
   const found = screen.queryByText(text);
-  return found !== null && found.closest("[hidden]") === null;
+  return found !== null && !found.matches("[hidden], [hidden] *");
 };
 
 const ITEMS = [
@@ -28,7 +26,7 @@ const ITEMS = [
 ];
 
 it("opens on the agent unless the page is a decision", () => {
-  render(<RightPanel needs={ITEMS} agent={<p>Ask me anything</p>} />);
+  render(<RightPanel agent={<p>Ask me anything</p>} needs={ITEMS} />);
 
   expect(visible("Ask me anything")).toBe(true);
   expect(visible("Approve the plan?")).toBe(false);
@@ -37,9 +35,9 @@ it("opens on the agent unless the page is a decision", () => {
 it("opens on needs-you for a decision page and counts what is waiting", () => {
   render(
     <RightPanel
-      needs={ITEMS}
       agent={<p>Ask me anything</p>}
       defaultTab="needs"
+      needs={ITEMS}
     />,
   );
 
@@ -52,7 +50,7 @@ it("opens on needs-you for a decision page and counts what is waiting", () => {
 });
 
 it("keeps both tabs, in the same order, when nothing is waiting", () => {
-  render(<RightPanel needs={[]} agent={<p>Chat</p>} defaultTab="needs" />);
+  render(<RightPanel agent={<p>Chat</p>} defaultTab="needs" needs={[]} />);
 
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
     "Agent",
@@ -62,7 +60,7 @@ it("keeps both tabs, in the same order, when nothing is waiting", () => {
 });
 
 it("switches tabs without losing the other tab's content", () => {
-  render(<RightPanel needs={ITEMS} agent={<p>Chat</p>} defaultTab="needs" />);
+  render(<RightPanel agent={<p>Chat</p>} defaultTab="needs" needs={ITEMS} />);
 
   fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
   expect(screen.getByText("Chat")).toBeTruthy();
@@ -81,7 +79,7 @@ it("lets a decision send the teacher to the agent", () => {
       </button>
     ),
   };
-  render(<RightPanel needs={[item]} agent={<p>Chat</p>} defaultTab="needs" />);
+  render(<RightPanel agent={<p>Chat</p>} defaultTab="needs" needs={[item]} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Ask for changes" }));
 
@@ -91,9 +89,9 @@ it("lets a decision send the teacher to the agent", () => {
 it("brings the agent forward when asked from the page", () => {
   render(
     <RightPanel
-      needs={ITEMS}
       agent={<p>Ask me anything</p>}
       defaultTab="needs"
+      needs={ITEMS}
     />,
   );
   expect(visible("Ask me anything")).toBe(false);
@@ -108,9 +106,9 @@ it("brings the agent forward when asked from the page", () => {
 it("keeps the agent's tab mounted while it is not shown, so its chat keeps what it has", () => {
   render(
     <RightPanel
-      needs={ITEMS}
       agent={<p>Ask me anything</p>}
       defaultTab="needs"
+      needs={ITEMS}
     />,
   );
 

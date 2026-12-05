@@ -10,7 +10,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 export function SmallHint({ children, role, testId }: { children: ReactNode; role?: "status"; testId?: string }) {
   return (
-    <p className="text-xs text-ink-2" role={role} data-testid={testId}>
+    <p className="text-xs text-ink-2" data-testid={testId} role={role}>
       {children}
     </p>
   );

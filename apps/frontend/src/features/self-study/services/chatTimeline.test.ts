@@ -1,4 +1,5 @@
 import type { LessonManifest } from "@calm/attention";
+
 import { describe, expect, it } from "vitest";
 
 import type { CheckinRecord } from "@/shared/lib/attention/checkinRecords";

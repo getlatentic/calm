@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { SidebarGroup, SidebarMenu, SidebarMenuItem } from "@/shared/components/ui/sidebar";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 
 export function TopBar({ children }: { children: ReactNode }) {
   return (
@@ -30,11 +30,11 @@ export function PageSlot({ children }: { children: ReactNode }) {
 }
 
 export function FooterSkeleton() {
-  return <Skeleton className="m-2 h-8 bg-sidebar-accent" aria-hidden="true" />;
+  return <Skeleton aria-hidden="true" className="m-2 h-8 bg-sidebar-accent" />;
 }
 
 export function CrumbsSkeleton() {
-  return <Skeleton className="h-4 w-48" aria-hidden="true" />;
+  return <Skeleton aria-hidden="true" className="h-4 w-48" />;
 }
 
 const LINK_WIDTHS = ["w-24", "w-20", "w-28", "w-16", "w-24", "w-20"];

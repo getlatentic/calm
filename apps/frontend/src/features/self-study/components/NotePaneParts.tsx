@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-export function NoteScroll({ scrollRef, children }: { scrollRef: Ref<HTMLDivElement>; children: ReactNode }) {
+export function NoteScroll({ scrollRef, children }: { children: ReactNode; scrollRef: Ref<HTMLDivElement>; }) {
   return (
     <div ref={scrollRef} className="relative min-w-0 flex-1 bg-bg lg:min-h-0 lg:overflow-y-auto" data-testid="note-pane">
       {children}

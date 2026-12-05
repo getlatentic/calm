@@ -3,11 +3,12 @@ import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
 
-import { barHeight, barWidth } from "../lib/barHeight";
-import { BAND_BADGE, BAND_FILL, BAND_LABEL } from "../lib/bands";
-import { scoreText } from "../lib/learnerResults";
-import { shareOf, trendOf, type Trend } from "../lib/trend";
 import type { ClassLearner, TestScore } from "../types";
+
+import { BAND_BADGE, BAND_FILL, BAND_LABEL } from "../lib/bands";
+import { barHeight, barWidth } from "../lib/barHeight";
+import { scoreText } from "../lib/learnerResults";
+import { shareOf, type Trend, trendOf } from "../lib/trend";
 import { NoRecent, NotTested } from "./LearnerParts";
 
 /** The learner's band from their latest test, or that they have not been tested. */
@@ -33,7 +34,7 @@ export function ScoreBar({ score }: { score: TestScore }) {
   );
 }
 
-const TREND: Record<Trend, { label: string; Icon: typeof ArrowUpIcon; className: string }> = {
+const TREND: Record<Trend, { className: string; Icon: typeof ArrowUpIcon; label: string; }> = {
   up: { label: "Going up", Icon: ArrowUpIcon, className: "text-primary" },
   down: { label: "Going down", Icon: ArrowDownIcon, className: "text-destructive" },
   level: { label: "Holding level", Icon: ArrowRightIcon, className: "text-muted-foreground" },
@@ -42,7 +43,7 @@ const TREND: Record<Trend, { label: string; Icon: typeof ArrowUpIcon; className:
 /** Which way the latest test went, as an arrow with its meaning for screen readers. */
 function TrendArrow({ trend }: { trend: Trend }) {
   const { Icon, label, className } = TREND[trend];
-  return <Icon role="img" aria-label={label} className={cn("size-3.5", className)} />;
+  return <Icon aria-label={label} className={cn("size-3.5", className)} role="img" />;
 }
 
 /** The newest tests as small bars, oldest first, and which way the latest went. */

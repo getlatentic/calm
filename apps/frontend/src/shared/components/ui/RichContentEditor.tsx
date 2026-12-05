@@ -1,14 +1,14 @@
-import { EditorContent, type Editor } from "@tiptap/react";
+import { type Editor, EditorContent } from "@tiptap/react";
 
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useRichContentEditor } from "@/shared/hooks/useRichContentEditor";
 import { cn } from "@/shared/lib/utils";
 
 import { Button } from "./button";
 import { Separator } from "./separator";
 import { Toggle } from "./toggle";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 
-type Mark = { label: string; name: string; className?: string; toggle: (editor: Editor) => void };
+type Mark = { className?: string; label: string; name: string; toggle: (editor: Editor) => void };
 
 const MARKS: Mark[] = [
   { label: "B", name: "bold", toggle: (editor) => editor.chain().focus().toggleBold().run() },
@@ -28,19 +28,19 @@ function Toolbar({ editor }: { editor: Editor }) {
       {MARKS.map((mark) => (
         <Toggle
           key={mark.name}
-          size="sm"
-          pressed={editor.isActive(mark.name)}
           className={cn("text-xs font-semibold text-muted-foreground aria-pressed:bg-accent aria-pressed:text-primary", mark.className)}
+          pressed={editor.isActive(mark.name)}
+          size="sm"
           onMouseDown={cmd(() => mark.toggle(editor))}
         >
           {mark.label}
         </Toggle>
       ))}
-      <Separator orientation="vertical" className="mx-1 h-4" />
+      <Separator className="mx-1 h-4" orientation="vertical" />
       <Button
-        variant="ghost"
-        size="sm"
         className="text-primary"
+        size="sm"
+        variant="ghost"
         onMouseDown={cmd(() =>
           editor.chain().focus().insertContent({ type: "inlineMath", attrs: { latex: "" } }).run()
         )}
@@ -64,16 +64,16 @@ export function RichContentEditor({
   placeholder,
   rows,
 }: {
-  value: string;
   onChange: (markdown: string) => void;
   placeholder?: string;
   /** Approximate visible lines, mapped to a min-height (kept for call-site parity). */
   rows?: number;
+  value: string;
 }) {
   const editor = useRichContentEditor({ value, onChange, placeholder, rows });
 
   if (!editor) {
-    return <Skeleton role="status" aria-label="Loading editor" className="h-10 w-full" />;
+    return <Skeleton aria-label="Loading editor" className="h-10 w-full" role="status" />;
   }
 
   return (

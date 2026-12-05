@@ -1,4 +1,5 @@
 import { ArrowLeftIcon } from "lucide-react";
+
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
 import {
@@ -9,12 +10,12 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/shared/components/ui/breadcrumb";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useLessonScope } from "../hooks/useLessonScope";
-import { resolveCrumbs, type CrumbsView } from "../lib/crumbsView";
-import { assertNever } from "@/shared/lib/assertNever";
+import { type CrumbsView, resolveCrumbs } from "../lib/crumbsView";
 
 function CrumbsBody({ crumbs }: { crumbs: CrumbsView }) {
   switch (crumbs.kind) {
@@ -23,7 +24,7 @@ function CrumbsBody({ crumbs }: { crumbs: CrumbsView }) {
         <>
           {/* On a phone the class crumb is hidden, so a back arrow returns to the lessons. */}
           <BreadcrumbItem className="shrink-0 sm:hidden">
-            <BreadcrumbLink render={<Link href="/app/lessons" aria-label="Back to lessons" />}>
+            <BreadcrumbLink render={<Link aria-label="Back to lessons" href="/app/lessons" />}>
               <ArrowLeftIcon aria-hidden="true" className="size-4" />
             </BreadcrumbLink>
           </BreadcrumbItem>

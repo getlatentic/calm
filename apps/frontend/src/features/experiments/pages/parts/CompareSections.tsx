@@ -1,10 +1,12 @@
 import { SectionCompare } from "@calm/react";
+
 import { Picker } from "@/shared/components/ui/Picker";
 import { Section } from "@/shared/components/ui/Section";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 
-import { bandLabel, h1Label } from "../compareLabels";
 import type { ExperimentCompare } from "../useExperimentCompare";
+
+import { bandLabel, h1Label } from "../compareLabels";
 import { MutedText } from "./Text";
 
 /** Pick one H1 condition to show on one side of the comparison. */
@@ -14,10 +16,10 @@ function ConditionChoice({
   value,
   onChange,
 }: {
-  label: string;
   codes: string[];
-  value: string;
+  label: string;
   onChange: (code: string) => void;
+  value: string;
 }) {
   return (
     <ToggleGroup
@@ -46,24 +48,24 @@ function ClassNotesBody({ compare }: { compare: ExperimentCompare }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <ConditionChoice
-          label="Left"
           codes={compare.h1Codes}
+          label="Left"
           value={compare.h1Left}
           onChange={compare.chooseH1Left}
         />
         <span className="text-sm text-muted-foreground">vs</span>
         <ConditionChoice
-          label="Right"
           codes={compare.h1Codes}
+          label="Right"
           value={compare.h1Right}
           onChange={compare.chooseH1Right}
         />
       </div>
       <SectionCompare
-        leftLabel={leftLabel}
-        rightLabel={rightLabel}
         left={compare.leftManifest}
+        leftLabel={leftLabel}
         right={compare.rightManifest}
+        rightLabel={rightLabel}
       />
     </>
   );
@@ -91,11 +93,11 @@ function LearnerNotesBody({ compare }: { compare: ExperimentCompare }) {
         onChange={compare.chooseLearner}
       />
       <SectionCompare
-        leftLabel="Base (P0)"
-        rightLabel="Personalised (P1)"
-        rightBadge={bandBadge}
         left={band.base}
+        leftLabel="Base (P0)"
         right={band.personalised}
+        rightBadge={bandBadge}
+        rightLabel="Personalised (P1)"
       />
     </>
   );
@@ -104,7 +106,7 @@ function LearnerNotesBody({ compare }: { compare: ExperimentCompare }) {
 /** One learner's base note (P0) against their personalised note (P1). */
 export function LearnerNotesSection({ compare }: { compare: ExperimentCompare }) {
   return (
-    <Section title="Learner revision notes" aside="Each learner's P0 against their P1">
+    <Section aside="Each learner's P0 against their P1" title="Learner revision notes">
       <LearnerNotesBody compare={compare} />
     </Section>
   );

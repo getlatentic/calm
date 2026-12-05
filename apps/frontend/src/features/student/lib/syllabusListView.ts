@@ -1,9 +1,9 @@
 import type { SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 
 export type SyllabusListView =
-  | { kind: "loading" }
   | { kind: "empty" }
-  | { kind: "lessons"; lessons: SyllabusLesson[] };
+  | { kind: "lessons"; lessons: SyllabusLesson[] }
+  | { kind: "loading" };
 
 /** What the syllabus list shows: the wait, the empty notice, or the lessons. */
 export function resolveSyllabusList(lessons: SyllabusLesson[], loading: boolean): SyllabusListView {

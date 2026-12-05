@@ -17,7 +17,7 @@ export function TwoColumns({ children }: { children: ReactNode }) {
   return <div className="grid gap-6 lg:grid-cols-2">{children}</div>;
 }
 
-export function LabelledColumn({ title, children }: { title: string; children: ReactNode }) {
+export function LabelledColumn({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <div className="min-w-0 space-y-2">
       <Subhead>{title}</Subhead>
@@ -26,7 +26,7 @@ export function LabelledColumn({ title, children }: { title: string; children: R
   );
 }
 
-export function LabelledBlock({ title, children }: { title: string; children: ReactNode }) {
+export function LabelledBlock({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <div className="space-y-2 pt-2">
       <Subhead>{title}</Subhead>
@@ -48,9 +48,9 @@ export function Fold({
   tone = "quiet",
   children,
 }: {
+  children: ReactNode;
   summary: ReactNode;
   tone?: keyof typeof FOLD_TRIGGER;
-  children: ReactNode;
 }) {
   return (
     <Collapsible className="text-sm">

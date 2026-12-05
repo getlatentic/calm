@@ -1,13 +1,13 @@
 
 
+import { TableBody, TableCell, TableHead, TableRow } from "@/shared/components/ui/table";
 import { sortedUnique } from "@/shared/lib/sortedText";
+
 import { overallMeans } from "./lessonResults";
-import { Share, bothFavourable, favourable } from "./proportions";
+import { bothFavourable, favourable, Share } from "./proportions";
+import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
 import { formatPercent, part2Rows, type SideView } from "./shareView";
 import { ConditionMean, InstrumentCriterion, LessonResults } from "./types";
-import { TableBody, TableCell, TableHead, TableRow } from "@/shared/components/ui/table";
-
-import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
 
 function Percent({ share }: { share: Share }) {
   return (
@@ -30,8 +30,8 @@ function ShareRows({
   conditions,
   of,
 }: {
-  name: string;
   conditions: string[];
+  name: string;
   of: (condition: string) => ConditionMean | undefined;
 }) {
   const paired = conditions.some((condition) => (of(condition)?.double_rated ?? 0) > 0);
@@ -49,7 +49,7 @@ function ShareRows({
       </TableRow>
       {paired && (
         <TableRow>
-          <TableHead scope="row" className="pl-4 text-left font-normal text-muted-foreground">
+          <TableHead className="pl-4 text-left font-normal text-muted-foreground" scope="row">
             both raters
           </TableHead>
           {cells(bothFavourable)}
@@ -64,8 +64,8 @@ export function FavourableShares({
   results,
   criteria,
 }: {
-  results: LessonResults;
   criteria: InstrumentCriterion[];
+  results: LessonResults;
 }) {
   const conditions = sortedUnique(results.part_1.map((mean) => mean.condition));
   const overall = overallMeans(results.part_1);
@@ -73,19 +73,19 @@ export function FavourableShares({
     results.part_1.find((m) => m.criterion_id === criterionId && m.condition === condition);
   return (
     <ScrollTable>
-      <ColumnHeads label="Scored 4 or 5" columns={conditions} />
+      <ColumnHeads columns={conditions} label="Scored 4 or 5" />
       <TableBody>
         {criteria.map((criterion) => (
           <ShareRows
             key={criterion.id}
-            name={criterion.name}
             conditions={conditions}
+            name={criterion.name}
             of={of(criterion.id)}
           />
         ))}
         <ShareRows
-          name="All criteria"
           conditions={conditions}
+          name="All criteria"
           of={(condition) => overall.get(condition)}
         />
       </TableBody>
@@ -108,12 +108,12 @@ export function Part2Choices({
   results,
   criteria,
 }: {
-  results: LessonResults;
   criteria: InstrumentCriterion[];
+  results: LessonResults;
 }) {
   return (
     <ScrollTable>
-      <ColumnHeads label="Criterion" columns={["P1 better", "Same", "P0 better"]} />
+      <ColumnHeads columns={["P1 better", "Same", "P0 better"]} label="Criterion" />
       <TableBody>
         {part2Rows(results, criteria).map((row) => (
           <TableRow key={row.id}>

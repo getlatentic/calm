@@ -1,8 +1,8 @@
 import { ChevronRightIcon } from "lucide-react";
 
+import { LessonStatus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 import { weekLabel } from "@/features/student/lib/lessonRows";
 import { resolveSyllabusList } from "@/features/student/lib/syllabusListView";
-import { LessonStatus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Badge } from "@/shared/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
@@ -24,7 +24,7 @@ type LessonSyllabusListProps = {
 
 export const LESSON_STATUS: Record<
   LessonStatus,
-  { label: string; variant: "secondary" | "outline" | "success"; hint: string }
+  { hint: string; label: string; variant: "outline" | "secondary" | "success"; }
 > = {
   not_released: { label: "Not open yet", variant: "outline", hint: "Your teacher opens its test after the lesson." },
   open: { label: "Test open", variant: "secondary", hint: "Take the test to get your revision note." },
@@ -40,7 +40,7 @@ function LessonRows({ lessons }: { lessons: SyllabusLesson[] }) {
   return (
     <ItemGroup className="gap-2">
       {rows.map(({ lesson, status, week, href }) => (
-        <Item key={lesson.versionId} variant="outline" render={<Link href={href} />}>
+        <Item key={lesson.versionId} render={<Link href={href} />} variant="outline">
           <ItemContent>
             <ItemDescription>{week}</ItemDescription>
             <ItemTitle>{lesson.title}</ItemTitle>
@@ -60,8 +60,6 @@ function LessonRows({ lessons }: { lessons: SyllabusLesson[] }) {
 export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {
   const view = resolveSyllabusList(lessons, loading);
   switch (view.kind) {
-    case "loading":
-      return <ContentSkeleton label="Loading lessons" />;
     case "empty":
       return (
         <Empty className="border">
@@ -73,6 +71,8 @@ export default function LessonSyllabusList({ lessons, loading = false }: LessonS
       );
     case "lessons":
       return <LessonRows lessons={view.lessons} />;
+    case "loading":
+      return <ContentSkeleton label="Loading lessons" />;
     default:
       return assertNever(view);
   }

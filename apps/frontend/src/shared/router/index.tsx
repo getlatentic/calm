@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ReactNode, Ref } from "react";
+
 import {
   Link as RouterLink,
   useLocation,
@@ -14,18 +15,18 @@ import {
  * react-router directly — this module is the single place the mapping lives.
  */
 
-type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+type LinkProps = {
+  children?: ReactNode;
   /** Destination path — `next/link` calls it `href`; react-router calls it `to`. */
   href: string;
-  replace?: boolean;
-  children?: ReactNode;
   ref?: Ref<HTMLAnchorElement>;
-};
+  replace?: boolean;
+} & AnchorHTMLAttributes<HTMLAnchorElement>;
 
 /** Client-side navigation anchor with the `next/link` prop shape. */
 export function Link({ href, replace, children, ...rest }: LinkProps) {
   return (
-    <RouterLink to={href} replace={replace} {...rest}>
+    <RouterLink replace={replace} to={href} {...rest}>
       {children}
     </RouterLink>
   );

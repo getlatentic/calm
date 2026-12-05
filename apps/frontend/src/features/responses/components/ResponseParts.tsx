@@ -5,11 +5,11 @@ import { cn } from "@/shared/lib/utils";
 
 const GAP = { 2: "space-y-2", 3: "space-y-3", 4: "space-y-4", 5: "space-y-5" } as const;
 
-export function Stack({ gap, children }: { gap: keyof typeof GAP; children: ReactNode }) {
+export function Stack({ gap, children }: { children: ReactNode; gap: keyof typeof GAP; }) {
   return <div className={GAP[gap]}>{children}</div>;
 }
 
-export function StackSection({ gap, children }: { gap: keyof typeof GAP; children: ReactNode }) {
+export function StackSection({ gap, children }: { children: ReactNode; gap: keyof typeof GAP; }) {
   return <section className={GAP[gap]}>{children}</section>;
 }
 
@@ -31,9 +31,9 @@ export function QuestionBox({
   bold,
   children,
 }: {
-  legend: ReactNode;
   bold?: boolean;
   children: ReactNode;
+  legend: ReactNode;
 }) {
   const legendClass = bold ? LEGEND_CLASS.bold : LEGEND_CLASS.plain;
   return (
@@ -69,12 +69,12 @@ export function ModeTab({
   children,
 }: {
   active: boolean;
-  onClick: () => void;
   children: ReactNode;
+  onClick: () => void;
 }) {
   const tone = active ? TAB_TONE.active : TAB_TONE.inactive;
   return (
-    <Button variant="ghost" size="sm" onClick={onClick} className={cn("h-auto rounded-none px-3 py-1 font-semibold", tone)}>
+    <Button className={cn("h-auto rounded-none px-3 py-1 font-semibold", tone)} size="sm" variant="ghost" onClick={onClick}>
       {children}
     </Button>
   );
@@ -84,7 +84,7 @@ export function ScoreList({ children }: { children: ReactNode }) {
   return <ul className="space-y-2">{children}</ul>;
 }
 
-export function ScoreRow({ label, children }: { label: string; children: ReactNode }) {
+export function ScoreRow({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <li className="flex items-center justify-between gap-3 border border-input bg-card px-3 py-2">
       <span className="text-sm text-muted-foreground">{label}</span>

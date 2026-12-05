@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -39,7 +39,6 @@ vi.mock("../components/PlanSourcePicker", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   state.mutate.mockClear();
   state.push.mockClear();
   state.data = undefined;

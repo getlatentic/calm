@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "@/shared/router";
 
 import type { PlanSource } from "../api/reusePlan";
+
 import { pendingChoiceOf, reuseErrorMessage, reuseIsReady } from "../lib/reuseChoice";
 import { useReuseLessonPlan } from "./useReuseLessonPlan";
 
@@ -13,7 +14,7 @@ import { useReuseLessonPlan } from "./useReuseLessonPlan";
 export function useReuseLessonPlanPage(lessonPeriodId: string) {
   const router = useRouter();
   const reuse = useReuseLessonPlan(lessonPeriodId);
-  const [source, setSource] = useState<PlanSource | null>(null);
+  const [source, setSource] = useState<null | PlanSource>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const pending = pendingChoiceOf(reuse.data);
 
@@ -25,7 +26,7 @@ export function useReuseLessonPlanPage(lessonPeriodId: string) {
     isSubmitting: reuse.isPending,
     chooseCurriculum: (objective: string, curriculum: string) =>
       setChosen((now) => ({ ...now, [objective]: curriculum })),
-    pickSource: (next: PlanSource | null) => {
+    pickSource: (next: null | PlanSource) => {
       setSource(next);
       setChosen({});
       reuse.reset();

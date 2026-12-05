@@ -60,7 +60,7 @@ export const assignRaterBundle = async (
   raterId: string,
   includeAudit: boolean
 ) =>
-  apiFetch<{ h1_assigned: number; h2_assigned: number; audit_assigned: number }>(
+  apiFetch<{ audit_assigned: number; h1_assigned: number; h2_assigned: number; }>(
     `/evaluation/experiments/${encodeURIComponent(experimentId)}/assignments/bundle`,
     {
       method: "POST",

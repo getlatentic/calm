@@ -1,10 +1,11 @@
 import type { SubjectSyllabus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
+
 import { lessonStages, type Stage } from "@/features/student/lib/lessonStages";
 
 export type LessonPageView =
+  | { eyebrow: string; kind: "lesson"; stages: Stage[]; title: string; }
   | { kind: "loading" }
-  | { kind: "missing" }
-  | { kind: "lesson"; eyebrow: string; title: string; stages: Stage[] };
+  | { kind: "missing" };
 
 export function findLesson(subjects: readonly SubjectSyllabus[], planVersionId: string): SyllabusLesson | undefined {
   return subjects.flatMap((subject) => subject.lessons).find((lesson) => lesson.versionId === planVersionId);

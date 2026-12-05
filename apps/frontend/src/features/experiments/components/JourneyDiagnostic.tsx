@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ClassTestText } from "@calm/react";
+
 import { Badge } from "@/shared/components/ui/badge";
 
 import { DiagnosticObjectiveQuestions } from "../lib/experiments";
@@ -42,8 +43,8 @@ function ObjectiveQuestions({
   objective,
   children,
 }: {
-  objective: DiagnosticObjectiveQuestions;
   children: ReactNode;
+  objective: DiagnosticObjectiveQuestions;
 }) {
   const heading = objective.objective_text ?? objective.lesson_objective_id;
   return (

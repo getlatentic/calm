@@ -22,8 +22,8 @@ export function ColumnHeads({
   columns,
   labelWidth = "w-2/5",
 }: {
-  label: string;
   columns: string[];
+  label: string;
   labelWidth?: string;
 }) {
   return (
@@ -38,12 +38,12 @@ export function ColumnHeads({
   );
 }
 
-export function RowName({ children, bold = false }: { children: ReactNode; bold?: boolean }) {
+export function RowName({ children, bold = false }: { bold?: boolean; children: ReactNode; }) {
   const className = `align-top font-medium whitespace-normal text-foreground${bold ? " font-semibold" : ""}`;
   return (
     <TableHead
-      scope="row"
       className={className}
+      scope="row"
     >
       {children}
     </TableHead>

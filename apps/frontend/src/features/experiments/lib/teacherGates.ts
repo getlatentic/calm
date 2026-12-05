@@ -4,7 +4,7 @@ import type { ExperimentSummary } from "./experiments";
 const planAccepted = (experiment: ExperimentSummary): boolean =>
   Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
 
-export type AssessmentGateView = { kind: "hidden" } | { kind: "create" } | { kind: "send" };
+export type AssessmentGateView = { kind: "create" } | { kind: "hidden" } | { kind: "send" };
 
 /** Nothing before the plan is accepted or after the assessment is sent; else create, then send. */
 export function resolveAssessmentGate(
@@ -16,8 +16,8 @@ export function resolveAssessmentGate(
 }
 
 export type LessonNoteGateView =
-  | { kind: "hidden" }
   | { kind: "create" }
+  | { kind: "hidden" }
   | { kind: "review"; noteId: string };
 
 /** Nothing until the plan is accepted or once the note is; else create it, then review it. */
@@ -44,10 +44,10 @@ export function basePackBuilding(experiment: ExperimentSummary): boolean {
 }
 
 export type BasePackGateView =
+  | { artefactId: string; kind: "review"; }
+  | { failed: boolean; kind: "create"; }
   | { kind: "hidden" }
-  | { kind: "create"; failed: boolean }
-  | { kind: "preparing" }
-  | { kind: "review"; artefactId: string };
+  | { kind: "preparing" };
 
 /** Create (or re-create) the note, wait for the build, then review it; nothing once accepted. */
 export function resolveBasePackGate(experiment: ExperimentSummary): BasePackGateView {
@@ -63,16 +63,16 @@ export function resolveBasePackGate(experiment: ExperimentSummary): BasePackGate
 }
 
 export type PlanGateView =
-  | { kind: "hidden" }
   | { kind: "author" }
+  | { kind: "draftToAccept" }
   | { kind: "draftToReview" }
-  | { kind: "draftToAccept" };
+  | { kind: "hidden" };
 
 /** Author the plan, then read the draft (on its review page, or accept it here); hidden once accepted. */
 export function resolvePlanGate(input: {
-  planVersionId: string | null | undefined;
-  baselineApprovedBy: string | null | undefined;
+  baselineApprovedBy: null | string | undefined;
   navigateToReviewOnAuthor: boolean;
+  planVersionId: null | string | undefined;
 }): PlanGateView {
   if (input.planVersionId && input.baselineApprovedBy) return { kind: "hidden" };
   if (!input.planVersionId) return { kind: "author" };

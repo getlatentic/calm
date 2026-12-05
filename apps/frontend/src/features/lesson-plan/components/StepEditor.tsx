@@ -8,13 +8,14 @@ import { Input } from "@/shared/components/ui/input";
 import { Row, Stack } from "@/shared/components/ui/Layout";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { FieldLabel } from "./ManualFields";
-import { activityRowsOf, minutesFromInput, type ActivityRow } from "../lib/stepActivities";
 import type { Step } from "./editorTypes";
+
+import { type ActivityRow, activityRowsOf, minutesFromInput } from "../lib/stepActivities";
+import { FieldLabel } from "./ManualFields";
 import { StepBox, WhoDoes } from "./StepParts";
 
 /** A step being edited, with its number for the teacher and whether it was edited. */
-export type StepFields = { step: Step; number: number; isEdited: boolean };
+export type StepFields = { isEdited: boolean; number: number; step: Step; };
 
 /** One party's activities as fields; nothing when that party does none. */
 function ActivityColumn({
@@ -22,9 +23,9 @@ function ActivityColumn({
   rows,
   onActivity,
 }: {
-  title: string;
-  rows: ActivityRow[];
   onActivity: (activityIndex: number, what: string) => void;
+  rows: ActivityRow[];
+  title: string;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -33,8 +34,8 @@ function ActivityColumn({
       {rows.map(({ activity, index, label }) => (
         <Textarea
           key={index}
-          rows={2}
           aria-label={label}
+          rows={2}
           value={activity.what}
           onChange={(event) => onActivity(index, event.target.value)}
         />
@@ -46,18 +47,18 @@ function ActivityColumn({
 const MINUTES_FIELD = { type: "number", min: 1, className: "w-20 shrink-0" } as const;
 
 /** The step's number, title and minutes, and a mark when the teacher has edited it. */
-function StepHeading({ row, onChange }: { row: StepFields; onChange: (change: Partial<Step>) => void }) {
+function StepHeading({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields; }) {
   const { step, number, isEdited } = row;
   const minutesValue = step.estimated_minutes ?? "";
   return (
     <Row gap={2}>
       <span className="text-xs text-muted-foreground/70">{number}</span>
       <Input
-        className="min-w-0 flex-1"
         aria-label={`Step ${number} title`}
+        className="min-w-0 flex-1"
+        placeholder="Step title"
         value={step.title}
         onChange={(event) => onChange({ title: event.target.value })}
-        placeholder="Step title"
       />
       <Input
         {...MINUTES_FIELD}
@@ -70,7 +71,7 @@ function StepHeading({ row, onChange }: { row: StepFields; onChange: (change: Pa
   );
 }
 
-function StepContent({ row, onChange }: { row: StepFields; onChange: (change: Partial<Step>) => void }) {
+function StepContent({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields; }) {
   const contentValue = row.step.content ?? "";
   return (
     <Collapsible>
@@ -79,9 +80,9 @@ function StepContent({ row, onChange }: { row: StepFields; onChange: (change: Pa
       </CollapsibleTrigger>
       <CollapsibleContent>
         <Textarea
-          rows={3}
           aria-label={`Step ${row.number} content`}
           className="mt-2"
+          rows={3}
           value={contentValue}
           onChange={(event) => onChange({ content: event.target.value })}
         />
@@ -96,9 +97,9 @@ export function StepEditor({
   onChange,
   onActivity,
 }: {
-  row: StepFields;
-  onChange: (change: Partial<Step>) => void;
   onActivity: (activityIndex: number, what: string) => void;
+  onChange: (change: Partial<Step>) => void;
+  row: StepFields;
 }) {
   const activities = row.step.activities ?? [];
   const hasActivities = activities.length > 0;
@@ -109,8 +110,8 @@ export function StepEditor({
       <StepHeading row={row} onChange={onChange} />
       {hasActivities && (
         <WhoDoes>
-          <ActivityColumn title="Teacher does" rows={teacherRows} onActivity={onActivity} />
-          <ActivityColumn title="Students do" rows={studentRows} onActivity={onActivity} />
+          <ActivityColumn rows={teacherRows} title="Teacher does" onActivity={onActivity} />
+          <ActivityColumn rows={studentRows} title="Students do" onActivity={onActivity} />
         </WhoDoes>
       )}
       <StepContent row={row} onChange={onChange} />

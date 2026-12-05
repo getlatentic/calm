@@ -14,7 +14,7 @@ export function FailedPage({ children }: { children: ReactNode }) {
   return <main className="py-10 text-sm text-destructive">{children}</main>;
 }
 
-export function AssignmentSection({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function AssignmentSection({ title, children }: { children: ReactNode; title: ReactNode; }) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold text-foreground">{title}</h2>
@@ -23,7 +23,7 @@ export function AssignmentSection({ title, children }: { title: ReactNode; child
   );
 }
 
-export function SlotHeader({ count, children }: { count: ReactNode; children: ReactNode }) {
+export function SlotHeader({ count, children }: { children: ReactNode; count: ReactNode; }) {
   return (
     <header className="flex items-baseline justify-between gap-3">
       {children}
@@ -37,9 +37,9 @@ export function CountedSection({
   count,
   children,
 }: {
-  title: ReactNode;
-  count: ReactNode;
   children: ReactNode;
+  count: ReactNode;
+  title: ReactNode;
 }) {
   return (
     <section className="space-y-3">

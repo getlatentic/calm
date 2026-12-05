@@ -8,7 +8,7 @@ import { clearHeld, dropHeld, holdMessage, readHeld } from "../lib/heldMessages"
  * The class's chats list a lesson from the moment its agent writes, or is spoken to. Returns what
  * to call after she speaks; the list is also refreshed when the agent starts writing.
  */
-export function useChatsRefresh(workspaceId: string | null, writing: boolean) {
+export function useChatsRefresh(workspaceId: null | string, writing: boolean) {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (writing) void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });

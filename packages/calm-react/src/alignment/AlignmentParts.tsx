@@ -11,7 +11,7 @@ const SEGMENT = [
 
 function Tick() {
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0">
+    <svg aria-hidden="true" className="shrink-0" height="14" viewBox="0 0 16 16" width="14">
       <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.75" />
     </svg>
   );
@@ -39,14 +39,14 @@ export function StageItem({ children }: { children: ReactNode }) {
 }
 
 /** The objective as a chip, with the thread running through it to its neighbours. */
-export function ObjectiveChip({ position, children }: { position: number; children: ReactNode }) {
+export function ObjectiveChip({ position, children }: { children: ReactNode; position: number; }) {
   const delay = `${position * 160}ms`;
   return (
     <span className="relative">
       <span
         aria-hidden="true"
-        style={{ animationDelay: delay }}
         className={`calm-thread-segment absolute top-1/2 hidden h-px bg-primary md:block ${SEGMENT[position]}`}
+        style={{ animationDelay: delay }}
       />
       <span className="relative block rounded-sm border border-primary/30 bg-accent px-2.5 py-1.5 font-mono text-[11.5px] leading-snug text-primary">
         {children}

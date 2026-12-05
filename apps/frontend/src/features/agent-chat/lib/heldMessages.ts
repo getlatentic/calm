@@ -6,7 +6,7 @@ import { chatStoreKey } from "./chatPaths";
 
 const key = (lessonId: string, type?: string) => `${chatStoreKey(lessonId, type)}.held`;
 
-function store(): Storage | null {
+function store(): null | Storage {
   try {
     return window.sessionStorage;
   } catch {

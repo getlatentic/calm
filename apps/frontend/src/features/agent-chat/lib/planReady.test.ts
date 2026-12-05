@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import { planHeldLine, planReadyLine } from "./planReady";
 
-const step = (minutes: number | null) => ({ step_id: `s${minutes}`, title: "Step", duration_minutes: minutes }) as never;
+const step = (minutes: null | number) => ({ step_id: `s${minutes}`, title: "Step", duration_minutes: minutes }) as never;
 
 it("says what the written plan holds", () => {
   expect(

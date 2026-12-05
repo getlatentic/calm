@@ -28,7 +28,7 @@ export function executionFailed(execution: ExperimentExecution): boolean {
  * User-facing reason for a failed execution, from the structured category.
  * Returns null when the execution didn't fail (so callers can branch on it).
  */
-export function executionErrorMessage(execution: ExperimentExecution): string | null {
+export function executionErrorMessage(execution: ExperimentExecution): null | string {
   if (!executionFailed(execution)) return null;
   const category = execution.error_category ?? "";
   return CATEGORY_MESSAGE[category] ?? "This run didn't complete. See technical details below.";
@@ -41,7 +41,7 @@ export function executionErrorMessage(execution: ExperimentExecution): string | 
  * not a structured category — so we pattern-match the common causes into plain
  * language. The raw text stays available behind a "details" disclosure.
  */
-export function conditionErrorSummary(raw: string | null | undefined): string {
+export function conditionErrorSummary(raw: null | string | undefined): string {
   if (!raw) return "This condition's generation failed.";
   const lower = raw.toLowerCase();
   if (/cannot connect|connection|timed out|timeout|ssl|unreachable|getaddrinfo|nodename/.test(lower)) {

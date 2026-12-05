@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { EvaluationRating, H1PacketDetail } from "../types";
@@ -9,7 +9,6 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("@/shared/router", () => ({ useRouter: () => router }));
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 
@@ -72,7 +71,7 @@ it("saves a new rating and then reads as saved, keeping the comment on screen", 
   fireEvent.click(screen.getAllByRole("button", { name: "3 Adequate" })[1]);
   fireEvent.click(screen.getByRole("button", { name: /Add comments/ }));
   fireEvent.change(screen.getByPlaceholderText("Strengths"), { target: { value: "Clear steps." } });
-  await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());
+  expect(await screen.findByText("Unsaved changes")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Save rating" }));
 
@@ -81,7 +80,7 @@ it("saves a new rating and then reads as saved, keeping the comment on screen", 
       expect.objectContaining({ rubric_scores: { accuracy: 4, clarity: 3 } })
     )
   );
-  await waitFor(() => expect(screen.getByText(/^Saved at/)).toBeTruthy());
+  expect(await screen.findByText(/^Saved at/)).toBeTruthy();
   expect(screen.queryByText("Unsaved changes")).toBeNull();
   expect((screen.getByPlaceholderText("Strengths") as HTMLTextAreaElement).value).toBe(
     "Clear steps."
@@ -146,15 +145,13 @@ it("saves and moves on to the next note, then offers to open it again", async ()
   );
 
   scoreBoth();
-  await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());
+  expect(await screen.findByText("Unsaved changes")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Save & open next revision note" }));
 
   await waitFor(() => expect(router.push).toHaveBeenCalledWith("/next"));
-  await waitFor(() =>
-    expect(
-      screen.getByText("This rating is saved. Open the next revision note when you are ready.")
-    ).toBeTruthy()
-  );
+  expect(
+      await screen.findByText("This rating is saved. Open the next revision note when you are ready.")
+    ).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Open next revision note" }));
   await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
@@ -180,7 +177,7 @@ it("sends the detail of 'other' only while 'other' is ticked", async () => {
 
   await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   const [{ notes }] = onSubmit.mock.calls[0] as unknown as [
-    { notes: { major_issues: string[]; major_issue_other?: string } },
+    { notes: { major_issue_other?: string; major_issues: string[]; } },
   ];
   expect(notes.major_issues).toEqual(["wrong"]);
   expect(notes.major_issue_other).toBeUndefined();

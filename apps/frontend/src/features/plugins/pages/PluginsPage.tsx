@@ -9,13 +9,14 @@ import { tableView } from "@/shared/components/data-table/tableView";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { TabBar } from "@/shared/components/ui/TabBar";
 
+import type { GeneratorRow, PluginFiles } from "../types";
+
 import { FolderPicker } from "../components/FolderPicker";
 import { generatorColumns } from "../components/generatorColumns";
 import { pluginColumns } from "../components/pluginColumns";
 import { Problems } from "../components/Problems";
 import { useGeneratorPage, useInstallPlugin, usePluginPage } from "../hooks/usePlugins";
 import { problemsOf } from "../lib/problems";
-import type { GeneratorRow, PluginFiles } from "../types";
 
 const TABS = [
   { href: "/research/plugins", label: "Plugins", tab: "plugins" },
@@ -42,7 +43,7 @@ function PluginsTable({ onProblems }: { onProblems: (problems: string[]) => void
   const total = query.data?.total ?? 0;
   return (
     <>
-      <DataTable label="Plugins" columns={pluginColumns({ labels, onProblems })} view={view} getRowId={(plugin) => plugin.name} />
+      <DataTable columns={pluginColumns({ labels, onProblems })} getRowId={(plugin) => plugin.name} label="Plugins" view={view} />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
   );
@@ -66,10 +67,10 @@ function GeneratorsTable({ onProblems }: { onProblems: (problems: string[]) => v
   return (
     <>
       <DataTable
-        label="Generators"
         columns={generatorColumns({ onChoose: makeDefault, busy: choose.isPending })}
-        view={view}
         getRowId={(generator) => `${generator.type}:${generator.level}:${generator.ref}`}
+        label="Generators"
+        view={view}
       />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
@@ -97,18 +98,18 @@ export function PluginsPage({ tab }: { tab: Tab }) {
       header={
         <div className="flex shrink-0 flex-col gap-4">
           <PageHeader
-            title="Plugins"
-            lede={LEDE[tab]}
             action={
               <FolderPicker
+                busy={install.isPending}
                 label="Add a plugin"
                 variant="default"
-                busy={install.isPending}
                 onPick={{ files: installFrom, problem: (problem) => setProblems([problem]) }}
               />
             }
+            lede={LEDE[tab]}
+            title="Plugins"
           />
-          <Problems title="Nothing was changed." lines={problems} onClose={() => setProblems([])} />
+          <Problems lines={problems} title="Nothing was changed." onClose={() => setProblems([])} />
           <TabBar label="Plugins" tabs={tabs} />
         </div>
       }

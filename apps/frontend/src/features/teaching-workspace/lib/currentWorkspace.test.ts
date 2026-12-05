@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TeachingWorkspace } from "../types";
+
 import { currentWorkspaceOf, selectedWorkspaceId } from "./currentWorkspace";
 
 const workspace = (id: string, is_primary = false) => ({ id, is_primary }) as unknown as TeachingWorkspace;

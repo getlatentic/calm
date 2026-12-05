@@ -2,6 +2,7 @@ import { Stack } from "@/shared/components/ui/Layout";
 import { Overline, OverlineSection } from "@/shared/components/ui/Overline";
 
 import type { PlanOutline } from "../hooks/useDraftingProgress";
+
 import { TitleBar } from "./PlanParts";
 import {
   WritingBadge,
@@ -18,8 +19,8 @@ export function PlanWriting({
   title,
   outline,
 }: {
+  outline: null | PlanOutline;
   title: string;
-  outline: PlanOutline | null;
 }) {
   const objectives = outline?.objectives ?? [];
   const steps = outline?.steps ?? [];
@@ -27,22 +28,22 @@ export function PlanWriting({
   const hasSteps = steps.length > 0;
   const rows = steps.map((step, index) => ({ step, number: index + 1, key: `${index}-${step.title}` }));
   return (
-    <Stack gap={5} as="section" label="Writing the plan">
-      <TitleBar title={title} subtitle="Writing the plan" aside={<WritingBadge />} />
+    <Stack as="section" gap={5} label="Writing the plan">
+      <TitleBar aside={<WritingBadge />} subtitle="Writing the plan" title={title} />
       {hasObjectives && (
         <OverlineSection label="Objectives" title="Objectives">
           <WrittenObjectives objectives={objectives} />
         </OverlineSection>
       )}
-      <Stack gap={2} as="section" label="Steps">
+      <Stack as="section" gap={2} label="Steps">
         {hasSteps && <Overline>Steps</Overline>}
         <WritingSteps>
           {rows.map(({ step, number, key }) => (
             <WrittenStep
               key={key}
+              minutes={step.minutes}
               number={number}
               title={step.title}
-              minutes={step.minutes}
             />
           ))}
         </WritingSteps>

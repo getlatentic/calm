@@ -6,12 +6,12 @@ type RowAction = NonNullable<HomeRow["action"]>;
 
 /** How a lesson-home line is drawn: with a make button, a link button, a chevron link, or plainly. */
 export type HomeRowDrawing =
-  | { kind: "create"; row: HomeRow; planVersionId: string }
-  | { kind: "action"; row: HomeRow; action: RowAction }
-  | { kind: "link"; row: HomeRow; href: string }
+  | { action: RowAction; kind: "action"; row: HomeRow; }
+  | { href: string; kind: "link"; row: HomeRow; }
+  | { kind: "create"; planVersionId: string; row: HomeRow; }
   | { kind: "plain"; row: HomeRow };
 
-export function homeRowDrawingOf(row: HomeRow, planVersionId: string | null): HomeRowDrawing {
+export function homeRowDrawingOf(row: HomeRow, planVersionId: null | string): HomeRowDrawing {
   if (row.create && planVersionId) return { kind: "create", row, planVersionId };
   if (row.action) return { kind: "action", row, action: row.action };
   if (row.href) return { kind: "link", row, href: row.href };
@@ -19,7 +19,7 @@ export function homeRowDrawingOf(row: HomeRow, planVersionId: string | null): Ho
 }
 
 /** Where the making of a material stands. */
-export type MakingProgress = "writing" | "stopped" | "idle";
+export type MakingProgress = "idle" | "stopped" | "writing";
 
 export function makingProgressOf(isPending: boolean, failed: boolean): MakingProgress {
   if (isPending) return "writing";

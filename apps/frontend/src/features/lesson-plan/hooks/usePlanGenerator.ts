@@ -1,12 +1,14 @@
+import { LessonStepStructured } from "@calm/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "@/shared/api/client";
-import { runJob, type JobAccepted } from "@/shared/api/jobs";
+
 import {
   approveLessonPlan,
   closeLessonPlan,
   generateContent,
 } from "@/features/content/api/content";
-import { LessonStepStructured } from "@calm/react";
+import { apiFetch } from "@/shared/api/client";
+import { type JobAccepted, runJob } from "@/shared/api/jobs";
+
 import type { FormValues } from "../schemas";
 
 
@@ -15,69 +17,69 @@ export type GenerateRequest = Pick<FormValues, "session_id" | "teacher_id">;
 
 type CurriculumObjectiveRef = {
   curriculum_objective_id: string;
-  objective_text: string;
   objective_order: number;
+  objective_text: string;
 };
 
 type LessonPlanObjective = {
-  lesson_objective_id: string;
-  objective_text: string;
-  objective_order: number;
   curriculum_objective_id: string;
   curriculum_objective_text: string;
-  kc_type: "concept" | "procedure" | "representation";
   kc_focus: string;
-  source_form?: string | null;
-  target_form?: string | null;
+  kc_type: "concept" | "procedure" | "representation";
+  lesson_objective_id: string;
+  objective_order: number;
+  objective_text: string;
+  source_form?: null | string;
+  target_form?: null | string;
 };
 
 /** Response from plan generation or fetch, including optional NERDC fields. */
 export type PlanGenerationResponse = {
+  approved_at?: null | string;
+  approved_by?: null | string;
+  artefact_id?: string;
+  closed_at?: null | string;
+  /** Why the teacher discarded this draft or took its approval back. */
+  closed_reason?: null | string;
   plan_id: string;
-  version_id: string;
-  session_plan: {
-    steps: LessonStepStructured[];
-    curriculum_objectives?: CurriculumObjectiveRef[] | null;
-    lesson_plan_objectives?: LessonPlanObjective[] | null;
+  run_metadata?: {
+    [key: string]: unknown;
     course_id?: string;
-    /** NERDC curriculum theme. */
-    theme?: string | null;
-    /** Expected prior knowledge from the previous lesson. */
-    entry_behaviour?: string[] | null;
-    /** Teaching/learning materials and resources. */
-    instructional_materials?: string[] | null;
-    /** Textbook and reference citations. */
-    references?: string[] | null;
-    /** Subject name. */
-    subject?: string;
-    /** Grade level. */
-    grade?: string;
-    /** Academic term. */
-    term?: string;
-    /** Week number. */
-    week?: number;
-    /** Curriculum topic. */
-    topic?: string;
-    /** Curriculum subtopic. */
-    subtopic?: string;
-    /** Track/stream. */
-    track?: string;
   };
   session_id?: string;
+  session_plan: {
+    course_id?: string;
+    curriculum_objectives?: CurriculumObjectiveRef[] | null;
+    /** Expected prior knowledge from the previous lesson. */
+    entry_behaviour?: null | string[];
+    /** Grade level. */
+    grade?: string;
+    /** Teaching/learning materials and resources. */
+    instructional_materials?: null | string[];
+    lesson_plan_objectives?: LessonPlanObjective[] | null;
+    /** Textbook and reference citations. */
+    references?: null | string[];
+    steps: LessonStepStructured[];
+    /** Subject name. */
+    subject?: string;
+    /** Curriculum subtopic. */
+    subtopic?: string;
+    /** Academic term. */
+    term?: string;
+    /** NERDC curriculum theme. */
+    theme?: null | string;
+    /** Curriculum topic. */
+    topic?: string;
+    /** Track/stream. */
+    track?: string;
+    /** Week number. */
+    week?: number;
+  };
   /** Where the plan breaks the lesson document or leaves the lesson-plan spec unmet. */
   unmet_requirements?: string[];
-  run_metadata?: {
-    course_id?: string;
-    [key: string]: unknown;
-  };
+  version_id: string;
   /** `draft`, `approved`, or `rejected` and `withdrawn` for a version the teacher closed. */
   version_status?: string;
-  /** Why the teacher discarded this draft or took its approval back. */
-  closed_reason?: string | null;
-  closed_at?: string | null;
-  approved_at?: string | null;
-  approved_by?: string | null;
-  artefact_id?: string;
 };
 
 /**
@@ -146,8 +148,8 @@ function useClosePlan() {
       versionId,
       reason,
     }: {
-      versionId: string;
       reason: string;
+      versionId: string;
     }) => closeLessonPlan(versionId, reason),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["plan"] });

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { resolveExitAssessmentView, type ExitAssessmentViewInput } from "./exitAssessmentView";
+import { type ExitAssessmentViewInput, resolveExitAssessmentView } from "./exitAssessmentView";
 
 const base: ExitAssessmentViewInput = {
   step: "assess",

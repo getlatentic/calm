@@ -1,18 +1,20 @@
 import { SectionCompare } from "@calm/react";
+
 import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
 import { StudyLessonResults } from "@/features/study-ratings/StudyLessonResults";
 import { Picker } from "@/shared/components/ui/Picker";
 
+import type { JourneySlide } from "../../components/JourneySlides";
+import type { StoryJourney } from "../useStoryJourney";
+
 import { EvaluationCharts } from "../../components/charts/EvaluationCharts";
 import { JourneyDiagnostic } from "../../components/JourneyDiagnostic";
 import { JourneyPack } from "../../components/JourneyPack";
-import type { JourneySlide } from "../../components/JourneySlides";
 import { LearnerStateTable } from "../../components/LearnerStateTable";
 import { StoryLessonPlan } from "../../components/StoryLessonPlan";
 import { StoryRatings } from "../../components/StoryRatings";
 import { objectiveStates } from "../../lib/learnerState";
 import { bandLabel } from "../compareLabels";
-import type { StoryJourney } from "../useStoryJourney";
 import { Stack } from "./Layout";
 import { MutedText } from "./Text";
 
@@ -54,7 +56,7 @@ function learnerStateSlide({ band, hasClasswork, focalCase, objectives }: StoryJ
       ? "Each objective's band, from the class work"
       : "Each objective's band, from the diagnostic",
     body: band ? (
-      <LearnerStateTable states={objectiveStates(focalCase?.learner_state_snapshot)} objectives={objectives} />
+      <LearnerStateTable objectives={objectives} states={objectiveStates(focalCase?.learner_state_snapshot)} />
     ) : (
       <MutedText>No focal learner for this lesson.</MutedText>
     ),

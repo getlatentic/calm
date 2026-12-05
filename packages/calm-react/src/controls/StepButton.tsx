@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+
 import { twMerge } from "tailwind-merge";
 
 const BASE =
@@ -21,9 +22,9 @@ export function StepButton({
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  size?: "md" | "sm";
   variant: "back" | "forward";
-  size?: "sm" | "md";
 }) {
   const classes = twMerge(BASE, VARIANT[variant], SIZE[size], className);
-  return <button type="button" className={classes} {...props} />;
+  return <button className={classes} type="button" {...props} />;
 }

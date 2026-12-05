@@ -1,11 +1,11 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { GazeSlot, SessionState } from "@calm/attention";
-import { afterEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { GazePanel } from "./GazePanel";
 
-afterEach(cleanup);
 
 function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = Array(30).fill("on")): SessionState {
   return {
@@ -23,7 +23,7 @@ function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = Array(30).
 
 function panel(s: SessionState) {
   const handlers = { onOpenData: vi.fn(), onTurnOn: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onStop: vi.fn(), onShowCheckin: vi.fn() };
-  render(<GazePanel gaze={{ state: s, dwellMs: 20_000, unseen: 0 }} actions={handlers} />);
+  render(<GazePanel actions={handlers} gaze={{ state: s, dwellMs: 20_000, unseen: 0 }} />);
   return handlers;
 }
 

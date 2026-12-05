@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import type { OnBehalfItem, OnBehalfObjective, OnBehalfRequest } from "../api/onBehalf";
-import { chosenPayload, scorePayload, type ScoreDraft } from "../lib/responsePayload";
-import { hasMarks, toMarkedWork, type WorkMark, type WorkedQuestion } from "../lib/markedWork";
+
+import { hasMarks, toMarkedWork, type WorkedQuestion, type WorkMark } from "../lib/markedWork";
+import { chosenPayload, type ScoreDraft, scorePayload } from "../lib/responsePayload";
 
 export type Mode = "chosen" | "score" | "work";
 
@@ -15,15 +16,15 @@ export function useResponseEntry({
 }: {
   items: OnBehalfItem[];
   objectives: OnBehalfObjective[];
-  questions: WorkedQuestion[];
   onSubmit: (payload: Omit<OnBehalfRequest, "student_id">) => void;
+  questions: WorkedQuestion[];
 }) {
   const hasItems = items.length > 0;
   const [mode, setMode] = useState<Mode>(hasItems ? "chosen" : "score");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<ScoreDraft>({});
   const [marks, setMarks] = useState<Record<string, WorkMark>>({});
-  const [attachmentId, setAttachmentId] = useState<string | null>(null);
+  const [attachmentId, setAttachmentId] = useState<null | string>(null);
 
   const chosen = chosenPayload(answers);
   const scored = scorePayload(objectives, scores);

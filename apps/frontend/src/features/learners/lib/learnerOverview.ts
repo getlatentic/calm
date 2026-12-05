@@ -1,19 +1,20 @@
 import type { LearnerLesson, LearnerObjectiveResult, LearnerResults, LearnerTest } from "../types";
+
 import { recentTests, trendSentence } from "./learnerResults";
 
 /** What a learner's page leads with: how they did, which way they are going, and what to do next. */
 export type LearnerOverview = {
-  latest: LearnerTest | null;
-  /** The newest tests, oldest first. */
-  recent: LearnerTest[];
-  trend: string | null;
-  /** Every test, oldest first, for the scores chart. */
-  history: LearnerTest[];
   counts: { gaps: number; onTrack: number; strengths: number };
   /** The objectives they have a gap in, the newest test's first. */
   gaps: LearnerObjectiveResult[];
+  /** Every test, oldest first, for the scores chart. */
+  history: LearnerTest[];
+  latest: LearnerTest | null;
   /** The newest lesson whose revision note waits for the teacher or is approved. */
   note: LearnerLesson | null;
+  /** The newest tests, oldest first. */
+  recent: LearnerTest[];
+  trend: null | string;
 };
 
 export function learnerOverview(results: LearnerResults): LearnerOverview {

@@ -17,8 +17,8 @@ import {
 } from "../api";
 import {
   CreateResearchLearnerRequest,
-  SchoolDetails,
   CreateSchoolWorkspaceRequest,
+  SchoolDetails,
 } from "../types";
 
 /** The schools, a page at a time, newest first. */
@@ -71,7 +71,7 @@ export const useCreateResearchSchool = () => {
 export const useCreateTeacher = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { full_name: string; email: string; code: string }) =>
+    mutationFn: (payload: { code: string; email: string; full_name: string; }) =>
       createTeacher(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["schoolSetupCatalog"] });

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import type { LessonChat } from "../api/lessonChats";
+
 import { LessonChatPicker } from "./LessonChatPicker";
 
-afterEach(cleanup);
 
-const chat = (id: string, title: string | null): LessonChat => ({
+const chat = (id: string, title: null | string): LessonChat => ({
   chat_id: id,
   title,
   created_by: null,
@@ -17,12 +17,12 @@ const chat = (id: string, title: string | null): LessonChat => ({
   working: false,
 });
 
-const picker = (chats: LessonChat[], selected: string | null, onStart = vi.fn()) =>
+const picker = (chats: LessonChat[], selected: null | string, onStart = vi.fn()) =>
   render(
     <LessonChatPicker
       choices={{ chats, selected, labelOf: () => undefined, onSelect: vi.fn() }}
-      onStart={onStart}
       starting={false}
+      onStart={onStart}
     />,
   );
 

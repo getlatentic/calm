@@ -5,10 +5,10 @@ import { Button } from "@/shared/components/ui/button";
 import { downloadPng, downloadSvg } from "./figureExport";
 
 type FigureCardProps = {
-  title: string;
   caption?: string;
-  filename: string;
   children: ReactNode;
+  filename: string;
+  title: string;
 };
 
 /** A titled chart card with SVG/PNG figure export for the thesis report. */
@@ -23,17 +23,17 @@ export function FigureCard({ title, caption, filename, children }: FigureCardPro
         </div>
         <div className="flex shrink-0 gap-3 text-xs">
           <Button
-            variant="link"
-            size="sm"
             className="h-auto px-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+            size="sm"
+            variant="link"
             onClick={() => downloadSvg(ref.current, `${filename}.svg`)}
           >
             SVG
           </Button>
           <Button
-            variant="link"
-            size="sm"
             className="h-auto px-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+            size="sm"
+            variant="link"
             onClick={() => downloadPng(ref.current, `${filename}.png`)}
           >
             PNG

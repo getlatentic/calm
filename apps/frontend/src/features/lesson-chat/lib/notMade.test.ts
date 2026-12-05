@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ContentTypeInfo } from "@/features/content/types";
 
 import type { Material } from "./attachments";
+
 import { makeLabel, makeRequest, notMade, toMake } from "./notMade";
 
 const info = (type: string, label: string, over: Partial<ContentTypeInfo> = {}): ContentTypeInfo =>

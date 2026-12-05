@@ -5,7 +5,7 @@ export function canRefocus(state: SessionState): boolean {
   return state.phase === "active" && state.overlay === null;
 }
 
-export function askPlaceholder(sectionTitle: string | null | undefined): string {
+export function askPlaceholder(sectionTitle: null | string | undefined): string {
   return sectionTitle ? `Ask about “${sectionTitle}”` : "Ask about this lesson";
 }
 

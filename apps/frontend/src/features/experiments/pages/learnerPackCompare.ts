@@ -29,14 +29,14 @@ export function learnerNotesOf(
 }
 
 export type LearnerCompareView =
-  | { kind: "loading" }
-  | { kind: "notFocal" }
   | {
-      kind: "ready";
       focalCase: ExperimentFocalCase;
+      kind: "ready";
       /** The ids the side-by-side review needs; null when the two notes were not both made. */
-      pair: { planVersionId: string; p0Id: string; p1Id: string } | null;
-    };
+      pair: null | { p0Id: string; p1Id: string; planVersionId: string; };
+    }
+  | { kind: "loading" }
+  | { kind: "notFocal" };
 
 /** Which one thing the learner comparison page shows. */
 export function resolveLearnerCompare(

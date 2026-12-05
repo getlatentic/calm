@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ServerEvent } from "./sse";
+
 import { reduce, transcriptOf } from "./transcript";
 
 const kept = (

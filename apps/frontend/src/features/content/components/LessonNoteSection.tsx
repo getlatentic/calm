@@ -1,14 +1,15 @@
+import type { LessonStepStructured } from "@calm/react";
 import type { ReactElement } from "react";
 
-import type { LessonStepStructured } from "@calm/react";
 import { LessonNoteView } from "@calm/react";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
-import { NoteHeader, NoteLabel, NoteSectionLayout, NoteSummary } from "./LessonNoteParts";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { assertNever } from "@/shared/lib/assertNever";
+
 import { useLessonNote } from "../hooks/useLessonNote";
 import { lessonNoteView, noteSummaryLine } from "../lessonNoteView";
-import { assertNever } from "@/shared/lib/assertNever";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { NoteHeader, NoteLabel, NoteSectionLayout, NoteSummary } from "./LessonNoteParts";
 
 /** The lesson's note, read only, under its plan: the subject content each step teaches. */
 export function LessonNoteSection({

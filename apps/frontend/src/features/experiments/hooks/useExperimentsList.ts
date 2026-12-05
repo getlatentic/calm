@@ -14,9 +14,9 @@ const MESSAGES = {
 };
 
 type Source = {
-  title: string;
-  hypothesis: Hypothesis | undefined;
   actionPathPrefix: string;
+  hypothesis: Hypothesis | undefined;
+  title: string;
 };
 
 /** The experiments list: one page of them, the search and filters that narrow it, and the filter dialog. */

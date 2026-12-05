@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-
 import { expect, it } from "vitest";
 
 import { cn, THEME_COLORS } from "./utils";

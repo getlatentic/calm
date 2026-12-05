@@ -1,7 +1,8 @@
 import { useChatTranscript } from "@/features/content-chat/useChatTranscript";
 
-import { lessonChatSource } from "../api/lessonChats";
 import type { Attached, Material } from "../lib/attachments";
+
+import { lessonChatSource } from "../api/lessonChats";
 import { useStopLessonChat } from "./useLessonChats";
 import { usePickedAttachments } from "./usePickedAttachments";
 import { useSayInChat } from "./useSayInChat";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { STAFF_ROLE_LABELS, type UserSummary } from "../types";
 import { ChangeRoleDialog } from "./ChangeRoleDialog";
@@ -10,7 +10,6 @@ const change = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isError: f
 vi.mock("../hooks/useUsers", () => ({ useChangeUserRole: () => change }));
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 const user = (role: string, id = "u-1"): UserSummary => ({
   id,
@@ -25,7 +24,7 @@ const user = (role: string, id = "u-1"): UserSummary => ({
 
 it("offers Change role from a staff member's row menu", async () => {
   const onChangeRole = vi.fn();
-  render(<UserActions user={user("teacher")} currentUserId="me" onChangeRole={onChangeRole} />);
+  render(<UserActions currentUserId="me" user={user("teacher")} onChangeRole={onChangeRole} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Change role…" }));
@@ -34,8 +33,8 @@ it("offers Change role from a staff member's row menu", async () => {
 });
 
 it("offers no actions for a rater or on your own row", () => {
-  render(<UserActions user={user("rater")} currentUserId="me" onChangeRole={vi.fn()} />);
-  render(<UserActions user={user("admin", "me")} currentUserId="me" onChangeRole={vi.fn()} />);
+  render(<UserActions currentUserId="me" user={user("rater")} onChangeRole={vi.fn()} />);
+  render(<UserActions currentUserId="me" user={user("admin", "me")} onChangeRole={vi.fn()} />);
 
   expect(screen.queryByRole("button")).toBeNull();
 });

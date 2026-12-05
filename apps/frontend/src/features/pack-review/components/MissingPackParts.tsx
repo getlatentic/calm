@@ -13,9 +13,9 @@ export function MissingPackHeader({
   actions,
   children,
 }: {
-  title: string;
   actions: ReactNode;
   children: ReactNode;
+  title: string;
 }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
@@ -36,7 +36,7 @@ export function StudentList({ children }: { children: ReactNode }) {
   );
 }
 
-export function StudentRow({ name, status, action }: { name: string; status: ReactNode; action: ReactNode }) {
+export function StudentRow({ name, status, action }: { action: ReactNode; name: string; status: ReactNode; }) {
   return (
     <li className="flex items-center justify-between gap-3 px-3 py-2">
       <span className="flex items-center gap-2 text-sm text-foreground">

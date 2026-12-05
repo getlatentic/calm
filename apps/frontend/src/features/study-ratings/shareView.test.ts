@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPercent, part2Rows, sideView } from "./shareView";
 import type { InstrumentCriterion, LessonResults } from "./types";
+
+import { formatPercent, part2Rows, sideView } from "./shareView";
 
 describe("sideView", () => {
   it("shows the clear count only when a side was chosen at all", () => {

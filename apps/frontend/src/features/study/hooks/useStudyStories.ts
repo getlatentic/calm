@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { listStudyStories } from "../api";
 import type { StudyStory } from "../types";
 
+import { listStudyStories } from "../api";
+
 export type StoriesView =
-  | { kind: "loading" }
-  | { kind: "error" }
   | { kind: "empty" }
-  | { kind: "list"; stories: StudyStory[] };
+  | { kind: "error" }
+  | { kind: "list"; stories: StudyStory[] }
+  | { kind: "loading" };
 
 export function useStudyStories(): StoriesView {
   const query = useQuery({

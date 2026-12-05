@@ -3,8 +3,9 @@ import { useState } from "react";
 import { useLearnerName } from "@/features/learners/hooks/useLearnerName";
 import { useRouter } from "@/shared/router";
 
-import { groundingLine } from "../status";
 import type { ContentItem } from "../types";
+
+import { groundingLine } from "../status";
 import { useContentTypes } from "./useContent";
 
 /** What the review page of one material holds: the section read, whether the plan is beside it, and its names. */

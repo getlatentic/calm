@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+
+import type { AnySessionEvent, GazeFeatures } from "./events";
+
 import { summariseEvidence } from "./evidence";
 import { decide, masteryBand } from "./policy";
+import { answer, CATALOG, ev } from "./test-helpers";
 import { viewFor } from "./view";
-import type { AnySessionEvent, GazeFeatures } from "./events";
-import { CATALOG, answer, ev } from "./test-helpers";
 
 const FEATURES: GazeFeatures = { windowMs: 20000, sampleCount: 380, validProportion: 0.95, outsideProportion: 0.97, quality: "valid" };
 

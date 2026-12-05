@@ -1,11 +1,11 @@
 import { ReactNode } from "react";
 
+import { ContentTypeInfo } from "@/features/content/types";
 import { Badge } from "@/shared/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
+import { audienceLine, ContentStatus } from "../status";
 import { RowHeader, RowLayout, RowTitle, SpecHeading, SpecList, SpecNote } from "./MaterialRowParts";
-import { ContentStatus, audienceLine } from "../status";
-import { ContentTypeInfo } from "@/features/content/types";
 
 function Adaptation({ adaptable }: { adaptable: readonly string[] }) {
   const languages = adaptable.join(", ");
@@ -46,10 +46,10 @@ export function MaterialRow({
   action,
   children,
 }: {
-  info: ContentTypeInfo;
-  status: ContentStatus;
   action?: ReactNode;
   children?: ReactNode;
+  info: ContentTypeInfo;
+  status: ContentStatus;
 }) {
   return (
     <RowLayout>

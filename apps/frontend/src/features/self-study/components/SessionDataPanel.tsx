@@ -1,5 +1,6 @@
-import { forwardRef } from "react";
 import type { AnySessionEvent, LessonManifest } from "@calm/attention";
+
+import { forwardRef } from "react";
 
 import { sessionDataView } from "@/features/self-study/services/sessionDataView";
 
@@ -9,9 +10,9 @@ import { HintText } from "./Text";
 type Props = {
   events: readonly AnySessionEvent[];
   manifest: LessonManifest;
-  replay: boolean;
-  onDownload: () => void;
   onClose: () => void;
+  onDownload: () => void;
+  replay: boolean;
 }
 
 /**
@@ -24,10 +25,10 @@ export const SessionDataPanel = forwardRef<HTMLElement, Props>(({ events, manife
   return (
     <DataPanel ref={ref}>
       <DataHeader onClose={onClose} />
-      <Caveat title={view.caveat.title} body={view.caveat.body} />
+      <Caveat body={view.caveat.body} title={view.caveat.title} />
       {view.noCheckinsYet && <HintText>No check-ins yet. They appear here as they happen.</HintText>}
       {view.stories.map(({ story, number }) => (
-        <Story key={story.id} story={story} number={number} />
+        <Story key={story.id} number={number} story={story} />
       ))}
       <EventLog events={events} origin={view.origin} onDownload={onDownload} />
     </DataPanel>

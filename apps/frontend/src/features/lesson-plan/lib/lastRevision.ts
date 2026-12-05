@@ -6,7 +6,7 @@ import type { NumberedVersion } from "./planVersions";
  */
 export function lastRevision(
   versions: readonly NumberedVersion[],
-): { latest: NumberedVersion; before: NumberedVersion } | null {
+): null | { before: NumberedVersion; latest: NumberedVersion; } {
   const latest = versions.at(-1);
   const before = versions.at(-2);
   if (!latest || !before) return null;

@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import type { ContentItem } from "@/features/content/types";
+
 import { decisionOf } from "./ContentDecision";
 
 vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
 
-afterEach(cleanup);
 
 const item = (over: Partial<ContentItem>): ContentItem =>
   ({ id: "C-1", type: "lesson-note", level: "class", version: 2, review_status: "pending", read_only: false, ...over }) as ContentItem;
 
-const renderActions = (decision: NonNullable<ReturnType<typeof decisionOf>>, openAgent = vi.fn()) => {
+const showActions = (decision: NonNullable<ReturnType<typeof decisionOf>>, openAgent = vi.fn()) => {
   const actions = typeof decision.actions === "function" ? decision.actions({ openAgent }) : decision.actions;
   render(<QueryClientProvider client={new QueryClient()}>{actions}</QueryClientProvider>);
   return openAgent;
@@ -41,14 +41,14 @@ it("shows why a rejected version was rejected, and offers the agent", () => {
   const decision = decisionOf(item({ review_status: "rejected", review_reason: "Too long. " }), "lesson note", null);
 
   expect(decision).toMatchObject({ title: "The lesson note was rejected", detail: "Too long" });
-  const openAgent = renderActions(decision!);
+  const openAgent = showActions(decision!);
   fireEvent.click(screen.getByRole("button", { name: "Ask for changes" }));
 
   expect(openAgent).toHaveBeenCalledOnce();
 });
 
 it("offers to reject, ask for changes and approve a version waiting for review", () => {
-  renderActions(decisionOf(item({}), "lesson note", null)!);
+  showActions(decisionOf(item({}), "lesson note", null)!);
 
   ["Reject", "Ask for changes", "Approve"].forEach((name) => {
     expect(screen.getByRole("button", { name })).toBeTruthy();

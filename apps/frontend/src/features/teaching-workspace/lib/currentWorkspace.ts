@@ -8,15 +8,15 @@ export type PickedWorkspace = {
 
 /** The pick of this person in this tab, else the class they last used. */
 export function selectedWorkspaceId(
-  picked: PickedWorkspace | null,
-  userId: string | null,
-  lastUsed: string | null,
-): string | null {
+  picked: null | PickedWorkspace,
+  userId: null | string,
+  lastUsed: null | string,
+): null | string {
   return picked && picked.userId === userId ? picked.workspaceId : lastUsed;
 }
 
 /** The selected class; the primary class when it is not among the listed ones, else the first. */
-export function currentWorkspaceOf(workspaces: TeachingWorkspace[], selectedId: string | null): TeachingWorkspace | null {
+export function currentWorkspaceOf(workspaces: TeachingWorkspace[], selectedId: null | string): null | TeachingWorkspace {
   return (
     workspaces.find((workspace) => workspace.id === selectedId) ||
     workspaces.find((workspace) => workspace.is_primary) ||

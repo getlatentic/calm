@@ -28,7 +28,7 @@ export function usePanelWidth(): [number, (width: number) => void] {
     try {
       window.localStorage.setItem(KEY, String(clamped));
     } catch {
-      /* the width still changes; it is just not remembered */
+      /* The width still changes; it is just not remembered */
     }
   }, []);
   return [width, change];

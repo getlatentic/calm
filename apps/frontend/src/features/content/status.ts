@@ -2,7 +2,7 @@ import { ContentSummary, ExpertSources } from "@/features/content/types";
 
 export type ContentStatus = {
   label: string;
-  variant: "secondary" | "default" | "success" | "warning";
+  variant: "default" | "secondary" | "success" | "warning";
 };
 
 export const NOT_CREATED: ContentStatus = {
@@ -44,7 +44,7 @@ export function contentStatus(item: ContentSummary | undefined): ContentStatus {
 }
 
 /** The choices of expert content a revision note can be grounded in, as a teacher reads them. */
-export const EXPERT_SOURCES: { value: ExpertSources; label: string }[] = [
+export const EXPERT_SOURCES: { label: string; value: ExpertSources; }[] = [
   { value: "lesson-note", label: "Your lesson note" },
   { value: "textbook", label: "The textbook" },
   { value: "both", label: "Both" },
@@ -53,7 +53,7 @@ export const EXPERT_SOURCES: { value: ExpertSources; label: string }[] = [
 /** What a revision note was grounded in, from its provenance; nothing where it records none. */
 export function groundingLine(
   provenance: ContentSummary["provenance"],
-): string | null {
+): null | string {
   const { expert_sources: sources, lesson_note: note } = provenance;
   if (!sources) return null;
   if (sources === "textbook") return "Grounded in the textbook";

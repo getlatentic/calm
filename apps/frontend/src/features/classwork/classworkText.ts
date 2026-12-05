@@ -17,12 +17,12 @@ export function gapsText(gaps: number): string {
 }
 
 /** How an objective is named in the report: its text, else its id. */
-export function objectiveLabel(objectiveText: Map<string, string | null | undefined>, objective: ClassworkObjectiveCoverage): string {
+export function objectiveLabel(objectiveText: Map<string, null | string | undefined>, objective: ClassworkObjectiveCoverage): string {
   return objectiveText.get(objective.lesson_objective_id) ?? objective.lesson_objective_id;
 }
 
 /** The lesson's name: its subtopic, else its topic. */
-export const lessonHeading = (lesson: ManualClassworkContext): string | null | undefined => lesson.subtopic || lesson.topic;
+export const lessonHeading = (lesson: ManualClassworkContext): null | string | undefined => lesson.subtopic || lesson.topic;
 
 /** The lesson's subject and topic, as one line. */
 export function lessonSubline(lesson: ManualClassworkContext): string {

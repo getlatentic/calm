@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { InvitePreview, Workspace, WorkspacePlugins } from "./api";
+
 import { resolveInvitation, resolveInvitePage, resolveMembersView, resolvePluginsView } from "./workspaceViews";
 
 const invite = (status: InvitePreview["status"]): InvitePreview => ({

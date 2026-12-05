@@ -1,4 +1,5 @@
 import type { H2Packet } from "../hooks/useRaterPacket";
+
 import { getCompactLearnerTraits, getLearnerSummary } from "../services/raterPresentation";
 import { rubricLabels } from "../services/wording";
 import { H2PacketDetail } from "../types";
@@ -49,7 +50,7 @@ export function H2PacketIntro({ packet }: { packet: H2Packet }) {
     sessionName: packet.sessionName,
     progress: packet.position,
     onContinue: packet.continueToReview,
-    secondaryAction: <WorksheetButton onDownload={packet.downloadWorksheet} isLoading={packet.isDownloadingWorksheet} />,
+    secondaryAction: <WorksheetButton isLoading={packet.isDownloadingWorksheet} onDownload={packet.downloadWorksheet} />,
   };
-  return <PacketIntroFrame copy={copy} columns={columns} session={session} />;
+  return <PacketIntroFrame columns={columns} copy={copy} session={session} />;
 }

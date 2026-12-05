@@ -20,13 +20,13 @@ export function Pager({
   onIndexChange,
   children,
 }: {
+  children: (index: number) => ReactNode;
   count: number;
-  label?: string;
   /** Replaces "Section X of Y" for the part shown. */
   heading?: (index: number) => string;
   index?: number;
+  label?: string;
   onIndexChange?: (index: number) => void;
-  children: (index: number) => ReactNode;
 }) {
   const { index, goTo } = useKeptIndex({ count, controlled, onChange: onIndexChange });
   if (count === 0) return null;
@@ -40,10 +40,10 @@ export function Pager({
         <PagerBar>
           <PagerLabel>{title}</PagerLabel>
           <PagerButtons>
-            <StepButton size="sm" variant="back" onClick={() => goTo(previousIndex(index))} disabled={atFirst}>
+            <StepButton disabled={atFirst} size="sm" variant="back" onClick={() => goTo(previousIndex(index))}>
               Previous
             </StepButton>
-            <StepButton size="sm" variant="forward" onClick={() => goTo(nextIndex(index, count))} disabled={atLast}>
+            <StepButton disabled={atLast} size="sm" variant="forward" onClick={() => goTo(nextIndex(index, count))}>
               Next
             </StepButton>
           </PagerButtons>

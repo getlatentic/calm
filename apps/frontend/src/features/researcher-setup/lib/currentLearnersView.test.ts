@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ResearchLearner } from "../types";
+
 import { resolveCurrentLearners } from "./currentLearnersView";
 
 const learner = { student_id: "s" } as ResearchLearner;

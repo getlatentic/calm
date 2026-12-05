@@ -1,5 +1,6 @@
-import { useProgressLines } from "@/features/content-chat/useProgressLines";
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
+
+import { useProgressLines } from "@/features/content-chat/useProgressLines";
 
 
 /**
@@ -7,7 +8,7 @@ import type { ProgressLine } from "@/features/content-chat/useProgressLines";
  * `running`. Empty when nothing is running, but for a run that stopped and is `kept`.
  */
 export function useGenerationProgress(
-  planVersionId: string | null,
+  planVersionId: null | string,
   type: string,
   running: boolean,
   keep = false,

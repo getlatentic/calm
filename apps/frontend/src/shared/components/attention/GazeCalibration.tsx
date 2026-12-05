@@ -1,6 +1,7 @@
-import { Button } from "@/shared/components/ui/button";
 import type { CalibrationResult } from "@/shared/hooks/attention/useCameraSetup";
 import type { WebGazerSensor } from "@/shared/lib/gaze/webgazerSensor";
+
+import { Button } from "@/shared/components/ui/button";
 
 import { CalibrationDot, CalibrationHeading, CalibrationLayout } from "./CalibrationParts";
 import { calibrationCopy } from "./calibrationView";
@@ -15,18 +16,18 @@ export function GazeCalibration({
   onDone,
   onCancel,
 }: {
-  sensor: WebGazerSensor;
-  onDone: (result: CalibrationResult) => void;
   onCancel: () => void;
+  onDone: (result: CalibrationResult) => void;
+  sensor: WebGazerSensor;
 }) {
   const { view, clickDot } = useGazeCalibration(sensor, onDone);
   const { title, text } = calibrationCopy(view);
   const { point } = view;
   return (
     <CalibrationLayout>
-      <CalibrationHeading title={title} text={text} />
-      {point && <CalibrationDot view={view} point={point} onClick={clickDot} />}
-      <Button variant="outline" size="sm" className="absolute right-4 bottom-4" onClick={onCancel}>
+      <CalibrationHeading text={text} title={title} />
+      {point && <CalibrationDot point={point} view={view} onClick={clickDot} />}
+      <Button className="absolute right-4 bottom-4" size="sm" variant="outline" onClick={onCancel}>
         Cancel calibration
       </Button>
     </CalibrationLayout>

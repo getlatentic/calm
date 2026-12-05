@@ -1,4 +1,5 @@
 import type { JobAccepted } from "@/shared/api/jobs";
+
 import { postForm } from "@/shared/api/multipart";
 
 /** What a plan import leaves behind: the draft plan version, and how it follows the document. */
@@ -13,7 +14,7 @@ export const READABLE_DOCUMENTS = ".txt,.md,.docx,.pdf";
  */
 export function importPlanFromDocument(
   sessionId: string,
-  document: { text?: string; file?: File },
+  document: { file?: File; text?: string; },
   experimentId?: string,
 ): Promise<JobAccepted> {
   const form = new FormData();

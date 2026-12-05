@@ -4,7 +4,7 @@ import { CardContent } from "@/shared/components/ui/card";
 
 const STACK_GAP = { 2: "gap-2", 3: "gap-3", 4: "gap-4", 5: "gap-5", 6: "gap-6" } as const;
 
-export function Stack({ gap, children }: { gap: keyof typeof STACK_GAP; children: ReactNode }) {
+export function Stack({ gap, children }: { children: ReactNode; gap: keyof typeof STACK_GAP; }) {
   return <div className={`flex flex-col ${STACK_GAP[gap]}`}>{children}</div>;
 }
 
@@ -16,9 +16,9 @@ export function CenteredRow({ children }: { children: ReactNode }) {
   return <div className="flex items-center gap-2">{children}</div>;
 }
 
-export function BoxedList({ label, children }: { label?: string; children: ReactNode }) {
+export function BoxedList({ label, children }: { children: ReactNode; label?: string; }) {
   return (
-    <ul className="flex flex-col divide-y rounded-lg border" aria-label={label}>
+    <ul aria-label={label} className="flex flex-col divide-y rounded-lg border">
       {children}
     </ul>
   );

@@ -10,15 +10,15 @@ export function IntroHeader({
   title,
   children,
 }: {
-  eyebrow: ReactNode;
-  eyebrowTone?: "primary" | "muted";
-  eyebrowSize?: "small" | "normal";
-  title: ReactNode;
   children?: ReactNode;
+  eyebrow: ReactNode;
+  eyebrowSize?: "normal" | "small";
+  eyebrowTone?: "muted" | "primary";
+  title: ReactNode;
 }) {
   return (
     <header className="space-y-1">
-      <Eyebrow tone={eyebrowTone} size={eyebrowSize}>
+      <Eyebrow size={eyebrowSize} tone={eyebrowTone}>
         {eyebrow}
       </Eyebrow>
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>

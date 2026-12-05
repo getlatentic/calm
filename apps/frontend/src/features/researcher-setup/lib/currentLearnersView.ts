@@ -2,9 +2,9 @@ import type { ResearchLearner } from "../types";
 
 /** What the current-learners list shows for the class picked. */
 export type CurrentLearnersView =
-  | { kind: "noClassPicked" }
   | { kind: "empty" }
-  | { kind: "learners"; learners: ResearchLearner[] };
+  | { kind: "learners"; learners: ResearchLearner[] }
+  | { kind: "noClassPicked" };
 
 export function resolveCurrentLearners(input: {
   classId: string;

@@ -1,24 +1,24 @@
 import { apiFetch } from "@/shared/api/client";
-import { PAGE_SIZE, type Page } from "@/shared/api/page";
+import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
 /** A lesson plan version compiled into a class pack. */
 export type LessonPreview = {
-  plan_id: string;
-  version_id: string;
-  session_id: string;
-  subject: string;
-  track: string;
+  artefact_id?: null | string;
+  day_index?: null | number;
   grade: string;
-  term?: string | null;
-  week?: number | null;
-  day_index?: number | null;
-  topic?: string | null;
-  subtopic?: string | null;
+  plan_id: string;
+  session_id: string;
   status: string;
-  artefact_id?: string | null;
+  subject: string;
+  subtopic?: null | string;
+  term?: null | string;
+  topic?: null | string;
+  track: string;
+  version_id: string;
+  week?: null | number;
 };
 
-export type LessonPreviewFilters = { subject: string; grade: string; term: string; week: string };
+export type LessonPreviewFilters = { grade: string; subject: string; term: string; week: string };
 
 /** Further mathematics is its own track; every other subject is on the general one. */
 export const trackOf = (subject: string) => {

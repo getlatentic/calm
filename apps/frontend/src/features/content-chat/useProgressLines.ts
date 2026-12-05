@@ -4,15 +4,15 @@ import { apiFetch } from "@/shared/api/client";
 
 /** One thing an agent said or did, as the chat keeps it. */
 export type ProgressLine = {
+  data: Record<string, unknown>;
   id: number;
   kind: string;
-  data: Record<string, unknown>;
 };
 
 type Progress = { lines: ProgressLine[]; next: number };
 
 /** What a progress read carries besides the lines: whatever the page that reads it asks for. */
-type Extra<E> = Omit<Progress, "lines" | "next"> & E;
+type Extra<E> = E & Omit<Progress, "lines" | "next">;
 
 const POLL_MS = 2000;
 
@@ -34,11 +34,11 @@ export function appendLines(
 }
 
 type Reading<E> = {
-  path: string;
   /** The query parameters, as JSON. */
   key: string;
-  signal: AbortSignal;
   onRead: (lines: ProgressLine[], rest: Extra<E>) => void;
+  path: string;
+  signal: AbortSignal;
 };
 
 /** A read of `path` that asks only for lines after those already read, keeps them, and skips a read that fails. */
@@ -48,7 +48,7 @@ function progressReader<E extends object>({ path, key, signal, onRead }: Reading
   return async () => {
     try {
       const query = new URLSearchParams({ ...JSON.parse(key), after: String(after) });
-      const progress = await apiFetch<Progress & E>(`${path}?${query.toString()}`, { signal });
+      const progress = await apiFetch<E & Progress>(`${path}?${query.toString()}`, { signal });
       const { lines: fresh, next, ...rest } = progress;
       after = next;
       kept = appendLines(kept, fresh);
@@ -61,11 +61,11 @@ function progressReader<E extends object>({ path, key, signal, onRead }: Reading
 
 /** The same read as `useProgressLines`, with the rest of what the server sent besides the lines. */
 export function useProgress<E extends object = object>(
-  path: string | null,
+  path: null | string,
   params: Record<string, string>,
   running: boolean,
   keep = false,
-): { lines: ProgressLine[]; extra: Extra<E> | null } {
+): { extra: Extra<E> | null; lines: ProgressLine[]; } {
   const [lines, setLines] = useState<ProgressLine[]>([]);
   const [extra, setExtra] = useState<Extra<E> | null>(null);
   const [wasRunning, setWasRunning] = useState(running);
@@ -112,7 +112,7 @@ export function useProgress<E extends object = object>(
  * With `keep`, a run that stopped is read once and its lines stay, to show where it stopped.
  */
 export function useProgressLines(
-  path: string | null,
+  path: null | string,
   params: Record<string, string>,
   running: boolean,
   keep = false,

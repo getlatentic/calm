@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AuditAssignmentSlot, H2AssignmentSlot } from "../types";
+
 import {
   auditCount,
   bundleSummary,

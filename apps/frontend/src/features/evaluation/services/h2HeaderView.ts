@@ -2,23 +2,23 @@ import type { CompactLearnerTrait } from "./raterPresentation";
 
 export type H2HeaderInput = {
   activeIndex: number;
-  sectionCount: number;
-  objectiveCount: number;
+  activeObjectiveMisconception?: null | string;
   learnerTraits: CompactLearnerTrait[];
-  lessonTitle?: string | null;
-  lessonSubtitle?: string | null;
-  masteredSection?: string | null;
-  activeObjectiveMisconception?: string | null;
+  lessonSubtitle?: null | string;
+  lessonTitle?: null | string;
+  masteredSection?: null | string;
+  objectiveCount: number;
+  sectionCount: number;
 };
 
 export type H2HeaderView = {
-  sectionPosition: string;
-  scopeLabel: string;
-  lessonFocus: string;
-  secondaryLessonLine: string | null;
-  misconceptionNote: string;
   learnerTraitSummary: string;
-  masteredNote: string | null;
+  lessonFocus: string;
+  masteredNote: null | string;
+  misconceptionNote: string;
+  scopeLabel: string;
+  secondaryLessonLine: null | string;
+  sectionPosition: string;
 };
 
 const NO_MISCONCEPTION_NOTE = "No misconception recorded — mark Misconception help N/A.";

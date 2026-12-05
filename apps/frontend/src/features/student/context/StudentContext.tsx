@@ -1,6 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
-import { useStudentSession, type StudentSession } from "../hooks/useStudentSession";
+import { type StudentSession, useStudentSession } from "../hooks/useStudentSession";
 
 const StudentContext = createContext<StudentSession | undefined>(undefined);
 

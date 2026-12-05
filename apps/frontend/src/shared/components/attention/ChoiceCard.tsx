@@ -9,25 +9,25 @@ import { DockCard } from "./DockCard";
 
 /** One answer the learner can pick. */
 export type Choice<T extends string> = {
-  value: T;
-  label: string;
   detail?: string;
+  label: string;
+  value: T;
 }
 
 /** What a choice card asks, and how its answer is labelled. */
 export type ChoiceQuestion<T extends string> = {
+  choices: readonly Choice<T>[];
+  description: string;
+  submitLabel: string;
   testId: string;
   title: string;
-  description: string;
-  choices: readonly Choice<T>[];
-  submitLabel: string;
 };
 
 type ChoiceCardProps<T extends string> = {
-  question: ChoiceQuestion<T>;
-  onSubmit: (value: T) => void;
   /** Offered when the learner may decline to answer. */
   onSkip?: () => void;
+  onSubmit: (value: T) => void;
+  question: ChoiceQuestion<T>;
 };
 
 /**
@@ -36,7 +36,7 @@ type ChoiceCardProps<T extends string> = {
  */
 export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: ChoiceCardProps<T>) {
   const { title, description, choices, submitLabel, testId } = question;
-  const { control, handleSubmit } = useForm<{ answer: T | "" }>({ defaultValues: { answer: "" } });
+  const { control, handleSubmit } = useForm<{ answer: "" | T }>({ defaultValues: { answer: "" } });
   const answer = useWatch({ control, name: "answer" });
   const submit = handleSubmit(({ answer: picked }) => {
     if (picked !== "") onSubmit(picked);
@@ -44,20 +44,20 @@ export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: Cho
   const canSkip = onSkip !== undefined;
   const unanswered = answer === "";
   return (
-    <DockCard testId={testId} title={title} description={description}>
-      <form onSubmit={submit} className="grid gap-3">
+    <DockCard description={description} testId={testId} title={title}>
+      <form className="grid gap-3" onSubmit={submit}>
         <Controller
           control={control}
           name="answer"
           render={({ field }) => (
-            <RadioGroup value={field.value} onValueChange={(value) => field.onChange(value as T)} className="gap-1.5">
+            <RadioGroup className="gap-1.5" value={field.value} onValueChange={(value) => field.onChange(value as T)}>
               {choices.map((choice) => (
                 <Label
                   key={choice.value}
                   className="items-center gap-3 rounded-lg border border-line px-3 py-2 transition-colors hover:bg-sunken has-data-checked:border-accent has-data-checked:bg-accent-soft"
                 >
                   <RadioGroupItem value={choice.value} />
-                  <ChoiceOption label={choice.label} detail={choice.detail} />
+                  <ChoiceOption detail={choice.detail} label={choice.label} />
                 </Label>
               ))}
             </RadioGroup>
@@ -65,11 +65,11 @@ export function ChoiceCard<T extends string>({ question, onSubmit, onSkip }: Cho
         />
         <AnswerActions>
           {canSkip && (
-            <Button type="button" variant="ghost" size="sm" onClick={onSkip}>
+            <Button size="sm" type="button" variant="ghost" onClick={onSkip}>
               Skip
             </Button>
           )}
-          <Button type="submit" size="sm" disabled={unanswered}>
+          <Button disabled={unanswered} size="sm" type="submit">
             {submitLabel}
           </Button>
         </AnswerActions>

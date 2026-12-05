@@ -1,15 +1,17 @@
 import { useMemo } from "react";
-import { useRouter } from "@/shared/router";
 
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { useRouter } from "@/shared/router";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
 import { BackLink, NarrowPage } from "../components/SetupParts";
 import { useCreateResearchSchool } from "../hooks/useSchoolSetup";
 
-/** Standalone "create a school" page — the form, on its own route, separated from the
- *  directory. On success it returns to the directory with the new school highlighted. */
+/**
+ * Standalone "create a school" page — the form, on its own route, separated from the
+ *  directory. On success it returns to the directory with the new school highlighted.
+ */
 export function NewResearchSchoolPage() {
   const router = useRouter();
   const createSchool = useCreateResearchSchool();
@@ -21,7 +23,7 @@ export function NewResearchSchoolPage() {
 
   return (
     <NarrowPage>
-      <PageHeader title="New school" lede="Name the school. Add classes and learners after." />
+      <PageHeader lede="Name the school. Add classes and learners after." title="New school" />
 
       <Card><CardContent className="space-y-4">
         <SchoolDetailsForm

@@ -1,4 +1,5 @@
 import type { LessonStepStructured } from "@calm/react";
+
 import { expect, it } from "vitest";
 
 import { objectiveTextsOf, stepRowsOf } from "./planDocumentRows";

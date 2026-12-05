@@ -1,22 +1,22 @@
 import type { ReactElement } from "react";
 
+import { ContentSummary, ContentTypeInfo } from "@/features/content/types";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { ErrorText, MutedText } from "@/shared/components/ui/Text";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { useLessonContent, useClassContentTypes } from "../hooks/useContent";
-import { currentContent, contentStatus } from "../status";
-import { ContentSummary, ContentTypeInfo } from "@/features/content/types";
-import { SECTIONS, lessonContentView, typesToShow } from "../lessonSections";
+import { useClassContentTypes, useLessonContent } from "../hooks/useContent";
+import { lessonContentView, SECTIONS, typesToShow } from "../lessonSections";
+import { contentStatus, currentContent } from "../status";
 import { CreateMaterial } from "./CreateMaterial";
 import { MaterialList, SectionHeading } from "./LessonContentParts";
 import { MaterialRow } from "./MaterialRow";
-import { ErrorText, MutedText } from "@/shared/components/ui/Text";
-import { Card, CardContent } from "@/shared/components/ui/card";
-import { assertNever } from "@/shared/lib/assertNever";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 type MaterialCreation = {
-  planVersionId: string;
   noteApproved: boolean;
+  planVersionId: string;
 };
 
 function ContentRow({
@@ -25,14 +25,14 @@ function ContentRow({
   creation,
   madeElsewhere,
 }: {
+  creation: MaterialCreation;
   info: ContentTypeInfo;
   item: ContentSummary | undefined;
-  creation: MaterialCreation;
   madeElsewhere: string | undefined;
 }) {
   const showNote = !item && Boolean(madeElsewhere);
   const action = item ? (
-    <Link href={`/app/content/${item.id}`} className="text-sm font-semibold text-primary hover:underline">
+    <Link className="text-sm font-semibold text-primary hover:underline" href={`/app/content/${item.id}`}>
       Review it →
     </Link>
   ) : null;
@@ -40,16 +40,16 @@ function ContentRow({
     return (
       <CreateMaterial
         info={info}
-        planVersionId={creation.planVersionId}
         noteApproved={creation.noteApproved}
+        planVersionId={creation.planVersionId}
       />
     );
   }
   return (
     <MaterialRow
+      action={action}
       info={info}
       status={contentStatus(item)}
-      action={action}
     >
       {showNote && <MutedText size="xs">{madeElsewhere}</MutedText>}
     </MaterialRow>
@@ -74,8 +74,8 @@ export function LessonContentCard({
   madeElsewhere = {},
   without = [],
 }: {
-  planVersionId: string;
   madeElsewhere?: Partial<Record<string, string>>;
+  planVersionId: string;
   /** Types the page already shows in full, so their rows are left out. */
   without?: readonly string[];
 }): ReactElement {
@@ -87,24 +87,24 @@ export function LessonContentCard({
   const view = lessonContentView(types, lessonContent);
   const sections = sectionsToShow(types.data ?? [], without, loaded);
   switch (view.kind) {
-    case "loading":
-      return <ContentSkeleton label="Loading" />;
     case "failed":
       return <ErrorText>Couldn&apos;t load this lesson&apos;s content.</ErrorText>;
+    case "loading":
+      return <ContentSkeleton label="Loading" />;
     case "ready":
       return (
         <>
           {sections.map(({ section, infos }) => (
-            <Card as="section" key={section.audience} className="[--card-spacing:--spacing(5)]">
+            <Card key={section.audience} as="section" className="[--card-spacing:--spacing(5)]">
               <CardContent className="space-y-3">
-                <SectionHeading title={section.title} lede={section.lede} />
+                <SectionHeading lede={section.lede} title={section.title} />
                 <MaterialList>
                   {infos.map((info) => (
                     <ContentRow
                       key={info.type}
+                      creation={creation}
                       info={info}
                       item={currentContent(loaded, info.type)}
-                      creation={creation}
                       madeElsewhere={madeElsewhere[info.type]}
                     />
                   ))}

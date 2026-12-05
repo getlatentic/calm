@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { calibrationPoints, meanErrorPx, qualityFor, verificationPoints } from "./calibration";
+
 import type { GazeSample } from "./gaze";
+
+import { calibrationPoints, meanErrorPx, qualityFor, verificationPoints } from "./calibration";
 
 const around = (x: number, y: number, n = 20, offset = 0): GazeSample[] =>
   Array.from({ length: n }, (_, i) => ({ tsMs: i * 50, x: x + offset + (i % 3), y: y + offset + (i % 2), valid: true }));

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { InvestigationDetail } from "./experiments";
+
 import { planVersionIdsOf } from "./investigationPlanVersions";
 
-const study = (plans: (string | null)[]) =>
+const study = (plans: (null | string)[]) =>
   ({ experiments: plans.map((plan_version_id) => ({ plan_version_id })) }) as unknown as InvestigationDetail;
 
 describe("planVersionIdsOf", () => {

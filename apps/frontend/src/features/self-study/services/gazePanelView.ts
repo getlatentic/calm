@@ -1,28 +1,28 @@
-import { TRAIL_SPAN_MS, type GazeSlot, type SessionState } from "@calm/attention";
+import { type GazeSlot, type SessionState, TRAIL_SPAN_MS } from "@calm/attention";
 
-export type GazeLook = { label: string; dot: string };
+export type GazeLook = { dot: string; label: string; };
 
-export type PauseControl = { paused: boolean; camera: boolean; label: string };
+export type PauseControl = { camera: boolean; label: string; paused: boolean; };
 
-export type GazeControls = { pause: PauseControl | null; canStop: boolean; dataLabel: string };
+export type GazeControls = { canStop: boolean; dataLabel: string; pause: null | PauseControl; };
 
 export type TrailView = {
+  awaySeconds: number;
   colours: readonly string[];
   dimmed: boolean;
-  span: number;
-  onLessonSeconds: number;
-  awaySeconds: number;
-  unsureSeconds: number;
   note: string;
+  onLessonSeconds: number;
+  span: number;
+  unsureSeconds: number;
 };
 
 export type GazePanelView = {
-  look: GazeLook;
-  source: string | null;
-  offNotice: boolean;
-  trail: TrailView | null;
   checkinCue: boolean;
   controls: GazeControls | null;
+  look: GazeLook;
+  offNotice: boolean;
+  source: null | string;
+  trail: null | TrailView;
 };
 
 /** Green is on the lesson, amber is looking away, grey is not sure. */
@@ -48,7 +48,7 @@ export function lookOf(state: SessionState, last: GazeSlot | undefined): GazeLoo
   return { label: "Not sure where you’re looking", dot: "bg-faint" };
 }
 
-export function sourceOf(state: SessionState): string | null {
+export function sourceOf(state: SessionState): null | string {
   if (state.phase !== "active") return null;
   const paused = state.sensor.consent === "paused";
   if (state.sensor.kind === "replay") return paused ? "Recorded gaze · paused" : "Recorded gaze";

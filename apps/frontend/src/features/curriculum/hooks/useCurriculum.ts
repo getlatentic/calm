@@ -1,34 +1,35 @@
 import { useQuery } from "@tanstack/react-query";
+
 import { apiFetch } from "@/shared/api/client";
 
 export type CurriculumTopic = {
-  topic_key: string;
-  subject: string;
-  track: string;
-  grade: string;
-  term: string;
-  week: number;
-  topic: string;
   general_objectives: string[];
+  grade: string;
+  subject: string;
+  term: string;
+  topic: string;
+  topic_key: string;
+  track: string;
+  week: number;
 };
 
 export type SessionSummary = {
-  session_id: string;
-  subject: string;
-  track: string;
-  grade: string;
-  term: string;
-  week: number;
   day_index: number;
-  topic_key: string;
+  grade: string;
+  session_id: string;
+  session_objectives: string[];
+  subject: string;
   subtopic_id: string;
   subtopic_title?: string;
-  session_objectives: string[];
+  term: string;
+  topic_key: string;
+  track: string;
+  week: number;
 };
 
 export const useCurriculumTopics = (params: {
-  subject?: string;
   grade?: string;
+  subject?: string;
   term?: string;
   week?: number;
 }) => useQuery({
@@ -54,8 +55,8 @@ export const useCurriculumTopics = (params: {
   });
 
 export const useCurriculumSessions = (params: {
-  subject: string;
   grade: string;
+  subject: string;
   term: string;
   week: number;
 }) => {

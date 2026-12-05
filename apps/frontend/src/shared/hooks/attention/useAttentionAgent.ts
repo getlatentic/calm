@@ -1,22 +1,23 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
 import type { GazeQuality, Intent, LessonManifest, SessionState } from "@calm/attention";
 
+import { type RefObject, useCallback, useEffect, useState } from "react";
+
 import { useAttentionSession } from "@/shared/hooks/attention/useAttentionSession";
-import { readCheckins, type CheckinRecord, type OpenCheckin } from "@/shared/lib/attention/checkinRecords";
-import { SAMPLE_CALIBRATION, sampleGazeSensor } from "@/shared/lib/attention/sampleGaze";
 import { useCameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 import { useContentContext } from "@/shared/hooks/attention/useContentContext";
+import { type CheckinRecord, type OpenCheckin, readCheckins } from "@/shared/lib/attention/checkinRecords";
+import { SAMPLE_CALIBRATION, sampleGazeSensor } from "@/shared/lib/attention/sampleGaze";
 
 /** Where the agent is attached: the note it reads, whose profile it learns, and where the learner is. */
 export type AttentionAgentProps = {
-  manifest: LessonManifest;
-  /** Whose profile this is: what is learned is kept on this device under it. */
-  learnerKey: string;
   /** The element the note is drawn in, which gaze is compared with. */
   content: RefObject<HTMLElement | null>;
+  currentSectionId: string;
+  /** Whose profile this is: what is learned is kept on this device under it. */
+  learnerKey: string;
+  manifest: LessonManifest;
   /** Elements the learner is meant to look at too, such as a chat beside the note: gaze there is not away. */
   neutral?: readonly RefObject<HTMLElement | null>[];
-  currentSectionId: string;
   onGoToSection: (sectionId: string) => void;
 }
 
@@ -33,7 +34,7 @@ export function useAttentionAgent({ manifest, learnerKey, content, neutral, curr
 
   useEffect(() => session.enterSection(currentSectionId), [session, currentSectionId]);
 
-  const [log, setLog] = useState<{ size: number; done: CheckinRecord[]; open: OpenCheckin | null }>({ size: 0, done: [], open: null });
+  const [log, setLog] = useState<{ done: CheckinRecord[]; open: null | OpenCheckin; size: number; }>({ size: 0, done: [], open: null });
   // The event log grows in place, so the session's notifications say when to read it again.
   useEffect(
     () =>
@@ -45,7 +46,7 @@ export function useAttentionAgent({ manifest, learnerKey, content, neutral, curr
   );
 
   const { sensor } = state;
-  const ready: { sensor: SessionState["sensor"]["kind"]; quality: GazeQuality } | null =
+  const ready: null | { quality: GazeQuality; sensor: SessionState["sensor"]["kind"]; } =
     sensor.consent === "granted" || sensor.consent === "declined" ? { sensor: sensor.kind, quality: sensor.calibration } : null;
 
   return {

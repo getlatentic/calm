@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
 
@@ -39,7 +38,6 @@ vi.mock("@/features/experiments/hooks/useExperiments", () => ({
   }),
 }));
 
-afterEach(cleanup);
 
 it("offers another lesson's plan first and a plan file as the other choice", () => {
   render(<PlanSourcePicker onChange={vi.fn()} />);

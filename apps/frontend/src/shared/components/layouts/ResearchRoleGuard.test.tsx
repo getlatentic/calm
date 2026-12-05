@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { ResearchRoleGuard } from "./ResearchRoleGuard";
 
@@ -8,22 +8,21 @@ const page = vi.hoisted(() => ({ path: "/", role: "admin" }));
 
 vi.mock("@/shared/router", () => ({
   usePathname: () => page.path,
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: React.ReactNode; href: string; }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/shared/hooks/useAuthMe", () => ({ useAuthMe: () => ({ data: { role: page.role } }) }));
 
-afterEach(cleanup);
 
 function opens(path: string, role: string): boolean {
   page.path = path;
   page.role = role;
-  render(
+  const view = render(
     <ResearchRoleGuard>
       <p>the page</p>
     </ResearchRoleGuard>,
   );
   const shown = screen.queryByText("the page") !== null;
-  cleanup();
+  view.unmount();
   return shown;
 }
 

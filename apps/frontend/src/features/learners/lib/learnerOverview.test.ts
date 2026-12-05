@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 
 import type { LearnerResults } from "../types";
+
 import { learnerOverview } from "./learnerOverview";
 
-const test = (lesson: string, correct: number, band: "remediate" | "reinforce" | "extend") => ({
+const test = (lesson: string, correct: number, band: "extend" | "reinforce" | "remediate") => ({
   lesson_period_id: lesson,
   lesson_title: `Lesson ${lesson}`,
   band,
@@ -11,7 +12,7 @@ const test = (lesson: string, correct: number, band: "remediate" | "reinforce" |
   out_of: 10,
   taken_at: "2026-11-01T00:00:00Z",
 });
-const objective = (lesson: string, text: string, band: "remediate" | "reinforce" | "extend") => ({
+const objective = (lesson: string, text: string, band: "extend" | "reinforce" | "remediate") => ({
   objective_text: text,
   lesson_period_id: lesson,
   lesson_title: `Lesson ${lesson}`,
@@ -19,7 +20,7 @@ const objective = (lesson: string, text: string, band: "remediate" | "reinforce"
   correct: 1,
   out_of: 3,
 });
-const lesson = (id: string, revision_note: "to_review" | "approved" | "not_made") => ({
+const lesson = (id: string, revision_note: "approved" | "not_made" | "to_review") => ({
   lesson_period_id: id,
   lesson_title: `Lesson ${id}`,
   correct: 1,

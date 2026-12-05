@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 
-import { EvaluationDisclosure } from "./EvaluationDisclosure";
-import { ContextRow, DrawerSection, ObjectivesPanel, ReferenceSheetContent } from "./PacketMetaPanels";
 import {
   formatMasteredSection,
   getCompactLearnerTraits,
@@ -11,6 +9,8 @@ import {
 } from "../services/raterPresentation";
 import { referenceAidsSummary } from "../services/wording";
 import { H1PacketDetail, H2PacketDetail } from "../types";
+import { EvaluationDisclosure } from "./EvaluationDisclosure";
+import { ContextRow, DrawerSection, ObjectivesPanel, ReferenceSheetContent } from "./PacketMetaPanels";
 
 /** Renders the H1 packet drawer with lesson reference details. */
 export function H1DrawerContent({ detail }: { detail: H1PacketDetail }) {
@@ -44,7 +44,7 @@ function ReferenceHeading({ children }: { children: string }) {
   return <p className="text-sm font-semibold text-foreground">{children}</p>;
 }
 
-function ReferenceBlock({ heading, children }: { heading: string; children: ReactNode }) {
+function ReferenceBlock({ heading, children }: { children: ReactNode; heading: string; }) {
   return (
     <div className="space-y-3">
       <ReferenceHeading>{heading}</ReferenceHeading>
@@ -83,9 +83,9 @@ function CandidatePackButtons({
       {candidates.map((candidate) => (
         <Button
           key={candidate.candidate_id}
-          onClick={() => onOpen(candidate.candidate_id)}
           type="button"
           variant="outline"
+          onClick={() => onOpen(candidate.candidate_id)}
         >
           View full {candidate.label} pack
         </Button>

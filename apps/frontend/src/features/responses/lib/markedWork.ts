@@ -1,20 +1,20 @@
-import type { MarkedWork, Mark } from "../api/onBehalf";
+import type { Mark, MarkedWork } from "../api/onBehalf";
 
 /** One question of the classwork, entered once and marked for each student. */
 export type WorkedQuestion = {
   id: string;
   lesson_objective_id: string;
-  question: string;
   model_answer: string;
+  question: string;
 };
 
 /** How one student's work on one question was marked. */
 export type WorkMark = {
+  explanation: string;
   mark: Mark;
-  working: string;
   /** The mistake the working shows, in the teacher's words. */
   misconception: string;
-  explanation: string;
+  working: string;
 };
 
 export const NOT_MARKED: WorkMark = {
@@ -25,7 +25,7 @@ export const NOT_MARKED: WorkMark = {
 };
 
 /** A short snake_case name for a mistake: "Adds before multiplying" is `adds_before_multiplying`. */
-export const misconceptionCode = (words: string): string | null => {
+export const misconceptionCode = (words: string): null | string => {
   const code = words
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")

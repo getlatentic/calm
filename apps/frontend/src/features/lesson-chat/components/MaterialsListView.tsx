@@ -1,6 +1,7 @@
 import { MutedText } from "@/shared/components/ui/Text";
 
 import type { Material } from "../lib/attachments";
+
 import { nothingMadeText, type PaneMaking } from "../lib/materialsPaneView";
 import { MaterialCard } from "./MaterialCard";
 import { MaterialList, MaterialsLayout } from "./MaterialList";
@@ -12,10 +13,10 @@ function MadeMaterials({
   onOpen,
   onChange,
 }: {
-  materials: readonly Material[];
   emptyText: string;
-  onOpen: (contentId: string, version: number) => void;
+  materials: readonly Material[];
   onChange: (contentId: string, version: number) => void;
+  onOpen: (contentId: string, version: number) => void;
 }) {
   if (materials.length === 0) return <MutedText>{emptyText}</MutedText>;
   return (
@@ -24,8 +25,8 @@ function MadeMaterials({
         <MaterialCard
           key={material.contentId}
           material={material}
-          onOpen={() => onOpen(material.contentId, material.newestVersion)}
           onChange={() => onChange(material.contentId, material.newestVersion)}
+          onOpen={() => onOpen(material.contentId, material.newestVersion)}
         />
       ))}
     </MaterialList>
@@ -39,19 +40,19 @@ export function MaterialsListView({
   onOpen,
   onChange,
 }: {
-  materials: readonly Material[];
   making: PaneMaking;
-  onOpen: (contentId: string, version: number) => void;
+  materials: readonly Material[];
   onChange: (contentId: string, version: number) => void;
+  onOpen: (contentId: string, version: number) => void;
 }) {
   const { toMake, planState, onMake } = making;
   const emptyText = nothingMadeText(toMake.length > 0);
   const planIsDraft = planState === "draft";
   return (
     <MaterialsLayout>
-      <MadeMaterials materials={materials} emptyText={emptyText} onOpen={onOpen} onChange={onChange} />
+      <MadeMaterials emptyText={emptyText} materials={materials} onChange={onChange} onOpen={onOpen} />
       {planIsDraft && (
-        <MutedText size="xs" className="mt-4">
+        <MutedText className="mt-4" size="xs">
           Read the plan and approve it, and the other materials can be made.
         </MutedText>
       )}

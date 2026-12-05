@@ -1,6 +1,6 @@
 import { JourneySlides } from "@/features/experiments/components/JourneySlides";
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { indexToStep, stepToIndex } from "./stepIndex";
 import { useWalkthroughExample, type WalkthroughExample } from "./useWalkthroughExample";
@@ -12,9 +12,9 @@ function WalkthroughSlides({ example }: { example: WalkthroughExample }) {
   const showStepAt = (next: number) => example.update({ step: indexToStep(next) });
   return (
     <JourneySlides
-      slides={walkthroughSlides(example)}
       controls={<WalkthroughControls example={example} />}
       index={index}
+      slides={walkthroughSlides(example)}
       onIndexChange={showStepAt}
     />
   );

@@ -4,20 +4,20 @@ import type { InvestigationExperimentRow } from "./experiments";
 
 export type InvestigationTableRow = {
   experimentId: string;
-  title: string;
   isSandbox: boolean;
-  place: string;
-  status: string;
-  scores: number;
   judgements: number;
+  place: string;
   raters: number;
+  scores: number;
+  status: string;
+  title: string;
 };
 
 export type InvestigationTable = {
-  showPlace: boolean;
-  showStatus: boolean;
-  showRatings: boolean;
   rows: InvestigationTableRow[];
+  showPlace: boolean;
+  showRatings: boolean;
+  showStatus: boolean;
 };
 
 const placeOf = (experiment: InvestigationExperimentRow) =>

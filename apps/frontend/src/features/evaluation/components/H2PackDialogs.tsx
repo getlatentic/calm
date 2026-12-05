@@ -6,13 +6,14 @@ import {
 } from "@/shared/components/ui/dialog";
 
 import type { H2PacketDetail } from "../types";
+
 import { ReviewPackPreview } from "./ReviewPackPreview";
 
 type CandidateDialogProps = {
   candidate: H2PacketDetail["candidates"][number];
-  packetId: string;
-  openPackId: string | null;
   onClose: () => void;
+  openPackId: null | string;
+  packetId: string;
 };
 
 function CandidatePackDialog({ candidate, packetId, openPackId, onClose }: CandidateDialogProps) {
@@ -28,10 +29,10 @@ function CandidatePackDialog({ candidate, packetId, openPackId, onClose }: Candi
         </DialogHeader>
         <div className="max-h-[80vh] overflow-y-auto">
           <ReviewPackPreview
+            showStepNavigator
             anchorPrefix={`${candidate.candidate_id}-${packetId}`}
             label={`${candidate.label} pack`}
             pack={candidate.pack}
-            showStepNavigator
             tone="candidate"
           />
         </div>
@@ -47,15 +48,15 @@ export function H2PackDialogs({
   onClose,
 }: {
   detail: H2PacketDetail;
-  openPackId: string | null;
   onClose: () => void;
+  openPackId: null | string;
 }) {
   return detail.candidates.map((candidate) => (
     <CandidatePackDialog
       key={candidate.candidate_id}
       candidate={candidate}
-      packetId={detail.evaluation_packet_id}
       openPackId={openPackId}
+      packetId={detail.evaluation_packet_id}
       onClose={onClose}
     />
   ));

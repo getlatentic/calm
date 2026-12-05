@@ -2,23 +2,24 @@ import type { ReactElement } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
 import { MissingPackPanel } from "@/features/pack-review/components/MissingPackPanel";
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { Status } from "@/shared/components/ui/StatusMark";
 import { MutedText } from "@/shared/components/ui/Text";
-import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightPanel";
+import { type NeedsItem, RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { assertNever } from "@/shared/lib/assertNever";
 
-import { Rejection, decisionOf } from "../components/ContentDecision";
+import type { ContentItem } from "../types";
+
+import { decisionOf, Rejection } from "../components/ContentDecision";
 import { ContentHistory } from "../components/ContentHistory";
 import { ContentView } from "../components/ContentView";
 import { DownloadFileButton } from "../components/DownloadFileButton";
 import { ReviewEvidence } from "../components/ReviewEvidence";
 import { useContent } from "../hooks/useContent";
-import { useReviewedContent, type ReviewedContentState } from "../hooks/useReviewedContent";
+import { type ReviewedContentState, useReviewedContent } from "../hooks/useReviewedContent";
 import { provenanceLine, reviewFlags, reviewPageView, reviewTitle } from "../reviewPageView";
-import type { ContentItem } from "../types";
 import { AgentNote, PlanBeside } from "./ReviewAside";
 import {
   BackButton,
@@ -40,10 +41,10 @@ function ReviewedBody({
   section,
   onSectionChange,
 }: {
-  item: ContentItem;
   comparing: boolean;
-  section: number;
+  item: ContentItem;
   onSectionChange: (index: number) => void;
+  section: number;
 }) {
   if (!comparing) return <ContentView item={item} section={section} onSectionChange={onSectionChange} />;
   return (
@@ -61,9 +62,9 @@ function ReviewedHeader({
   review,
   canCompare,
 }: {
+  canCompare: boolean;
   item: ContentItem;
   review: ReviewedContentState;
-  canCompare: boolean;
 }) {
   const showVersion = item.version > 1;
   const compareLabel = review.comparing ? "Hide lesson plan" : "Compare with lesson plan";
@@ -86,19 +87,19 @@ function ReviewedHeader({
   );
 }
 
-function ReviewedPanel({ item, decision }: { item: ContentItem; decision: NeedsItem | null }) {
+function ReviewedPanel({ item, decision }: { decision: NeedsItem | null; item: ContentItem; }) {
   const needs = decision ? [decision] : [];
   const defaultTab = decision ? "needs" : "agent";
   return (
     <RightPanel
       key={item.review_status}
-      defaultTab={defaultTab}
-      needs={needs}
       agent={
         <AgentNote item={item}>
-          <ContentConversation contentId={item.id} open highlight={null} onSent={() => undefined} />
+          <ContentConversation open contentId={item.id} highlight={null} onSent={() => undefined} />
         </AgentNote>
       }
+      defaultTab={defaultTab}
+      needs={needs}
     />
   );
 }
@@ -109,12 +110,12 @@ function ReviewedContent({ item }: { item: ContentItem }) {
   const { approved, canWithdraw, canCompare, showMissingPack } = reviewFlags(item);
   const decision = decisionOf(item, review.label.toLowerCase(), review.grounding);
   return (
-    <WorkspacePage panel={<ReviewedPanel item={item} decision={decision} />}>
+    <WorkspacePage panel={<ReviewedPanel decision={decision} item={item} />}>
       <ReviewLayout>
-        <ReviewedHeader item={item} review={review} canCompare={canCompare} />
+        <ReviewedHeader canCompare={canCompare} item={item} review={review} />
 
         <ContentArea>
-          <ReviewedBody item={item} comparing={comparing} section={section} onSectionChange={setSection} />
+          <ReviewedBody comparing={comparing} item={item} section={section} onSectionChange={setSection} />
         </ContentArea>
 
         {approved && <Status kind="complete">Approved</Status>}
@@ -133,7 +134,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }): ReactEl
   const view = reviewPageView(useContent(contentId));
   switch (view.kind) {
     case "loading":
-      return <ContentSkeleton label="Loading" className="px-8 py-6" />;
+      return <ContentSkeleton className="px-8 py-6" label="Loading" />;
     case "notFound":
       return <PageNotice>This material was not found.</PageNotice>;
     case "ready":

@@ -1,5 +1,14 @@
 import { RichText } from "@calm/react";
 
+import { ContentItem } from "@/features/content/types";
+
+import {
+  checkLabel,
+  passageFor,
+  sectionCitations,
+  specRevisionOf,
+} from "../evidence";
+import { useSpec } from "../hooks/useContent";
 import {
   CheckList,
   CheckRow,
@@ -12,14 +21,6 @@ import {
   PassageText,
   RequirementList,
 } from "./EvidenceParts";
-import { useSpec } from "../hooks/useContent";
-import {
-  checkLabel,
-  passageFor,
-  sectionCitations,
-  specRevisionOf,
-} from "../evidence";
-import { ContentItem } from "@/features/content/types";
 
 function Checks({ item }: { item: ContentItem }) {
   const record = item.review;
@@ -36,10 +37,10 @@ function Checks({ item }: { item: ContentItem }) {
     message: check.message ?? undefined,
   }));
   return (
-    <EvidenceGroup title="Checks" aside={aside} defaultOpen={someFailed}>
+    <EvidenceGroup aside={aside} defaultOpen={someFailed} title="Checks">
       <CheckList>
         {rows.map((row) => (
-          <CheckRow key={row.key} passed={row.passed} label={row.label} message={row.message} />
+          <CheckRow key={row.key} label={row.label} message={row.message} passed={row.passed} />
         ))}
       </CheckList>
       {ranOnOlderVersion && <EvidenceNote>These ran on version {record.version}; it has changed since.</EvidenceNote>}
@@ -47,12 +48,12 @@ function Checks({ item }: { item: ContentItem }) {
   );
 }
 
-function PassageBody({ excerpt }: { excerpt: string | null }) {
+function PassageBody({ excerpt }: { excerpt: null | string }) {
   if (excerpt === null) return <p>The passage was not recorded.</p>;
-  return <RichText text={excerpt} tables />;
+  return <RichText tables text={excerpt} />;
 }
 
-function passageLabel(ref: string, title: string | null | undefined): string {
+function passageLabel(ref: string, title: null | string | undefined): string {
   const suffix = title ? ` · ${title}` : "";
   return `${ref}${suffix}`;
 }
@@ -72,7 +73,7 @@ function Passages({ item, section }: { item: ContentItem; section: number }) {
     };
   });
   return (
-    <EvidenceGroup title="Cited in this section" aside={aside}>
+    <EvidenceGroup aside={aside} title="Cited in this section">
       <EvidenceNote>{cited.title}</EvidenceNote>
       {citesNothing && <EvidenceHint>This section cites no passage.</EvidenceHint>}
       <PassageList>

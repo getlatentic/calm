@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
 
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { assertNever } from "@/shared/lib/assertNever";
+import { cn } from "@/shared/lib/utils";
+
 import {
   ExperimentStatistics as ExperimentStatisticsData,
   GroupStat,
@@ -7,11 +12,6 @@ import {
 } from "../lib/experiments";
 import { resolveLoaded } from "../lib/loadedView";
 import { conditionStat, fmt, spreadSuffix } from "../lib/statisticsFormat";
-import { Card, CardContent } from "@/shared/components/ui/card";
-import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
-import { assertNever } from "@/shared/lib/assertNever";
-import { cn } from "@/shared/lib/utils";
-
 import { Emphasis, SmallNote } from "./ExperimentText";
 
 function StatsCard({
@@ -19,9 +19,9 @@ function StatsCard({
   wide,
   children,
 }: {
+  children: ReactNode;
   title: string;
   wide?: boolean;
-  children: ReactNode;
 }) {
   return (
     <Card className={cn("[--card-spacing:--spacing(4)]", wide && "md:col-span-2")}>
@@ -65,7 +65,7 @@ function ContrastFooter({ children }: { children: ReactNode }) {
   return <div className="mt-2 space-y-1 border-t border-border pt-2">{children}</div>;
 }
 
-function ContrastLine({ label, contrast }: { label: string; contrast: StatContrast | null }) {
+function ContrastLine({ label, contrast }: { contrast: null | StatContrast; label: string; }) {
   if (!contrast) {
     return <SmallNote italic>{label}: not enough data.</SmallNote>;
   }
@@ -117,7 +117,7 @@ function StatisticsGrid({ statistics }: { statistics: ExperimentStatisticsData }
         </ConditionList>
         <ContrastFooter>
           <SmallNote>Omnibus p: {fmt(h1.kruskal_p)}</SmallNote>
-          <ContrastLine label="Strongest vs C0" contrast={h1.c0_vs_strongest} />
+          <ContrastLine contrast={h1.c0_vs_strongest} label="Strongest vs C0" />
         </ContrastFooter>
       </StatsCard>
 
@@ -134,7 +134,7 @@ function StatisticsGrid({ statistics }: { statistics: ExperimentStatisticsData }
         </ContrastFooter>
       </StatsCard>
 
-      <StatsCard title="Inter-rater reliability" wide>
+      <StatsCard wide title="Inter-rater reliability">
         <StatsSummary>
           Krippendorff&apos;s α (ordinal): <Emphasis>{fmt(interRater.krippendorff_alpha)}</Emphasis> ·{" "}
           {interRater.n_raters} raters · {interRater.n_items} items
@@ -154,8 +154,8 @@ export function ExperimentStatistics({
   statistics,
   isLoading,
 }: {
-  statistics: ExperimentStatisticsData | undefined;
   isLoading: boolean;
+  statistics: ExperimentStatisticsData | undefined;
 }) {
   const view = resolveLoaded(isLoading, statistics);
   switch (view.kind) {

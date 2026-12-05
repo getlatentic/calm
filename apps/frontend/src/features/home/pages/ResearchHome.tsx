@@ -30,7 +30,8 @@ function NoRoleNotice() {
   );
 }
 
-/** ``/research`` home: branches by the authenticated role.
+/**
+ * ``/research`` home: branches by the authenticated role.
  *
  *  Researcher gets the existing studies portfolio; the other roles get a small
  *  set of cards that link into the existing role-specific pages (the URL
@@ -42,25 +43,25 @@ export function ResearchHome() {
   const greeting = greetingOf(actor);
 
   switch (view.kind) {
-    case "researcher":
-      return <ResearchLandingPage />;
-    case "teacher":
-      // A teacher, and an admin who teaches too, opens into the class they last used.
-      return <Navigate to="/app/home" replace />;
-    case "rater":
-      return <RaterHome greeting={greeting} />;
-    case "student":
-      return (
-        <RoleLanding
-          eyebrow="Student"
-          title={`Welcome, ${greeting}`}
-          lede="Your exit-assessment sessions and the per-lesson revision notes your teacher has approved for you."
-          cards={STUDENT_CARDS}
-        />
-      );
     case "noRole":
       // ``anonymous`` is caught by the gate; this is a defensive fallthrough only.
       return <NoRoleNotice />;
+    case "rater":
+      return <RaterHome greeting={greeting} />;
+    case "researcher":
+      return <ResearchLandingPage />;
+    case "student":
+      return (
+        <RoleLanding
+          cards={STUDENT_CARDS}
+          eyebrow="Student"
+          lede="Your exit-assessment sessions and the per-lesson revision notes your teacher has approved for you."
+          title={`Welcome, ${greeting}`}
+        />
+      );
+    case "teacher":
+      // A teacher, and an admin who teaches too, opens into the class they last used.
+      return <Navigate replace to="/app/home" />;
     default:
       return assertNever(view);
   }

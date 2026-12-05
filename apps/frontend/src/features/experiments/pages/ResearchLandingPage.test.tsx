@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { ResearchLandingPage } from "./ResearchLandingPage";
 
@@ -21,7 +22,6 @@ vi.mock("../hooks/useInvestigations", () => ({
   }),
 }));
 
-afterEach(cleanup);
 
 const MISSING = /experiment data was not fetched/;
 

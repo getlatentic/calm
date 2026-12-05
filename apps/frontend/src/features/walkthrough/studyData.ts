@@ -1,35 +1,35 @@
 import { apiFetch } from "@/shared/api/client";
 
-export type TranscriptKind = "teacher_record" | "teacher_cleaned" | "cleaning_log" | "learner_script";
+export type TranscriptKind = "cleaning_log" | "learner_script" | "teacher_cleaned" | "teacher_record";
 
 /** A photographed page, named by file and by what it shows. The photograph is not released. */
 export type CapturedPage = { file: string; role: string };
 
 /** One published transcript of a lesson: the teacher's pages at a stage, or a learner's script. */
 export type Transcript = {
-  kind: TranscriptKind;
-  student_id: string | null;
-  pages: CapturedPage[];
-  header: Record<string, unknown>;
   body: string;
+  header: Record<string, unknown>;
+  kind: TranscriptKind;
+  pages: CapturedPage[];
   source_path: string;
+  student_id: null | string;
 };
 
 /** One lesson's share of the study. */
 export type LessonDesign = {
-  experiment_id: string;
-  objectives: number;
   class_notes: number;
+  experiment_id: string;
   learners: number;
+  objectives: number;
   part_1_sets: number;
   part_2_sets: number;
 };
 
 /** The study's shape, counted from its record. */
 export type StudyDesign = {
-  lessons: LessonDesign[];
   conditions: string[];
   draws: number;
+  lessons: LessonDesign[];
   raters: number;
 };
 
@@ -42,7 +42,7 @@ export const getStudyDesign = (investigationId: string): Promise<StudyDesign> =>
   );
 
 /** One change the cleaning made to the teacher's pages, and what licensed it. */
-export type Cleaning = { what: string; change: string; why: string };
+export type Cleaning = { change: string; what: string; why: string };
 
 const text = (value: unknown): string => {
   if (value == null) return "";
@@ -58,8 +58,8 @@ export function cleaningsOf(header: Record<string, unknown>): Cleaning[] {
   const listed = header.cleaned ?? header.cleaning_applied;
   if (!Array.isArray(listed)) return [];
   return listed.map((entry: Record<string, unknown>) => {
-    const moved = entry.from != null ? `${text(entry.from)} → ${text(entry.to)}` : "";
-    const dropped = entry.dropped != null ? `, dropping ${text(entry.dropped)}` : "";
+    const moved = entry.from == null ? "" : `${text(entry.from)} → ${text(entry.to)}`;
+    const dropped = entry.dropped == null ? "" : `, dropping ${text(entry.dropped)}`;
     return {
       what: text(entry.field).replace(/_/g, " "),
       change: text(entry.change) || moved + dropped,

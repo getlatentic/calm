@@ -1,6 +1,6 @@
 import type { PackArtefact } from "../types";
 
-export type PackListKind = "waiting" | "approved";
+export type PackListKind = "approved" | "waiting";
 
 export type PendingPackView =
   | { kind: "loading" }

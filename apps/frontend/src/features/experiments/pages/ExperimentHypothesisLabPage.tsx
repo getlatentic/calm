@@ -1,8 +1,10 @@
 import { assertNever } from "@/shared/lib/assertNever";
+
+import type { Hypothesis } from "../lib/experiments";
+
 import { HypothesisLab } from "../components/lab/HypothesisLab";
 import { LabLoading, LabMissing } from "../components/lab/LabStates";
 import { useHypothesisLab } from "../hooks/useHypothesisLab";
-import type { Hypothesis } from "../lib/experiments";
 
 type ExperimentHypothesisLabPageProps = {
   experimentId: string;

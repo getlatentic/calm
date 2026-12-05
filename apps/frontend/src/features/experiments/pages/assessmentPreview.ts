@@ -1,17 +1,17 @@
 import type { DiagnosticQuestions, ExperimentDetail } from "../lib/experiments";
 
 export type AssessmentPreviewView =
+  | { diagnostic: DiagnosticQuestions; kind: "ready"; }
   | { kind: "loading" }
-  | { kind: "noPlan" }
   | { kind: "noAssessment" }
-  | { kind: "ready"; diagnostic: DiagnosticQuestions };
+  | { kind: "noPlan" };
 
 type AssessmentPreviewInput = {
-  loading: boolean;
-  experiment: ExperimentDetail | undefined;
-  planVersionId: string | null | undefined;
   diagnostic: DiagnosticQuestions | undefined;
   diagnosticFailed: boolean;
+  experiment: ExperimentDetail | undefined;
+  loading: boolean;
+  planVersionId: null | string | undefined;
 };
 
 /** Which one thing the read-only exit assessment page shows. */

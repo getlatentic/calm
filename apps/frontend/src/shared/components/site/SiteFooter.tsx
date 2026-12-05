@@ -9,10 +9,10 @@ export function SiteFooter() {
         <Wordmark />
         <span>{BRAND.expansion}</span>
         <span className="ml-auto flex gap-5">
-          <Link href="/study" className="text-muted-foreground hover:text-foreground">
+          <Link className="text-muted-foreground hover:text-foreground" href="/study">
             The study
           </Link>
-          <Link href="/sign-in" className="text-muted-foreground hover:text-foreground">
+          <Link className="text-muted-foreground hover:text-foreground" href="/sign-in">
             Sign in
           </Link>
         </span>

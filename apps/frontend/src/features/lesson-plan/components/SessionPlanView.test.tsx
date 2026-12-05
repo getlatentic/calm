@@ -1,12 +1,11 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
-
 import type { LessonStepStructured } from "@calm/react";
 
-import { SessionPlanView, type SessionPlanData } from "./SessionPlanView";
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
-afterEach(cleanup);
+import { type SessionPlanData, SessionPlanView } from "./SessionPlanView";
+
 
 const step = (
   id: string,
@@ -66,7 +65,7 @@ it("shows the objectives and the basis for the plan, with nothing folded away", 
   expect(
     screen.getByText("Convert improper fractions to mixed fractions."),
   ).toBeTruthy();
-  expect(container.querySelector("details")).toBeNull();
+  expect(container.innerHTML).not.toContain("<details");
   const basis = screen.getByRole("region", { name: "Basis for the plan" });
   expect(basis.textContent).toContain("Students already know");
   expect(basis.textContent).toContain("Fraction charts");

@@ -7,9 +7,9 @@ export function SignInCardView({
   password,
 }: {
   fullName: string;
-  username: string;
   /** The starting password; null once the learner has chosen their own. */
-  password: string | null;
+  password: null | string;
+  username: string;
 }) {
   const passwordText = password ?? "their own";
   return (

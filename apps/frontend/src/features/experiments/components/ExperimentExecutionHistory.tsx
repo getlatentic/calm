@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
-
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Link } from "@/shared/router";
 
-import { ExperimentExecution, executionStatusTone } from "../lib/experiments";
+import { executionStatusTone, ExperimentExecution } from "../lib/experiments";
 import {
   executionErrorMessage,
   shortExecutionId,
@@ -22,14 +21,14 @@ const STATUS_TONE: Record<string, StatusTone> = {
 };
 
 type ExperimentExecutionHistoryProps = {
-  executions: ExperimentExecution[];
-  selectedExecutionId: string | null;
-  onSelect: (executionId: string) => void;
-  title?: string;
   backHref?: string;
+  executions: ExperimentExecution[];
+  onSelect: (executionId: string) => void;
+  selectedExecutionId: null | string;
+  title?: string;
 };
 
-function HistoryHeader({ title, count }: { title: string; count: number }) {
+function HistoryHeader({ title, count }: { count: number; title: string; }) {
   return (
     <header className="mb-4 flex items-center justify-between gap-3">
       <div>
@@ -56,9 +55,9 @@ function SelectExecution({
   const tone = STATUS_TONE[executionStatusTone(execution.status)] ?? "muted";
   return (
     <Button
+      className="h-auto w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left font-normal"
       variant="ghost"
       onClick={() => onSelect(execution.execution_id)}
-      className="h-auto w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left font-normal"
     >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">
@@ -68,7 +67,7 @@ function SelectExecution({
           {shortExecutionId(execution.execution_id)}
         </p>
       </div>
-      <StatusPill tone={tone} capitalize>
+      <StatusPill capitalize tone={tone}>
         {execution.status}
       </StatusPill>
     </Button>
@@ -122,8 +121,8 @@ function BackLink({ href }: { href: string }) {
 
 type ExecutionItemProps = {
   execution: ExperimentExecution;
-  selectedExecutionId: string | null;
   onSelect: (executionId: string) => void;
+  selectedExecutionId: null | string;
 };
 
 function ExecutionItem({ execution, selectedExecutionId, onSelect }: ExecutionItemProps) {
@@ -148,7 +147,7 @@ export function ExperimentExecutionHistory({
   return (
     <Card>
       <CardContent>
-        <HistoryHeader title={title} count={executions.length} />
+        <HistoryHeader count={executions.length} title={title} />
         {isEmpty && <Note>No executions have been launched yet.</Note>}
         {hasExecutions && (
           <Stack gap={3}>

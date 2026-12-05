@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from "react";
 import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
 
 import type { Attached, Material } from "../lib/attachments";
+
 import { commentAsMessage, markTaken } from "../lib/pickedVersion";
 
 type Say = (text: string, attachments: readonly Attached[]) => Promise<void>;

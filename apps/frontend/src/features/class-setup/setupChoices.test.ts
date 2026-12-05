@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import type { WorkspaceClass } from "@/features/workspaces/api";
 
 import type { Curriculum } from "./api";
+
 import { classOptions, curriculumOptions, termChoices } from "./setupChoices";
 
 it("leads the classes with a new one", () => {

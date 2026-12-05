@@ -2,10 +2,10 @@ import type { VisualBlock } from "./lesson-schema";
 
 /** What a visual block draws: a textbook image, a teacher's TikZ drawing, a gap, or nothing. */
 export type VisualFigure =
-  | { kind: "image"; url: string; alt: string }
-  | { kind: "tikz"; source: string }
+  | { alt: string; kind: "image"; url: string; }
   | { kind: "missingImage" }
-  | { kind: "none" };
+  | { kind: "none" }
+  | { kind: "tikz"; source: string };
 
 export function visualFigure(block: VisualBlock): VisualFigure {
   if (block.variant === "image" && block.url) {

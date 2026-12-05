@@ -5,9 +5,9 @@
  */
 import { chatStoreKey } from "./chatPaths";
 
-export type ChatRequest = { text: string; start: boolean };
+export type ChatRequest = { start: boolean; text: string; };
 
-function store(): Storage | null {
+function store(): null | Storage {
   try {
     return window.sessionStorage;
   } catch {

@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { NewExperimentPage } from "./NewExperimentPage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -15,8 +16,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -32,14 +33,14 @@ vi.mock("@/shared/components/ui/option-select", () => ({
     placeholder,
     disabled,
   }: {
-    id: string;
-    options: { value: string; label: string }[];
-    value: string | null;
-    onValueChange: (value: string) => void;
-    placeholder: string;
     disabled?: boolean;
+    id: string;
+    onValueChange: (value: string) => void;
+    options: { label: string; value: string; }[];
+    placeholder: string;
+    value: null | string;
   }) => (
-    <select id={id} disabled={disabled} value={value ?? ""} onChange={(e) => onValueChange(e.target.value)}>
+    <select disabled={disabled} id={id} value={value ?? ""} onChange={(e) => onValueChange(e.target.value)}>
       <option value="">{placeholder}</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
@@ -82,7 +83,6 @@ beforeEach(() => {
     isLoading: false,
   };
 });
-afterEach(cleanup);
 
 it("draws the form without a study chosen", () => {
   const { container } = render(<NewExperimentPage />);
@@ -98,9 +98,8 @@ it("draws the form for a study chosen beforehand, with a failed create", () => {
 
 it("draws a workspace with a lesson picked and one without lessons", async () => {
   const view = render(<NewExperimentPage />);
-  fireEvent.change(view.container.querySelector("#new-experiment-workspace")!, { target: { value: "W1" } });
-  await waitFor(() => expect(view.container.querySelector("#new-experiment-lesson")).toBeTruthy());
-  fireEvent.change(view.container.querySelector("#new-experiment-lesson")!, { target: { value: "L1" } });
+  fireEvent.change(screen.getByLabelText(/Workspace/), { target: { value: "W1" } });
+  fireEvent.change(await screen.findByLabelText(/Lesson/), { target: { value: "L1" } });
   expect(snapshotMarkup(view.container)).toMatchSnapshot("lesson picked");
   state.lessons = { data: [], isLoading: false };
   view.rerender(<NewExperimentPage />);

@@ -1,19 +1,20 @@
 import type { ExperimentConditionRun, ExperimentFocalCase } from "./experiments";
+
 import { objectiveStates } from "./learnerState";
 
 export type H2LearnerRow = {
-  focalCaseId: string;
-  learnerId: string;
-  /** The learner's name when known; the id is then shown beside it. */
-  learnerName: string | null;
-  /** What heads the row: the name when known, else the id. */
-  displayName: string;
-  focalType: string;
-  bands: string | null;
-  /** Each note not yet made with where it stands, e.g. "P1 running"; empty when both are read-ready. */
-  unmade: string[];
+  bands: null | string;
   /** Both notes are made and readable, so the two can be compared. */
   canCompare: boolean;
+  /** What heads the row: the name when known, else the id. */
+  displayName: string;
+  focalCaseId: string;
+  focalType: string;
+  learnerId: string;
+  /** The learner's name when known; the id is then shown beside it. */
+  learnerName: null | string;
+  /** Each note not yet made with where it stands, e.g. "P1 running"; empty when both are read-ready. */
+  unmade: string[];
   /** The unmade notes as one line. */
   unmadeLabel: string;
 };
@@ -24,7 +25,7 @@ const madeAndReadable = (run: ExperimentConditionRun | undefined): boolean =>
   Boolean(run?.artefact_id && /succeed|complete|done/i.test(run.status));
 
 /** A learner's bands by objective, when they say more than the case does. */
-function objectiveBands(focalCase: ExperimentFocalCase): string | null {
+function objectiveBands(focalCase: ExperimentFocalCase): null | string {
   const bands = objectiveStates(focalCase.learner_state_snapshot).map((state) => state.band ?? "—");
   return bands.some((band) => band !== focalCase.focal_type) ? bands.join(" · ") : null;
 }

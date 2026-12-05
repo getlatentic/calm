@@ -16,7 +16,7 @@ function DoneColumn({ children }: { children: ReactNode }) {
 
 function HomeLink() {
   return (
-    <Link href="/" className="self-start no-underline">
+    <Link className="self-start no-underline" href="/">
       <Wordmark />
     </Link>
   );
@@ -28,7 +28,7 @@ function WaitText({ children }: { children: ReactNode }) {
 
 function ErrorAlert({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="text-sm text-destructive">
+    <p className="text-sm text-destructive" role="alert">
       {children}
     </p>
   );
@@ -39,7 +39,7 @@ function HandoffStatus({ failed }: { failed: boolean }) {
   return (
     <>
       <ErrorAlert>This sign-in expired.</ErrorAlert>
-      <Link href="/sign-in" className="text-primary underline">
+      <Link className="text-primary underline" href="/sign-in">
         Sign in again
       </Link>
     </>

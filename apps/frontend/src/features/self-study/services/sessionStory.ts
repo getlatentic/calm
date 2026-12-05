@@ -1,20 +1,20 @@
 import type { AnySessionEvent, LessonManifest, SupportKind, ThoughtState } from "@calm/attention";
 
 /** Who a line of the story comes from: the gaze sensor, a rule or model, or the learner. */
-export type Source = "sensor" | "rule" | "learner";
+export type Source = "learner" | "rule" | "sensor";
 
 /** One timed line of a step. `estimate` marks what replayed or estimated gaze says, not the learner. */
 export type StoryLine = {
-  atMs: number | null;
-  text: string;
+  atMs: null | number;
   estimate?: boolean;
+  text: string;
 }
 
 /** One stage of a check-in, in the order the loop runs. */
 export type StoryStep = {
-  title: "Observed" | "Decided" | "Reflected" | "Chose and acted" | "Afterwards";
-  source: Source | "learner and sensor";
   lines: StoryLine[];
+  source: "learner and sensor" | Source;
+  title: "Afterwards" | "Chose and acted" | "Decided" | "Observed" | "Reflected";
 }
 
 /** One check-in told from its cause to what followed. */
@@ -52,7 +52,7 @@ const HELPED = { yes: "yes", somewhat: "a bit", no: "not really" } as const;
 const pct = (share: number): string => `${Math.round(share * 100)}%`;
 const seconds = (ms: number): string => `${Math.round(ms / 1000)} s`;
 
-type Thresholds = { offContentDwellMs?: number; minOutsideProportion?: number };
+type Thresholds = { minOutsideProportion?: number; offContentDwellMs?: number; };
 
 const startsCheckin = (e: AnySessionEvent): boolean => e.kind === "checkin_triggered" || e.kind === "self_caught_drift" || (e.kind === "probe_shown" && e.origin === "random");
 
@@ -105,7 +105,7 @@ function offerResponse(slice: AnySessionEvent[], at: (e: AnySessionEvent) => num
   return lines;
 }
 
-function decided(slice: AnySessionEvent[], events: readonly AnySessionEvent[], at: (e: AnySessionEvent) => number, thresholds: Thresholds): StoryStep | null {
+function decided(slice: AnySessionEvent[], events: readonly AnySessionEvent[], at: (e: AnySessionEvent) => number, thresholds: Thresholds): null | StoryStep {
   const first = slice[0];
   if (first?.kind !== "checkin_triggered") return null;
   const rule = offerRule(deciderOf(events, first), first, thresholds);
@@ -114,18 +114,18 @@ function decided(slice: AnySessionEvent[], events: readonly AnySessionEvent[], a
 
 function reflectedLine(e: AnySessionEvent, at: (e: AnySessionEvent) => number): StoryLine[] {
   switch (e.kind) {
-    case "thought_reported":
-      return [{ atMs: at(e), text: `Thinking about: ${THOUGHTS[e.payload.state]}` }];
     case "awareness_reported":
       return [{ atMs: at(e), text: `Had noticed: ${e.payload.priorAwareness ? "yes" : "no"}` }];
     case "probe_dismissed":
       return [{ atMs: at(e), text: "You skipped the question" }];
+    case "thought_reported":
+      return [{ atMs: at(e), text: `Thinking about: ${THOUGHTS[e.payload.state]}` }];
     default:
       return [];
   }
 }
 
-function reflected(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number): StoryStep | null {
+function reflected(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number): null | StoryStep {
   const lines = slice.flatMap((e) => reflectedLine(e, at));
   return lines.length > 0 ? { title: "Reflected", source: "learner", lines } : null;
 }
@@ -139,12 +139,12 @@ function choseLine(e: AnySessionEvent, at: (e: AnySessionEvent) => number, manif
   return [{ atMs: at(e), text: `Chose: ${SUPPORT_NAMES[e.payload.support]}${where}` }];
 }
 
-function chose(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number, manifest: LessonManifest): StoryStep | null {
+function chose(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number, manifest: LessonManifest): null | StoryStep {
   const lines = slice.flatMap((e) => choseLine(e, at, manifest));
   return lines.length > 0 ? { title: "Chose and acted", source: "learner", lines } : null;
 }
 
-function afterwards(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number, replay: boolean): StoryStep | null {
+function afterwards(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number, replay: boolean): null | StoryStep {
   const reflection = slice.find((e) => e.kind === "reflection");
   if (reflection?.kind !== "reflection") return null;
   const lines: StoryLine[] = [];

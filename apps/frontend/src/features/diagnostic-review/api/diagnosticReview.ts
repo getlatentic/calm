@@ -1,17 +1,17 @@
-import { apiFetch } from "@/shared/api/client";
-
 import type { PlanObjective } from "@calm/react";
+
+import { apiFetch } from "@/shared/api/client";
 
 import { DiagnosticRevisionThread, SubmitDiagnosticTurnResult } from "../types";
 
 /** The lesson's plan as the class-test review reads it: its name and its objectives. */
-export type ReviewedPlan = { title: string; objectives: PlanObjective[] };
+export type ReviewedPlan = { objectives: PlanObjective[]; title: string; };
 
 type PlanResponse = {
   session_plan: {
-    topic?: string | null;
-    subtopic?: string | null;
     lesson_plan_objectives?: PlanObjective[];
+    subtopic?: null | string;
+    topic?: null | string;
   };
 };
 

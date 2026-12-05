@@ -1,9 +1,11 @@
-import { classChatPath, isRowOpen } from "@/features/agent-chat/lib/chatPaths";
 import type { ClassChat } from "@/features/agent-chat/api/classChats";
-import { ADMIN_HOME, ADMIN_PAGES } from "@/features/admin/adminPages";
 import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 
+import { ADMIN_HOME, ADMIN_PAGES } from "@/features/admin/adminPages";
+import { classChatPath, isRowOpen } from "@/features/agent-chat/lib/chatPaths";
+
 import type { TeachingWorkspace } from "../types";
+
 import { formatClassLabel } from "./labels";
 
 const PAGES = [
@@ -106,7 +108,7 @@ export function otherClassesGroup(
 /** Other terms of this class and subject are chosen on the class page, not listed as classes. */
 export const otherClasses = (
   workspaces: TeachingWorkspace[],
-  current: TeachingWorkspace | null,
+  current: null | TeachingWorkspace,
 ): TeachingWorkspace[] =>
   workspaces.filter(
     (workspace) =>

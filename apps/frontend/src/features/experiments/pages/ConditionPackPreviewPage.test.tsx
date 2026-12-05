@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { ConditionPackPreviewPage } from "./ConditionPackPreviewPage";
 
@@ -15,7 +16,7 @@ const replace = vi.hoisted(() => vi.fn());
 const downloadPdf = vi.hoisted(() => vi.fn());
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
   usePathname: () => "/research/experiments/EXP/c1",
   useRouter: () => ({ replace }),
   useSearchParams: () => new URLSearchParams(state.search),
@@ -37,7 +38,6 @@ beforeEach(() => {
   state.search = "";
   state.pdfPending = false;
 });
-afterEach(cleanup);
 
 const run = (code: string, status: string, artefact: string) => ({
   condition_run_id: `${code}-${artefact}`,
@@ -54,10 +54,10 @@ const draw = (attempt: number, artefact: string) => ({
   status: "succeeded",
   condition_runs: [run("C1", "succeeded", artefact)],
 });
-const withExecutions = (executions: object[], planVersionId: string | null = "PV") => {
+const withExecutions = (executions: object[], planVersionId: null | string = "PV") => {
   state.experiment = { data: { plan_version_id: planVersionId, executions }, isLoading: false };
 };
-const open = (code = "c1") => render(<ConditionPackPreviewPage experimentId="EXP" conditionCode={code} />);
+const open = (code = "c1") => render(<ConditionPackPreviewPage conditionCode={code} experimentId="EXP" />);
 
 it("rejects a code that is not an H1 condition", () => {
   withExecutions([draw(1, "AT-1")]);
@@ -67,9 +67,9 @@ it("rejects a code that is not an H1 condition", () => {
 
 it("says when the experiment is loading or missing", () => {
   state.experiment = { data: undefined, isLoading: true };
-  open();
+  const view = open();
   expect(screen.getByRole("status", { name: /Loading experiment/ })).toBeTruthy();
-  cleanup();
+  view.unmount();
   state.experiment = { data: undefined, isLoading: false };
   open();
   expect(screen.getByText("Experiment not found.")).toBeTruthy();
@@ -100,9 +100,9 @@ it("shows the latest draw, and lets the researcher pick another", () => {
 it("shows the draw the query names, and no picker for a single draw", () => {
   withExecutions([draw(1, "AT-1"), draw(2, "AT-2")]);
   state.search = "draw=1";
-  open();
+  const view = open();
   expect(screen.getByText("Part1Review AT-1")).toBeTruthy();
-  cleanup();
+  view.unmount();
   withExecutions([draw(1, "AT-1")]);
   open();
   expect(screen.queryByText("Draw")).toBeNull();

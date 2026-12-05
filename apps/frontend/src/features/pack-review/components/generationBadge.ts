@@ -1,10 +1,11 @@
-import { isGenerationInFlight } from "../hooks/useGenerationStatuses";
 import type { StudentPackGenerationStatusRow } from "../types";
 
+import { isGenerationInFlight } from "../hooks/useGenerationStatuses";
+
 export type GenerationBadge =
-  | { kind: "none" }
+  | { category: null | string; kind: "failed"; }
   | { kind: "generating" }
-  | { kind: "failed"; category: string | null };
+  | { kind: "none" };
 
 export function resolveGenerationBadge(status: StudentPackGenerationStatusRow | undefined): GenerationBadge {
   if (!status) return { kind: "none" };

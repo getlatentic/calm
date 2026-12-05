@@ -8,7 +8,7 @@ const BOX = "rounded-none border border-border bg-white px-4 py-3";
 /**
  * Renders a compact label/value row for lesson or learner reference details.
  */
-export function ContextRow({ label, value }: { label: string; value?: string | null }) {
+export function ContextRow({ label, value }: { label: string; value?: null | string }) {
   const shown = value ?? "Not provided";
   return (
     <div className={BOX}>
@@ -48,8 +48,8 @@ export function DrawerSection({
   title,
   children,
 }: {
-  title: string;
   children: ReactNode;
+  title: string;
 }) {
   return (
     <section className="space-y-3 rounded-none border border-border bg-muted px-4 py-4">
@@ -67,7 +67,7 @@ function ContextPairs({ children }: { children: ReactNode }) {
   return <dl className="grid gap-3 sm:grid-cols-2">{children}</dl>;
 }
 
-function ListBlock({ label, items }: { label: string; items: string[] }) {
+function ListBlock({ label, items }: { items: string[]; label: string; }) {
   const hasItems = items.length > 0;
   const isEmpty = !hasItems;
   const emptyNote = `No ${label.toLowerCase()} recorded.`;
@@ -105,11 +105,11 @@ export function ReferenceSheetContent({
         <ContextRow label="Theme" value={referenceSheet.theme} />
       </ContextPairs>
 
-      <ListBlock label="Curriculum objectives" items={referenceSheet.curriculum_objectives} />
-      <ListBlock label="Previous knowledge" items={previousKnowledge} />
-      <ListBlock label="Lesson sequence" items={referenceSheet.lesson_sequence} />
-      <ListBlock label="Instructional materials" items={referenceSheet.instructional_materials} />
-      <ListBlock label="Evaluation" items={evaluation} />
+      <ListBlock items={referenceSheet.curriculum_objectives} label="Curriculum objectives" />
+      <ListBlock items={previousKnowledge} label="Previous knowledge" />
+      <ListBlock items={referenceSheet.lesson_sequence} label="Lesson sequence" />
+      <ListBlock items={referenceSheet.instructional_materials} label="Instructional materials" />
+      <ListBlock items={evaluation} label="Evaluation" />
     </ReferenceLayout>
   );
 }

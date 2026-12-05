@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 import type { WorkspaceClass } from "@/features/workspaces/api";
+
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
@@ -8,6 +9,7 @@ import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { Curriculum } from "./api";
+
 import { FIELD_CLASS, FieldLabel, FieldStack, Notice, WrappingLabel } from "./ClassSetupParts";
 import { classOptions, curriculumOptions } from "./setupChoices";
 import { TermChoice } from "./TermChoice";
@@ -32,11 +34,11 @@ function OfferedFields({ setup }: { setup: ReturnType<typeof useClassSetup> }) {
       <FieldStack>
         <FieldLabel htmlFor={curriculumId}>Curriculum</FieldLabel>
         <OptionSelect
+          className={FIELD_CLASS}
           id={curriculumId}
           options={curriculumChoices}
           value={setup.curriculum?.course_id}
           onValueChange={setup.setCourseId}
-          className={FIELD_CLASS}
         />
       </FieldStack>
       {needsName && (
@@ -44,8 +46,8 @@ function OfferedFields({ setup }: { setup: ReturnType<typeof useClassSetup> }) {
           <Input {...NAME_FIELD} value={setup.name} onChange={(event) => setup.setName(event.target.value)} />
         </WrappingLabel>
       )}
-      <TermChoice terms={setup.terms} term={setup.chosenTerm} onPick={setup.setTerm} />
-      <Button type="submit" data-testid="class-setup-submit" className="self-start" isLoading={setup.setUp.isPending}>
+      <TermChoice term={setup.chosenTerm} terms={setup.terms} onPick={setup.setTerm} />
+      <Button className="self-start" data-testid="class-setup-submit" isLoading={setup.setUp.isPending} type="submit">
         {submitLabel}
       </Button>
     </>
@@ -57,9 +59,9 @@ export function SetupForm({
   curricula,
   classes,
 }: {
-  workspaceId: string;
-  curricula: Curriculum[];
   classes: WorkspaceClass[];
+  curricula: Curriculum[];
+  workspaceId: string;
 }) {
   const setup = useClassSetup({ workspaceId, curricula, classes });
   const classFieldId = useId();
@@ -69,16 +71,16 @@ export function SetupForm({
   const hasOffers = !nothingOffered;
 
   return (
-    <form onSubmit={setup.submit} className="flex flex-col gap-5">
+    <form className="flex flex-col gap-5" onSubmit={setup.submit}>
       {hasClasses && (
         <FieldStack>
           <FieldLabel htmlFor={classFieldId}>Class</FieldLabel>
           <OptionSelect
+            className={FIELD_CLASS}
             id={classFieldId}
             options={classChoices}
             value={setup.classId}
             onValueChange={setup.setClassId}
-            className={FIELD_CLASS}
           />
         </FieldStack>
       )}

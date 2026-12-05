@@ -1,6 +1,6 @@
 export type FocusSource = "camera" | "recorded";
 
-const OPTIONS: { source: FocusSource; title: string; body: string; isDefault: boolean }[] = [
+const OPTIONS: { body: string; isDefault: boolean; source: FocusSource; title: string; }[] = [
   {
     source: "camera",
     isDefault: true,
@@ -19,7 +19,7 @@ const OPTIONS: { source: FocusSource; title: string; body: string; isDefault: bo
 export const focusChoices = (source: FocusSource) => OPTIONS.map((option) => ({ ...option, selected: source === option.source }));
 
 /** What "Start studying" does: open the recorded gaze, open the camera once an adult ticked the box, or point to the box. */
-export type FocusStart = "recorded" | "camera" | "askAdult";
+export type FocusStart = "askAdult" | "camera" | "recorded";
 
 export function resolveFocusStart(source: FocusSource, adult: boolean): FocusStart {
   if (source === "recorded") return "recorded";

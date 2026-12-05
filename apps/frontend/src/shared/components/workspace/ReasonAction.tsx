@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
-import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 import { Label } from "@/shared/components/ui/label";
+import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 const MIN_REASON = 3;
@@ -26,12 +26,12 @@ export function ReasonAction({
   isPending,
   onSubmit,
 }: {
-  verb: string;
+  error?: null | string;
+  isPending: boolean;
   /** What the action does and does not change, said before the teacher commits. */
   note?: ReactNode;
-  error?: string | null;
-  isPending: boolean;
   onSubmit: (reason: string) => void;
+  verb: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -49,14 +49,14 @@ export function ReasonAction({
   const hasError = Boolean(error);
   return (
     <ReasonForm>
-      <Label htmlFor="decision-reason" className="font-semibold text-foreground">
+      <Label className="font-semibold text-foreground" htmlFor="decision-reason">
         Why? Your reason is kept with it.
       </Label>
       <Textarea id="decision-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />
       {hasNote && <MutedText size="xs">{note}</MutedText>}
       {hasError && <ErrorText size="xs">{error}</ErrorText>}
       <ReasonButtons>
-        <Button size="sm" isLoading={isPending} disabled={isTooShort} onClick={() => onSubmit(trimmed)}>
+        <Button disabled={isTooShort} isLoading={isPending} size="sm" onClick={() => onSubmit(trimmed)}>
           {verb}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>

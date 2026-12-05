@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { StatusMark } from "@/shared/components/ui/StatusMark";
 import { BodyText } from "@/shared/components/ui/Text";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
+
 import {
   approvedNotice,
   closedNotice,
@@ -27,14 +28,14 @@ function LessonLink({
   sessionId,
   children,
 }: {
-  sessionId?: string;
   children: string;
+  sessionId?: string;
 }) {
   if (!sessionId) return null;
   return (
     <Link
-      href={lessonHomeHref(sessionId)}
       className={buttonVariants({ variant: "secondary", size: "sm" })}
+      href={lessonHomeHref(sessionId)}
     >
       {children}
     </Link>

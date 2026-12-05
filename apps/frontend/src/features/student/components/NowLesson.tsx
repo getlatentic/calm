@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
+import { nowLessonView, type NowLessonView, weekLabel } from "@/features/student/lib/lessonRows";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { nowLessonView, weekLabel, type NowLessonView } from "@/features/student/lib/lessonRows";
-import { assertNever } from "@/shared/lib/assertNever";
-
 import type { SyllabusLesson } from "../hooks/useStudentSyllabus";
+
 import { lessonHref } from "./LessonSyllabusList";
 import { MutedText } from "./PageParts";
 
@@ -15,13 +15,15 @@ function StepPills({ children }: { children: ReactNode }) {
   return <ol className="flex flex-wrap gap-2 text-xs">{children}</ol>;
 }
 
-function StepPill({ current, children }: { current: boolean; children: ReactNode }) {
+function StepPill({ current, children }: { children: ReactNode; current: boolean; }) {
   const look = current ? "bg-accent px-2.5 py-1 font-medium text-accent-foreground" : "bg-muted px-2.5 py-1 text-muted-foreground";
   return <li className={`rounded-full ${look}`}>{children}</li>;
 }
 
 function NowBody({ view }: { view: NowLessonView }) {
   switch (view.kind) {
+    case "note":
+      return <MutedText>Your revision note is ready. It covers what you missed in the test.</MutedText>;
     case "test":
       return (
         <StepPills>
@@ -32,8 +34,6 @@ function NowBody({ view }: { view: NowLessonView }) {
           ))}
         </StepPills>
       );
-    case "note":
-      return <MutedText>Your revision note is ready. It covers what you missed in the test.</MutedText>;
     default:
       return assertNever(view);
   }
@@ -52,7 +52,7 @@ export function NowLesson({ lesson }: { lesson: SyllabusLesson }) {
         <NowBody view={view} />
       </CardContent>
       <CardFooter>
-        <Link href={lessonHref(lesson)} className={buttonVariants({ size: "lg" })}>
+        <Link className={buttonVariants({ size: "lg" })} href={lessonHref(lesson)}>
           {view.cta}
         </Link>
       </CardFooter>

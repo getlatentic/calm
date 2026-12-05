@@ -67,7 +67,7 @@ export function formatRaterDisplayName(displayName: string) {
 
 /** Selects the most important learner traits for compact packet navigation. */
 export function getCompactLearnerTraits(
-  preferences: Record<string, unknown> | null | undefined
+  preferences: null | Record<string, unknown> | undefined
 ) : CompactLearnerTrait[] {
   const entries = Object.entries(preferences ?? {}).filter(
     ([, value]) => value !== null && value !== ""
@@ -89,9 +89,9 @@ export function getCompactLearnerTraits(
  * "Missing factor of two" from the code rather than claiming none is recorded.
  */
 export const misconceptionText = (state?: {
-  misconception_description?: string | null;
-  misconception_code?: string | null;
-}): string | null => {
+  misconception_code?: null | string;
+  misconception_description?: null | string;
+}): null | string => {
   if (!state) return null;
   if (state.misconception_description) return state.misconception_description;
   if (state.misconception_code) return humaniseMisconceptionCode(state.misconception_code);

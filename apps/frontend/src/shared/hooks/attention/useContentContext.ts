@@ -1,5 +1,6 @@
-import { useEffect, type RefObject } from "react";
 import type { Rect, Session } from "@calm/attention";
+
+import { type RefObject, useEffect } from "react";
 
 const NO_REGIONS: readonly RefObject<HTMLElement | null>[] = [];
 const ANSWER_FIELDS = "input, textarea, [contenteditable='true']";

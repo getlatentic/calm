@@ -19,23 +19,23 @@ export function McpAppView({
   revision,
   fallback,
 }: {
-  tool: string;
+  fallback: ReactNode;
   input: Record<string, unknown>;
   revision: string;
-  fallback: ReactNode;
+  tool: string;
 }): ReactElement {
   const mode = mcpAppMode(useMcpView(tool, input));
   switch (mode.kind) {
-    case "frame":
-      return <McpAppFrame view={mode.view} revision={revision} />;
-    case "loading":
-      return <LoadingView />;
     case "fallback":
       return (
-        <FallbackView marker={mode.marker} explained={mode.explained}>
+        <FallbackView explained={mode.explained} marker={mode.marker}>
           {fallback}
         </FallbackView>
       );
+    case "frame":
+      return <McpAppFrame revision={revision} view={mode.view} />;
+    case "loading":
+      return <LoadingView />;
     default:
       return assertNever(mode);
   }

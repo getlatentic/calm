@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { snapshotMarkup } from "./snapshotMarkup";
 import { TeacherExperimentPlanReviewPage } from "./TeacherExperimentPlanReviewPage";
@@ -15,8 +16,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -53,7 +54,7 @@ const experiment = {
   grade_level: "JSS1",
   term: "T1",
   plan_version_id: "PV-1",
-  baseline_approved_by: null as string | null,
+  baseline_approved_by: null as null | string,
 };
 const planData = { version_id: "PV-2", session_plan: { steps: [] }, unmet_requirements: ["Add a worked example"] };
 
@@ -64,17 +65,19 @@ beforeEach(() => {
   state.freeze = { isPending: false, isError: false, error: null };
   state.edit = { isPending: false, isError: false, error: null };
 });
-afterEach(cleanup);
 
-const draw = () => snapshotMarkup(render(<TeacherExperimentPlanReviewPage experimentId="EXP-1" />).container);
+const draw = () => {
+  const view = render(<TeacherExperimentPlanReviewPage experimentId="EXP-1" />);
+  const snapshot = snapshotMarkup(view.container);
+  view.unmount();
+  return snapshot;
+};
 
 it("draws loading, missing and unplanned lessons", () => {
   state.experiment = { data: undefined, isLoading: true };
   expect(draw()).toMatchSnapshot("loading");
-  cleanup();
   state.experiment = { data: undefined, isLoading: false };
   expect(draw()).toMatchSnapshot("not found");
-  cleanup();
   state.experiment = { data: { ...experiment, plan_version_id: null }, isLoading: false };
   expect(draw()).toMatchSnapshot("no draft");
 });
@@ -82,7 +85,6 @@ it("draws loading, missing and unplanned lessons", () => {
 it("draws the draft while it loads", () => {
   state.resolve = { data: undefined, isLoading: true };
   expect(draw()).toMatchSnapshot("resolving");
-  cleanup();
   state.plan = { planData: undefined, isFetching: true };
   state.resolve = { data: { plan_id: "PLAN-1" }, isLoading: false };
   expect(draw()).toMatchSnapshot("fetching");
@@ -90,7 +92,6 @@ it("draws the draft while it loads", () => {
 
 it("draws the plan to review, with a failed accept", () => {
   expect(draw()).toMatchSnapshot("review");
-  cleanup();
   state.freeze = { isPending: false, isError: true, error: new Error("Locked") };
   expect(draw()).toMatchSnapshot("accept failed");
 });
@@ -102,6 +103,6 @@ it("draws an accepted plan", () => {
 
 it("draws the editor", () => {
   const view = render(<TeacherExperimentPlanReviewPage experimentId="EXP-1" />);
-  fireEvent.click(view.getByText("Edit the plan"));
+  fireEvent.click(screen.getByText("Edit the plan"));
   expect(snapshotMarkup(view.container)).toMatchSnapshot();
 });

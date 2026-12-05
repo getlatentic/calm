@@ -1,22 +1,24 @@
 import type { ReactElement } from "react";
+
 import { CheckIcon, ClipboardListIcon } from "lucide-react";
 
-import { deliverComment } from "@/features/mcp-app/viewMessage";
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
+import { deliverComment } from "@/features/mcp-app/viewMessage";
 import { Button } from "@/shared/components/ui/button";
 import { MutedText } from "@/shared/components/ui/Text";
 import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import type { usePlanChat } from "../hooks/usePlanChat";
+
 import { composerView, madeCardStatus } from "../lib/chatViews";
 import { failureText } from "../lib/failureText";
 import { planHeldLine, planReadyLine } from "../lib/planReady";
 import { threadFacts } from "../lib/threadFacts";
 import { askedFallback, planIntroLead } from "../lib/threadText";
-import { useShowPane } from "./ChatLayout";
 import { DoneNote, MadeCard, OfferAction, SuggestionRow, ThreadLayout } from "./ChatCards";
-import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage, type Making } from "./ChatParts";
+import { useShowPane } from "./ChatLayout";
+import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, type Making, WorkingMessage } from "./ChatParts";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
 type PlanChat = ReturnType<typeof usePlanChat>;
@@ -47,10 +49,10 @@ function PlanReady({ chat }: { chat: PlanChat }) {
       )}
       <p>{line}</p>
       <MadeCard
-        testId="plan-card"
         icon={<ClipboardListIcon className="size-4" />}
         name="Lesson plan"
         status={status}
+        testId="plan-card"
       >
         {showPane && (
           <Button size="sm" onClick={showPane}>
@@ -63,9 +65,9 @@ function PlanReady({ chat }: { chat: PlanChat }) {
           {SUGGESTIONS.map((text) => (
             <Button
               key={text}
-              variant="outline"
-              size="sm"
               className="rounded-full"
+              size="sm"
+              variant="outline"
               onClick={() => deliverComment({ contentId: plan.plan_id, text, highlight: null })}
             >
               {text}
@@ -91,7 +93,7 @@ function Understood({ chat }: { chat: PlanChat }) {
       {isWriting && (
         <MutedText size="xs">
           Not this lesson?{" "}
-          <Link href="/app/home" className="text-primary hover:underline">
+          <Link className="text-primary hover:underline" href="/app/home">
             Choose another
           </Link>
         </MutedText>
@@ -112,9 +114,9 @@ export function PlanThread({ chat }: { chat: PlanChat }) {
     <ThreadLayout>
       <TeacherMessage>{asked}</TeacherMessage>
       <Understood chat={chat} />
-      {facts.isWriting && <WorkingMessage title="Writing the plan" lines={chat.lines} progress={chat.progress} />}
+      {facts.isWriting && <WorkingMessage lines={chat.lines} progress={chat.progress} title="Writing the plan" />}
       {facts.ended && (
-        <EndedCard ended={facts.ended} making={PLAN} detail={failedDetail} reference={chat.reference} onRetry={chat.startDraft} />
+        <EndedCard detail={failedDetail} ended={facts.ended} making={PLAN} reference={chat.reference} onRetry={chat.startDraft} />
       )}
       {facts.offersStart && (
         <AgentMessage part="offer">
@@ -133,13 +135,13 @@ export function PlanThread({ chat }: { chat: PlanChat }) {
 }
 
 /** Where she talks to the agent: the plan's own chat once it is written; while it is, a box that queues her words. */
-export function PlanComposer({ chat }: { chat: PlanChat }): ReactElement | null {
+export function PlanComposer({ chat }: { chat: PlanChat }): null | ReactElement {
   const view = composerView(chat.phase, chat.plan?.plan_id);
   switch (view.kind) {
     case "conversation":
-      return <MadeConversation contentId={view.contentId} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
+      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} onSent={chat.chatted} />;
     case "holding":
-      return <HoldingComposer onHold={chat.hold} onStop={chat.stopDraft} isStopping={chat.isStopping} making={PLAN} />;
+      return <HoldingComposer isStopping={chat.isStopping} making={PLAN} onHold={chat.hold} onStop={chat.stopDraft} />;
     case "none":
       // Before anything is asked, and after a draft that saved nothing, the card's button is the way on.
       return null;

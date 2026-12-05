@@ -1,20 +1,21 @@
 import type { ReactElement, ReactNode } from "react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { GoogleButton } from "@/features/home/components/landing/GoogleButton";
 import { useGoogleSignIn } from "@/features/home/hooks/useGoogleSignIn";
 import { errorDetail } from "@/shared/api/errors";
 import { Wordmark } from "@/shared/brand/Wordmark";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
-import { assertNever } from "@/shared/lib/assertNever";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link, useParams, useRouter } from "@/shared/router";
 
 import { acceptInvite, getInvite, type InvitePreview } from "./api";
-import { resolveInvitation, resolveInvitePage, type InvitePageView } from "./workspaceViews";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { InviteHeading, InviteLayout, InviteText, MutedNote, Stack } from "./WorkspaceParts";
+import { type InvitePageView, resolveInvitation, resolveInvitePage } from "./workspaceViews";
 
 const CLOSED: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   accepted: "This invitation has been accepted.",
@@ -22,7 +23,7 @@ const CLOSED: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   expired: "This invitation has expired. Ask for a new one.",
 };
 
-function InvitationCard({ invite, children }: { invite: InvitePreview; children: ReactNode }) {
+function InvitationCard({ invite, children }: { children: ReactNode; invite: InvitePreview; }) {
   return (
     <Stack gap={4}>
       <InviteText>
@@ -33,12 +34,12 @@ function InvitationCard({ invite, children }: { invite: InvitePreview; children:
   );
 }
 
-function JoinFailure({ failed, error }: { failed: boolean; error: unknown }) {
+function JoinFailure({ failed, error }: { error: unknown; failed: boolean; }) {
   if (!failed) return null;
   return <ErrorMessage alert>{errorDetail(error, "You could not join.")}</ErrorMessage>;
 }
 
-function Invitation({ token }: { token: string }): ReactElement | null {
+function Invitation({ token }: { token: string }): null | ReactElement {
   const router = useRouter();
   const queryClient = useQueryClient();
   const preview = useQuery({ queryKey: ["invite", token], queryFn: () => getInvite(token), retry: false });
@@ -54,24 +55,24 @@ function Invitation({ token }: { token: string }): ReactElement | null {
   const view = resolveInvitation({ isError: preview.isError, error: preview.error, invite: preview.data });
 
   switch (view.kind) {
-    case "missing":
-      return <ErrorMessage>{errorDetail(view.error, "This invitation could not be found.")}</ErrorMessage>;
+    case "closed":
+      return (
+        <InvitationCard invite={view.invite}>
+          <MutedNote>{CLOSED[view.status]}</MutedNote>
+          <JoinFailure error={join.error} failed={join.isError} />
+        </InvitationCard>
+      );
     case "loading":
       return <ContentSkeleton label="Loading" />;
+    case "missing":
+      return <ErrorMessage>{errorDetail(view.error, "This invitation could not be found.")}</ErrorMessage>;
     case "open":
       return (
         <InvitationCard invite={view.invite}>
           <Button className="self-start" isLoading={join.isPending} onClick={() => join.mutate()}>
             Join workspace
           </Button>
-          <JoinFailure failed={join.isError} error={join.error} />
-        </InvitationCard>
-      );
-    case "closed":
-      return (
-        <InvitationCard invite={view.invite}>
-          <MutedNote>{CLOSED[view.status]}</MutedNote>
-          <JoinFailure failed={join.isError} error={join.error} />
+          <JoinFailure error={join.error} failed={join.isError} />
         </InvitationCard>
       );
     default:
@@ -85,11 +86,11 @@ function InviteBody({
   onGoogle,
   googleBusy,
 }: {
-  view: InvitePageView;
-  token: string;
-  onGoogle: () => void;
   googleBusy: boolean;
-}): ReactElement | null {
+  onGoogle: () => void;
+  token: string;
+  view: InvitePageView;
+}): null | ReactElement {
   switch (view.kind) {
     case "checking":
       return null;
@@ -99,7 +100,7 @@ function InviteBody({
       return (
         <>
           <MutedNote>Sign in with the Google account the invitation was sent to.</MutedNote>
-          <GoogleButton onClick={onGoogle} busy={googleBusy} label="Continue with Google" />
+          <GoogleButton busy={googleBusy} label="Continue with Google" onClick={onGoogle} />
         </>
       );
     default:
@@ -116,11 +117,11 @@ export default function InvitePage() {
 
   return (
     <InviteLayout>
-      <Link href="/" className="self-start no-underline">
+      <Link className="self-start no-underline" href="/">
         <Wordmark />
       </Link>
       <InviteHeading>You're invited</InviteHeading>
-      <InviteBody view={resolveInvitePage({ isLoading, signedIn })} token={token} onGoogle={google.signIn} googleBusy={google.busy} />
+      <InviteBody googleBusy={google.busy} token={token} view={resolveInvitePage({ isLoading, signedIn })} onGoogle={google.signIn} />
     </InviteLayout>
   );
 }

@@ -1,21 +1,21 @@
 import type { ClassworkAnswer, LearnerClasswork } from "./types";
 
-export type MarkVariant = "success" | "warning" | "secondary";
+export type MarkVariant = "secondary" | "success" | "warning";
 
 export type MarkView = { label: string; variant: MarkVariant };
 
 export type QuestionRow = {
-  n: number;
-  text: string;
   /** Empty when the study holds no expected answer; likewise for working and misconception. */
   expected: string;
-  working: string;
+  hasExpected: boolean;
+  hasMisconception: boolean;
+  hasWorking: boolean;
+  mark: MarkView;
   misconceptionCode: string;
   misconceptionNote: string;
-  hasExpected: boolean;
-  hasWorking: boolean;
-  hasMisconception: boolean;
-  mark: MarkView;
+  n: number;
+  text: string;
+  working: string;
 };
 
 const MARK_VARIANT: Record<string, MarkVariant> = {

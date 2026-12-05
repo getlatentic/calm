@@ -6,19 +6,19 @@ import { ChatFooter, ChatHeader, ChatPanel, CheckinPeek, Launcher, LauncherButto
 
 type Props = {
   chat: {
-    open: boolean;
     onOpenChange: (open: boolean) => void;
+    open: boolean;
     /** A check-in is waiting and the chat is closed: the launcher ripples and a preview shows. */
     waiting: boolean;
   };
+  children: ReactNode;
+  footer: ReactNode;
   refs: {
-    /** The panel, which gaze on it counts as neither on nor away from the lesson. */
-    panel: RefObject<HTMLElement | null>;
     /** The launcher, which the guided tour points to. */
     launcher: RefObject<HTMLDivElement | null>;
+    /** The panel, which gaze on it counts as neither on nor away from the lesson. */
+    panel: RefObject<HTMLElement | null>;
   };
-  footer: ReactNode;
-  children: ReactNode;
 }
 
 /**
@@ -34,9 +34,9 @@ export function ChatDock({ chat, refs, footer, children }: Props) {
 
   return (
     <>
-      <ChatPanel panelRef={refs.panel} open={open}>
+      <ChatPanel open={open} panelRef={refs.panel}>
         <ChatHeader onClose={() => onOpenChange(false)} />
-        <Messages scrollerRef={scroller} contentRef={content}>
+        <Messages contentRef={content} scrollerRef={scroller}>
           {children}
         </Messages>
         <ChatFooter>{footer}</ChatFooter>

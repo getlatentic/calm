@@ -2,14 +2,14 @@ import type { SupportKind } from "./events";
 import type { ProfileChange } from "./learner";
 import type { LearnerProfile } from "./profile";
 
-export type SuggestionId = "prefer_support" | "break_reminder" | "ask_less" | "ask_more";
+export type SuggestionId = "ask_less" | "ask_more" | "break_reminder" | "prefer_support";
 
 /** A change to how the extension works for this learner, offered with the evidence behind it. */
 export type Suggestion = {
+  change: ProfileChange;
+  detail: string;
   id: SuggestionId;
   title: string;
-  detail: string;
-  change: ProfileChange;
 }
 
 const SUPPORT_NAME: Record<SupportKind, string> = {
@@ -41,14 +41,14 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 0 ? ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2 : (sorted[mid] ?? 0);
 }
 
-type SupportRecord = { kind: SupportKind; tried: number; helped: number };
+type SupportRecord = { helped: number; kind: SupportKind; tried: number; };
 
 const helpedShare = (s: SupportRecord): number => s.helped / s.tried;
 
-function preferSupport(profile: LearnerProfile): Suggestion | null {
-  const records = (Object.entries(profile.supports) as [SupportKind, { tried: number; helped: number }][]).map(([kind, s]) => ({ kind, ...s }));
+function preferSupport(profile: LearnerProfile): null | Suggestion {
+  const records = (Object.entries(profile.supports) as [SupportKind, { helped: number; tried: number; }][]).map(([kind, s]) => ({ kind, ...s }));
   const candidates = records.filter((s) => s.tried >= MIN_TRIES_TO_SUGGEST && helpedShare(s) >= MIN_HELPED_SHARE && s.kind !== profile.preferences.preferredSupport);
-  const best = candidates.reduce<SupportRecord | null>((top, s) => (top === null || helpedShare(s) > helpedShare(top) ? s : top), null);
+  const best = candidates.reduce<null | SupportRecord>((top, s) => (top === null || helpedShare(s) > helpedShare(top) ? s : top), null);
   if (best === null) return null;
   return {
     id: "prefer_support",
@@ -58,7 +58,7 @@ function preferSupport(profile: LearnerProfile): Suggestion | null {
   };
 }
 
-function breakReminder(profile: LearnerProfile): Suggestion | null {
+function breakReminder(profile: LearnerProfile): null | Suggestion {
   const onsets = profile.driftOnsetsMs;
   if (onsets.length < MIN_ONSETS || profile.preferences.breakAfterMs !== null) return null;
   const typical = median(onsets);
@@ -71,7 +71,7 @@ function breakReminder(profile: LearnerProfile): Suggestion | null {
   };
 }
 
-function askLess(profile: LearnerProfile): Suggestion | null {
+function askLess(profile: LearnerProfile): null | Suggestion {
   const { shown, confirmed } = profile.checkins;
   const { sensitivity } = profile.preferences;
   if (shown < MIN_CHECKINS_TO_JUDGE || confirmed / shown > MAX_CONFIRMED_SHARE) return null;
@@ -83,7 +83,7 @@ function askLess(profile: LearnerProfile): Suggestion | null {
   };
 }
 
-function askMore(profile: LearnerProfile): Suggestion | null {
+function askMore(profile: LearnerProfile): null | Suggestion {
   const { shown } = profile.checkins;
   const { selfCaught } = profile;
   if (selfCaught < MIN_SELF_REPORTS || shown * 2 >= selfCaught) return null;

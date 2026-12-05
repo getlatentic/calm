@@ -10,7 +10,7 @@ import { useChangeUserRole } from "../hooks/useUsers";
 import { userName } from "../services/userView";
 import { STAFF_ROLE_DESCRIPTIONS, STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
 
-function ChangeRole({ user, onClose }: { user: UserSummary; onClose: () => void }) {
+function ChangeRole({ user, onClose }: { onClose: () => void; user: UserSummary; }) {
   const change = useChangeUserRole();
   const [role, setRole] = useState(user.role as StaffRole);
   const name = userName(user);
@@ -31,13 +31,13 @@ function ChangeRole({ user, onClose }: { user: UserSummary; onClose: () => void 
                 <FieldTitle>{STAFF_ROLE_LABELS[each]}</FieldTitle>
                 <FieldDescription>{STAFF_ROLE_DESCRIPTIONS[each]}</FieldDescription>
               </FieldContent>
-              <RadioGroupItem id={`role-${each}`} value={each} aria-label={STAFF_ROLE_LABELS[each]} />
+              <RadioGroupItem aria-label={STAFF_ROLE_LABELS[each]} id={`role-${each}`} value={each} />
             </Field>
           </FieldLabel>
         ))}
       </RadioGroup>
       {change.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p className="text-sm text-destructive" role="alert">
           {errorDetail(change.error, "The role did not change. Try again.")}
         </p>
       )}
@@ -45,7 +45,7 @@ function ChangeRole({ user, onClose }: { user: UserSummary; onClose: () => void 
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={save} isLoading={change.isPending} disabled={unchanged}>
+        <Button disabled={unchanged} isLoading={change.isPending} onClick={save}>
           Save
         </Button>
       </DialogFooter>
@@ -54,7 +54,7 @@ function ChangeRole({ user, onClose }: { user: UserSummary; onClose: () => void 
 }
 
 /** Choose a staff member's role and save it; nothing changes until Save. */
-export function ChangeRoleDialog({ user, onClose }: { user: UserSummary | null; onClose: () => void }) {
+export function ChangeRoleDialog({ user, onClose }: { onClose: () => void; user: null | UserSummary; }) {
   const isOpen = user !== null;
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose();

@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/shared/components/ui/card";
 
 import type { ManualClassworkContext } from "../api/manualClasswork";
+
 import { lessonHeading, lessonSubline, objectivesToTagText } from "../classworkText";
 import { SectionLabel } from "./SectionLabel";
 

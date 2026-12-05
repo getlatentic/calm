@@ -4,7 +4,7 @@ import { apiFetch } from "@/shared/api/client";
 
 import { LearnerClasswork } from "./types";
 
-export function useLearnerClasswork(planVersionId: string | null, studentId: string) {
+export function useLearnerClasswork(planVersionId: null | string, studentId: string) {
   return useQuery({
     queryKey: ["studyClasswork", planVersionId, studentId],
     queryFn: () =>

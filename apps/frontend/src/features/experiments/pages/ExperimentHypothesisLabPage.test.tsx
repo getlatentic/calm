@@ -1,9 +1,11 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import type { ExperimentReadiness } from "../lib/experiments";
+
 import { ExperimentHypothesisLabPage } from "./ExperimentHypothesisLabPage";
 
 const state = vi.hoisted(() => ({
@@ -11,7 +13,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
 }));
 vi.mock("../hooks/useExperiments", () => ({
   useExperiment: () => state.experiment,
@@ -46,7 +48,6 @@ vi.mock("../components/ExperimentPacketTable", () => ({
 beforeEach(() => {
   state.experiment = { data: undefined, isLoading: false, isError: false };
 });
-afterEach(cleanup);
 
 const READY: ExperimentReadiness = {
   lesson_approved: true,
@@ -93,9 +94,9 @@ const open = (hypothesis: "H1" | "H2") =>
 
 it("says the lab is loading, and that the experiment is missing when it failed to load", () => {
   state.experiment = { data: undefined, isLoading: true, isError: false };
-  open("H1");
+  const view = open("H1");
   expect(screen.getByRole("status", { name: /Loading the H1 lab/ })).toBeTruthy();
-  cleanup();
+  view.unmount();
   state.experiment = { data: undefined, isLoading: false, isError: true };
   open("H2");
   expect(screen.getByRole("heading", { name: "Experiment not found" })).toBeTruthy();

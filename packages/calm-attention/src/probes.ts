@@ -1,5 +1,5 @@
-import type { SuppressionReason } from "./events";
 import type { ProbeConfig } from "./config";
+import type { SuppressionReason } from "./events";
 import type { Random } from "./random";
 
 /**
@@ -26,11 +26,11 @@ export type ProbeContext = {
 }
 
 export type ProbeStep =
+  | { action: "defer"; reason: SuppressionReason; scheduledAtMs: number; }
   | { action: "none" }
-  | { action: "show"; scheduledAtMs: number }
-  | { action: "defer"; scheduledAtMs: number; reason: SuppressionReason };
+  | { action: "show"; scheduledAtMs: number };
 
-function collision(context: ProbeContext): SuppressionReason | null {
+function collision(context: ProbeContext): null | SuppressionReason {
   if (context.answerEntryActive) return "answer_entry";
   if (context.checkinOnScreen) return "checkin_on_screen";
   if (context.probeOnScreen) return "probe_on_screen";
@@ -39,18 +39,18 @@ function collision(context: ProbeContext): SuppressionReason | null {
 
 /** Shows each scheduled probe when it is due, and waits while a prompt would collide with another. */
 export class ProbeRunner {
+  get remaining(): number {
+    return this.schedule.length - this.nextIndex;
+  }
+  private lastDeferral: null | SuppressionReason = null;
   private nextIndex = 0;
+
   private retryAtMs = 0;
-  private lastDeferral: SuppressionReason | null = null;
 
   constructor(
     private readonly schedule: readonly number[],
     private readonly retryMs: number,
   ) {}
-
-  get remaining(): number {
-    return this.schedule.length - this.nextIndex;
-  }
 
   step(elapsedMs: number, context: ProbeContext): ProbeStep {
     const due = this.schedule[this.nextIndex];

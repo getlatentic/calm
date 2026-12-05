@@ -1,26 +1,27 @@
 import type { SessionState } from "@calm/attention";
+
 import { CameraIcon, PauseIcon, PlayIcon, SproutIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 
-import { panelView } from "./panelView";
 import { PanelActions, PanelIcon, PanelLayout, PanelStatus, PanelSummary, PanelText, PanelTitle } from "./AttentionParts";
+import { panelView } from "./panelView";
 
 const GLYPH = { camera: CameraIcon, sprout: SproutIcon } as const;
 
 export type PanelHandlers = {
-  onSetup: () => void;
+  onFinish: () => void;
   onPause: () => void;
   onResume: () => void;
-  onFinish: () => void;
   onReview: () => void;
+  onSetup: () => void;
 };
 
 /**
  * Where the learner starts, pauses and ends learning support. Support is off until they set it up,
  * and what it is doing is always in view: whether it is on, and whether the camera is running.
  */
-export function AttentionPanel({ state, handlers }: { state: SessionState; handlers: PanelHandlers }) {
+export function AttentionPanel({ state, handlers }: { handlers: PanelHandlers; state: SessionState; }) {
   const { onSetup, onPause, onResume, onFinish, onReview } = handlers;
   const view = panelView(state);
   const Glyph = GLYPH[view.glyph];
@@ -45,18 +46,18 @@ export function AttentionPanel({ state, handlers }: { state: SessionState; handl
           </Button>
         )}
         {view.showPause && (
-          <Button variant="ghost" size="sm" onClick={toggleSupport}>
+          <Button size="sm" variant="ghost" onClick={toggleSupport}>
             <ToggleIcon />
             {toggleLabel}
           </Button>
         )}
         {view.showFinish && (
-          <Button variant="outline" size="sm" onClick={onFinish}>
+          <Button size="sm" variant="outline" onClick={onFinish}>
             End session
           </Button>
         )}
         {view.showReview && (
-          <Button variant="outline" size="sm" onClick={onReview}>
+          <Button size="sm" variant="outline" onClick={onReview}>
             See summary
           </Button>
         )}

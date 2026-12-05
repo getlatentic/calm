@@ -1,4 +1,5 @@
 import type { useOpenChatScreen } from "../hooks/useOpenChatScreen";
+
 import { LessonChatPicker } from "./LessonChatPicker";
 import { LessonComposer } from "./LessonComposer";
 import { LessonThread } from "./LessonThread";
@@ -17,8 +18,8 @@ export function OpenChatThread({ screen }: { screen: Screen }) {
           labelOf: screen.labelOf,
           onSelect: screen.selectChat,
         }}
-        onStart={screen.startChat}
         starting={screen.starting}
+        onStart={screen.startChat}
       />
       <LessonThread chat={screen.chat} materials={screen.materials} onOpen={screen.openMaterial} />
     </>
@@ -51,14 +52,14 @@ export function OpenChatComposer({ screen }: { screen: Screen }) {
 export function OpenChatPane({ screen }: { screen: Screen }) {
   return (
     <MaterialsPane
-      shown={{ materials: screen.materials, isLoading: screen.isLoading, open: screen.open }}
+      making={{ toMake: screen.toMake, onMake: screen.make, planState: screen.planState }}
       navigate={{
         chatNameOf: screen.chatNameOf,
         onOpen: screen.openMaterial,
         onClose: screen.closeMaterial,
         onChange: screen.changeAttached,
       }}
-      making={{ toMake: screen.toMake, onMake: screen.make, planState: screen.planState }}
+      shown={{ materials: screen.materials, isLoading: screen.isLoading, open: screen.open }}
     />
   );
 }

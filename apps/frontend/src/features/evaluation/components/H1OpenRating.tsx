@@ -32,9 +32,9 @@ function CriterionScores({ model }: { model: H1OpenModel }) {
           render={({ field }) => (
             <CompactScoreField
               label={criterion.label}
-              onChange={(nextValue) => field.onChange(nextValue)}
               options={H1_SCORE_OPTIONS}
               value={field.value}
+              onChange={(nextValue) => field.onChange(nextValue)}
             />
           )}
         />
@@ -45,8 +45,8 @@ function CriterionScores({ model }: { model: H1OpenModel }) {
 
 type MajorIssueControlProps = {
   model: H1OpenModel;
-  value: string[] | undefined;
   onChange: (next: string[]) => void;
+  value: string[] | undefined;
 };
 
 function MajorIssueControl({ model, value, onChange }: MajorIssueControlProps) {
@@ -55,10 +55,10 @@ function MajorIssueControl({ model, value, onChange }: MajorIssueControlProps) {
   return (
     <MajorIssueFlagField
       flags={model.flags}
-      onToggle={(key) => onChange(toggled(selected, key))}
       otherProps={model.form.register("notes.major_issue_other")}
       selected={selected}
       showOther={showOther}
+      onToggle={(key) => onChange(toggled(selected, key))}
     />
   );
 }
@@ -77,7 +77,7 @@ function MajorIssues({ model }: { model: H1OpenModel }) {
  * The H1 rating form as a fill-height column: the fields scroll while the save
  * footer stays pinned below them, so the footer never covers a score button.
  */
-export function H1OpenRating({ model, isSaving }: { model: H1OpenModel; isSaving: boolean }) {
+export function H1OpenRating({ model, isSaving }: { isSaving: boolean; model: H1OpenModel; }) {
   const { form } = model;
   const hasGuidance = model.guidance.length > 0;
   return (

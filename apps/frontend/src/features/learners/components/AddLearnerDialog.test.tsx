@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AddLearnerDialog } from "./AddLearnerDialog";
 
@@ -14,7 +15,7 @@ vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => 
   }),
 }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -22,7 +23,6 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 it("names the class, adds the learner to it and shows the card to hand them", async () => {
   api.addLearner.mockResolvedValue({
@@ -55,5 +55,7 @@ it("says why the learner was not added", async () => {
   fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Obi" } });
   fireEvent.click(screen.getByRole("button", { name: "Add learner" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("only a teacher of the class does this");
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe("only a teacher of the class does this");
 });

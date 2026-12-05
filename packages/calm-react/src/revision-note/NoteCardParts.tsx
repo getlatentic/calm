@@ -50,7 +50,7 @@ export function ProgressText({ children }: { children: ReactNode }) {
 
 export function ProgressDots({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap gap-1.5" aria-hidden>
+    <div aria-hidden className="flex flex-wrap gap-1.5">
       {children}
     </div>
   );

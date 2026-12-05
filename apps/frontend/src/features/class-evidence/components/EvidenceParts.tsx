@@ -9,7 +9,7 @@ export function EvidenceLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }
 
-export function EvidenceHeader({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) {
+export function EvidenceHeader({ title, subtitle }: { subtitle: ReactNode; title: ReactNode; }) {
   return (
     <header className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
@@ -18,7 +18,7 @@ export function EvidenceHeader({ title, subtitle }: { title: ReactNode; subtitle
   );
 }
 
-export function BlockSection({ label, children }: { label: string; children: ReactNode }) {
+export function BlockSection({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <section aria-label={label} className="flex flex-col gap-3">
       {children}
@@ -46,9 +46,9 @@ export function ControlRow({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
 
-export function ButtonGroup({ label, children }: { label: string; children: ReactNode }) {
+export function ButtonGroup({ label, children }: { children: ReactNode; label: string; }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+    <div aria-label={label} className="flex flex-wrap gap-2" role="group">
       {children}
     </div>
   );
@@ -62,17 +62,17 @@ export function Row({ children }: { children: ReactNode }) {
   return <li className={ROW_CLASS}>{children}</li>;
 }
 
-export function LinkRow({ href, children }: { href: string; children: ReactNode }) {
+export function LinkRow({ href, children }: { children: ReactNode; href: string; }) {
   return (
     <li>
-      <Link href={href} className={`${ROW_CLASS} hover:bg-muted`}>
+      <Link className={`${ROW_CLASS} hover:bg-muted`} href={href}>
         {children}
       </Link>
     </li>
   );
 }
 
-export function CardRow({ label, children }: { label: string; children: ReactNode }) {
+export function CardRow({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <section aria-label={label} className="flex items-center gap-4 border border-border bg-card px-4 py-3">
       {children}
@@ -102,7 +102,7 @@ export function RowStatus({ children }: { children: ReactNode }) {
 
 export function Chevron() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="text-muted-foreground">
+    <svg aria-hidden="true" className="text-muted-foreground" height="16" viewBox="0 0 16 16" width="16">
       <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -112,17 +112,17 @@ export function AgentHint({ children }: { children: ReactNode }) {
   return <p className="text-xs text-muted-foreground/70">{children}</p>;
 }
 
-export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+export function BackLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
-    <Link href={href} className="text-sm text-muted-foreground hover:text-foreground">
+    <Link className="text-sm text-muted-foreground hover:text-foreground" href={href}>
       {children}
     </Link>
   );
 }
 
-export function FooterLink({ href, children }: { href: string; children: ReactNode }) {
+export function FooterLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
-    <Link href={href} className="self-start text-xs text-muted-foreground underline hover:text-foreground">
+    <Link className="self-start text-xs text-muted-foreground underline hover:text-foreground" href={href}>
       {children}
     </Link>
   );
@@ -132,7 +132,7 @@ export function Strong({ children }: { children: ReactNode }) {
   return <span className="font-semibold">{children}</span>;
 }
 
-export function ScoreLine({ score, band }: { score: ReactNode; band: ReactNode }) {
+export function ScoreLine({ score, band }: { band: ReactNode; score: ReactNode; }) {
   return (
     <Body>
       <Strong>{score}</Strong>
@@ -163,7 +163,7 @@ export function Dim({ children }: { children: ReactNode }) {
   return <span className="text-muted-foreground">{children}</span>;
 }
 
-export function MarksToggle({ summary, open }: { summary: string; open: boolean }) {
+export function MarksToggle({ summary, open }: { open: boolean; summary: string; }) {
   const action = open ? "Hide" : "Show their marks";
   return (
     <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-foreground">
@@ -189,9 +189,9 @@ export function SmallMutedText({ children }: { children: ReactNode }) {
   return <span className="text-xs text-muted-foreground">{children}</span>;
 }
 
-export function UnderlinedLink({ href, children }: { href: string; children: ReactNode }) {
+export function UnderlinedLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
-    <Link href={href} className="underline">
+    <Link className="underline" href={href}>
       {children}
     </Link>
   );

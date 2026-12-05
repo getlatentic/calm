@@ -1,7 +1,8 @@
 import type { GazeSample, GazeSensor, Point } from "./gaze";
+
 import { seeded } from "./random";
 
-export type ReplayRegion = "content" | "away" | "lost";
+export type ReplayRegion = "away" | "content" | "lost";
 
 export type ReplaySegment = {
   durationMs: number;
@@ -10,8 +11,8 @@ export type ReplaySegment = {
 
 /** Where the replay looks, in viewport coordinates: supplied by the page when it is asked. */
 export type ReplayGeometry = {
-  content(): Point;
   away(): Point;
+  content(): Point;
 }
 
 const STEP_MS = 50;
@@ -44,11 +45,16 @@ export type ReplayName = keyof typeof REPLAYS;
 /** Plays a script as if a sensor produced it. Time is driven by `advanceTo`, never by a timer. */
 export class ReplaySensor implements GazeSensor {
   readonly kind = "replay" as const;
+  /** The replay position: how much of the script has played. */
+  get position(): number {
+    return this.playedMs;
+  }
   private listeners = new Set<(sample: GazeSample) => void>();
+  private readonly noise = seeded(7);
+  private paused = false;
   private playedMs = 0;
   private running = false;
-  private paused = false;
-  private readonly noise = seeded(7);
+
   /** Where each segment of the script ends, in replay time. */
   private readonly segmentEndsMs: readonly number[];
 
@@ -57,32 +63,6 @@ export class ReplaySensor implements GazeSensor {
     private readonly geometry: ReplayGeometry,
   ) {
     this.segmentEndsMs = script.reduce<number[]>((ends, segment) => [...ends, (ends.at(-1) ?? 0) + segment.durationMs], []);
-  }
-
-  async start(): Promise<void> {
-    this.running = true;
-  }
-
-  stop(): void {
-    this.running = false;
-  }
-
-  pause(): void {
-    this.paused = true;
-  }
-
-  resume(): void {
-    this.paused = false;
-  }
-
-  subscribe(listener: (sample: GazeSample) => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-
-  /** The replay position: how much of the script has played. */
-  get position(): number {
-    return this.playedMs;
   }
 
   /** Emits every sample from the last position up to `elapsedMs` of replay time. */
@@ -94,13 +74,34 @@ export class ReplaySensor implements GazeSensor {
     }
   }
 
+  pause(): void {
+    this.paused = true;
+  }
+
+  resume(): void {
+    this.paused = false;
+  }
+
+  async start(): Promise<void> {
+    this.running = true;
+  }
+
+  stop(): void {
+    this.running = false;
+  }
+
+  subscribe(listener: (sample: GazeSample) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
   private emitAt(timeMs: number, sessionStartMs: number): void {
     if (this.paused) return;
     const sample = this.sampleAt(timeMs, sessionStartMs);
     if (sample !== null) this.listeners.forEach((listener) => listener(sample));
   }
 
-  private regionAt(timeMs: number): ReplayRegion | null {
+  private regionAt(timeMs: number): null | ReplayRegion {
     const index = this.segmentEndsMs.findIndex((endMs) => timeMs <= endMs);
     return this.script[index]?.region ?? null;
   }

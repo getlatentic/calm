@@ -1,6 +1,6 @@
 import type {
-  LessonStepStructured,
   ContentBlock,
+  LessonStepStructured,
 } from "@calm/react";
 
 import { assertNever } from "@/shared/lib/assertNever";
@@ -8,13 +8,13 @@ import { assertNever } from "@/shared/lib/assertNever";
 import type { SessionPlanData } from "../components/SessionPlanView";
 
 /** One thing that differs between two versions, as the words each version has. */
-export type FieldChange = { label: string; before: string; after: string };
+export type FieldChange = { after: string; before: string; label: string; };
 
 export type StepChange = {
+  changes: FieldChange[];
+  kind: "added" | "changed" | "removed";
   stepId: string;
   title: string;
-  kind: "added" | "removed" | "changed";
-  changes: FieldChange[];
 };
 
 export type PlanDiff = { overall: FieldChange[]; steps: StepChange[] };
@@ -28,10 +28,10 @@ function describeBlock(block: ContentBlock): string {
       return block.content;
     case "practice":
       return `Question: ${block.question} Answer: ${block.answer}`;
-    case "worked_example":
-      return `${block.problem} ${block.steps.map((step) => step.content).join(" ")} ${block.final_answer}`.trim();
     case "visual":
       return block.caption ?? "A drawing";
+    case "worked_example":
+      return `${block.problem} ${block.steps.map((step) => step.content).join(" ")} ${block.final_answer}`.trim();
     default:
       return assertNever(block);
   }

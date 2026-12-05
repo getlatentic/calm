@@ -1,17 +1,18 @@
 import type { OnBehalfContext } from "../api/onBehalf";
+
 import { rosterLine, saveErrorMessage, studentChoiceValue, studentOptions } from "./entryFacts";
 import { resolveEntryFollowUp } from "./entryViews";
 
-type Learner = { student_id: string; full_name: string };
+type Learner = { full_name: string; student_id: string; };
 
 /** What the loaded on-behalf page shows: the student picker, who the entry form is for, and the saved-error text. */
 export function readyEntryView(input: {
+  available: Learner[];
   context: OnBehalfContext | undefined;
   learners: Learner[];
-  available: Learner[];
+  saveError: unknown;
   selected: Learner | undefined;
   selectedStudentId: string;
-  saveError: unknown;
 }) {
   const { context, learners, available, selected } = input;
   const items = context?.items ?? [];

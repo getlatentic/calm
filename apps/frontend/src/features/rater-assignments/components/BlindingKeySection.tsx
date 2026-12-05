@@ -1,6 +1,5 @@
 import { Button } from "@/shared/components/ui/button";
 
-
 import { useBlindingKeyDownload } from "../hooks/useBlindingKeyDownload";
 import { AssignmentSection, ButtonRow, Description, ErrorText } from "./AssignmentParts";
 

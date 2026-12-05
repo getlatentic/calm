@@ -4,34 +4,34 @@ import type { ArtefactSummary } from "./studentLessons";
 
 /** Where a lesson sits in the student's flow. */
 export type LessonStatus =
+  | "awaiting_review"
+  | "generating"
   | "not_released"
   | "open"
-  | "generating"
-  | "awaiting_review"
   | "ready";
 
 /** One lesson in the student's syllabus map, with its assessment + pack state. */
 export type SyllabusLesson = {
-  versionId: string;
-  subject: string;
-  week: number | null;
-  title: string;
-  status: LessonStatus;
   pack: ArtefactSummary | null;
+  status: LessonStatus;
+  subject: string;
+  title: string;
+  versionId: string;
+  week: null | number;
 };
 
 /** A subject and its ordered lessons. */
 export type SubjectSyllabus = {
-  subject: string;
   lessons: SyllabusLesson[];
+  subject: string;
 };
 
 /** What is known about the student's progress, by lesson version. */
 export type SyllabusFacts = {
   packByVersion: ReadonlyMap<string, ArtefactSummary>;
   packStatusByVersion: ReadonlyMap<string, string>;
-  submittedVersions: ReadonlySet<string>;
   releasedVersions: ReadonlySet<string>;
+  submittedVersions: ReadonlySet<string>;
 };
 
 /**

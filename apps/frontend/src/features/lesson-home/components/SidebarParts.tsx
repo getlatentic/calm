@@ -16,16 +16,16 @@ export function LessonTitleLink({
   current,
   title,
 }: {
-  href: string;
   current: boolean;
+  href: string;
   title: string;
 }) {
   const ariaCurrent = current ? "page" : undefined;
   return (
     <Link
-      href={href}
       aria-current={ariaCurrent}
       className="text-base font-semibold text-foreground"
+      href={href}
     >
       {title}
     </Link>

@@ -10,26 +10,26 @@ export function ReadingChatFooter({
   busy,
   onSend,
 }: {
-  refocusable: boolean;
-  onRefocus: () => void;
-  placeholder: string;
   busy: boolean;
+  onRefocus: () => void;
   onSend: (text: string) => void;
+  placeholder: string;
+  refocusable: boolean;
 }) {
   return (
     <>
       {refocusable && (
         <Button
-          variant="outline"
-          size="sm"
           className="justify-self-end rounded-full text-accent-deep"
-          onClick={onRefocus}
           data-testid="self-caught"
+          size="sm"
+          variant="outline"
+          onClick={onRefocus}
         >
           Help me refocus
         </Button>
       )}
-      <AskBox placeholder={placeholder} busy={busy} onSend={onSend} />
+      <AskBox busy={busy} placeholder={placeholder} onSend={onSend} />
     </>
   );
 }

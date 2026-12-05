@@ -3,15 +3,15 @@ import type { LessonReview } from "@/features/teaching-workspace/api/lessonRevie
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 export type WeekRow = {
-  id: string;
-  number: number;
-  title: string;
-  /** The day the week starts, as "14 Sep"; null when the term has no dates. */
-  startsOn: string | null;
   current: boolean;
+  id: string;
+  lessons: { id: string; title: string; waiting: null | string }[];
+  number: number;
+  /** The day the week starts, as "14 Sep"; null when the term has no dates. */
+  startsOn: null | string;
+  title: string;
   /** How many things in the week's lessons wait for the teacher. */
   waiting: number;
-  lessons: { id: string; title: string; waiting: string | null }[];
 };
 
 const MONTHS = [
@@ -41,13 +41,13 @@ const waitingCount = (review: LessonReview | undefined): number =>
       review.notes_to_review
     : 0;
 
-const counted = (count: number, one: string, many: string): string | null => {
+const counted = (count: number, one: string, many: string): null | string => {
   const noun = count === 1 ? one : many;
   return count === 0 ? null : `${count} ${noun}`;
 };
 
 /** What waits in a lesson, as "Plan to approve · 2 notes to review"; null when nothing does. */
-export function waitingText(review: LessonReview | undefined): string | null {
+export function waitingText(review: LessonReview | undefined): null | string {
   if (!review) return null;
   const parts = [
     review.plans_to_approve > 0 ? "Plan to approve" : null,
@@ -130,7 +130,7 @@ export const lessonCountText = (count: number): string =>
 /** The terms of the class and subject the teacher has open, the open one among them. */
 export function termsOf(
   workspaces: TeachingWorkspace[],
-  current: TeachingWorkspace | null,
+  current: null | TeachingWorkspace,
 ): TeachingWorkspace[] {
   if (!current) return [];
   return workspaces.filter(
@@ -150,11 +150,11 @@ const WAITING_LABEL: Record<string, string> = {
 };
 
 export type LessonWaiting = {
+  action: string;
   id: string;
+  since: string;
   title: string;
   weekNumber: number;
-  since: string;
-  action: string;
 };
 
 const DAY = 24 * 60 * 60 * 1000;

@@ -1,7 +1,8 @@
 import type { SyntheticLogEntry } from "../../hooks/useSyntheticLog";
+
 import { connectionView, eventRowView } from "../liveEventRow";
-import { MutedText } from "./Text";
 import { Panel } from "./Panel";
+import { MutedText } from "./Text";
 
 /** Whether the live stream is open. */
 export function ConnectionStatus({ connected }: { connected: boolean }) {

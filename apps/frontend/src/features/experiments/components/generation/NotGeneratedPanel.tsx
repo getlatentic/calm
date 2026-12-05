@@ -1,6 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 
 import type { ExperimentReadiness, Hypothesis } from "../../lib/experiments";
+
 import {
   blockedReason,
   conditionLabelOf,
@@ -14,9 +15,9 @@ const TEACHER_OWNED_INTRO =
 
 type NotGeneratedPanelProps = {
   hypothesis: Hypothesis;
-  readiness: ExperimentReadiness;
   isGenerating: boolean;
   onGenerate: () => void;
+  readiness: ExperimentReadiness;
 };
 
 /** Before any execution: H1 waits on the teacher, H2 offers the launch once it is unblocked. */
@@ -39,7 +40,7 @@ export function NotGeneratedPanel({
       </p>
       {blocked && <p className="text-sm text-destructive">{blocked}</p>}
       {canGenerate && (
-        <Button onClick={onGenerate} isLoading={isGenerating}>
+        <Button isLoading={isGenerating} onClick={onGenerate}>
           Generate {conditions}
         </Button>
       )}

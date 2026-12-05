@@ -21,17 +21,17 @@ export function H1CompositeChart({ conditions }: { conditions: Record<string, Gr
     n: stat.n,
   }));
   return (
-    <ResponsiveContainer width="100%" height={260}>
+    <ResponsiveContainer height={260} width="100%">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 4, left: -12 }}>
         <CartesianGrid stroke={CHART.line} vertical={false} />
-        <XAxis dataKey="code" stroke={CHART.muted} fontSize={12} />
-        <YAxis domain={[1, 5]} stroke={CHART.muted} fontSize={12} allowDecimals />
+        <XAxis dataKey="code" fontSize={12} stroke={CHART.muted} />
+        <YAxis allowDecimals domain={[1, 5]} fontSize={12} stroke={CHART.muted} />
         <Tooltip
           formatter={formatTooltipValue}
           labelStyle={{ color: CHART.ink }}
         />
-        <Bar dataKey="mean" fill={CHART.accent} radius={[2, 2, 0, 0]} name="Mean (1–5)">
-          <ErrorBar dataKey="ci" stroke={CHART.ink} strokeWidth={1} width={4} direction="y" />
+        <Bar dataKey="mean" fill={CHART.accent} name="Mean (1–5)" radius={[2, 2, 0, 0]}>
+          <ErrorBar dataKey="ci" direction="y" stroke={CHART.ink} strokeWidth={1} width={4} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>

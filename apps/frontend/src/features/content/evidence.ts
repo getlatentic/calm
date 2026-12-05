@@ -47,13 +47,13 @@ export function specRevisionOf(item: ContentItem): number | undefined {
 }
 
 export type SectionCitations = {
-  title: string;
   refs: string[];
+  title: string;
 };
 
 type StoredStep = {
-  title?: string | null;
   blocks?: { source_refs?: string[] }[];
+  title?: null | string;
 };
 
 /** The passages each section of a stored note cites, each reference once, in the note's order. */

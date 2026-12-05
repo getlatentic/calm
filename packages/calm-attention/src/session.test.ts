@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import manifestJson from "./fixtures/lesson.manifest.json";
+
+import type { AnySessionEvent, EventKind } from "./events";
+
 import { DEFAULT_TRIGGER, type TriggerConfig } from "./config";
+import manifestJson from "./fixtures/lesson.manifest.json";
 import { parseManifest } from "./lesson";
 import { MemoryStore } from "./memory-store";
 import { seeded } from "./random";
-import { REPLAYS, ReplaySensor, type ReplaySegment } from "./replay";
-import { Session, ENACT_DWELL_MS, type Intent } from "./session";
-import type { AnySessionEvent, EventKind } from "./events";
+import { REPLAYS, type ReplaySegment, ReplaySensor } from "./replay";
+import { ENACT_DWELL_MS, type Intent, Session } from "./session";
 
 const manifest = parseManifest(manifestJson);
 const RECT = { left: 100, top: 100, right: 700, bottom: 600 };
@@ -24,7 +26,7 @@ function build(seed = 3, trigger?: TriggerConfig) {
   const session = new Session({ manifest, sessionId: "s", now: clock.now, newId: () => {
       n += 1;
       return `ev${n}`;
-    }, random: seeded(seed), store, ...(trigger !== undefined ? { trigger } : {}) });
+    }, random: seeded(seed), store, ...(trigger === undefined ? {} : { trigger }) });
   const intents: Intent[] = [];
   session.onIntent((i) => intents.push(i));
   const kinds = () => session.recorder.events.map((e) => e.kind);
@@ -368,7 +370,7 @@ describe("review and export", () => {
 describe("configurable thresholds", () => {
   const checkinAt = (trigger?: TriggerConfig) => {
     const h = startWithReplay(REPLAYS.looksAway, 3, trigger);
-    let at: number | null = null;
+    let at: null | number = null;
     h.run(120_000, () => {
       if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
       if (overlay(h)?.kind === "checkin") at = h.session.recorder.elapsedMs();

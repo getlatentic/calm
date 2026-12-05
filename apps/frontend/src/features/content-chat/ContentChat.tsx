@@ -1,32 +1,33 @@
 import { useEffect, useState } from "react";
 
-import { Button } from "@/shared/components/ui/button";
-import { ErrorText } from "@/shared/components/ui/Text";
 import {
   COMMENT_EVENT,
   type ViewComment,
 } from "@/features/mcp-app/viewMessage";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
 import { ChatComposer } from "@/shared/components/chat/ChatComposer";
+import { Button } from "@/shared/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
+import { ErrorText } from "@/shared/components/ui/Text";
 
 import type { ChatHighlight } from "./chatApi";
+
 import { ChatPicker } from "./ChatPicker";
-import { ComposerDock, ConversationLayout, PointingBar, PointingLabel, PointingText, SheetBody, StopPointingButton } from "./ConversationParts";
 import { ChatTranscript } from "./ChatTranscript";
+import { ComposerDock, ConversationLayout, PointingBar, PointingLabel, PointingText, SheetBody, StopPointingButton } from "./ConversationParts";
 import { useContentConversation } from "./useContentConversation";
 
 type ContentConversationInput = {
   contentId: string;
-  open: boolean;
+  /** A comment sent from a view before this chat was on screen, to deliver once it is. */
+  heldComment?: null | ViewComment;
   highlight: ChatHighlight | null;
+  onClearHighlight?: () => void;
+  onHeldCommentTaken?: () => void;
   /** Called after a message is sent, with what it pointed at. */
   onSent: (pointed: ChatHighlight | null) => void;
-  onClearHighlight?: () => void;
   /** Called when the agent starts or stops work on a message. */
   onWorkingChange?: (working: boolean) => void;
-  /** A comment sent from a view before this chat was on screen, to deliver once it is. */
-  heldComment?: ViewComment | null;
-  onHeldCommentTaken?: () => void;
+  open: boolean;
 };
 
 function PointingNote({ highlight, onClear }: { highlight: ChatHighlight; onClear: (() => void) | undefined }) {
@@ -66,12 +67,12 @@ export function ContentConversation({ heldComment = null, ...props }: ContentCon
       <ChatPicker
         chats={conversation.chats}
         selected={conversation.chatId}
+        starting={conversation.starting}
         onSelect={conversation.select}
         onStart={conversation.startAnother}
-        starting={conversation.starting}
       />
       {conversation.chatsFailed && <ErrorText size="xs">The chats could not be read.</ErrorText>}
-      <ChatTranscript transcript={conversation.transcript} queued={conversation.queued} />
+      <ChatTranscript queued={conversation.queued} transcript={conversation.transcript} />
       {highlight && <PointingNote highlight={highlight} onClear={onClearHighlight} />}
       {conversation.refused && <ErrorText size="xs">The message was refused. Try again.</ErrorText>}
       {/* The composer sits on the surface it is shown on: the card of a panel, or a page's background. */}
@@ -94,8 +95,8 @@ function useOpenOnComment({
 }: {
   contentId: string;
   open: boolean;
-  setOpen: (open: boolean) => void;
   setHeld: (comment: ViewComment) => void;
+  setOpen: (open: boolean) => void;
 }) {
   useEffect(() => {
     const onComment = (event: Event) => {
@@ -127,7 +128,7 @@ export function ContentChat({
   const [open, setOpen] = useState(false);
   // The sheet's conversation is not mounted while it is closed, so a comment that opens it is
   // held here and handed to the conversation once it is on screen.
-  const [held, setHeld] = useState<ViewComment | null>(null);
+  const [held, setHeld] = useState<null | ViewComment>(null);
   useOpenOnComment({ contentId, open, setOpen, setHeld });
   const conversation = { contentId, open, highlight, onSent, heldComment: held, onHeldCommentTaken: () => setHeld(null) };
   return (
@@ -137,8 +138,8 @@ export function ContentChat({
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
-          side="right"
           className="gap-0 data-[side=right]:w-[560px] data-[side=right]:max-w-[94vw] data-[side=right]:sm:max-w-[94vw]"
+          side="right"
         >
           <SheetHeader className="border-b border-border px-5 py-4">
             <SheetTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">

@@ -38,7 +38,7 @@ export function IssuesCard({ issues }: { issues: string[] }) {
   );
 }
 
-function LeftToFill({ left, detail }: { left: number; detail: string }) {
+function LeftToFill({ left, detail }: { detail: string; left: number; }) {
   return (
     <>
       <span className="font-semibold">{left} left to fill</span>
@@ -49,7 +49,7 @@ function LeftToFill({ left, detail }: { left: number; detail: string }) {
 
 function BarStatus({ status }: { status: ReturnType<typeof readiness> }) {
   if (status.ready) return <>Ready to create</>;
-  return <LeftToFill left={status.left} detail={status.detail} />;
+  return <LeftToFill detail={status.detail} left={status.left} />;
 }
 
 /** The bar that stays under the form: what is left to fill, and the button that creates the plan. */
@@ -59,8 +59,8 @@ export function CreateBar({
   label,
   onCreate,
 }: {
-  issues: string[];
   creating: boolean;
+  issues: string[];
   label: string;
   onCreate: () => void;
 }) {
@@ -68,7 +68,7 @@ export function CreateBar({
   const blocked = !status.ready;
   return (
     <StickyBar inset status={<BarStatus status={status} />}>
-      <Button isLoading={creating} disabled={blocked} onClick={onCreate}>
+      <Button disabled={blocked} isLoading={creating} onClick={onCreate}>
         {label}
       </Button>
     </StickyBar>

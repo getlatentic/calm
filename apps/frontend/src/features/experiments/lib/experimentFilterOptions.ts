@@ -9,18 +9,18 @@ export const ALL_OPTION = "all";
 
 export const fromOption = (value: string) => (value === ALL_OPTION ? "" : value);
 
-type Option = { value: string; label: string };
+type Option = { label: string; value: string; };
 
 export type ExperimentFilterFields = {
   experimentCode: string;
-  query: string;
-  status: string;
-  schoolValue: string;
-  workspaceValue: string;
-  hypothesisValue: string;
-  schoolOptions: Option[];
-  workspaceOptions: Option[];
   hypothesisOptions: Option[];
+  hypothesisValue: string;
+  query: string;
+  schoolOptions: Option[];
+  schoolValue: string;
+  status: string;
+  workspaceOptions: Option[];
+  workspaceValue: string;
 };
 
 function schoolOptions(workspaces: readonly ExperimentWorkspaceOption[]): Option[] {

@@ -2,13 +2,14 @@ import type {
   DeriveMisconceptionsItem,
   DeriveMisconceptionsResponse,
 } from "./api/manualClasswork";
+
 import {
-  MAX_OPTIONS,
-  MIN_OPTIONS,
-  emptyClassworkItem,
-  nextOptionKey,
   type ClassworkDraft,
   type ClassworkItemDraft,
+  emptyClassworkItem,
+  MAX_OPTIONS,
+  MIN_OPTIONS,
+  nextOptionKey,
   type OptionDraft,
 } from "./manualClassworkDraft";
 
@@ -31,7 +32,7 @@ export const removeItem = (draft: ClassworkDraft, index: number): ClassworkDraft
 });
 
 /** An item a misconception can be derived for: a question, a correct option and two filled options. */
-export type DerivableItem = { item: ClassworkItemDraft; index: number };
+export type DerivableItem = { index: number; item: ClassworkItemDraft; };
 
 export function derivableItems(draft: ClassworkDraft): DerivableItem[] {
   return draft.items
@@ -49,8 +50,10 @@ export const misconceptionRequest = (derivable: DerivableItem[]): DeriveMisconce
     lesson_objective_id: item.lessonObjectiveId || null,
   }));
 
-/** Merge the suggested codes into the items they were asked for, keeping codes already entered
- *  unless the suggestion names the same option. An item removed since the request is skipped. */
+/**
+ * Merge the suggested codes into the items they were asked for, keeping codes already entered
+ *  unless the suggestion names the same option. An item removed since the request is skipped.
+ */
 export function withSuggestedMisconceptions(
   draft: ClassworkDraft,
   derivable: DerivableItem[],

@@ -24,8 +24,8 @@ export function PackManifestPreview({
   onSectionChange,
 }: {
   manifest: PackManifest;
-  section?: number;
   onSectionChange?: (index: number) => void;
+  section?: number;
 }) {
   const heading = manifest.subtopic || manifest.topic || "Revision note";
   const sectionCount = manifest.steps.length;
@@ -41,9 +41,9 @@ export function PackManifestPreview({
     <PreviewLayout>
       <PreviewHeading heading={heading} meta={meta} />
       <ReviewNotePager
-        sections={manifest.steps}
         capped
         section={section}
+        sections={manifest.steps}
         onSectionChange={onSectionChange}
       />
     </PreviewLayout>

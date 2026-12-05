@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/shared/components/ui/button";
 
 import type { JobRow } from "../api";
+
 import { isUnfinished } from "../services/jobStates";
 import { StateBadge } from "./StateBadge";
 
@@ -31,8 +32,8 @@ export function jobColumns({
   onCancel,
   isCancelling,
 }: {
-  onCancel: (job: JobRow) => void;
   isCancelling: boolean;
+  onCancel: (job: JobRow) => void;
 }): ColumnDef<JobRow>[] {
   return [
     {
@@ -53,7 +54,7 @@ export function jobColumns({
       meta: { className: "text-right" },
       cell: ({ row: { original: job } }) =>
         isUnfinished(job.state) ? (
-          <Button variant="destructive" size="sm" disabled={isCancelling} onClick={() => onCancel(job)}>
+          <Button disabled={isCancelling} size="sm" variant="destructive" onClick={() => onCancel(job)}>
             Cancel
           </Button>
         ) : null,

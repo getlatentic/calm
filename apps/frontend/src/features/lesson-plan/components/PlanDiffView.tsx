@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
-import { Panel } from "@/shared/components/ui/Panel";
 import { Stack } from "@/shared/components/ui/Layout";
+import { Panel } from "@/shared/components/ui/Panel";
 import { MutedText } from "@/shared/components/ui/Text";
 
 import type { PlanDiff } from "../lib/planDiff";
+
 import { isUnchanged } from "../lib/planDiff";
 import { ChangeView } from "./ChangeView";
 

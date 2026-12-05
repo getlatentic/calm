@@ -4,12 +4,12 @@ import type {
   ExperimentStatistics,
 } from "../lib/experiments";
 
-export type ResultsView = "nothingYet" | "studyResults" | "report";
+export type ResultsView = "nothingYet" | "report" | "studyResults";
 
 /** Which one thing the Results tab shows: a lesson that has not run has nothing, a concluded lesson with study ratings shows them, and anything else shows the report. */
 export function resolveResultsView(input: {
-  hasRun: boolean;
   concluded: boolean;
+  hasRun: boolean;
   hasStudyTally: boolean;
 }): ResultsView {
   if (!input.hasRun) return "nothingYet";
@@ -29,7 +29,7 @@ export const studyPlanIds = (experiment: ExperimentDetail | undefined): string[]
   return planVersionId ? [planVersionId] : [];
 };
 
-export type ReportFlags = { hasExpert: boolean; hasCharts: boolean; canImport: boolean };
+export type ReportFlags = { canImport: boolean; hasCharts: boolean; hasExpert: boolean; };
 
 /** Which parts of the report have something to show, from the ratings and statistics loaded. */
 export function reportFlags(

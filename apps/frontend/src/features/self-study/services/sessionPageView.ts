@@ -3,13 +3,13 @@ import type { StudySession } from "@/features/self-study/api/selfStudy";
 export type SessionPageView =
   | { kind: "loading" }
   | { kind: "notFound" }
-  | { kind: "reading"; session: StudySession }
-  | { kind: "preparing"; session: StudySession };
+  | { kind: "preparing"; session: StudySession }
+  | { kind: "reading"; session: StudySession };
 
 /** What a session page shows: the wait, the missing session, the lesson, or the lesson being made. */
 export function resolveSessionPage(load: {
-  isLoading: boolean;
   isError: boolean;
+  isLoading: boolean;
   session: StudySession | undefined;
 }): SessionPageView {
   if (load.isLoading) return { kind: "loading" };

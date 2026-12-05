@@ -5,7 +5,7 @@ import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 
 export function PlanLoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <Stack gap={3} className="items-start px-8 py-6">
+    <Stack className="items-start px-8 py-6" gap={3}>
       <ErrorText>The plan could not be loaded.</ErrorText>
       <Button size="sm" variant="secondary" onClick={onRetry}>
         Try again
@@ -15,7 +15,7 @@ export function PlanLoadFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 export function PlanLoading() {
-  return <PageSkeleton label="Loading the plan" className="px-8 py-6" />;
+  return <PageSkeleton className="px-8 py-6" label="Loading the plan" />;
 }
 
 export function PlanMissing() {

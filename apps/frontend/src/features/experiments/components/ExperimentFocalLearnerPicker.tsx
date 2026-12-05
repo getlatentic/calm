@@ -1,5 +1,6 @@
-import { useEffect } from "react";
 import type { FormEventHandler, ReactNode } from "react";
+
+import { useEffect, useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
@@ -13,9 +14,9 @@ import { Eyebrow, Note, SmallNote } from "./ExperimentText";
 
 type ExperimentFocalLearnerPickerProps = {
   candidates: ExperimentFocalLearnerOption[];
-  selectedLearnerIds: string[];
-  onSave: (learnerIds: string[]) => Promise<void>;
   isSaving: boolean;
+  onSave: (learnerIds: string[]) => Promise<void>;
+  selectedLearnerIds: string[];
 };
 
 type FormValues = {
@@ -46,16 +47,18 @@ function CandidateOption({
   onToggle,
 }: {
   candidate: ExperimentFocalLearnerOption;
-  view: CandidateView;
   onToggle: () => void;
+  view: CandidateView;
 }) {
+  const checkboxId = useId();
   return (
-    <label className={view.className}>
+    <label className={view.className} htmlFor={checkboxId}>
       <div className="flex items-start gap-3">
         <Checkbox
           checked={view.checked}
           className="mt-1"
           disabled={view.disabled}
+          id={checkboxId}
           onCheckedChange={onToggle}
         />
         <Stack gap={1}>
@@ -69,16 +72,16 @@ function CandidateOption({
 }
 
 type SaveControl = {
-  saveDisabled: boolean;
   isSaving: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  saveDisabled: boolean;
 };
 
 type CandidateFormProps = {
   candidates: ExperimentFocalLearnerOption[];
-  selected: string[];
   onToggle: (learnerId: string) => void;
   save: SaveControl;
+  selected: string[];
 };
 
 function CandidateForm({ candidates, selected, onToggle, save }: CandidateFormProps) {
@@ -115,9 +118,9 @@ function PickerBody({
   return (
     <CandidateForm
       candidates={candidates}
+      save={{ saveDisabled, isSaving, onSubmit }}
       selected={selected}
       onToggle={onToggle}
-      save={{ saveDisabled, isSaving, onSubmit }}
     />
   );
 }
@@ -156,10 +159,10 @@ export function ExperimentFocalLearnerPicker({
         <PickerHeader savedCount={selectedLearnerIds.length} />
         <PickerBody
           candidates={candidates}
-          selected={currentValues}
           isSaving={isSaving}
-          onToggle={toggleLearner}
+          selected={currentValues}
           onSubmit={submit}
+          onToggle={toggleLearner}
         />
       </CardContent>
     </Card>

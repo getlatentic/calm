@@ -1,14 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { ServerEvent } from "./sse";
+
 import { withoutFirst } from "./queuedMessages";
 
 const TURN_ENDS = ["turn_done", "turn_failed", "turn_stopped"];
 
 type Reaction = {
-  queryClient: Pick<QueryClient, "invalidateQueries">;
   /** The list of chats a finished turn refreshes. */
   chatsKey: readonly unknown[];
+  queryClient: Pick<QueryClient, "invalidateQueries">;
   setQueued: (change: (waiting: string[]) => string[]) => void;
 };
 

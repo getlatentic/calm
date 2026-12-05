@@ -1,5 +1,5 @@
-import { MutedText } from "./Text";
 import { Panel } from "./Panel";
+import { MutedText } from "./Text";
 
 /** Said when a lesson has not run, so there is nothing to show yet. */
 export function NothingYet() {

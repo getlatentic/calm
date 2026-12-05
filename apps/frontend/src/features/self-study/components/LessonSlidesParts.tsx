@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-type DotState = "current" | "done" | "ahead";
+type DotState = "ahead" | "current" | "done";
 
 const DOT_COLOUR: Record<DotState, string> = { current: "bg-accent", done: "bg-accent/40", ahead: "bg-line-2" };
 
@@ -12,8 +12,8 @@ function dotState(dotIndex: number, current: number): DotState {
 }
 
 type SlideLayoutProps = {
-  sectionIndex: number;
   children: ReactNode;
+  sectionIndex: number;
 }
 
 export function SlideLayout({ sectionIndex, children }: SlideLayoutProps) {
@@ -30,15 +30,15 @@ export function SlideHeader({ children }: { children: ReactNode }) {
 
 export function SlideProgress({ children }: { children: ReactNode }) {
   return (
-    <p className="text-xs font-semibold text-ink-2" aria-live="polite">
+    <p aria-live="polite" className="text-xs font-semibold text-ink-2">
       {children}
     </p>
   );
 }
 
-export function SlideDots({ keys, index }: { keys: readonly string[]; index: number }) {
+export function SlideDots({ keys, index }: { index: number; keys: readonly string[]; }) {
   return (
-    <div className="flex gap-1.5" aria-hidden>
+    <div aria-hidden className="flex gap-1.5">
       {keys.map((key, dotIndex) => (
         <span key={key} className={cn("size-2 rounded-full", DOT_COLOUR[dotState(dotIndex, index)])} />
       ))}

@@ -11,10 +11,10 @@ export function ListPage({
   children,
   as: Element = "main",
 }: {
+  as?: "div" | "main";
+  children: ReactNode;
   header: ReactNode;
   toolbar?: ReactNode;
-  children: ReactNode;
-  as?: "main" | "div";
 }) {
   const hasToolbar = Boolean(toolbar);
   return (

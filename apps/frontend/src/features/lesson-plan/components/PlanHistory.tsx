@@ -1,32 +1,33 @@
 import { useState } from "react";
 
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
-import { Stack } from "@/shared/components/ui/Layout";
-import { RuledList } from "@/shared/components/ui/RuledList";
-import { MutedText } from "@/shared/components/ui/Text";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/shared/components/ui/collapsible";
+import { Stack } from "@/shared/components/ui/Layout";
+import { RuledList } from "@/shared/components/ui/RuledList";
+import { MutedText } from "@/shared/components/ui/Text";
+
+import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 
 import { usePlanVersion } from "../hooks/usePlanVersion";
-import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { useSessionPlans } from "../hooks/useSessionPlans";
 import { diffPlans } from "../lib/planDiff";
 import { historyRowsOf, openedChange } from "../lib/planHistoryRows";
-import { versionsOfPlan, type NumberedVersion } from "../lib/planVersions";
+import { type NumberedVersion, versionsOfPlan } from "../lib/planVersions";
 import { HistoryLine } from "./HistoryParts";
 import { PlanDiffView } from "./PlanDiffView";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** What one version changed, against the version before it. */
 function WhatChanged({
   version,
   before,
 }: {
-  version: NumberedVersion;
   before: NumberedVersion;
+  version: NumberedVersion;
 }) {
   const after = usePlanVersion(version.version_id);
   const was = usePlanVersion(before.version_id);
@@ -50,7 +51,7 @@ function WhatChanged({
 
 /** Every version of the plan, and for each one what it changed. */
 export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
-  const [shown, setShown] = useState<number | null>(null);
+  const [shown, setShown] = useState<null | number>(null);
   const summaries = useSessionPlans(plan.session_id);
   const versions = versionsOfPlan(summaries.data ?? [], plan.plan_id);
   if (versions.length < 2) return null;
@@ -71,8 +72,8 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
           {rows.map((row) => (
             <HistoryLine
               key={row.version.version_id}
-              title={row.title}
               facts={row.facts}
+              title={row.title}
             >
               {row.canCompare && (
                 <Button
@@ -87,8 +88,8 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
           ))}
         </RuledList>
         {change && (
-          <Stack gap={1} className="mt-4">
-            <WhatChanged version={change.open} before={change.before} />
+          <Stack className="mt-4" gap={1}>
+            <WhatChanged before={change.before} version={change.open} />
           </Stack>
         )}
       </CollapsibleContent>

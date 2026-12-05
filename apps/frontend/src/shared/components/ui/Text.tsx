@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-type Props = ComponentProps<"p"> & { size?: "xs" | "sm" };
+type Props = ComponentProps<"p"> & { size?: "sm" | "xs" };
 
 const SIZE = { xs: "text-xs", sm: "text-sm" } as const;
 

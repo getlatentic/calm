@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { apiFetch } from "@/shared/api/client";
-import { SchemeOfWork, LessonPeriod } from "./useSchemeOfWork";
+
+import { LessonPeriod, SchemeOfWork } from "./useSchemeOfWork";
 
 export type UpdateWeekPayload = {
-  title?: string;
   objectives?: Record<string, unknown>;
+  title?: string;
 }
 
 export type AddLessonPeriodPayload = {
@@ -13,8 +15,8 @@ export type AddLessonPeriodPayload = {
 }
 
 export type UpdateLessonPeriodPayload = {
-  subtopic_id?: string;
   period_number?: number;
+  subtopic_id?: string;
 }
 
 /** A mutation of the syllabus that refreshes the scheme of work once it succeeds. */
@@ -28,17 +30,17 @@ function useSchemeMutation<Variables, Result>(mutationFn: (variables: Variables)
   });
 }
 
-const sendJson = (method: "PUT" | "POST", payload: unknown): RequestInit => ({
+const sendJson = (method: "POST" | "PUT", payload: unknown): RequestInit => ({
   method,
   body: JSON.stringify(payload),
 });
 
 export const useSyllabusMutations = () => {
-  const updateWeek = useSchemeMutation(({ weekId, payload }: { weekId: string; payload: UpdateWeekPayload }) =>
+  const updateWeek = useSchemeMutation(({ weekId, payload }: { payload: UpdateWeekPayload; weekId: string; }) =>
     apiFetch<SchemeOfWork>(`/teaching/scheme-of-work/${weekId}`, sendJson("PUT", payload))
   );
 
-  const addDay = useSchemeMutation(({ weekId, payload }: { weekId: string; payload: AddLessonPeriodPayload }) =>
+  const addDay = useSchemeMutation(({ weekId, payload }: { payload: AddLessonPeriodPayload; weekId: string; }) =>
     apiFetch<LessonPeriod>(`/teaching/scheme-of-work/${weekId}/lesson-periods`, sendJson("POST", payload))
   );
 

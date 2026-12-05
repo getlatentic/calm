@@ -2,6 +2,7 @@ import { Stack } from "@/shared/components/ui/Layout";
 import { Panel } from "@/shared/components/ui/Panel";
 
 import type { ImportedPlan } from "../api/importPlan";
+
 import { useImportFromDocument } from "../hooks/useImportFromDocument";
 import { FileField, ImportActions, PasteField } from "./ImportParts";
 
@@ -15,10 +16,10 @@ export function ImportFromDocument({
   onImported,
   cancelHref,
 }: {
-  sessionId: string;
+  cancelHref?: string;
   experimentId?: string;
   onImported: (plan: ImportedPlan) => void;
-  cancelHref?: string;
+  sessionId: string;
 }) {
   const draft = useImportFromDocument({ sessionId, experimentId, onImported });
   const importState = {
@@ -28,12 +29,12 @@ export function ImportFromDocument({
     errorMessage: draft.errorMessage,
   };
   return (
-    <Stack gap={4} as="section">
-      <Panel gap={4} as="div">
-        <PasteField value={draft.text} onChange={draft.setText} disabled={draft.isPending} />
-        <FileField onPick={draft.pickFile} disabled={draft.isPending} />
+    <Stack as="section" gap={4}>
+      <Panel as="div" gap={4}>
+        <PasteField disabled={draft.isPending} value={draft.text} onChange={draft.setText} />
+        <FileField disabled={draft.isPending} onPick={draft.pickFile} />
       </Panel>
-      <ImportActions state={importState} onImport={draft.importPlan} cancelHref={cancelHref} />
+      <ImportActions cancelHref={cancelHref} state={importState} onImport={draft.importPlan} />
     </Stack>
   );
 }

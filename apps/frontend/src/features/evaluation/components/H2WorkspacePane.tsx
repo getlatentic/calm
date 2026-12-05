@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 
-import { ReviewPackStepCard } from "./ReviewPackStepCard";
 import { CandidateVersion } from "./h2StepModels";
+import { ReviewPackStepCard } from "./ReviewPackStepCard";
 
 function LearnerContext({ profile }: { profile: string }) {
   return (
@@ -30,9 +30,9 @@ function PaneFrame({
   headerDetail,
   children,
 }: {
-  title: string;
-  headerDetail: ReactNode;
   children: ReactNode;
+  headerDetail: ReactNode;
+  title: string;
 }) {
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-border bg-muted">

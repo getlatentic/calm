@@ -3,10 +3,10 @@ import { ComparePackManifest, ComparePackStep } from "./compare-types";
 /** A section aligned across two packs (same lesson objective on the left + right). */
 export type AlignedSection = {
   key: string;
-  title: string;
-  objectiveId: string | null;
   left: ComparePackStep | null;
+  objectiveId: null | string;
   right: ComparePackStep | null;
+  title: string;
 };
 
 const keyOf = (step: ComparePackStep, index: number) =>

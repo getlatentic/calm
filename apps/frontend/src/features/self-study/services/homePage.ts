@@ -1,11 +1,11 @@
 import type { HomeAnswer } from "./homeAnswer";
 
-export type HomeNotices = { rateLimited: boolean; openFailed: boolean };
+export type HomeNotices = { openFailed: boolean; rateLimited: boolean; };
 
-export type TopicsStatus = { loading: boolean; failed: boolean; empty: boolean };
+export type TopicsStatus = { empty: boolean; failed: boolean; loading: boolean; };
 
 /** Which message follows a failed attempt to open a lesson: too many in the hour, or a plain failure. */
-export function homeNotices(refusal: string | null | undefined, startFailed: boolean): HomeNotices {
+export function homeNotices(refusal: null | string | undefined, startFailed: boolean): HomeNotices {
   const rateLimited = refusal === "too_many_requests";
   return { rateLimited, openFailed: startFailed && !rateLimited };
 }
@@ -20,6 +20,6 @@ export function showsTopics(answer: HomeAnswer): boolean {
 }
 
 /** The lesson being opened, while it opens. */
-export function openingLesson(pending: boolean, variables: { planVersionId: string } | undefined): string | null {
+export function openingLesson(pending: boolean, variables: undefined | { planVersionId: string }): null | string {
   return pending ? (variables?.planVersionId ?? null) : null;
 }

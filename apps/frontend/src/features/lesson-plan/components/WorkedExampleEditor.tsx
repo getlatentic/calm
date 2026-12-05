@@ -5,8 +5,9 @@ import { Row } from "@/shared/components/ui/Layout";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 import { TextButton } from "@/shared/components/ui/TextButton";
 
-import { workedExampleEditsOf, type StepKey } from "../lib/workedExampleEdits";
 import type { ObjectiveDraft, WorkedExampleStepDraft } from "../manualDraft";
+
+import { type StepKey, workedExampleEditsOf } from "../lib/workedExampleEdits";
 import { Field, FieldLabel, FieldName } from "./ManualFields";
 
 function StepBox({ children }: { children: ReactNode }) {
@@ -19,28 +20,28 @@ function WorkedStep({
   onField,
   onRemove,
 }: {
-  step: WorkedExampleStepDraft;
   onField: (key: StepKey, value: string) => void;
   onRemove: () => void;
+  step: WorkedExampleStepDraft;
 }) {
   return (
     <StepBox>
       <Row between>
         <Input
           className="h-7 max-w-[140px] px-2 py-1 text-xs md:text-xs"
+          placeholder="Step 1"
           value={step.label}
           onChange={(event) => onField("label", event.target.value)}
-          placeholder="Step 1"
         />
-        <TextButton tone="remove" compact onClick={onRemove}>
+        <TextButton compact tone="remove" onClick={onRemove}>
           remove step
         </TextButton>
       </Row>
       <RichContentEditor
+        placeholder="What happens in this step"
+        rows={2}
         value={step.content}
         onChange={(text) => onField("content", text)}
-        rows={2}
-        placeholder="What happens in this step"
       />
     </StepBox>
   );
@@ -61,10 +62,10 @@ export function WorkedExampleEditor({
     <section className="space-y-3 border-t border-border pt-3">
       <FieldLabel>Worked example</FieldLabel>
       <RichContentEditor
+        placeholder="Problem statement"
+        rows={2}
         value={workedExample.problem}
         onChange={edits.setProblem}
-        rows={2}
-        placeholder="Problem statement"
       />
       {workedExample.steps.map((step, stepIndex) => (
         <WorkedStep
@@ -74,16 +75,16 @@ export function WorkedExampleEditor({
           onRemove={() => edits.removeStep(stepIndex)}
         />
       ))}
-      <TextButton tone="add" compact onClick={edits.addStep}>
+      <TextButton compact tone="add" onClick={edits.addStep}>
         + add step
       </TextButton>
       <Field>
         <FieldName>Final answer</FieldName>
         <RichContentEditor
+          placeholder="Final answer"
+          rows={1}
           value={workedExample.finalAnswer}
           onChange={edits.setFinalAnswer}
-          rows={1}
-          placeholder="Final answer"
         />
       </Field>
     </section>

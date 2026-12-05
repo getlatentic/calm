@@ -1,4 +1,4 @@
-type SlideLike = { title: string; subtitle?: string; chapter?: string };
+type SlideLike = { chapter?: string; subtitle?: string; title: string; };
 
 const STEP_BASE =
   "h-auto w-full justify-start gap-0 whitespace-normal rounded-none border-l-2 py-1.5 pr-0 pl-3 text-left hover:bg-transparent";
@@ -6,15 +6,15 @@ const STEP_CURRENT = "border-primary font-medium text-foreground";
 const STEP_OTHER = "border-transparent font-normal text-muted-foreground hover:text-foreground";
 
 export type DeckStep = {
-  title: string;
+  ariaCurrent: "step" | undefined;
+  /** The chapter named above this step: only the first step of a chapter has one. */
+  chapterHeading: null | string;
+  className: string;
+  isCurrent: boolean;
+  isFirst: boolean;
   /** Where the step stands in the deck, counting from 1. */
   number: number;
-  /** The chapter named above this step: only the first step of a chapter has one. */
-  chapterHeading: string | null;
-  isFirst: boolean;
-  isCurrent: boolean;
-  ariaCurrent: "step" | undefined;
-  className: string;
+  title: string;
 };
 
 /** The deck's steps for the side list: numbered, with chapter headings and the current one marked. */
@@ -48,7 +48,7 @@ export function slideKicker(slide: SlideLike, position: number, total: number): 
   return `${chapter}Step ${position} of ${total}`;
 }
 
-export type DeckNeighbour = { label: string; disabled: boolean; index: number };
+export type DeckNeighbour = { disabled: boolean; index: number; label: string; };
 
 /** The previous and next steps around the current one, named at the foot of the panel. */
 export function deckNeighbours(slides: readonly SlideLike[], current: number) {

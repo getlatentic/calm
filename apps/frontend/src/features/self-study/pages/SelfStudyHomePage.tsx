@@ -8,11 +8,11 @@ import { HomeHeader, HomeIntro, HomeMain, HomeTitle, TopicsSection, TourReopenBu
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
 import { ErrorText, HintText } from "@/features/self-study/components/Text";
 import { TourCard } from "@/features/self-study/components/TourCard";
-import { useTourCard } from "@/features/self-study/hooks/useTourCard";
 import {
   useStartSession,
   useTopics,
 } from "@/features/self-study/hooks/useSelfStudy";
+import { useTourCard } from "@/features/self-study/hooks/useTourCard";
 import { resolveHomeAnswer } from "@/features/self-study/services/homeAnswer";
 import { homeNotices, openingLesson, showsTopics, topicsStatus } from "@/features/self-study/services/homePage";
 
@@ -25,7 +25,7 @@ import { homeNotices, openingLesson, showsTopics, topicsStatus } from "@/feature
 export function SelfStudyHomePage() {
   const { data: topics = [], isLoading, isError } = useTopics();
   const start = useStartSession();
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<null | string>(null);
   const tour = useTourCard();
 
   const answer = resolveHomeAnswer(asked, topics);
@@ -46,7 +46,7 @@ export function SelfStudyHomePage() {
           {showReopen && <TourReopenButton onClick={tour.reopen} />}
         </HomeHeader>
         <HomeAnswer answer={answer} onPick={pick} />
-        <AskBox placeholder="For example: I keep mixing up equivalent fractions" onSend={setAsked} busy={start.isPending} />
+        <AskBox busy={start.isPending} placeholder="For example: I keep mixing up equivalent fractions" onSend={setAsked} />
         {notices.rateLimited && <ErrorText>You've opened several lessons this hour. Try again a little later.</ErrorText>}
         {notices.openFailed && <ErrorText>That lesson couldn't be opened just now. Please try again.</ErrorText>}
         {showTopics && (

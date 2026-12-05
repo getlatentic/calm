@@ -6,7 +6,7 @@ import { TextButton } from "@/shared/components/ui/TextButton";
 /** The quiet link that opens the start-over warning. */
 export function StartOverLink({ onClick }: { onClick: () => void }) {
   return (
-    <TextButton tone="quiet" className="self-start" onClick={onClick}>
+    <TextButton className="self-start" tone="quiet" onClick={onClick}>
       Start this lesson over
     </TextButton>
   );

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import SignInDonePage from "./SignInDonePage";
 
@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({ setSessionToken: vi.fn() }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
   useSearchParams: () => new URLSearchParams(window.location.search),
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+  Link: ({ href, children }: { children: React.ReactNode; href: string; }) => (
     <a href={href}>{children}</a>
   ),
 }));
@@ -35,7 +35,6 @@ const show = (url: string) => {
 };
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 it("trades the code once for a session, takes it out of the address, and opens the page asked for", async () => {
   api.apiFetch.mockResolvedValue({
@@ -73,7 +72,9 @@ it("offers to sign in again when the code is missing or used", async () => {
 
   show("/sign-in/done?next=/research#code=used-code");
 
-  expect((await screen.findByRole("alert")).textContent).toBe(
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe(
     "This sign-in expired.",
   );
   expect(auth.setSessionToken).not.toHaveBeenCalled();

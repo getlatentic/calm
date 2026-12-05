@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { EvaluationRating, H1PacketDetail } from "../types";
 import {
   canSaveH1,
   h1DefaultValues,
@@ -8,7 +9,6 @@ import {
   h1View,
   toggled,
 } from "./h1Rating";
-import { EvaluationRating, H1PacketDetail } from "../types";
 
 const rating = (extra: Partial<EvaluationRating>): EvaluationRating => ({
   rating_id: "R-1",

@@ -8,8 +8,8 @@ export function QueueHeader({
   title,
   children,
 }: {
-  title: string;
   children: ReactNode;
+  title: string;
 }) {
   return (
     <header className="flex flex-col gap-1">
@@ -24,9 +24,9 @@ export function QueueSection({
   title,
   children,
 }: {
+  children: ReactNode;
   label: string;
   title: string;
-  children: ReactNode;
 }) {
   return (
     <section aria-label={label} className="flex flex-col gap-3">

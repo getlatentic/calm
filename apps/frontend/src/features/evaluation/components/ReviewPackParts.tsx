@@ -8,8 +8,8 @@ export function PackHeader({
   heading,
   meta,
 }: {
-  label?: string;
   heading: string;
+  label?: string;
   meta: string;
 }) {
   return (
@@ -27,8 +27,8 @@ export function SectionJumpList({
   steps,
   anchorOf,
 }: {
-  steps: EvaluationReviewPackStep[];
   anchorOf: (index: number) => string;
+  steps: EvaluationReviewPackStep[];
 }) {
   return (
     <div className="space-y-3 rounded-none border border-border bg-muted p-4">
@@ -65,7 +65,7 @@ export function StepList({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>;
 }
 
-export function StepHeader({ title, minutes }: { title: string; minutes?: number | null }) {
+export function StepHeader({ title, minutes }: { minutes?: null | number; title: string; }) {
   const hasMinutes = Boolean(minutes);
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">

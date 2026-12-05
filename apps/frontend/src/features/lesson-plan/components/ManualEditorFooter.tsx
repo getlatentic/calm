@@ -11,18 +11,18 @@ export function ManualEditorFooter({
   onCancel,
   onSave,
 }: {
-  status: string;
-  noChanges: boolean;
   isSaving: boolean;
+  noChanges: boolean;
   onCancel: () => void;
   onSave: () => void;
+  status: string;
 }) {
   return (
     <StickyBar status={status}>
       <TextButton tone="cancel" onClick={onCancel}>
         Cancel
       </TextButton>
-      <Button isLoading={isSaving} disabled={noChanges} onClick={onSave}>
+      <Button disabled={noChanges} isLoading={isSaving} onClick={onSave}>
         Save edits
       </Button>
     </StickyBar>

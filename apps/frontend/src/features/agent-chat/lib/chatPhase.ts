@@ -7,10 +7,10 @@ export type DraftEnd = "failed" | "stopped";
  * Where a lesson's chat stands: nothing asked yet, the agent writing, the plan written, or a draft
  * that failed or was stopped.
  */
-export type ChatPhase = "idle" | "writing" | "done" | DraftEnd;
+export type ChatPhase = "done" | "idle" | "writing" | DraftEnd;
 
 /** A plan that is being written outranks one already there; how a draft ended shows only when no plan is. */
-export function chatPhase({ writing, hasPlan, ended }: { writing: boolean; hasPlan: boolean; ended: DraftEnd | null }): ChatPhase {
+export function chatPhase({ writing, hasPlan, ended }: { ended: DraftEnd | null; hasPlan: boolean; writing: boolean; }): ChatPhase {
   if (writing) return "writing";
   if (hasPlan) return "done";
   return ended ?? "idle";

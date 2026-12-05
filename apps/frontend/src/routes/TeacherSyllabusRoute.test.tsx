@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { TeacherSyllabusRoute } from "./TeacherSyllabusRoute";
 
@@ -18,13 +18,18 @@ vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => 
 }));
 vi.mock("@/features/teaching-workspace/lib/labels", () => ({ formatTeachingWorkspaceLabel: () => "JSS1 Gold · Maths" }));
 
-afterEach(cleanup);
+
+const htmlOf = (ui: React.ReactElement) => {
+  const view = render(ui);
+  const html = view.container.innerHTML;
+  view.unmount();
+  return html;
+};
 
 it("syllabus route", () => {
   state.workspace = null;
-  const none = render(<TeacherSyllabusRoute />).container.innerHTML;
-  cleanup();
+  const none = htmlOf(<TeacherSyllabusRoute />);
   state.workspace = { term: "First Term" };
-  const open = render(<TeacherSyllabusRoute />).container.innerHTML;
+  const open = htmlOf(<TeacherSyllabusRoute />);
   expect([none, open]).toMatchSnapshot();
 });

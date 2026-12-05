@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -13,7 +12,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ReuseLessonNotePage } from "./ReuseLessonNotePage";
 
 const state = vi.hoisted(() => ({
-  planVersionId: "LPV-NEW" as string | null,
+  planVersionId: "LPV-NEW" as null | string,
   reuse: vi.fn(),
   push: vi.fn(),
   notes: [] as unknown[],
@@ -57,7 +56,6 @@ vi.mock("@/features/lesson-plan/components/PlanSourcePicker", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   state.reuse.mockReset();
   state.push.mockClear();
   state.planVersionId = "LPV-NEW";

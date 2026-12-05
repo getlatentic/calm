@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { chosenDraw, failedConditionCodes, packDraws, runSucceeded } from "./conditionRuns";
 import type { ExperimentConditionRun, ExperimentExecution } from "./experiments";
 
-const run = (code: string, status: string, artefact: string | null = null): ExperimentConditionRun => ({
+import { chosenDraw, failedConditionCodes, packDraws, runSucceeded } from "./conditionRuns";
+
+const run = (code: string, status: string, artefact: null | string = null): ExperimentConditionRun => ({
   condition_run_id: `${code}-${status}`,
   execution_id: "EX",
   condition_code: code as ExperimentConditionRun["condition_code"],

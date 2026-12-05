@@ -3,14 +3,14 @@ import type { SyntheticProgressEvent } from "./experiments";
 const IDLE_MESSAGE = "Working… live per-condition updates appear here.";
 
 export type ProgressView = {
-  hasBar: boolean;
   barWidth: string;
   countLabel: string;
+  hasBar: boolean;
   message: string;
 };
 
 /** What the live progress strip shows for the latest progress event, if any. */
-export function progressView(progress: SyntheticProgressEvent | null | undefined): ProgressView {
+export function progressView(progress: null | SyntheticProgressEvent | undefined): ProgressView {
   const total = progress?.total;
   const done = progress?.done ?? 0;
   return {

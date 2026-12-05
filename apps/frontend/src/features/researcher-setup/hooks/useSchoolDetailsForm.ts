@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -22,7 +22,7 @@ export function useSchoolDetailsForm(initialValues: SchoolDetails) {
   // loads). Callers pass a fresh object literal every render, so guarding on
   // identity would reset the form on every parent re-render — wiping what the
   // user just typed and making submit fail "required" on a filled form.
-  const lastSignatureRef = useRef<string | null>(null);
+  const lastSignatureRef = useRef<null | string>(null);
   useEffect(() => {
     const next = { name: initialValues.name };
     const signature = JSON.stringify(next);

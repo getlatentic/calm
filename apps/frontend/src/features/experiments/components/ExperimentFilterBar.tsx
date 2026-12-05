@@ -10,16 +10,16 @@ import { Stack } from "./ExperimentLayout";
 
 type ExperimentFilterBarProps = {
   filters: ExperimentFilters;
+  lockedHypothesis?: Hypothesis;
   onChange: (next: ExperimentFilters) => void;
   onReset: () => void;
   workspaces: ExperimentWorkspaceOption[];
-  lockedHypothesis?: Hypothesis;
 };
 
 function ResetRow({ onReset }: { onReset: () => void }) {
   return (
     <div className="flex items-center justify-end">
-      <Button variant="ghost" size="sm" onClick={onReset}>
+      <Button size="sm" variant="ghost" onClick={onReset}>
         Reset
       </Button>
     </div>
@@ -33,8 +33,8 @@ function FilterGrid({ children }: { children: ReactNode }) {
 type FilterFields = ReturnType<typeof experimentFilterFields>;
 
 type FilterSelectProps = {
-  filters: ExperimentFilters;
   fields: FilterFields;
+  filters: ExperimentFilters;
   onChange: (next: ExperimentFilters) => void;
 };
 
@@ -43,9 +43,9 @@ function TextFilter({
   value,
   onValue,
 }: {
+  onValue: (text: string) => void;
   placeholder: string;
   value: string;
-  onValue: (text: string) => void;
 }) {
   return <Input placeholder={placeholder} value={value} onChange={(event) => onValue(event.target.value)} />;
 }

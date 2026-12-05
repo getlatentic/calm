@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { type RefObject, useLayoutEffect, useState } from "react";
 
 import { SPOTLIGHT_GAP, type TargetBox } from "../services/tipPlacement";
 
@@ -14,7 +14,7 @@ function boxOf(element: HTMLElement): TargetBox {
 
 /** Where the target is on screen, kept current as the page scrolls or resizes; null until it is measured. */
 export function useTargetBox(target: RefObject<HTMLElement | null>) {
-  const [box, setBox] = useState<TargetBox | null>(null);
+  const [box, setBox] = useState<null | TargetBox>(null);
 
   useLayoutEffect(() => {
     const element = target.current;

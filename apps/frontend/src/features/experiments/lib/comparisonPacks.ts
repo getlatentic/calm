@@ -7,7 +7,7 @@ import type {
   ExperimentFocalCase,
 } from "./experiments";
 
-export type ManifestOf = (artefactId: string | null | undefined) => ComparePackManifest | null;
+export type ManifestOf = (artefactId: null | string | undefined) => ComparePackManifest | null;
 
 const H1_ORDER = ["C0", "C1", "C2", "C3"];
 const BAND_ORDER = ["remediate", "reinforce", "extend", "mixed_or_misconception"];
@@ -31,7 +31,7 @@ export function h1Packs(runs: readonly ExperimentConditionRun[], manifestOf: Man
     }));
 }
 
-type LearnerPacks = { p0?: string | null; p1?: string | null };
+type LearnerPacks = { p0?: null | string; p1?: null | string };
 
 function packsByLearner(runs: readonly ExperimentConditionRun[]): Map<string, LearnerPacks> {
   const byLearner = new Map<string, LearnerPacks>();

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ALL_OPTION, experimentFilterFields, fromOption } from "./experimentFilterOptions";
 import type { ExperimentWorkspaceOption } from "./experiments";
+
+import { ALL_OPTION, experimentFilterFields, fromOption } from "./experimentFilterOptions";
 
 const workspaces = [
   { school_id: "s1", school_name: "One", teacher_workspace_id: "w1", workspace_name: "W1" },

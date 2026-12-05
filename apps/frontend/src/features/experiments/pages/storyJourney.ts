@@ -1,10 +1,10 @@
 import type { ExperimentDetail } from "../lib/experiments";
 
 type Curriculum = {
-  subject?: string | null;
-  grade?: string | null;
-  term?: string | null;
-  week?: number | string | null;
+  grade?: null | string;
+  subject?: null | string;
+  term?: null | string;
+  week?: null | number | string;
 };
 
 /** Subject, grade, term and week of the lesson, those that are known. */
@@ -13,13 +13,13 @@ export function curriculumPlace(curriculum: Curriculum | null | undefined): stri
     curriculum?.subject,
     curriculum?.grade,
     curriculum?.term,
-    curriculum?.week != null ? `Week ${curriculum.week}` : null,
+    curriculum?.week == null ? null : `Week ${curriculum.week}`,
   ].filter((part): part is string => Boolean(part));
 }
 
 /** The lesson objectives as the story's tables take them: an id and its text. */
 export function storyObjectives(
-  planObjectives: { lesson_objective_id?: string | null; objective_text?: string | null }[] | undefined,
+  planObjectives: undefined | { lesson_objective_id?: null | string; objective_text?: null | string }[],
 ) {
   return (planObjectives ?? []).map((objective) => ({
     id: objective.lesson_objective_id ?? "",

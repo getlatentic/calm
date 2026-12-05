@@ -16,7 +16,7 @@ export function RetryMessage({ children }: { children: ReactNode }) {
   return <p className="text-sm text-ink">{children}</p>;
 }
 
-export function ReadingLayout({ viewRef, children }: { viewRef: Ref<HTMLDivElement>; children: ReactNode }) {
+export function ReadingLayout({ viewRef, children }: { children: ReactNode; viewRef: Ref<HTMLDivElement>; }) {
   return (
     <div ref={viewRef} className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {children}

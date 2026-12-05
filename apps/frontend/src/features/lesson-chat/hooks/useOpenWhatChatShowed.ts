@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from "react";
 import type { Line } from "@/features/content-chat/transcript";
 
 import type { Attached } from "../lib/attachments";
+
 import { latestShown } from "../lib/latestShown";
 
 /** What the chat last showed opens beside it, at the version it showed. */

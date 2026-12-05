@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { snapshotMarkup } from "./snapshotMarkup";
 import { TeacherExperimentPlansPage } from "./TeacherExperimentPlansPage";
@@ -12,8 +13,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -41,7 +42,6 @@ beforeEach(() => {
   state.me = { data: { teacher_id: "T1" }, isLoading: false };
   state.lessons = { pending: [lesson], all: [lesson, { ...lesson, current: null }], isLoading: false };
 });
-afterEach(cleanup);
 
 it.each([
   ["pending list", "to-prepare"],
@@ -53,19 +53,19 @@ it.each([
 
 it("draws the empty states", () => {
   state.lessons = { pending: [], all: [], isLoading: false };
-  const pending = render(<TeacherExperimentPlansPage view="to-prepare" />);
-  expect(snapshotMarkup(pending.container)).toMatchSnapshot("pending empty");
-  pending.unmount();
-  const all = render(<TeacherExperimentPlansPage view="all" />);
-  expect(snapshotMarkup(all.container)).toMatchSnapshot("all empty");
+  const view = render(<TeacherExperimentPlansPage view="to-prepare" />);
+  expect(snapshotMarkup(view.container)).toMatchSnapshot("pending empty");
+  view.unmount();
+  const utils = render(<TeacherExperimentPlansPage view="all" />);
+  expect(snapshotMarkup(utils.container)).toMatchSnapshot("all empty");
 });
 
 it("draws the loading and signed-out states", () => {
   state.lessons = { pending: [], all: [], isLoading: true };
-  const loading = render(<TeacherExperimentPlansPage view="all" />);
-  expect(snapshotMarkup(loading.container)).toMatchSnapshot("loading");
-  loading.unmount();
+  const view = render(<TeacherExperimentPlansPage view="all" />);
+  expect(snapshotMarkup(view.container)).toMatchSnapshot("loading");
+  view.unmount();
   state.me = { data: { teacher_id: null }, isLoading: false };
-  const out = render(<TeacherExperimentPlansPage view="all" />);
-  expect(snapshotMarkup(out.container)).toMatchSnapshot("signed out");
+  const utils = render(<TeacherExperimentPlansPage view="all" />);
+  expect(snapshotMarkup(utils.container)).toMatchSnapshot("signed out");
 });

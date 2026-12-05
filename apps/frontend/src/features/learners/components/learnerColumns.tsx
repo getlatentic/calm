@@ -1,13 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { ChevronRightIcon } from "lucide-react";
 
-import { Link } from "@/shared/router";
+import { ChevronRightIcon } from "lucide-react";
 
 import { initialsOf } from "@/shared/components/layouts/initials";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Link } from "@/shared/router";
+
+import type { ClassLearner } from "../types";
 
 import { objectiveShort } from "../lib/objectiveText";
-import type { ClassLearner } from "../types";
 import { RecentTrend, ScoreBar, StandingBadge } from "./LearnerScores";
 
 /** Where a learner's notes stand: some to review, all approved, or none made yet. */
@@ -32,10 +33,10 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
     meta: { cellClassName: "font-medium text-foreground" },
     cell: ({ row }) => (
       <span className="flex items-center gap-3">
-        <Avatar size="sm" aria-hidden="true">
+        <Avatar aria-hidden="true" size="sm">
           <AvatarFallback>{initialsOf(row.original.full_name)}</AvatarFallback>
         </Avatar>
-        <Link href={`/app/learners/${row.original.student_id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary">
+        <Link className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary" href={`/app/learners/${row.original.student_id}`}>
           {row.original.full_name}
         </Link>
       </span>

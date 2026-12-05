@@ -1,8 +1,8 @@
 import type { Line } from "./transcript";
 
-export type Step = Extract<Line, { from: "tool" | "thinking" }>;
+export type Step = Extract<Line, { from: "thinking" | "tool" }>;
 export type Block =
-  | { kind: "steps"; id: string; steps: Step[] }
+  | { id: string; kind: "steps"; steps: Step[] }
   | { kind: "line"; line: Exclude<Line, Step> };
 
 const isStep = (line: Line): line is Step =>

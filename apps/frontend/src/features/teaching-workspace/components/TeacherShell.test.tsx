@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { beforeAll, expect, it, vi } from "vitest";
 
 import { TeacherShell } from "./TeacherShell";
 
@@ -10,7 +11,7 @@ vi.mock("@/shared/hooks/useMediaQuery", () => ({ LG_UP: "lg", useMediaQuery: () 
 vi.mock("./TeacherSidebar", () => ({ TeacherSidebar: () => <nav>sidebar</nav> }));
 vi.mock("./TeacherCrumbs", () => ({ TeacherCrumbs: () => <span>crumbs</span> }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({ href, children, ...rest }: { children: ReactNode; href: string; }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -29,17 +30,18 @@ beforeAll(() => {
     dispatchEvent: () => false,
   }));
 });
-afterEach(cleanup);
 
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");
-const shot = (session: "loading" | "signed-in" | "signed-out", frame: "full" | "panel" | "padded") =>
-  strip(
-    render(
-      <TeacherShell session={session} frame={frame} userMenu={<button>menu</button>}>
-        <p>page</p>
-      </TeacherShell>,
-    ).container.innerHTML,
+const shot = (session: "loading" | "signed-in" | "signed-out", frame: "full" | "padded" | "panel") => {
+  const view = render(
+    <TeacherShell frame={frame} session={session} userMenu={<button>menu</button>}>
+      <p>page</p>
+    </TeacherShell>,
   );
+  const html = strip(view.container.innerHTML);
+  view.unmount();
+  return html;
+};
 
 it("teacher shell states", () => {
   const states = [
@@ -53,7 +55,6 @@ it("teacher shell states", () => {
   const out = states.map(([session, frame, wide]) => {
     media.wide = wide;
     const html = shot(session, frame);
-    cleanup();
     return html;
   });
   expect(out).toMatchSnapshot();

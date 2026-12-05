@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+
 import { CheckIcon, ClipboardCheckIcon, FileTextIcon } from "lucide-react";
 
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
@@ -7,14 +8,15 @@ import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import type { useMaterialChat } from "../hooks/useMaterialChat";
+
 import { lessonChatPath } from "../lib/chatPaths";
 import { composerView, madeCardStatus } from "../lib/chatViews";
+import { failureText } from "../lib/failureText";
 import { threadFacts } from "../lib/threadFacts";
 import { askedFallback, materialIntroLead, needsPlanNote } from "../lib/threadText";
-import { failureText } from "../lib/failureText";
-import { useShowPane } from "./ChatLayout";
 import { DoneNote, MadeCard, NoticeBody, NoticeHeading, NoticeIcon, NoticeLayout, OfferAction, ThreadLayout } from "./ChatCards";
-import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage, type Making } from "./ChatParts";
+import { useShowPane } from "./ChatLayout";
+import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, type Making, WorkingMessage } from "./ChatParts";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
 type MaterialChat = ReturnType<typeof useMaterialChat>;
@@ -34,11 +36,11 @@ function NeedsPlan({ chat }: { chat: MaterialChat }) {
       </NoticeIcon>
       <NoticeBody>
         <NoticeHeading
-          title="Approve the lesson plan first"
           note={note}
+          title="Approve the lesson plan first"
         />
         <OfferAction>
-          <Link href={lessonChatPath(chat.lessonPeriodId)} className={buttonVariants({ size: "sm" })}>
+          <Link className={buttonVariants({ size: "sm" })} href={lessonChatPath(chat.lessonPeriodId)}>
             Review lesson plan
           </Link>
         </OfferAction>
@@ -76,10 +78,10 @@ function MaterialReady({ chat }: { chat: MaterialChat }) {
         </DoneNote>
       )}
       <MadeCard
-        testId="material-card"
         icon={<FileTextIcon className="size-4" />}
         name={chat.label}
         status={status}
+        testId="material-card"
       >
         {showPane && (
           <Button size="sm" onClick={showPane}>
@@ -107,9 +109,9 @@ export function MaterialThread({ chat }: { chat: MaterialChat }) {
       <TeacherMessage>{asked}</TeacherMessage>
       {chat.hasPlan && <Understood chat={chat} />}
       {needsPlan && <NeedsPlan chat={chat} />}
-      {facts.isWriting && <WorkingMessage title={workingTitle} lines={chat.lines} progress={null} />}
+      {facts.isWriting && <WorkingMessage lines={chat.lines} progress={null} title={workingTitle} />}
       {facts.ended && (
-        <EndedCard ended={facts.ended} making={making} detail={failedDetail} reference={chat.reference} onRetry={chat.start} />
+        <EndedCard detail={failedDetail} ended={facts.ended} making={making} reference={chat.reference} onRetry={chat.start} />
       )}
       {facts.offersStart && (
         <AgentMessage part="offer">
@@ -128,14 +130,14 @@ export function MaterialThread({ chat }: { chat: MaterialChat }) {
 }
 
 /** Where she talks to the agent: the material's own chat once it is made; while it is, a box that queues her words. */
-export function MaterialComposer({ chat }: { chat: MaterialChat }): ReactElement | null {
+export function MaterialComposer({ chat }: { chat: MaterialChat }): null | ReactElement {
   // Without an approved plan nothing is asked, so there is nobody to talk to.
   const view = composerView(chat.hasPlan ? chat.phase : "idle", chat.made?.id);
   switch (view.kind) {
     case "conversation":
-      return <MadeConversation contentId={view.contentId} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
+      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} onSent={chat.chatted} />;
     case "holding":
-      return <HoldingComposer onHold={chat.hold} onStop={chat.stop} isStopping={chat.isStopping} making={makingOf(chat)} />;
+      return <HoldingComposer isStopping={chat.isStopping} making={makingOf(chat)} onHold={chat.hold} onStop={chat.stop} />;
     case "none":
       // Before anything is asked, and after a draft that saved nothing, the card's button is the way on.
       return null;

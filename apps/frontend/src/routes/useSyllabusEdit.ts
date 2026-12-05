@@ -1,12 +1,12 @@
 import { useState } from "react";
 
-type EditDay = { id: string; subtopic_title: string | null; period_number: number };
+type EditDay = { id: string; period_number: number; subtopic_title: null | string; };
 
 export type EditState =
-  | { type: "IDLE" }
-  | { type: "WEEK"; weekId: string; currentTopic: string }
+  | { currentTopic: string; type: "WEEK"; weekId: string; }
+  | { day: EditDay; type: "EDIT_DAY"; }
   | { type: "ADD_DAY"; weekId: string }
-  | { type: "EDIT_DAY"; day: EditDay };
+  | { type: "IDLE" };
 
 /** Which week or day the teacher is editing, if any. */
 export function useSyllabusEdit() {

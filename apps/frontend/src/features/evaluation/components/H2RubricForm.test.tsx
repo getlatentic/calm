@@ -1,6 +1,7 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { EvaluationH2StoredSectionScore, H2PacketDetail } from "../types";
@@ -10,7 +11,6 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("@/shared/router", () => ({ useRouter: () => router }));
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 
@@ -85,7 +85,7 @@ it("saves a changed score and then reads as saved, keeping the comment", async (
 
   fireEvent.click(screen.getAllByRole("button", { name: "5 Excellent" })[0]);
   fireEvent.click(screen.getByRole("button", { name: "Finalize rating" }));
-  await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());
+  expect(await screen.findByText("Unsaved changes")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Save rating" }));
 
@@ -98,7 +98,7 @@ it("saves a changed score and then reads as saved, keeping the comment", async (
     ["CAND-A", 5],
     ["CAND-B", 3],
   ]);
-  await waitFor(() => expect(screen.getByText(/^Saved at/)).toBeTruthy());
+  expect(await screen.findByText(/^Saved at/)).toBeTruthy();
   expect(screen.queryByText("Unsaved changes")).toBeNull();
   openComments();
   expect(strengths()).toBe("Stays on the objective.");
@@ -175,7 +175,7 @@ it("counts a section rated once its scores are left behind, and blocks saving th
     true
   );
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save rating" }).closest("form") as HTMLElement);
+  fireEvent.submit(screen.getByRole("button", { name: "Save rating" }));
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
@@ -202,13 +202,11 @@ it("saves everything and moves on to the next note", async () => {
 
   fireEvent.click(screen.getAllByRole("button", { name: "5 Excellent" })[0]);
   fireEvent.click(screen.getByRole("button", { name: "Finalize rating" }));
-  await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());
+  expect(await screen.findByText("Unsaved changes")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Save & open next revision note" }));
 
   await waitFor(() => expect(router.push).toHaveBeenCalledWith("/next"));
-  await waitFor(() =>
-    expect(
-      screen.getByText("This rating is saved. Open the next revision note when you are ready.")
-    ).toBeTruthy()
-  );
+  expect(
+      await screen.findByText("This rating is saved. Open the next revision note when you are ready.")
+    ).toBeTruthy();
 });

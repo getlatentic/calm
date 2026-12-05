@@ -3,9 +3,9 @@ import type { ChatPhase } from "./chatPhase";
 const isEnded = (phase: ChatPhase): boolean => phase === "stopped" || phase === "failed";
 
 /** What the pane says while there is nothing to read in it. */
-export type EmptyPane = { kind: "empty"; title: string; description: string };
+export type EmptyPane = { description: string; kind: "empty"; title: string; };
 
-export type MaterialPaneView<Item, Made> = { kind: "made"; item: Item; made: Made } | EmptyPane;
+export type MaterialPaneView<Item, Made> = EmptyPane | { item: Item; kind: "made"; made: Made };
 
 /** The material beside the chat: once made, the material; until then, where it will show. */
 export function materialPaneView<Item, Made>({
@@ -14,10 +14,10 @@ export function materialPaneView<Item, Made>({
   item,
   made,
 }: {
-  phase: ChatPhase;
-  label: string;
   item: Item | null | undefined;
+  label: string;
   made: Made | null | undefined;
+  phase: ChatPhase;
 }): MaterialPaneView<Item, Made> {
   if (phase === "done" && item && made) return { kind: "made", item, made };
   if (isEnded(phase)) return { kind: "empty", title: "Nothing saved", description: "Try again from the chat." };
@@ -37,10 +37,10 @@ export function madeHeaderFacts(label: string, made: { id: string; read_only: bo
   };
 }
 
-export type PlanPaneView<Plan> = { kind: "writing" } | { kind: "made"; plan: Plan } | EmptyPane;
+export type PlanPaneView<Plan> = EmptyPane | { kind: "made"; plan: Plan } | { kind: "writing" };
 
 /** The plan beside the chat: filling in as it is written, then the plan itself. */
-export function planPaneView<Plan>(phase: ChatPhase, plan: Plan | null | undefined): PlanPaneView<Plan> {
+export function planPaneView<Plan>(phase: ChatPhase, plan: null | Plan | undefined): PlanPaneView<Plan> {
   if (phase === "writing") return { kind: "writing" };
   if (phase === "done" && plan) return { kind: "made", plan };
   if (isEnded(phase)) return { kind: "empty", title: "No plan saved", description: "Try again from the chat." };
@@ -48,7 +48,7 @@ export function planPaneView<Plan>(phase: ChatPhase, plan: Plan | null | undefin
 }
 
 /** What the phone's pane tab says beside its name: how what the chat makes stands. */
-export function paneStatus(phase: ChatPhase, approved: boolean, writingWord: string): string | null {
+export function paneStatus(phase: ChatPhase, approved: boolean, writingWord: string): null | string {
   if (phase === "writing") return writingWord;
   if (phase !== "done") return null;
   return approved ? "Approved" : "Draft";
@@ -61,9 +61,9 @@ export function madeCardStatus(approved: boolean, paneIsATab: boolean): string {
 }
 
 /** Where she talks to the agent: nowhere yet, the made content's own chat, or a box that queues her words. */
-export type ComposerView = { kind: "none" } | { kind: "conversation"; contentId: string } | { kind: "holding" };
+export type ComposerView = { contentId: string; kind: "conversation"; } | { kind: "holding" } | { kind: "none" };
 
-export function composerView(phase: ChatPhase, madeId: string | null | undefined): ComposerView {
+export function composerView(phase: ChatPhase, madeId: null | string | undefined): ComposerView {
   if (phase === "done" && madeId) return { kind: "conversation", contentId: madeId };
   if (phase === "writing") return { kind: "holding" };
   return { kind: "none" };

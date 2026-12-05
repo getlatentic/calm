@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Stack } from "@/shared/components/ui/Layout";
 import { ErrorText } from "@/shared/components/ui/Text";
 
-import { changeSummary } from "../lib/changeSummary";
 import type { PlanDiff } from "../lib/planDiff";
+
+import { changeSummary } from "../lib/changeSummary";
 import { PlanDiffView } from "./PlanDiffView";
 
 function ChangeBar({ children }: { children: ReactNode }) {
@@ -24,18 +25,18 @@ export function AgentChangeBanner({
   isUndoing,
   error,
 }: {
-  number: number;
   diff: PlanDiff;
-  onUndo: () => void;
+  error?: null | string;
   isUndoing: boolean;
-  error?: string | null;
+  number: number;
+  onUndo: () => void;
 }) {
   const [comparing, setComparing] = useState(false);
   const summary = changeSummary(diff.steps.length);
   const toggleComparing = () => setComparing((was) => !was);
   const compareLabel = comparing ? "Hide" : "Compare";
   return (
-    <Stack gap={3} as="section" label="What the agent changed">
+    <Stack as="section" gap={3} label="What the agent changed">
       <ChangeBar>
         <span className="flex-1">
           Version {number} ·{" "}
@@ -45,9 +46,9 @@ export function AgentChangeBanner({
           {compareLabel}
         </Button>
         <Button
+          isLoading={isUndoing}
           size="sm"
           variant="outline"
-          isLoading={isUndoing}
           onClick={onUndo}
         >
           Undo

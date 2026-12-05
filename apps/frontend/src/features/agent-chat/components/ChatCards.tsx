@@ -1,22 +1,23 @@
-import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { ChevronDownIcon } from "lucide-react";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
 
-const CHEVRON_CLASS: Record<"open" | "closed", string> = {
+const CHEVRON_CLASS: Record<"closed" | "open", string> = {
   open: "size-3.5 rotate-180 transition-transform",
   closed: "size-3.5 transition-transform",
 };
 
-export function Disclosure({ open, onToggle, show, hide }: { open: boolean; onToggle: () => void; show: string; hide: string }) {
+export function Disclosure({ open, onToggle, show, hide }: { hide: string; onToggle: () => void; open: boolean; show: string; }) {
   const label = open ? hide : show;
   const chevronClass = CHEVRON_CLASS[open ? "open" : "closed"];
   return (
     <button
-      type="button"
       aria-expanded={open}
-      onClick={onToggle}
       className="inline-flex items-center gap-1 self-start rounded-sm text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+      type="button"
+      onClick={onToggle}
     >
       {label}
       <ChevronDownIcon aria-hidden="true" className={chevronClass} />
@@ -28,7 +29,7 @@ export function WorkCard({ children }: { children: ReactNode }) {
   return <section className="flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3">{children}</section>;
 }
 
-export function WorkTitle({ title, children }: { title: string; children: ReactNode }) {
+export function WorkTitle({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <p className="flex items-center gap-2 text-sm">
       <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-primary" />
@@ -40,17 +41,17 @@ export function WorkTitle({ title, children }: { title: string; children: ReactN
 
 const MIN_BAR_PERCENT = 4;
 
-export function WorkProgressBar({ title, done, total, share }: { title: string; done: number; total: number; share: number }) {
+export function WorkProgressBar({ title, done, total, share }: { done: number; share: number; title: string; total: number; }) {
   const barStyle = { width: `${Math.max(share * 100, MIN_BAR_PERCENT)}%` };
   return (
     <div className="flex flex-col gap-1.5">
       <div
-        role="progressbar"
         aria-label={title}
-        aria-valuemin={0}
         aria-valuemax={total}
+        aria-valuemin={0}
         aria-valuenow={done}
         className="h-1.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
       >
         <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={barStyle} />
       </div>
@@ -77,7 +78,7 @@ export function FailureReference({ children }: { children: ReactNode }) {
   return <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">{children}</p>;
 }
 
-type NoticeTone = "alert" | "muted" | "accent";
+type NoticeTone = "accent" | "alert" | "muted";
 
 const NOTICE_ICON: Record<NoticeTone, string> = {
   alert: "bg-destructive/10 text-destructive",
@@ -85,15 +86,15 @@ const NOTICE_ICON: Record<NoticeTone, string> = {
   accent: "bg-accent text-accent-foreground",
 };
 
-export function NoticeLayout({ part, role, children }: { part: string; role?: "alert" | "status"; children: ReactNode }) {
+export function NoticeLayout({ part, role, children }: { children: ReactNode; part: string; role?: "alert" | "status"; }) {
   return (
-    <div data-chat={part} role={role} className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs">
+    <div className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs" data-chat={part} role={role}>
       {children}
     </div>
   );
 }
 
-export function NoticeIcon({ tone, children }: { tone: NoticeTone; children: ReactNode }) {
+export function NoticeIcon({ tone, children }: { children: ReactNode; tone: NoticeTone; }) {
   return (
     <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full ${NOTICE_ICON[tone]}`}>
       {children}
@@ -105,7 +106,7 @@ export function NoticeBody({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">{children}</div>;
 }
 
-export function NoticeHeading({ title, note }: { title: string; note: string }) {
+export function NoticeHeading({ title, note }: { note: string; title: string; }) {
   return (
     <div>
       <p className="font-semibold">{title}</p>
@@ -132,7 +133,7 @@ export function HeldItem({ children }: { children: ReactNode }) {
 
 export function HeldCancelButton({ onCancel }: { onCancel: () => void }) {
   return (
-    <button type="button" className="font-medium text-foreground/80 underline-offset-2 hover:underline" onClick={onCancel}>
+    <button className="font-medium text-foreground/80 underline-offset-2 hover:underline" type="button" onClick={onCancel}>
       Cancel
     </button>
   );
@@ -173,14 +174,14 @@ export function MadeCard({
   status,
   children,
 }: {
-  testId: string;
+  children?: ReactNode;
   icon: ReactNode;
   name: string;
   status: string;
-  children?: ReactNode;
+  testId: string;
 }) {
   return (
-    <div data-testid={testId} className="flex items-center gap-3 rounded-xl border bg-card p-3">
+    <div className="flex items-center gap-3 rounded-xl border bg-card p-3" data-testid={testId}>
       <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-accent text-accent-foreground">
         {icon}
       </span>
@@ -195,7 +196,7 @@ export function MadeCard({
 
 export function SuggestionRow({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap gap-1.5" aria-label="Ask for a change">
+    <div aria-label="Ask for a change" className="flex flex-wrap gap-1.5">
       {children}
     </div>
   );
@@ -205,7 +206,7 @@ export function MadePaneLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }
 
-export function EmptyPane({ title, description }: { title: string; description: string }) {
+export function EmptyPane({ title, description }: { description: string; title: string; }) {
   return (
     <Empty>
       <EmptyHeader>

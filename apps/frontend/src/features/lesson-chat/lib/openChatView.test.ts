@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LessonChat } from "../api/lessonChats";
 import type { Material } from "./attachments";
+
 import { chatNameLookup, materialLabel, openedAt, paneStatusOf, waitingToRead } from "./openChatView";
 
 const material = (over: Partial<Material>): Material => ({

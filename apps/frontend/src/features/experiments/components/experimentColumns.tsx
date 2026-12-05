@@ -13,7 +13,7 @@ const MODE_LABEL: Record<string, string> = {
   mixed: "Evaluated, with proxy",
 };
 
-const join = (parts: (string | null | undefined)[]) =>
+const join = (parts: (null | string | undefined)[]) =>
   parts
     .map((part) => part?.trim())
     .filter(Boolean)

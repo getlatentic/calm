@@ -33,7 +33,7 @@ function Turn({ turn }: { turn: DiagnosticRevisionTurn }) {
       <div className="rounded-lg bg-accent/40 p-2 text-sm text-foreground">{turn.instruction}</div>
       <div className="rounded-lg border border-border p-2 text-xs text-muted-foreground">
         <span className="font-semibold text-muted-foreground">Revised:</span>{" "}
-        <RevisionSummary text={summary} className="inline" />
+        <RevisionSummary className="inline" text={summary} />
       </div>
     </li>
   );
@@ -60,7 +60,7 @@ export function RevisionHistory({ turns }: { turns: DiagnosticRevisionTurn[] }) 
   return <TurnList turns={turns} />;
 }
 
-export function ChatFooter({ error, children }: { error: boolean; children: ReactNode }) {
+export function ChatFooter({ error, children }: { children: ReactNode; error: boolean; }) {
   return (
     <div className="flex items-center justify-between">
       <FooterStatus error={error} />

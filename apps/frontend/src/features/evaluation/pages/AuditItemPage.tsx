@@ -1,8 +1,7 @@
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link, useRouter } from "@/shared/router";
 
-import { AuditRatingForm } from "../components/AuditRatingForm";
 import {
   ExcerptCard,
   ObjectiveCard,
@@ -16,6 +15,7 @@ import {
   GroupStack,
   SideBySide,
 } from "../components/AuditParts";
+import { AuditRatingForm } from "../components/AuditRatingForm";
 import { Notice } from "../components/Notice";
 import { useAuditItem, useAuditQueue, useSaveAuditRating } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
@@ -25,10 +25,10 @@ import { SourceAuditItemDetail, SourceAuditRatingSaveRequest } from "../types";
 const QUEUE_HREF = "/research/rater/audit";
 
 type ItemView =
-  | { kind: "restoring" }
-  | { kind: "signed-out" }
+  | { detail: SourceAuditItemDetail; kind: "ready"; }
   | { kind: "loading" }
-  | { kind: "ready"; detail: SourceAuditItemDetail };
+  | { kind: "restoring" }
+  | { kind: "signed-out" };
 
 function itemView(
   isHydrated: boolean,
@@ -47,19 +47,11 @@ function ItemBody({
   isSaving,
   onSubmit,
 }: {
-  view: ItemView;
   isSaving: boolean;
   onSubmit: (payload: SourceAuditRatingSaveRequest) => Promise<void>;
+  view: ItemView;
 }) {
   switch (view.kind) {
-    case "restoring":
-      return <Notice>Restoring rater workspace…</Notice>;
-    case "signed-out":
-      return (
-        <Notice>
-          Open the <Link className="underline" href={QUEUE_HREF}>audit queue</Link> to sign in first.
-        </Notice>
-      );
     case "loading":
       return <ContentSkeleton label="Loading audit item" />;
     case "ready":
@@ -74,6 +66,14 @@ function ItemBody({
             <AuditRatingForm detail={view.detail} isSaving={isSaving} onSubmit={onSubmit} />
           </ScoreCard>
         </GroupStack>
+      );
+    case "restoring":
+      return <Notice>Restoring rater workspace…</Notice>;
+    case "signed-out":
+      return (
+        <Notice>
+          Open the <Link className="underline" href={QUEUE_HREF}>audit queue</Link> to sign in first.
+        </Notice>
       );
     default:
       return assertNever(view);
@@ -103,8 +103,8 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
       </BackBar>
 
       <ItemBody
-        view={view}
         isSaving={saveMutation.isPending}
+        view={view}
         onSubmit={(payload) =>
           saveMutation.mutateAsync(payload).then(() => {
             goToNext();

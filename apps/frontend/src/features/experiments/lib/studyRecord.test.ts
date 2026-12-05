@@ -5,7 +5,7 @@ import { studyDraws, studyRunOf } from "./studyRecord";
 
 const execution = (
   attempt: number,
-  runtime_snapshot: Record<string, unknown> | null,
+  runtime_snapshot: null | Record<string, unknown>,
 ): ExperimentExecution => ({
   execution_id: `EX-${attempt}`,
   experiment_id: "EXP-1",

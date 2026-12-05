@@ -1,6 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 
 import type { Hypothesis } from "../../lib/experiments";
+
 import { teacherOwns } from "../../lib/generationState";
 
 /** Some conditions failed: they are retried one by one in the conditions table, not as a set. */
@@ -20,8 +21,8 @@ export function PartialFailureNotice({ failedConditions }: { failedConditions: s
 
 type FailedNoticeProps = {
   hypothesis: Hypothesis;
-  message: string | null;
   isGenerating: boolean;
+  message: null | string;
   onGenerate: () => void;
 };
 
@@ -38,7 +39,7 @@ function FailedRecovery({
     );
   }
   return (
-    <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">
+    <Button isLoading={isGenerating} size="sm" variant="secondary" onClick={onGenerate}>
       Try again
     </Button>
   );

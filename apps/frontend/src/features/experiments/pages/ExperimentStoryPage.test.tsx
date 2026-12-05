@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import ExperimentStoryPage from "./ExperimentStoryPage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -30,13 +31,13 @@ vi.mock("../components/JourneySlides", () => ({
     slides,
     controls,
   }: {
-    slides: { title: string; subtitle?: string; body: ReactNode }[];
     controls: ReactNode;
+    slides: { body: ReactNode; subtitle?: string; title: string; }[];
   }) => (
     <div data-stub="slides">
       <div data-controls>{controls}</div>
       {slides.map((slide) => (
-        <section key={slide.title} data-title={slide.title} data-subtitle={slide.subtitle}>
+        <section key={slide.title} data-subtitle={slide.subtitle} data-title={slide.title}>
           {slide.body}
         </section>
       ))}
@@ -99,7 +100,6 @@ beforeEach(() => {
   };
   state.classwork = { data: undefined };
 });
-afterEach(cleanup);
 
 const draw = () => snapshotMarkup(render(<ExperimentStoryPage experimentId="EXP-1" />).container);
 

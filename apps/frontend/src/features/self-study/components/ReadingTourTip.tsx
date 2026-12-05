@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 
 import type { TourStep } from "@/features/self-study/services/tourStep";
 
-import { TourTip, type TipContent } from "./TourTip";
+import { type TipContent, TourTip } from "./TourTip";
 
 const TIPS: Record<TourStep, TipContent> = {
   panel: {
@@ -26,12 +26,12 @@ export function ReadingTourTip({
   launcher,
   onDone,
 }: {
-  tip: TourStep | null;
-  panel: RefObject<HTMLElement | null>;
   launcher: RefObject<HTMLElement | null>;
   onDone: (step: TourStep) => void;
+  panel: RefObject<HTMLElement | null>;
+  tip: null | TourStep;
 }) {
   if (tip === null) return null;
   const targets: Record<TourStep, RefObject<HTMLElement | null>> = { panel, checkin: launcher };
-  return <TourTip target={targets[tip]} content={TIPS[tip]} onDone={() => onDone(tip)} />;
+  return <TourTip content={TIPS[tip]} target={targets[tip]} onDone={() => onDone(tip)} />;
 }

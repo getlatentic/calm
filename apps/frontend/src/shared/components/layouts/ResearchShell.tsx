@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { AuthMe } from "@/shared/api/auth";
+
 import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
 import ChangePasswordPage from "@/features/student/pages/ChangePasswordPage";
 import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
@@ -8,6 +9,7 @@ import { frameOf } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { assertNever } from "@/shared/lib/assertNever";
+
 import { NavUser } from "./NavUser";
 import { ResearchHeader } from "./ResearchHeader";
 import { useResearchShell } from "./useResearchShell";
@@ -28,17 +30,17 @@ function ImmersiveLayout({ children }: { children: ReactNode }) {
 /** The signed-in person's menu at the foot of the teacher sidebar; none when nobody is signed in. */
 function teacherUserMenu(actor: AuthMe | null, onSignOut: () => void) {
   if (!actor) return null;
-  return <NavUser actor={actor} onSignOut={onSignOut} settingsHref="/app/settings" />;
+  return <NavUser actor={actor} settingsHref="/app/settings" onSignOut={onSignOut} />;
 }
 
 /** The page, inside the class-setup prompt while the teacher has no class yet. */
-function ClassPrompt({ needsAClass, children }: { needsAClass: boolean; children: ReactNode }) {
+function ClassPrompt({ needsAClass, children }: { children: ReactNode; needsAClass: boolean; }) {
   if (needsAClass) return <NeedsAClass>{children}</NeedsAClass>;
   return <>{children}</>;
 }
 
 /** The research workspace: the header on top, and the page scrolling under it. */
-function ResearchLayout({ header, children }: { header: ReactNode; children: ReactNode }) {
+function ResearchLayout({ header, children }: { children: ReactNode; header: ReactNode; }) {
   return (
     <div className="flex h-screen flex-col bg-background">
       <div className="mx-auto w-full max-w-[1200px] shrink-0 px-4 pt-4 sm:px-6">{header}</div>
@@ -50,7 +52,8 @@ function ResearchLayout({ header, children }: { header: ReactNode; children: Rea
   );
 }
 
-/** Wraps researcher routes with a shared local navigation shell.
+/**
+ * Wraps researcher routes with a shared local navigation shell.
  *
  *  Any authenticated role passes the gate, then `ResearchRoleGuard` checks the
  *  pathname's area against the caller's role; the researcher tab rail is shown
@@ -70,24 +73,24 @@ export function ResearchShell({ children }: { children: ReactNode }) {
           <Guarded>{children}</Guarded>
         </ImmersiveLayout>
       );
+    case "research":
+      return (
+        <ResearchLayout
+          header={<ResearchHeader actor={shell.actor} isManager={shell.isManager} pathname={shell.pathname} onSignOut={shell.signOut} />}
+        >
+          <Guarded>{children}</Guarded>
+        </ResearchLayout>
+      );
     case "teacher": {
       const userMenu = teacherUserMenu(shell.actor, shell.signOut);
       return (
-        <TeacherShell session={shell.session} frame={frameOf(shell.pathname)} userMenu={userMenu}>
+        <TeacherShell frame={frameOf(shell.pathname)} session={shell.session} userMenu={userMenu}>
           <Guarded>
             <ClassPrompt needsAClass={view.needsAClass}>{children}</ClassPrompt>
           </Guarded>
         </TeacherShell>
       );
     }
-    case "research":
-      return (
-        <ResearchLayout
-          header={<ResearchHeader actor={shell.actor} pathname={shell.pathname} isManager={shell.isManager} onSignOut={shell.signOut} />}
-        >
-          <Guarded>{children}</Guarded>
-        </ResearchLayout>
-      );
     default:
       return assertNever(view);
   }

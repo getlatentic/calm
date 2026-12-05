@@ -15,5 +15,5 @@ export function AppHome() {
   const { data: actor } = useAuthMe();
   if (!actor) return null;
   const destination = START[actor.role] ?? "/sign-in";
-  return <Navigate to={destination} replace />;
+  return <Navigate replace to={destination} />;
 }

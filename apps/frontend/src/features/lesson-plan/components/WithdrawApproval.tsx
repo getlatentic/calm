@@ -1,6 +1,6 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Stack } from "@/shared/components/ui/Layout";
 import { ErrorText } from "@/shared/components/ui/Text";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 
 import { useWithdrawApproval } from "../hooks/useWithdrawApproval";
 import { MadeMaterialList, ReasonField, WithdrawActions, WithdrawNote } from "./WithdrawParts";
@@ -14,12 +14,12 @@ export function WithdrawApproval({
   error,
   onWithdraw,
 }: {
-  planVersionId: string;
+  error: null | string;
   isOpen: boolean;
-  onClose: () => void;
   isPending: boolean;
-  error: string | null;
+  onClose: () => void;
   onWithdraw: (reason: string) => void;
+  planVersionId: string;
 }) {
   const form = useWithdrawApproval({ planVersionId, onClose, onWithdraw });
 

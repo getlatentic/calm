@@ -1,6 +1,5 @@
-import { useState } from "react";
-
 import { RichText } from "@calm/react";
+import { useState } from "react";
 
 import { refusalOf } from "@/features/self-study/api/selfStudy";
 import { useAskAboutSection } from "@/features/self-study/hooks/useSelfStudy";
@@ -12,7 +11,7 @@ import { SmallHint } from "./Text";
  * One question about the note and its answer. `logLength` is how long the attention helper's event
  * log was when it was asked, so it can be placed among the check-ins.
  */
-export type Exchange = { question: string; answer: string | null; sectionTitle: string; logLength: number };
+export type Exchange = { answer: null | string; logLength: number; question: string; sectionTitle: string; };
 
 /** The guest's questions about the note, each answered from the section they are reading. */
 export function useNoteQuestions(sessionId: string) {
@@ -38,7 +37,7 @@ export function useNoteQuestions(sessionId: string) {
   return { exchanges, send, busy: ask.isPending };
 }
 
-function Reply({ answer, sectionTitle }: { answer: string | null; sectionTitle: string }) {
+function Reply({ answer, sectionTitle }: { answer: null | string; sectionTitle: string }) {
   if (answer === null) return <SmallHint role="status">Thinking…</SmallHint>;
   return (
     <>

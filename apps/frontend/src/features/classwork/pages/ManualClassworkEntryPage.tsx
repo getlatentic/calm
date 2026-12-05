@@ -1,6 +1,6 @@
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import { ClassworkCoverageReport } from "../components/ClassworkCoverageReport";
@@ -10,9 +10,9 @@ import { LessonSummaryCard } from "../components/LessonSummaryCard";
 import { ManualClassworkHeader } from "../components/ManualClassworkHeader";
 import { SaveIssuesCard } from "../components/SaveIssuesCard";
 import {
-  useManualClassworkEntry,
   type ManualClassworkEditor,
   type ManualClassworkEntry,
+  useManualClassworkEntry,
 } from "../hooks/useManualClassworkEntry";
 
 function ClassworkForm({ editor, experimentId }: { editor: ManualClassworkEditor; experimentId: string }) {
@@ -28,12 +28,12 @@ function ClassworkForm({ editor, experimentId }: { editor: ManualClassworkEditor
       {coverage && (
         <ClassworkCoverageReport
           coverage={coverage}
-          objectiveText={editor.objectiveText}
           experimentId={experimentId}
+          objectiveText={editor.objectiveText}
         />
       )}
       {showSave && (
-        <Button isLoading={editor.isSaving} disabled={hasIssues} onClick={editor.save}>
+        <Button disabled={hasIssues} isLoading={editor.isSaving} onClick={editor.save}>
           Save classwork
         </Button>
       )}
@@ -43,14 +43,8 @@ function ClassworkForm({ editor, experimentId }: { editor: ManualClassworkEditor
 
 function ClassworkBody({ entry, experimentId }: { entry: ManualClassworkEntry; experimentId: string }) {
   switch (entry.status) {
-    case "loading":
-      return (
-        <Card as="section">
-          <CardContent>
-            <ContentSkeleton label="Loading lesson" />
-          </CardContent>
-        </Card>
-      );
+    case "editing":
+      return <ClassworkForm editor={entry.editor} experimentId={experimentId} />;
     case "failed":
       return (
         <Card as="section">
@@ -59,10 +53,16 @@ function ClassworkBody({ entry, experimentId }: { entry: ManualClassworkEntry; e
           </CardContent>
         </Card>
       );
+    case "loading":
+      return (
+        <Card as="section">
+          <CardContent>
+            <ContentSkeleton label="Loading lesson" />
+          </CardContent>
+        </Card>
+      );
     case "locked":
       return <ClassworkLockedCard experimentId={experimentId} />;
-    case "editing":
-      return <ClassworkForm editor={entry.editor} experimentId={experimentId} />;
     default:
       return assertNever(entry);
   }

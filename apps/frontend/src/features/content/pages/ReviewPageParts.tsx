@@ -17,7 +17,7 @@ export function ReviewHeading({ children }: { children: ReactNode }) {
 
 export function BackButton({ onBack }: { onBack: () => void }) {
   return (
-    <Button variant="link" onClick={onBack} className="h-auto p-0 font-normal text-primary">
+    <Button className="h-auto p-0 font-normal text-primary" variant="link" onClick={onBack}>
       ← Back
     </Button>
   );
@@ -63,7 +63,7 @@ export function Provenance({ children }: { children: ReactNode }) {
   return (
     <Collapsible className="text-xs text-muted-foreground">
       <CollapsibleTrigger className="cursor-pointer text-left font-semibold hover:text-foreground">How it was made</CollapsibleTrigger>
-      <CollapsibleContent render={<p />} className="mt-2">
+      <CollapsibleContent className="mt-2" render={<p />}>
         {children}
       </CollapsibleContent>
     </Collapsible>

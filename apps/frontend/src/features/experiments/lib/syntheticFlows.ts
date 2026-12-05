@@ -11,22 +11,22 @@ const FLOW_LABELS: Record<string, string> = {
 /** Which flow to feature when several have events: the orchestrated loop, then the most downstream stage. */
 const FLOW_ORDER = ["loop", "ratings", "teacher_review", "students", "generation"] as const;
 
-type FlowEvents = Readonly<Record<(typeof FLOW_ORDER)[number], SyntheticProgressEvent | null>>;
+type FlowEvents = Readonly<Record<(typeof FLOW_ORDER)[number], null | SyntheticProgressEvent>>;
 
-export type FlowTone = "error" | "done" | "active";
+export type FlowTone = "active" | "done" | "error";
 
 export type FlowSummary = { key: string; label: string; status: string };
 
 export type RunStatusView =
-  | { kind: "noRun" }
   | {
-      kind: "flows";
       featured: FlowSummary;
+      kind: "flows";
+      message: null | string;
       others: FlowSummary[];
-      tone: FlowTone;
       percent: number;
-      message: string | null;
-    };
+      tone: FlowTone;
+    }
+  | { kind: "noRun" };
 
 function percentOf(event: SyntheticProgressEvent): number {
   const total = event.total ?? 0;

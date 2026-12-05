@@ -1,8 +1,9 @@
 import { useState } from "react";
 
+import type { PluginFiles, PluginRevision } from "../types";
+
 import { problemsOf } from "../lib/problems";
 import { frozenReason } from "../lib/rowView";
-import type { PluginFiles, PluginRevision } from "../types";
 import { useRemovePlugin, useUpdatePlugin } from "./usePlugins";
 
 /** One plugin row's update and two-click removal; a refused change reports through ``onProblems``. */

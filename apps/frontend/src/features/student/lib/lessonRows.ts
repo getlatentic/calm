@@ -3,17 +3,17 @@ import type { SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus
 import type { Stage, StageState } from "./lessonStages";
 
 export type StageRowView = {
-  title: string;
+  action: Stage["action"];
   detail: string;
+  label: string;
+  labelClass: string;
   /** The mark in the circle: a tick once done, else the stage's place in the order. */
   mark: string;
   ring: string;
-  label: string;
-  labelClass: string;
-  action: Stage["action"];
+  title: string;
 };
 
-const STAGE_STYLE: Record<StageState, { ring: string; label: string; labelClass: string }> = {
+const STAGE_STYLE: Record<StageState, { label: string; labelClass: string; ring: string; }> = {
   done: { ring: "border-success bg-success/10 text-success", label: "Done", labelClass: "text-success" },
   now: { ring: "border-primary bg-accent text-primary", label: "Now", labelClass: "text-primary" },
   waiting: { ring: "border-border bg-card text-muted-foreground", label: "Waiting", labelClass: "text-muted-foreground" },
@@ -37,8 +37,8 @@ export function stageRows(stages: readonly Stage[]): StageRowView[] {
 const NOW_STEPS = ["Take the test", "Get your revision note", "Practise what you missed"];
 
 export type NowLessonView =
-  | { kind: "test"; cta: string; pills: { label: string; current: boolean }[] }
-  | { kind: "note"; cta: string };
+  | { cta: string; kind: "note"; }
+  | { cta: string; kind: "test"; pills: { current: boolean; label: string; }[] };
 
 /** The one lesson to act on: its test to take while the test is open, else its revision note to read. */
 export function nowLessonView(lesson: Pick<SyllabusLesson, "status">): NowLessonView {

@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { InvestigationDetail } from "@/features/experiments/lib/experiments";
 
-import { resolveDesignView } from "./designView";
 import type { LessonDesign } from "./studyData";
+
+import { resolveDesignView } from "./designView";
 
 const lesson = (id: string, over: Partial<LessonDesign> = {}): LessonDesign =>
   ({ experiment_id: id, objectives: 3, class_notes: 8, part_1_sets: 2, learners: 0, part_2_sets: 0, ...over });
