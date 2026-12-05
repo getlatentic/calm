@@ -14,7 +14,7 @@ import asyncio
 import json
 import os
 import tempfile
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncGenerator, Iterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,7 +156,7 @@ class Run:
 @asynccontextmanager
 async def dsh_run(
     model: DshModel, prompt: str, *, skills: Sequence[WorkspaceSkill] | None = None
-) -> AsyncIterator[Run]:
+) -> AsyncGenerator[Run]:
     """Dsh's ACP agent for one run, stopped and its home removed when the block ends.
 
     Sessions are opened in ``Run.workspace``. Given ``skills``, even none, the workspace holds

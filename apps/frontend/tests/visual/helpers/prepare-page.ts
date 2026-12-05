@@ -22,7 +22,9 @@ export const waitForQuietDom = (page: Page, quietMs = QUIET_MS, limitMs = QUIET_
         observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
         const check = setInterval(() => {
           const now = performance.now();
-          if (now - lastChange < quiet && now - start < limit) return;
+          if (now - lastChange < quiet && now - start < limit) {
+            return;
+          }
           clearInterval(check);
           observer.disconnect();
           done();

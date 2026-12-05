@@ -4,18 +4,18 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 
 ## Stack
 
-| Concern | Library |
-|---|---|
-| Build and dev server | Vite |
-| UI | React 19 |
-| Routing | React Router 7 |
-| Server data | TanStack Query (React Query) |
-| Forms | react-hook-form with zod |
-| Styles | Tailwind 4 |
-| Components | shadcn on Base UI, in `src/shared/components/ui/` |
-| Maths and markdown | react-markdown, remark-math, rehype-katex |
-| Rich-text editing | TipTap |
-| Charts | Recharts |
+| Concern              | Library                                           |
+| -------------------- | ------------------------------------------------- |
+| Build and dev server | Vite                                              |
+| UI                   | React 19                                          |
+| Routing              | React Router 7                                    |
+| Server data          | TanStack Query (React Query)                      |
+| Forms                | react-hook-form with zod                          |
+| Styles               | Tailwind 4                                        |
+| Components           | shadcn on Base UI, in `src/shared/components/ui/` |
+| Maths and markdown   | react-markdown, remark-math, rehype-katex         |
+| Rich-text editing    | TipTap                                            |
+| Charts               | Recharts                                          |
 
 - Each feature has its own folder under `src/features/`, with `api`, `hooks`, `components` and `pages` as it needs them.
 - Code that two or more features use goes in `src/shared/`.
@@ -33,13 +33,13 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 - A signed-in user goes to `/research`. That page shows the home for the user's role.
 - `ResearchRoleGuard` stops a user from opening a page that belongs to another role. The backend enforces the same rules.
 
-| Area | Roles |
-|---|---|
-| `/app/*` | `teacher`, `research_manager` |
-| `/learn/*` | `student`, `research_manager` |
-| `/research/rater/*` | `rater`, `research_manager` |
-| `/admin/schools/*`, `/admin/learners`, `/admin/ops` | `admin`, `research_manager` |
-| every other `/research/*` page | `research_manager` |
+| Area                                                | Roles                         |
+| --------------------------------------------------- | ----------------------------- |
+| `/app/*`                                            | `teacher`, `research_manager` |
+| `/learn/*`                                          | `student`, `research_manager` |
+| `/research/rater/*`                                 | `rater`, `research_manager`   |
+| `/admin/schools/*`, `/admin/learners`, `/admin/ops` | `admin`, `research_manager`   |
+| every other `/research/*` page                      | `research_manager`            |
 
 ## Teacher
 
@@ -51,34 +51,34 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
           ─▶ personalised notes ─▶ approve each note
 ```
 
-| Task | Route |
-|---|---|
-| Pick a week and a lesson | `/app/lessons` |
-| Open one lesson's home | `/app/lessons/:lessonPeriodId` |
-| Make the lesson plan with the agent | `/app/lessons/:lessonPeriodId/plan/new` |
-| Import a plan document | `/app/lessons/:lessonPeriodId/plan/import` |
-| Write a plan by hand | `/app/lessons/:lessonPeriodId/plan/write` |
-| Reuse an existing plan | `/app/lessons/:lessonPeriodId/reuse-plan` |
-| Reuse an existing lesson note | `/app/lessons/:lessonPeriodId/reuse-note` |
-| See class evidence, import class results, make learners' notes | `/app/lessons/:lessonPeriodId/evidence` |
-| See one learner's result on the lesson | `/app/lessons/:lessonPeriodId/evidence/:studentId` |
-| Switch plugins on or off, and add plugins | `/app/settings` |
-| See subtopics that need a lesson plan | `/app/to-do` |
-| Open the list of lessons to prepare | `/app/experiment-plans` |
-| Open every lesson, finished ones too | `/app/experiment-plans/all` |
-| Work through one lesson's checklist | `/app/experiment-plans/:experimentId` |
-| Review and accept the lesson plan | `/app/experiment-plans/:experimentId/plan` |
-| Enter a lesson plan by hand | `/app/experiment-plans/:experimentId/manual` |
-| Reuse an existing lesson plan | `/app/experiment-plans/:experimentId/reuse` |
-| Enter the lesson's classwork by hand | `/app/experiment-plans/:experimentId/classwork` |
-| Enter students' results for them: per question, as marked work, or as scores | `/app/experiment-plans/:experimentId/responses` |
-| Review a lesson plan | `/app/lesson-plan/:planId` |
-| Review any content: approve it, or revise it by instruction | `/app/content/:contentId` |
-| Review the class test | `/app/diagnostics/:planVersionId` |
-| Review learners' personalised notes, waiting and approved | `/app/pack-reviews`, `/app/pack-reviews/:artefactId` |
-| Read a lesson's revision note | `/app/lesson-preview`, `/app/lesson-preview/:artefactId` |
-| Manage the class roster | `/app/learners`, `/app/learners/new`, `/app/learners/:learnerId` |
-| Browse the scheme of work | `/app/syllabus` |
+| Task                                                                         | Route                                                            |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Pick a week and a lesson                                                     | `/app/lessons`                                                   |
+| Open one lesson's home                                                       | `/app/lessons/:lessonPeriodId`                                   |
+| Make the lesson plan with the agent                                          | `/app/lessons/:lessonPeriodId/plan/new`                          |
+| Import a plan document                                                       | `/app/lessons/:lessonPeriodId/plan/import`                       |
+| Write a plan by hand                                                         | `/app/lessons/:lessonPeriodId/plan/write`                        |
+| Reuse an existing plan                                                       | `/app/lessons/:lessonPeriodId/reuse-plan`                        |
+| Reuse an existing lesson note                                                | `/app/lessons/:lessonPeriodId/reuse-note`                        |
+| See class evidence, import class results, make learners' notes               | `/app/lessons/:lessonPeriodId/evidence`                          |
+| See one learner's result on the lesson                                       | `/app/lessons/:lessonPeriodId/evidence/:studentId`               |
+| Switch plugins on or off, and add plugins                                    | `/app/settings`                                                  |
+| See subtopics that need a lesson plan                                        | `/app/to-do`                                                     |
+| Open the list of lessons to prepare                                          | `/app/experiment-plans`                                          |
+| Open every lesson, finished ones too                                         | `/app/experiment-plans/all`                                      |
+| Work through one lesson's checklist                                          | `/app/experiment-plans/:experimentId`                            |
+| Review and accept the lesson plan                                            | `/app/experiment-plans/:experimentId/plan`                       |
+| Enter a lesson plan by hand                                                  | `/app/experiment-plans/:experimentId/manual`                     |
+| Reuse an existing lesson plan                                                | `/app/experiment-plans/:experimentId/reuse`                      |
+| Enter the lesson's classwork by hand                                         | `/app/experiment-plans/:experimentId/classwork`                  |
+| Enter students' results for them: per question, as marked work, or as scores | `/app/experiment-plans/:experimentId/responses`                  |
+| Review a lesson plan                                                         | `/app/lesson-plan/:planId`                                       |
+| Review any content: approve it, or revise it by instruction                  | `/app/content/:contentId`                                        |
+| Review the class test                                                        | `/app/diagnostics/:planVersionId`                                |
+| Review learners' personalised notes, waiting and approved                    | `/app/pack-reviews`, `/app/pack-reviews/:artefactId`             |
+| Read a lesson's revision note                                                | `/app/lesson-preview`, `/app/lesson-preview/:artefactId`         |
+| Manage the class roster                                                      | `/app/learners`, `/app/learners/new`, `/app/learners/:learnerId` |
+| Browse the scheme of work                                                    | `/app/syllabus`                                                  |
 
 - Each teacher page has a right panel with two tabs: **Agent** (a chat about the page) and **Needs you** (the decisions on the page). Drag the panel edge to change its width. The app keeps the width for the next visit.
 - While the agent writes a plan, the page shows **Writing the plan**. The objectives and steps appear as the agent writes them.
@@ -93,13 +93,13 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 
 ## Student
 
-| Task | Route |
-|---|---|
-| Sign in with my student ID | `/student` |
-| See my lessons, by subject | `/learn` |
+| Task                                                 | Route                          |
+| ---------------------------------------------------- | ------------------------------ |
+| Sign in with my student ID                           | `/student`                     |
+| See my lessons, by subject                           | `/learn`                       |
 | See one lesson's stages: test, survey, revision note | `/learn/lesson/:planVersionId` |
-| Take the class test, then the survey | `/learn/exit-assessment` |
-| Read an approved revision note | `/learn/pack-runner` |
+| Take the class test, then the survey                 | `/learn/exit-assessment`       |
+| Read an approved revision note                       | `/learn/pack-runner`           |
 
 - The test shows all questions as one numbered list.
 - The survey opens after the student submits the answers. It groups its items by objective ("About Objective N").
@@ -109,12 +109,12 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 
 Raters rate blinded packets. A packet never shows a condition code.
 
-| Task | Route |
-|---|---|
-| Rater home | `/research/rater` |
-| Rate H1 packets (the C0–C3 notes of one lesson) | `/research/rater/h1`, `/research/rater/h1/:packetId` |
-| Rate H2 packets (a base note against a personalized note) | `/research/rater/h2`, `/research/rater/h2/:packetId` |
-| Score source-grounding audit items | `/research/rater/audit`, `/research/rater/audit/:itemId` |
+| Task                                                      | Route                                                    |
+| --------------------------------------------------------- | -------------------------------------------------------- |
+| Rater home                                                | `/research/rater`                                        |
+| Rate H1 packets (the C0–C3 notes of one lesson)           | `/research/rater/h1`, `/research/rater/h1/:packetId`     |
+| Rate H2 packets (a base note against a personalized note) | `/research/rater/h2`, `/research/rater/h2/:packetId`     |
+| Score source-grounding audit items                        | `/research/rater/audit`, `/research/rater/audit/:itemId` |
 
 Rubric dimensions: the pre-registration, which is not in this repository.
 
@@ -122,47 +122,47 @@ Rubric dimensions: the pre-registration, which is not in this repository.
 
 The `research_manager` role sees a tab rail: Studies, Experiments, Setup, Plugins, Ops.
 
-| Task | Route |
-|---|---|
-| Studies | `/research`, `/research/investigations`, `/research/investigations/new`, `/research/investigations/:investigationId` |
-| Plugins and generators | `/research/plugins`, `/research/plugins/generators` |
-| Study results and walkthrough | `/research/investigations/:investigationId/results`, `…/walkthrough` |
-| Experiments | `/research/experiments`, `/research/experiments/new` |
-| Experiments by hypothesis | `/research/h1`, `/research/h2` |
-| Experiments by scheme of work | `/research/story` |
-| School setup and users | `/admin/schools`, `/admin/schools/school/new`, `/admin/schools/:schoolId/{details,classes,learners}`, `/admin/users` |
-| Learner directory | `/admin/learners` |
-| Job queue and recovery | `/admin/ops` |
+| Task                          | Route                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Studies                       | `/research`, `/research/investigations`, `/research/investigations/new`, `/research/investigations/:investigationId` |
+| Plugins and generators        | `/research/plugins`, `/research/plugins/generators`                                                                  |
+| Study results and walkthrough | `/research/investigations/:investigationId/results`, `…/walkthrough`                                                 |
+| Experiments                   | `/research/experiments`, `/research/experiments/new`                                                                 |
+| Experiments by hypothesis     | `/research/h1`, `/research/h2`                                                                                       |
+| Experiments by scheme of work | `/research/story`                                                                                                    |
+| School setup and users        | `/admin/schools`, `/admin/schools/school/new`, `/admin/schools/:schoolId/{details,classes,learners}`, `/admin/users` |
+| Learner directory             | `/admin/learners`                                                                                                    |
+| Job queue and recovery        | `/admin/ops`                                                                                                         |
 
 One experiment has these tabs under `/research/experiments/:experimentId`:
 
-| Tab | Path | Shows |
-|---|---|---|
-| Overview | (none) | study context and readiness |
-| H1 setup | `/h1` | conditions C0–C4 |
-| H2 setup | `/h2`, `/h2/learners/:learnerId` | P0 and P1, and one learner's two notes |
-| Test | `/run` | an end-to-end test run |
-| Live | `/live` | the event stream of a running test |
-| Raters | `/raters` | rater assignments |
-| Results | `/results` | rater statistics and progress |
-| Story | `/story` | the journey of each learner |
-| Compare | `/compare` | C0–C3 side by side, and base against P1 |
+| Tab      | Path                             | Shows                                   |
+| -------- | -------------------------------- | --------------------------------------- |
+| Overview | (none)                           | study context and readiness             |
+| H1 setup | `/h1`                            | conditions C0–C4                        |
+| H2 setup | `/h2`, `/h2/learners/:learnerId` | P0 and P1, and one learner's two notes  |
+| Test     | `/run`                           | an end-to-end test run                  |
+| Live     | `/live`                          | the event stream of a running test      |
+| Raters   | `/raters`                        | rater assignments                       |
+| Results  | `/results`                       | rater statistics and progress           |
+| Story    | `/story`                         | the journey of each learner             |
+| Compare  | `/compare`                       | C0–C3 side by side, and base against P1 |
 
 Other experiment pages: `/lesson-plan`, `/assessment`, and `/:conditionCode` for the note of one condition.
 
 ## Admin
 
-| Task | Route |
-|---|---|
-| Users | `/admin/users` |
-| Schools, workspaces and learners | `/admin/schools` |
-| Study roster | `/admin/learners` |
+| Task                             | Route             |
+| -------------------------------- | ----------------- |
+| Users                            | `/admin/users`    |
+| Schools, workspaces and learners | `/admin/schools`  |
+| Study roster                     | `/admin/learners` |
 
 ## Pages outside `/research`
 
-| Route | Page |
-|---|---|
-| `/`, `/home` | sign-in |
+| Route                                                      | Page                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------- |
+| `/`, `/home`                                               | sign-in                                                   |
 | `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | redirects to the teacher's lesson-plan pages under `/app` |
 
 Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect into `/research`. See `src/routes/redirects.tsx`.
@@ -171,22 +171,22 @@ Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect int
 
 `src/shared/components/renderer/` renders lesson plans and revision notes with the same components.
 
-| Component | Renders |
-|---|---|
-| `ContentBlockRenderer` | one block, by `block.type`: `explanation`, `worked_example`, `practice`, `visual` |
-| `VisualBlock` | an `image` from the local figure cache (remote URL as fallback), or a `diagram_tikz` |
-| `TikzFigure` | a TikZ drawing as an SVG that the backend draws (`/figures/<id>.svg`) |
-| `RichText` | markdown and maths |
-| `ReviewNoteSections`, `ReviewNoteSectionCard` | the sections of a revision note |
-| `ReviewNoteReader` | a revision note, one section at a time, with Previous and Next |
+| Component                                     | Renders                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `ContentBlockRenderer`                        | one block, by `block.type`: `explanation`, `worked_example`, `practice`, `visual`    |
+| `VisualBlock`                                 | an `image` from the local figure cache (remote URL as fallback), or a `diagram_tikz` |
+| `TikzFigure`                                  | a TikZ drawing as an SVG that the backend draws (`/figures/<id>.svg`)                |
+| `RichText`                                    | markdown and maths                                                                   |
+| `ReviewNoteSections`, `ReviewNoteSectionCard` | the sections of a revision note                                                      |
+| `ReviewNoteReader`                            | a revision note, one section at a time, with Previous and Next                       |
 
 ## Code
 
-| Concern | Path |
-|---|---|
-| Route table | `apps/frontend/src/routes/` |
-| Role guard | `apps/frontend/src/shared/components/layouts/ResearchRoleGuard.tsx` |
-| Role homes | `apps/frontend/src/features/home/pages/ResearchHome.tsx` |
-| Feature modules | `apps/frontend/src/features/` |
-| Shared renderer | `apps/frontend/src/shared/components/renderer/` |
-| Run and test commands | `apps/frontend/README.md` |
+| Concern               | Path                                                                |
+| --------------------- | ------------------------------------------------------------------- |
+| Route table           | `apps/frontend/src/routes/`                                         |
+| Role guard            | `apps/frontend/src/shared/components/layouts/ResearchRoleGuard.tsx` |
+| Role homes            | `apps/frontend/src/features/home/pages/ResearchHome.tsx`            |
+| Feature modules       | `apps/frontend/src/features/`                                       |
+| Shared renderer       | `apps/frontend/src/shared/components/renderer/`                     |
+| Run and test commands | `apps/frontend/README.md`                                           |

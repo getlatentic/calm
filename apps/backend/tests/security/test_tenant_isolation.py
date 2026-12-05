@@ -30,8 +30,8 @@ dev DB without test-DB isolation.
 Operational notes
 =================
 
-Requires the backend running at ``PTT_TEST_BACKEND_URL`` (defaults to
-``http://localhost:8010``) with the seeded personas + experiments. The
+Runs only when ``PTT_TEST_BACKEND_URL`` names a backend with the seeded personas and
+experiments, for example ``http://localhost:8010``. The
 research-manager (``researcher``) is used only to *discover* an experiment
 id to attack — every actual assertion is run from the teacher's perspective.
 """
@@ -43,12 +43,16 @@ import os
 import httpx
 import pytest
 
-BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "http://localhost:8010")
+BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "")
 TIMEOUT_S: float = 10.0
 
 # Minimal personas seeded by ``scripts/seed_minimal_users.py`` (2026-06-11).
 # ``teacher-1`` is the sole teacher and owns every workspace — the role-wide
 # denial of ``experiment:*`` makes owner-vs-non-owner moot for these routes.
+pytestmark = pytest.mark.skipif(
+    not BASE_URL, reason="live-stack check: set PTT_TEST_BACKEND_URL to a seeded backend to run it"
+)
+
 RESEARCH_MANAGER_CODE: str = "researcher"
 TEACHER_CODE: str = "teacher-1"
 
@@ -75,6 +79,7 @@ def _discover_experiment_id() -> str:
         pytest.skip(f"backend not reachable at {BASE_URL} ({exc!r}); start the stack to run this")
     resp.raise_for_status()
     rows = resp.json()
+    assert isinstance(rows, list), f"GET /experiments answered {type(rows).__name__}, not a list"
     if not rows:
         pytest.skip("dev DB has no experiments seeded; cannot exercise the isolation gap")
     return str(rows[0]["experiment_id"])

@@ -39,10 +39,10 @@ app.
 
 ## What is here
 
-| Path | Holds |
-| --- | --- |
-| `.agents/plugins/marketplace.json` | The marketplace: the six plugins below. |
-| `integrations/codex/lpcg/` | The workflow skill, `drafting-lesson-content`. |
+| Path                                                         | Holds                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `.agents/plugins/marketplace.json`                           | The marketplace: the six plugins below.                                        |
+| `integrations/codex/lpcg/`                                   | The workflow skill, `drafting-lesson-content`.                                 |
 | `packages/calm-materials/src/calm_materials/plugins/<type>/` | One plugin for each type. Each has the skills that say how to write that type. |
 
 The server asks for an access code and not for OAuth, so a plugin cannot carry the connection

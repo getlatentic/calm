@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { OpsHealth } from "./api";
 
@@ -22,6 +22,8 @@ const htmlOf = (ui: React.ReactElement) => {
 };
 
 it("queue summary", () => {
+  // The runner's start time is written in the machine's locale and time zone; the snapshot fixes it.
+  vi.spyOn(Date.prototype, "toLocaleString").mockReturnValue("1 Nov 2026, 10:00");
   const out = [htmlOf(<QueueSummary health={base} />)];
   out.push(htmlOf(<QueueSummary health={{ ...base, runners: [], stopped_runners: 1 }} />));
   out.push(htmlOf(<QueueSummary health={{ ...base, stopped_runners: 0 }} />));

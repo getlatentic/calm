@@ -16,16 +16,16 @@ band ∈ { remediate, reinforce, extend }
 
 The model is `ObjectiveLearnerState`, held on `LearnerState.objective_states`:
 
-| Field | Source |
-|---|---|
-| `lesson_objective_id` | the objective the class test questions are tagged with |
-| `mastery_score`, `questions_correct`, `questions_total` | the marked class test |
-| `band` | derived from `mastery_score` |
-| `misconception_code`, `misconception_description` | the misconception codes of the wrong options chosen |
-| `confidence`, `confidence_score` | the post-class survey, per objective |
-| `perceived_difficulty`, `difficulty_score` | the post-class survey, per objective |
-| `evidence` | each missed question: stem, options, correct option, chosen option, misconception code |
-| `evidence_refs` | the IDs of the evidence behind the objective's state |
+| Field                                                   | Source                                                                                 |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `lesson_objective_id`                                   | the objective the class test questions are tagged with                                 |
+| `mastery_score`, `questions_correct`, `questions_total` | the marked class test                                                                  |
+| `band`                                                  | derived from `mastery_score`                                                           |
+| `misconception_code`, `misconception_description`       | the misconception codes of the wrong options chosen                                    |
+| `confidence`, `confidence_score`                        | the post-class survey, per objective                                                   |
+| `perceived_difficulty`, `difficulty_score`              | the post-class survey, per objective                                                   |
+| `evidence`                                              | each missed question: stem, options, correct option, chosen option, misconception code |
+| `evidence_refs`                                         | the IDs of the evidence behind the objective's state                                   |
 
 `LearnerState.session_survey` holds the two session-level answers: `interest` and `affect`.
 
@@ -54,12 +54,12 @@ extend:     mastery ≥ 0.75
 
 The student takes the class test first. The survey opens after the app marks the submitted answers.
 
-| Level | Item | Scale |
-|---|---|---|
-| Per objective | How sure the student is that they can do the objective alone | 1–5 |
-| Per objective | How difficult the objective felt | 1–5 |
-| Per lesson | Interest in the subtopic | 1–5 |
-| Per lesson | How the student feels at the end of the lesson (`affect`) | 1–5 |
+| Level         | Item                                                         | Scale |
+| ------------- | ------------------------------------------------------------ | ----- |
+| Per objective | How sure the student is that they can do the objective alone | 1–5   |
+| Per objective | How difficult the objective felt                             | 1–5   |
+| Per lesson    | Interest in the subtopic                                     | 1–5   |
+| Per lesson    | How the student feels at the end of the lesson (`affect`)    | 1–5   |
 
 - A lesson with `n` objectives gives `2n + 2` survey answers.
 - The app stores each 1–5 answer as given. The scorer also derives a level: 1–2 is `low`, 3 is `medium`, 4–5 is `high`.
@@ -81,28 +81,28 @@ For each section, the personalizer:
 
 The instructions to the model (`SectionPersonalisation`) set what each band gets:
 
-| Band | Explanation | Worked example | Practice | Hints | Feedback |
-|---|---|---|---|---|---|
-| `remediate` | full, step by step | required | easier than the base | generous | full |
-| `reinforce` | moderate | — | at the lesson's target | optional | standard |
-| `extend` | minimal | — | above the target | — | concise |
+| Band        | Explanation        | Worked example | Practice               | Hints    | Feedback |
+| ----------- | ------------------ | -------------- | ---------------------- | -------- | -------- |
+| `remediate` | full, step by step | required       | easier than the base   | generous | full     |
+| `reinforce` | moderate           | —              | at the lesson's target | optional | standard |
+| `extend`    | minimal            | —              | above the target       | —        | concise  |
 
 A dash means that the instructions set nothing for that band.
 
 Other signals adapt the section as follows:
 
-| Signal | Effect on the section |
-|---|---|
-| Low confidence or high perceived difficulty | more worked support and more hints |
-| High confidence with strong mastery | less repetition, more challenge |
-| A chosen wrong option | explains why that option is tempting and wrong, as "a common slip here is …", never "you chose …" |
-| Low interest | shorter, more direct sections |
-| A confused end-of-lesson feeling | less load, more reassurance |
+| Signal                                      | Effect on the section                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Low confidence or high perceived difficulty | more worked support and more hints                                                                |
+| High confidence with strong mastery         | less repetition, more challenge                                                                   |
+| A chosen wrong option                       | explains why that option is tempting and wrong, as "a common slip here is …", never "you chose …" |
+| Low interest                                | shorter, more direct sections                                                                     |
+| A confused end-of-lesson feeling            | less load, more reassurance                                                                       |
 
 What personalization keeps and what it adapts:
 
-| Can adapt | Cannot adapt |
-|---|---|
+| Can adapt                                                                     | Cannot adapt                                                                |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | explanation depth, worked support, hints, feedback, practice difficulty, tone | the lesson objective, the section order, the sources the base section cites |
 
 - The model receives the base section, the lesson context, the state and the session survey.
@@ -125,11 +125,11 @@ approved class revision note ─────────────────
 
 ## Code
 
-| Concern | Path |
-|---|---|
-| State models | `packages/calm-core/src/calm/learners/state.py` |
-| Band thresholds, state building | `packages/calm-core/src/calm/learners/building.py` |
-| Scoring and survey levels | `apps/backend/src/app/domains/assessments/application/scoring.py` |
-| State as the model reads it | `packages/calm-core/src/calm/revision_note/learner_state_input.py` |
-| Personalization instructions | `packages/calm-dspy/src/calm_dspy/revision_note/contracts/personalise_section.py` |
-| Survey screen | `apps/frontend/src/features/student/components/ExitAssessmentObjectiveCard.tsx` |
+| Concern                         | Path                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| State models                    | `packages/calm-core/src/calm/learners/state.py`                                   |
+| Band thresholds, state building | `packages/calm-core/src/calm/learners/building.py`                                |
+| Scoring and survey levels       | `apps/backend/src/app/domains/assessments/application/scoring.py`                 |
+| State as the model reads it     | `packages/calm-core/src/calm/revision_note/learner_state_input.py`                |
+| Personalization instructions    | `packages/calm-dspy/src/calm_dspy/revision_note/contracts/personalise_section.py` |
+| Survey screen                   | `apps/frontend/src/features/student/components/ExitAssessmentObjectiveCard.tsx`   |

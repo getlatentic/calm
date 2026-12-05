@@ -19,7 +19,7 @@ import secrets
 import shutil
 import tempfile
 from collections import deque
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncGenerator, Generator, Sequence
 from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
 from enum import Enum
@@ -268,7 +268,7 @@ async def check_version() -> Release:
 
 
 @contextmanager
-def _folder(kept: Path | None) -> Iterator[Path]:
+def _folder(kept: Path | None) -> Generator[Path]:
     """The run's directory: ``kept`` if the run is kept, else one removed when the run ends."""
     if kept is None:
         with tempfile.TemporaryDirectory(prefix="engine-opencode-") as folder:
@@ -295,7 +295,7 @@ async def served(
     skills: Sequence[WorkspaceSkill] = (),
     kept: Path | None = None,
     answer: JsonObject | None = None,
-) -> AsyncIterator[AgentSession]:
+) -> AsyncGenerator[AgentSession]:
     """A session on a server of its own, started in a workspace holding ``skills``.
 
     The server stops when the block ends, and its workspace and home are removed with it. With

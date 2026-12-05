@@ -8,7 +8,7 @@ does reaches a learner by itself.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 
@@ -147,7 +147,7 @@ def _desks(
     """Each call's desk: a session, the caller it signs in, and what that caller may do."""
 
     @asynccontextmanager
-    async def desk(ctx: Context) -> AsyncIterator[Desk]:
+    async def desk(ctx: Context) -> AsyncGenerator[Desk]:
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
 

@@ -10,3 +10,14 @@ design-review
 **/playwright-visual-report
 **/test-results
 **/__snapshots__
+
+# Content kept byte for byte: the plugins' skills and specifications, the model calls recorded
+# for replay, the optimised program, and the JSON the engine seeds and validates against.
+packages/calm-materials/src
+packages/calm-core/src/calm/**/*.json
+packages/calm-core/tests/**/*.json
+packages/calm-dspy/src/**/*.json
+packages/calm-dspy/tests/**/*.json
+integrations/codex/lpcg/skills
+**/.import_linter_cache
+apps/frontend/public/mediapipe
