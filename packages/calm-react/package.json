@@ -1,8 +1,8 @@
 {
   "name": "@calm/react",
+  "private": true,
   "version": "0.1.0",
   "description": "The renderers of CALM's learning materials: rich text and maths, figures, the lesson note, slides, the class test, the revision note, and the section compare",
-  "private": true,
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -15,19 +15,8 @@
   ],
   "scripts": {
     "lint": "eslint --max-warnings 0",
-    "type-check": "eslint --max-warnings 0 && tsc --noEmit",
-    "test": "vitest run"
-  },
-  "peerDependencies": {
-    "katex": "^0.16.27",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-markdown": "^10.1.0",
-    "rehype-katex": "^7.0.1",
-    "remark-breaks": "^4.0.0",
-    "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0",
-    "tailwind-merge": "^3.4.0"
+    "test": "vitest run",
+    "type-check": "eslint --max-warnings 0 && tsc --noEmit"
   },
   "devDependencies": {
     "@eslint/js": "^10",
@@ -52,5 +41,16 @@
     "typescript": "^5",
     "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.8"
+  },
+  "peerDependencies": {
+    "katex": "^0.16.27",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-breaks": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "tailwind-merge": "^3.4.0"
   }
 }

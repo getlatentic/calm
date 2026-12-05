@@ -10,27 +10,27 @@
       ]
     },
     "dev": {
-      "persistent": true,
-      "cache": false
-    },
-    "start": {
-      "dependsOn": [
-        "^start"
-      ]
+      "cache": false,
+      "persistent": true
     },
     "lint": {
       "dependsOn": [
         "^lint"
       ]
     },
-    "type-check": {
+    "start": {
       "dependsOn": [
-        "^type-check"
+        "^start"
       ]
     },
     "test": {
       "dependsOn": [
         "^test"
+      ]
+    },
+    "type-check": {
+      "dependsOn": [
+        "^type-check"
       ]
     }
   }
