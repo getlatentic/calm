@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend and packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # The backend package's postinstall runs `uv sync`; that job installs its own environment.
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run lint:config
+      - run: npm run type-check
+      - run: npm test
+      - run: npm run unused
+      - run: npm run deps:check
+      - run: npm run build:frontend
+        env:
+          VITE_API_BASE_URL: https://api.example.test/api
+
+  backend:
+    name: Backend quality and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      TEST_DATABASE_URL: mysql+aiomysql://root:root@127.0.0.1:3306/lpcg_test
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version-file: apps/backend/.python-version
+          cache-dependency-glob: |
+            apps/backend/uv.lock
+            packages/*/uv.lock
+      - name: OpenCode at the release production runs
+        working-directory: .
+        run: |
+          vars=deploy/ansible/group_vars/all.yml
+          version=$(sed -n 's/^opencode_version: "\(.*\)"/\1/p' "$vars")
+          sha256=$(sed -n 's/^opencode_sha256: "\(.*\)"/\1/p' "$vars")
+          curl -fsSL --retry 3 -o opencode.tar.gz \
+            "https://github.com/anomalyco/opencode/releases/download/v${version}/opencode-linux-x64.tar.gz"
+          echo "${sha256}  opencode.tar.gz" | sha256sum --check
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf opencode.tar.gz -C "$HOME/.local/bin" opencode
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: uv sync --frozen
+      - run: make quality
