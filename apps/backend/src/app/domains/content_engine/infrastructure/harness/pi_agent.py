@@ -17,7 +17,7 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -271,7 +271,7 @@ async def pi_run(
     *,
     model_calls: int,
     skills: Sequence[WorkspaceSkill] | None = None,
-) -> AsyncIterator[PiAgent]:
+) -> AsyncGenerator[PiAgent]:
     """The pi agent for one run, stopped and its home removed when the block ends.
 
     The run may make ``model_calls`` model calls in all, however many prompts it is given. The

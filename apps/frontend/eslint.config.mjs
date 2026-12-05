@@ -9,6 +9,7 @@ export default defineConfig([
     "coverage/**",
     "playwright-visual-report/**",
     "playwright-visual-results/**",
+    "public/mediapipe/**",
   ]),
   ...reactPreset,
 ]);

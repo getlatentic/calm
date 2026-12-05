@@ -6,13 +6,13 @@ The package is plain TypeScript. It imports no framework, reads no clock and mak
 
 ## What it does
 
-| Part | Behaviour |
-| --- | --- |
-| Detect | A logistic model over window statistics (gaze away, lost tracking, face absent, head turn, eye closure, gaze spread, blinks). It starts from a cautious prior and is refitted to the learner's answers. |
-| Learn | Each thought-probe answer labels the window before it. A random probe has full weight. An answer after a check-in or a self-report has half weight, because those windows were selected. "Unsure" is ignored. An L2 pull to the prior keeps a few answers from swinging the model. |
-| Regulate | After a drift report the learner sees support taken from the note: reread, worked example, practice, a noticing pause, or carry on. The option marked first is what has helped this learner at least twice, or what they chose to prefer. |
-| Be proactive | The decider proposes check-ins. A learner can ask for a break at the time their attention usually drifts. |
-| Suggest | At the end of a session: offer a support first, offer a break at a set minute, ask about attention less or more often. Each comes with its evidence and applies only when the learner says so. |
+| Part         | Behaviour                                                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Detect       | A logistic model over window statistics (gaze away, lost tracking, face absent, head turn, eye closure, gaze spread, blinks). It starts from a cautious prior and is refitted to the learner's answers.                                                                            |
+| Learn        | Each thought-probe answer labels the window before it. A random probe has full weight. An answer after a check-in or a self-report has half weight, because those windows were selected. "Unsure" is ignored. An L2 pull to the prior keeps a few answers from swinging the model. |
+| Regulate     | After a drift report the learner sees support taken from the note: reread, worked example, practice, a noticing pause, or carry on. The option marked first is what has helped this learner at least twice, or what they chose to prefer.                                          |
+| Be proactive | The decider proposes check-ins. A learner can ask for a break at the time their attention usually drifts.                                                                                                                                                                          |
+| Suggest      | At the end of a session: offer a support first, offer a break at a set minute, ask about attention less or more often. Each comes with its evidence and applies only when the learner says so.                                                                                     |
 
 A check-in is a neutral question. The agent never states that a learner is mind wandering. Only what the learner reports can change a recommendation; a gaze window alone cannot.
 

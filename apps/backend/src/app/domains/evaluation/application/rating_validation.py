@@ -132,9 +132,7 @@ class RatingValidationService:
                 raise EvaluationApplicationError(422, "h2_base_section_score_incomplete")
 
         merged: dict[str, JsonObject] = {
-            section_id: cast(
-                JsonObject, {"candidate": candidate_row, "base": base_scores.get(section_id)}
-            )
+            section_id: {"candidate": candidate_row, "base": base_scores.get(section_id)}
             for section_id, candidate_row in candidate_scores.items()
         }
         rubric_scores = {

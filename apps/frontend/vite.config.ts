@@ -1,7 +1,6 @@
-import path from "node:path";
-
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import path from "node:path";
 import { defineConfig } from "vite";
 
 // React Compiler stays on (it was `reactCompiler: true` under Next) — same

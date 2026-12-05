@@ -240,14 +240,6 @@ async def test_a_comment_under_the_key_the_content_was_made_with_goes_to_the_sam
         async with engine.converse(revised_request, key="new-1") as chat:
             second = await chat.say(Said("Clearer s1.", "1. asked: Two steps."))
 
-    import json as _j
-    import os as _o
-
-    _o.makedirs("/private/tmp/claude-501/probe", exist_ok=True)
-    with open(f"/private/tmp/claude-501/probe/{time.time()}.json", "w") as _f:
-        _j.dump(
-            {"titles": await _titles(db, made.saved_as), "requests": stub.requests}, _f, default=str
-        )
     assert second.summary == "Clarified s1."
     assert await _titles(db, made.saved_as) == (2, ["A, clearer", "B"])
     revising = next(

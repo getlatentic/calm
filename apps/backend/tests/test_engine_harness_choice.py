@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from app.domains.content_engine.infrastructure.harness.choice import (
@@ -22,7 +23,10 @@ from app.domains.content_engine.infrastructure.harness.opencode_server import OP
 REPO = Path(__file__).resolve().parents[3]
 
 
-def test_the_app_writes_and_checks_on_opencode_with_native_skills() -> None:
+def test_the_app_writes_and_checks_on_opencode_with_native_skills(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     loop = loop_for()
 
     assert (ENGINE_LOOP, ENGINE_SKILLS) == (EngineLoop.OPENCODE, SkillsMode.NATIVE)
