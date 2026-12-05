@@ -1,7 +1,3 @@
-/** A content type, as the API names it: a built-in type, or any type registered since. */
-
-export type ContentTypeSlug = string;
-
 /** How content of a type is built: its own generator, or the content engine over MCP. */
 
 /** What one part of drafted content covers. */
@@ -88,7 +84,8 @@ export type LessonNoteManifest = {
 /** Engine-built content: one checked part per unit, in the lesson's order. */
 
 export type EngineManifest = {
-  content_type: ContentTypeSlug;
+  /** The content type, as the API names it: a built-in type, or any type registered since. */
+  content_type: string;
   plan_version_id: string;
   unit: Unit;
   sections: EngineSection[];

@@ -1,20 +1,4 @@
 /**
- * Markdown whose maths `remark-math` reads as the author meant it.
- *
- * Everything here is about where maths starts and ends, which markdown decides before
- * KaTeX sees a character; what is inside is `asKatex`'s concern.
- */
-export function tidyMathMarkdown(markdown: string): string {
-  return displayBareEnvironments(
-    withDisplaysIndentedAsOpened(
-      withoutEmptyDisplays(
-        withDisplayFencesAlone(withDollarDelimiters(withoutCurrencyEscapes(markdown))),
-      ),
-    ),
-  );
-}
-
-/**
  * A backslash before the naira sign or before a digit is a currency escape that left its
  * mark: neither is LaTeX, and both would be drawn as a stray `\`. The `\\` of a line break
  * is kept.
@@ -63,8 +47,8 @@ function withoutEmptyDisplays(markdown: string): string {
   let out = parts[0];
   for (let index = 1; index < parts.length; index += 2) {
     const inside = parts[index];
+    if (index + 1 === parts.length) return `${out}$$${inside}`;
     const after = parts[index + 1];
-    if (after === undefined) return `${out}$$${inside}`;
     out += inside.trim() === "" ? after : `$$${inside}$$${after}`;
   }
   return out;
@@ -104,4 +88,20 @@ function displayBareEnvironments(markdown: string): string {
       index % 2 === 1 ? part : part.replace(BARE_ENVIRONMENT, (environment) => `\n$$\n${environment}\n$$\n`),
     )
     .join("");
+}
+
+/**
+ * Markdown whose maths `remark-math` reads as the author meant it.
+ *
+ * Everything here is about where maths starts and ends, which markdown decides before
+ * KaTeX sees a character; what is inside is `asKatex`'s concern.
+ */
+export function tidyMathMarkdown(markdown: string): string {
+  return displayBareEnvironments(
+    withDisplaysIndentedAsOpened(
+      withoutEmptyDisplays(
+        withDisplayFencesAlone(withDollarDelimiters(withoutCurrencyEscapes(markdown))),
+      ),
+    ),
+  );
 }

@@ -146,7 +146,7 @@ it("draws the maths in a slide's title instead of showing its dollar signs", () 
 });
 
 it("shows a window of thumbnails that keeps the slide being read in view", async () => {
-  const { windowOf } = await import("./SlideThumbnails");
+  const { windowOf } = await import("./thumbnailWindow");
 
   expect(windowOf(20, 0)).toEqual({ from: 0, to: 7 });
   expect(windowOf(20, 11)).toEqual({ from: 8, to: 15 });

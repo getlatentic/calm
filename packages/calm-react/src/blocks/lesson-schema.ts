@@ -5,24 +5,24 @@ export type ContentBlockType =
   | "practice";
 
 /** One action in a lesson-plan sequence, mirroring the backend `StepActivity`. */
-export interface StepActivity {
+export type StepActivity = {
   who: "teacher" | "student";
   what: string;
   /** A student activity only: whether it gives the students work of their own to do. */
   sets_work?: boolean;
 }
 
-export interface BaseContentBlock {
+export type BaseContentBlock = {
   type: ContentBlockType;
   id: string; // generated UUID for keying
 }
 
-export interface ExplanationBlock extends BaseContentBlock {
+export type ExplanationBlock = {
   type: "explanation";
   content: string; // Markdown supported
-}
+} & BaseContentBlock
 
-export interface VisualBlock extends BaseContentBlock {
+export type VisualBlock = {
   type: "visual";
   variant: "image" | "diagram_clock" | "diagram_number_line" | "diagram_tikz";
   caption?: string;
@@ -33,9 +33,9 @@ export interface VisualBlock extends BaseContentBlock {
   source_record_id?: string;
   source_html_path?: string;
   source_anchor_id?: string;
-}
+} & BaseContentBlock
 
-export interface WorkedExampleBlock extends BaseContentBlock {
+export type WorkedExampleBlock = {
   type: "worked_example";
   problem: string;
   steps: {
@@ -43,15 +43,15 @@ export interface WorkedExampleBlock extends BaseContentBlock {
     content: string; // Markdown
   }[];
   final_answer: string;
-}
+} & BaseContentBlock
 
-export interface PracticeBlock extends BaseContentBlock {
+export type PracticeBlock = {
   type: "practice";
   question: string;
   answer: string;
   hints?: string[];
   lesson_objective_id?: string | null;
-}
+} & BaseContentBlock
 
 export type ContentBlock =
   | ExplanationBlock
@@ -59,7 +59,7 @@ export type ContentBlock =
   | WorkedExampleBlock
   | PracticeBlock;
 
-export interface LessonStepStructured {
+export type LessonStepStructured = {
   step_id: string;
   type: string;
   step_kind?: "intro" | "core" | "evaluation";

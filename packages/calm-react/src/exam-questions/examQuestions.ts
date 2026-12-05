@@ -53,3 +53,13 @@ export function questionsByObjective(
 /** "2 marks", or "1 mark". */
 export const marksText = (marks: number): string =>
   `${marks} ${marks === 1 ? "mark" : "marks"}`;
+
+/** "3 questions · 5 marks": what an objective's page holds. */
+export function groupSummary(group: ObjectiveQuestions): string {
+  const count = group.questions.length;
+  return `${count} ${count === 1 ? "question" : "questions"} · ${marksText(group.totalMarks)}`;
+}
+
+/** A question's marks as it shows them, or null when it carries none. */
+export const marksLabel = (question: ExamQuestion): string | null =>
+  question.marks === null ? null : marksText(question.marks);

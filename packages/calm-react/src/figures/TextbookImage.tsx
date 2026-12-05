@@ -1,5 +1,6 @@
-import type { ImgHTMLAttributes } from "react";
+import type { ImgHTMLAttributes, SyntheticEvent } from "react";
 
+import { needsOriginal } from "./figures";
 import { useFigureSources } from "./FigureSources";
 
 /**
@@ -14,15 +15,9 @@ export function TextbookImage({
   const { textbookImage } = useFigureSources();
   if (!src) return null;
   const local = textbookImage ? textbookImage(src) : src;
-  return (
-    <img
-      {...rest}
-      src={local}
-      alt={alt}
-      onError={(event) => {
-        const image = event.currentTarget;
-        if (local !== src && image.src !== src) image.src = src;
-      }}
-    />
-  );
+  const loadOriginal = (event: SyntheticEvent<HTMLImageElement>) => {
+    const image = event.currentTarget;
+    if (needsOriginal({ local, src, shown: image.src })) image.src = src;
+  };
+  return <img {...rest} src={local} alt={alt} onError={loadOriginal} />;
 }

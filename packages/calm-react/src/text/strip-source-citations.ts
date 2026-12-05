@@ -24,12 +24,65 @@
  */
 // Any parenthesised `(Source: …)` / `(Sources: …)` annotation, content or not.
 // `[^()]*` stops at the first paren so it never swallows surrounding text.
-const EDITORIAL_SOURCES_RE = /\s*\(\s*sources?\s*:[^()]*\)/gi;
-const SOURCES_LINE_RE = /^[ \t]*_?\s*sources?\s*:.*?_?[ \t]*$/gim;
-const INLINE_CITATION_RE =
-  /\s*(?:\(\s*REF-\d+\s*\)|\[\s*REF-\d+\s*\]|⟦\s*REF-\d+\s*⟧|【\s*REF-\d+\s*】|\bREF-\d+\b)/gi;
-const SPACE_BEFORE_PUNCT_RE = /[ \t]+([,.;:!?])/g;
+const EDITORIAL_SOURCES_RE = /\(\s*sources?\s*:[^()]*\)/gi;
+const SOURCES_LINE_RE = /^(?:[ \t]*_)?[ \t]*sources?[ \t]*:/i;
+const UNDERSCORE_LINE_RE = /^[ \t]*_[ \t]*$/;
+const INLINE_CITATION_RES = [
+  /\(\s*REF-\d+\s*\)/gi,
+  /\[\s*REF-\d+\s*\]/gi,
+  /⟦\s*REF-\d+\s*⟧/gi,
+  /【\s*REF-\d+\s*】/gi,
+  /\bREF-\d+\b/gi,
+];
+const PUNCTUATION_RE = /([,.;:!?])/;
 const MULTISPACE_RE = /[ \t]{2,}/g;
+
+/**
+ * Replaces each `Sources: …` line with an empty line, taking with it the blank lines in front of
+ * it and the lone `_` line that may open a footer set in emphasis.
+ */
+function withoutSourceLines(text: string): string {
+  const kept: string[] = [];
+  let sealed = 0;
+  const dropBlankTail = (): void => {
+    while (kept.length > sealed && kept[kept.length - 1]?.trim() === "") kept.pop();
+    if (kept.length > sealed && UNDERSCORE_LINE_RE.test(kept[kept.length - 1] ?? "")) kept.pop();
+  };
+  text.split("\n").forEach((line) => {
+    if (SOURCES_LINE_RE.test(line)) {
+      dropBlankTail();
+      kept.push("");
+      sealed = kept.length;
+    } else {
+      kept.push(line);
+    }
+  });
+  return kept.join("\n");
+}
+
+/** Removes every match together with the whitespace in front of it. */
+function removeWithLeadingSpace(text: string, pattern: RegExp): string {
+  const kept: string[] = [];
+  const end = [...text.matchAll(pattern)].reduce((last, match) => {
+    const start = match.index ?? 0;
+    kept.push(text.slice(last, start).trimEnd());
+    return start + match[0].length;
+  }, 0);
+  kept.push(text.slice(end));
+  return kept.join("");
+}
+
+function trimBlanksEnd(text: string): string {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) end -= 1;
+  return text.slice(0, end);
+}
+
+/** Drops the spaces and tabs in front of each punctuation mark. */
+function withoutSpaceBeforePunctuation(text: string): string {
+  const pieces = text.split(PUNCTUATION_RE);
+  return pieces.map((piece, index) => (index % 2 === 0 && index < pieces.length - 1 ? trimBlanksEnd(piece) : piece)).join("");
+}
 
 /**
  * Remove textbook source citations from H1/H2 reading-note prose.
@@ -43,10 +96,10 @@ const MULTISPACE_RE = /[ \t]{2,}/g;
  * @returns The same markdown with all source-citation markers removed.
  */
 export function stripSourceCitations(text: string): string {
-  const withoutEditorial = text.replace(EDITORIAL_SOURCES_RE, "");
-  const withoutLines = withoutEditorial.replace(SOURCES_LINE_RE, "");
-  const withoutInline = withoutLines.replace(INLINE_CITATION_RE, "");
-  const tidied = withoutInline.replace(SPACE_BEFORE_PUNCT_RE, "$1");
+  const withoutEditorial = removeWithLeadingSpace(text, EDITORIAL_SOURCES_RE);
+  const withoutLines = withoutSourceLines(withoutEditorial);
+  const withoutInline = INLINE_CITATION_RES.reduce(removeWithLeadingSpace, withoutLines);
+  const tidied = withoutSpaceBeforePunctuation(withoutInline);
   return tidied
     .split("\n")
     .map((line) =>

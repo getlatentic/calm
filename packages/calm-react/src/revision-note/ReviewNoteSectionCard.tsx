@@ -1,9 +1,25 @@
 import { ReactNode } from "react";
 
 import { Tag } from "../controls/Tag";
+import { SectionLabel } from "../layout/NoteParts";
+import { BandInsight, BlockStack, CardHeader, CardHeading, CardTitle, NoBlocksNote, SectionCardLayout } from "./NoteCardParts";
 import { ReviewNoteSection } from "./review-note";
 
+import { blockKey } from "../blocks/blockKey";
 import { ContentBlockRenderer } from "../blocks/ContentBlockRenderer";
+import { humanNumber } from "../lib/humanNumber";
+
+function SectionBlocks({ section, capped }: { section: ReviewNoteSection; capped: boolean }) {
+  const hasBlocks = section.blocks.length > 0;
+  if (!hasBlocks) return <NoBlocksNote>No content blocks in this section.</NoBlocksNote>;
+  return (
+    <BlockStack capped={capped}>
+      {section.blocks.map((block, blockIndex) => (
+        <ContentBlockRenderer key={blockKey(block, section.step_id, blockIndex)} block={block} />
+      ))}
+    </BlockStack>
+  );
+}
 
 /**
  * One review-note section as a card — "Section N", its title, and its
@@ -31,46 +47,22 @@ export function ReviewNoteSectionCard({
   /** Cap the section's height so a long one scrolls inside its card. */
   capped?: boolean;
 }) {
+  const title = section.title ?? "Untitled section";
+  const hasBand = Boolean(showBand && section.personalisation_band);
+  const hasInsight = Boolean(bandInsight);
   return (
-    <article
-      className={`rounded-2xl border border-border bg-white ${capped ? "p-4 md:flex md:min-h-0 md:flex-1 md:flex-col" : "p-5"}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-            Section {index + 1}
-          </p>
-          <h3 className="text-lg font-semibold text-foreground">
-            {section.title ?? "Untitled section"}
-          </h3>
-        </div>
-        {showBand && section.personalisation_band ? (
-          <Tag>{section.personalisation_band}</Tag>
-        ) : null}
-      </div>
+    <SectionCardLayout capped={capped}>
+      <CardHeader>
+        <CardHeading>
+          <SectionLabel>Section {humanNumber(index)}</SectionLabel>
+          <CardTitle>{title}</CardTitle>
+        </CardHeading>
+        {hasBand && <Tag>{section.personalisation_band}</Tag>}
+      </CardHeader>
 
-      {bandInsight ? <div className="mt-3">{bandInsight}</div> : null}
+      {hasInsight && <BandInsight>{bandInsight}</BandInsight>}
 
-      {section.blocks.length > 0 ? (
-        <div
-          className={`mt-4 space-y-6 ${
-            capped
-              ? "relative max-h-[70dvh] overflow-y-auto overscroll-contain pr-2 md:max-h-none md:min-h-0 md:flex-1"
-              : ""
-          }`}
-        >
-          {section.blocks.map((block, blockIndex) => (
-            <ContentBlockRenderer
-              key={block.id ?? `${section.step_id}-${blockIndex}`}
-              block={block}
-            />
-          ))}
-        </div>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">
-          No content blocks in this section.
-        </p>
-      )}
-    </article>
+      <SectionBlocks section={section} capped={capped} />
+    </SectionCardLayout>
   );
 }

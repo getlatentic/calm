@@ -1,88 +1,36 @@
-import { useEffect, useRef, useState } from "react";
 import { PracticeBlock as PracticeBlockType } from "./lesson-schema";
 import { stripSourceCitations } from "../text/strip-source-citations";
 
 import { RichText } from "../text/RichText";
+import { AnswerBox, BlockTitle, CheckAnswerButton, Hints, PracticeCard, QuestionText } from "./BlockParts";
+import { usePracticeAnswer } from "./usePracticeAnswer";
 
-declare global {
-  interface Window {
-    MathJax?: {
-      typesetPromise?: (elements?: Element[]) => Promise<unknown>;
-      startup?: { promise?: Promise<unknown> };
-    };
-  }
+function PracticeAnswer({ answer, shown, onReveal }: { answer: string; shown: boolean; onReveal: () => void }) {
+  if (!shown) return <CheckAnswerButton onCheck={onReveal} />;
+  return (
+    <AnswerBox>
+      <RichText text={answer} prepare={stripSourceCitations} />
+    </AnswerBox>
+  );
 }
 
 export function PracticeBlock({ block }: { block: PracticeBlockType }) {
-  const [showAnswer, setShowAnswer] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (
-      !showAnswer ||
-      !containerRef.current ||
-      !window.MathJax?.typesetPromise
-    ) {
-      return;
-    }
-
-    const container = containerRef.current;
-    const run = async () => {
-      try {
-        await window.MathJax?.startup?.promise;
-        await window.MathJax?.typesetPromise?.([container]);
-      } catch (error) {
-        console.error("MathJax practice answer typesetting failed", error);
-      }
-    };
-
-    void run();
-  }, [showAnswer, block.answer]);
+  const { showAnswer, reveal, boxRef } = usePracticeAnswer(block.answer);
+  const hints = block.hints ?? [];
+  const hasHints = hints.length > 0;
 
   return (
-    <div
-      ref={containerRef}
-      className="my-6 border-t border-border pt-5"
-    >
-      <div className="mb-3 font-bold uppercase tracking-wider text-foreground text-xs">
-        Your Turn
-      </div>
-      <div className="prose prose-sm mb-4 text-foreground">
+    <PracticeCard boxRef={boxRef}>
+      <BlockTitle tone="foreground">Your Turn</BlockTitle>
+      <QuestionText>
         <RichText text={block.question} prepare={stripSourceCitations} />
-      </div>
+      </QuestionText>
 
-      {showAnswer ? (
-        <div className="rounded bg-accent p-3 text-sm text-primary animate-in fade-in">
-          <span className="font-bold">Answer: </span>
-          <div className="inline-block align-middle prose prose-sm max-w-none">
-            <RichText text={block.answer} prepare={stripSourceCitations} />
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => setShowAnswer(true)}
-          className="rounded-md bg-card px-4 py-2 text-sm font-medium text-foreground border border-border hover:bg-muted transition-colors"
-        >
-          Check Answer
-        </button>
-      )}
+      <PracticeAnswer answer={block.answer} shown={showAnswer} onReveal={reveal} />
 
-      {block.hints && block.hints.length > 0 && (
-        <div className="mt-4 text-xs text-muted-foreground">
-          <details>
-            <summary className="cursor-pointer hover:underline">
-              Need a hint?
-            </summary>
-            <ul className="mt-2 list-disc pl-4 space-y-1">
-              {block.hints.map((hint, idx) => (
-                <li key={idx}>
-                  <RichText text={hint} prepare={stripSourceCitations} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
+      {hasHints && (
+        <Hints hints={hints}>{(hint) => <RichText text={hint} prepare={stripSourceCitations} />}</Hints>
       )}
-    </div>
+    </PracticeCard>
   );
 }

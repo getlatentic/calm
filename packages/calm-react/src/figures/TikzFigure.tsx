@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 
+import { assertNever } from "../lib/assertNever";
 import { figureId } from "./figures";
 import { useFigureSources } from "./FigureSources";
+import { DrawnFigure, FigureBox, FigureFallback, FigurePlaceholder } from "./TikzParts";
+import { tikzView } from "./tikzView";
 
 /**
  * A teacher's TikZ drawing, drawn by the host and fetched as a small SVG only when it scrolls
@@ -14,7 +17,7 @@ export function TikzFigure({
 }: {
   source: string;
   caption?: string | null;
-}) {
+}): ReactElement {
   const { tikz } = useFigureSources();
   const [drawn, setDrawn] = useState<{ source: string; id: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -30,28 +33,23 @@ export function TikzFigure({
     };
   }, [source]);
 
-  if (failed || !tikz) {
-    return (
-      <p className="my-3 text-center text-sm italic text-muted-foreground">
-        {caption ? `Figure: ${caption}` : "A figure the teacher drew is not available here."}
-      </p>
-    );
+  const view = tikzView({ failed, tikz, drawnId: drawn?.source === source ? drawn.id : null, caption });
+  switch (view.kind) {
+    case "fallback":
+      return <FigureFallback>{view.text}</FigureFallback>;
+    case "drawing":
+      return (
+        <FigureBox>
+          <DrawnFigure src={view.src} alt={view.alt} onError={() => setFailed(true)} />
+        </FigureBox>
+      );
+    case "loading":
+      return (
+        <FigureBox>
+          <FigurePlaceholder />
+        </FigureBox>
+      );
+    default:
+      return assertNever(view);
   }
-  const id = drawn?.source === source ? drawn.id : null;
-  return (
-    <figure className="my-3 flex justify-center">
-      {id ? (
-        <img
-          src={tikz(id)}
-          alt={caption ?? "A figure the teacher drew"}
-          loading="lazy"
-          decoding="async"
-          className="h-auto max-w-full"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div className="h-24 w-full max-w-sm animate-pulse rounded bg-muted" />
-      )}
-    </figure>
-  );
 }

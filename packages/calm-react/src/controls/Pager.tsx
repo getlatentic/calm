@@ -1,6 +1,9 @@
-import { ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
+import { isFirstIndex, isLastIndex, nextIndex, pagerTitle, previousIndex } from "./pageIndex";
+import { PagerBar, PagerBody, PagerButtons, PagerLabel, PagerLayout } from "./PagerParts";
 import { StepButton } from "./StepButton";
+import { useKeptIndex } from "./useKeptIndex";
 
 /**
  * One part at a time: a "Section X of Y" line with Previous and Next above the part, so the
@@ -25,41 +28,28 @@ export function Pager({
   onIndexChange?: (index: number) => void;
   children: (index: number) => ReactNode;
 }) {
-  const [kept, setKept] = useState(0);
+  const { index, goTo } = useKeptIndex({ count, controlled, onChange: onIndexChange });
   if (count === 0) return null;
-  const index = Math.max(0, Math.min(controlled ?? kept, count - 1));
-  const go = (next: number) => {
-    setKept(next);
-    onIndexChange?.(next);
-  };
+  const hasControls = count > 1;
+  const title = pagerTitle({ index, count, label, heading });
+  const atFirst = isFirstIndex(index);
+  const atLast = isLastIndex(index, count);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {count > 1 ? (
-        <div className="flex shrink-0 items-center justify-between gap-3">
-          <p className="text-xs font-semibold text-muted-foreground">
-            {heading ? heading(index) : `${label} ${index + 1} of ${count}`}
-          </p>
-          <div className="flex gap-2">
-            <StepButton
-              size="sm"
-              variant="back"
-              onClick={() => go(Math.max(index - 1, 0))}
-              disabled={index === 0}
-            >
+    <PagerLayout>
+      {hasControls && (
+        <PagerBar>
+          <PagerLabel>{title}</PagerLabel>
+          <PagerButtons>
+            <StepButton size="sm" variant="back" onClick={() => goTo(previousIndex(index))} disabled={atFirst}>
               Previous
             </StepButton>
-            <StepButton
-              size="sm"
-              variant="forward"
-              onClick={() => go(Math.min(index + 1, count - 1))}
-              disabled={index === count - 1}
-            >
+            <StepButton size="sm" variant="forward" onClick={() => goTo(nextIndex(index, count))} disabled={atLast}>
               Next
             </StepButton>
-          </div>
-        </div>
-      ) : null}
-      <div className="flex min-h-0 flex-1 flex-col">{children(index)}</div>
-    </div>
+          </PagerButtons>
+        </PagerBar>
+      )}
+      <PagerBody>{children(index)}</PagerBody>
+    </PagerLayout>
   );
 }

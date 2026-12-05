@@ -1,9 +1,31 @@
-import { ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
+import { isFirstIndex, isLastIndex, nextIndex, previousIndex } from "../controls/pageIndex";
 import { StepButton } from "../controls/StepButton";
+import { useKeptIndex } from "../controls/useKeptIndex";
+import { EmptyNote } from "../layout/NoteParts";
+import { ProgressDot, ProgressDots, ProgressText, ReaderControls, ReaderLayout, ReaderProgress } from "./NoteCardParts";
+import { dotState } from "./progressDots";
+import { bandInsightFor, sectionProgressText } from "./readerText";
 import { ReviewNoteSection } from "./review-note";
 
 import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
+
+function ForwardButton({ last, onDone, onNext }: { last: boolean; onDone?: () => void; onNext: () => void }) {
+  const doneUnavailable = !onDone;
+  if (!last) {
+    return (
+      <StepButton variant="forward" onClick={onNext}>
+        Next
+      </StepButton>
+    );
+  }
+  return (
+    <StepButton variant="forward" onClick={onDone} disabled={doneUnavailable}>
+      Done
+    </StepButton>
+  );
+}
 
 /**
  * Paged reader for a revision note: shows one section card at a time with
@@ -33,79 +55,39 @@ export function ReviewNoteReader({
   section?: number;
   onSectionChange?: (index: number) => void;
 }) {
-  const [kept, setKept] = useState(0);
   const total = sections.length;
-  const index = Math.max(0, Math.min(controlled ?? kept, total - 1));
-  const setIndex = (update: (current: number) => number) => {
-    const next = update(index);
-    setKept(next);
-    onSectionChange?.(next);
-  };
+  const { index, goTo } = useKeptIndex({ count: total, controlled, onChange: onSectionChange });
   const current = sections[index];
-  const isLast = index >= total - 1;
+  if (!current) return <EmptyNote>This revision note has no sections yet.</EmptyNote>;
 
-  if (!current) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        This revision note has no sections yet.
-      </p>
-    );
-  }
+  const atFirst = isFirstIndex(index);
+  const atLast = isLastIndex(index, total);
+  const bandInsight = bandInsightFor(renderBandInsight, current.personalisation_band);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-muted-foreground">
-          Section {index + 1} of {total}
-        </span>
-        <div className="flex flex-wrap gap-1.5" aria-hidden>
+    <ReaderLayout>
+      <ReaderProgress>
+        <ProgressText>{sectionProgressText(index, total)}</ProgressText>
+        <ProgressDots>
           {sections.map((dot, dotIndex) => (
-            <span
-              key={dot.step_id}
-              className={`h-2.5 w-2.5 rounded-full ${
-                dotIndex === index
-                  ? "bg-primary"
-                  : dotIndex < index
-                    ? "bg-primary/40"
-                    : "bg-border"
-              }`}
-            />
+            <ProgressDot key={dot.step_id} state={dotState(dotIndex, index)} />
           ))}
-        </div>
-      </div>
+        </ProgressDots>
+      </ReaderProgress>
 
       <ReviewNoteSectionCard
         section={current}
         index={index}
         showBand={showBand}
-        bandInsight={
-          renderBandInsight && current.personalisation_band
-            ? renderBandInsight(current.personalisation_band)
-            : undefined
-        }
+        bandInsight={bandInsight}
       />
 
-      <div className="flex items-center justify-between gap-3">
-        <StepButton
-          variant="back"
-          onClick={() => setIndex((prev) => Math.max(prev - 1, 0))}
-          disabled={index === 0}
-        >
+      <ReaderControls>
+        <StepButton variant="back" onClick={() => goTo(previousIndex(index))} disabled={atFirst}>
           Previous
         </StepButton>
-        {isLast ? (
-          <StepButton variant="forward" onClick={onDone} disabled={!onDone}>
-            Done
-          </StepButton>
-        ) : (
-          <StepButton
-            variant="forward"
-            onClick={() => setIndex((prev) => Math.min(prev + 1, total - 1))}
-          >
-            Next
-          </StepButton>
-        )}
-      </div>
-    </div>
+        <ForwardButton last={atLast} onDone={onDone} onNext={() => goTo(nextIndex(index, total))} />
+      </ReaderControls>
+    </ReaderLayout>
   );
 }
