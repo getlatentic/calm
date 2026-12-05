@@ -285,16 +285,13 @@ async def _session_context_from_class_session(
     )
     reference_rows = ref_result.scalars().all()
     reference_materials: list[JsonObject] = [
-        typing_cast(
-            JsonObject,
-            {
-                "source_id": ref.source_id,
-                "type": ref.type,
-                "title": ref.title,
-                "topics": ref.topics,
-                "chunk_refs": ref.chunk_refs,
-            },
-        )
+        {
+            "source_id": ref.source_id,
+            "type": ref.type,
+            "title": ref.title,
+            "topics": ref.topics,
+            "chunk_refs": ref.chunk_refs,
+        }
         for ref in reference_rows
     ]
 

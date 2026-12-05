@@ -10,7 +10,7 @@ and no other.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -45,7 +45,7 @@ _CHOSEN: dict[str, frozenset[tuple[str, int]]] = {}
 
 
 @contextmanager
-def chosen_in(chat_id: str, chosen: frozenset[tuple[str, int]]) -> Iterator[None]:
+def chosen_in(chat_id: str, chosen: frozenset[tuple[str, int]]) -> Generator[None]:
     """For the message a chat is answering, only these ``(content_id, version)`` bases are hers."""
     _CHOSEN[chat_id] = chosen
     try:
@@ -75,7 +75,7 @@ class Caller:
 
 
 @contextmanager
-def in_chat(chat_id: str, lesson_id: str | None = None) -> Iterator[None]:
+def in_chat(chat_id: str, lesson_id: str | None = None) -> Generator[None]:
     """Run the app's writer for a message in a chat: what it saves records that chat."""
     chat_token = _in_chat.set(chat_id)
     lesson_token = _in_chat_lesson.set(lesson_id)
@@ -87,7 +87,7 @@ def in_chat(chat_id: str, lesson_id: str | None = None) -> Iterator[None]:
 
 
 @contextmanager
-def as_the_app(for_teacher: str | None = None) -> Iterator[None]:
+def as_the_app(for_teacher: str | None = None) -> Generator[None]:
     """Run the app's own writer: every tool it calls in this context calls as the app.
 
     ``for_teacher`` is who asked for the work, already authorised by the app.

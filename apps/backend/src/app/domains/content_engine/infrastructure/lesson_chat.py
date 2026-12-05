@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from typing import Protocol
@@ -248,7 +248,7 @@ class LessonChatExecutor:
             return await versions_made_in(db, chat_id, lesson_id)
 
     @asynccontextmanager
-    async def _speaker(self, lesson_id: str, key: str) -> AsyncIterator[Speaker]:
+    async def _speaker(self, lesson_id: str, key: str) -> AsyncGenerator[Speaker]:
         with as_the_app():
             async with Client(self._server()) as client, AsyncExitStack() as stack:
                 kept = await stack.enter_async_context(self._agent().keep(client, key=key))

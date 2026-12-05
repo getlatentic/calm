@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -41,7 +41,7 @@ _ACTIVE_PROGRESS: ContextVar[GenerationProgress | None] = ContextVar(
 
 
 @contextmanager
-def watch_generation(sink: ProgressSink | None, *, total: int) -> Iterator[None]:
+def watch_generation(sink: ProgressSink | None, *, total: int) -> Generator[None]:
     """Turn conditions finished inside this block into live events for ``sink``."""
     watcher = None if sink is None else GenerationProgress(sink=sink, total=total)
     token = _ACTIVE_PROGRESS.set(watcher)

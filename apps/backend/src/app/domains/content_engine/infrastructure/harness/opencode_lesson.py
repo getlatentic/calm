@@ -6,7 +6,7 @@ lesson, through the relay to the content server, which calls as the app inside t
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -44,7 +44,7 @@ class OpenCodeLessonAgent(Recorded):
         self._temperature = temperature
 
     @asynccontextmanager
-    async def keep(self, client: Client, *, key: str) -> AsyncIterator[KeptLessonAgent]:
+    async def keep(self, client: Client, *, key: str) -> AsyncGenerator[KeptLessonAgent]:
         """One agent for the chat; OpenCode keeps its history under ``key``, so it carries on."""
         offered = {tool.name for tool in (await client.list_tools()).tools}
         checks = sorted(name for name in offered if name.startswith(CHECK_PREFIX))
