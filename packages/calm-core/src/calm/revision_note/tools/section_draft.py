@@ -17,6 +17,7 @@ from calm.revision_note.domain.section.schemas import (
 from calm.revision_note.request.schemas import (
     SectionGenerationUnit,
 )
+from calm.text.docstrings import dedented
 
 # "visual" is absent: figures are attached from the lesson plan after generation.
 AuthorableBlockType = Literal["explanation", "worked_example"]
@@ -43,7 +44,7 @@ _TAKES_READER_TEXT = frozenset({"add_block", "revise_block", "add_practice", "re
 
 
 def _markdown_only(tool: Callable[..., str]) -> Callable[..., str]:
-    tool.__doc__ = f"{(tool.__doc__ or '').rstrip()}\n\n{MARKDOWN_ONLY}\n"
+    tool.__doc__ = f"{dedented(tool.__doc__ or '').rstrip()}\n\n{MARKDOWN_ONLY}\n"
     return tool
 
 

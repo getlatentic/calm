@@ -58,6 +58,8 @@ async function controlName(target: Locator): Promise<string> {
 
 export async function clickReadOnly(target: Locator): Promise<void> {
   const name = await controlName(target);
-  if (WRITE_CONTROL.test(name)) throw new Error(`Refusing to click "${name}": it may write`);
+  if (WRITE_CONTROL.test(name)) {
+    throw new Error(`Refusing to click "${name}": it may write`);
+  }
   await target.click({ timeout: CLICK_TIMEOUT_MS });
 }

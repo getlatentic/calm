@@ -7,7 +7,7 @@ structured output, which OpenCode asks for as a tool call.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -168,7 +168,7 @@ class OpenCodeWriter(Recorded):
     @asynccontextmanager
     async def _served(
         self, client: Client, prepared: _Prepared, kept: Path | None = None
-    ) -> AsyncIterator[AgentSession]:
+    ) -> AsyncGenerator[AgentSession]:
         async with relayed(client, skills_hidden=self._native_skills) as relay:
             mcp: JsonObject = {
                 "type": "remote",
@@ -202,7 +202,7 @@ class OpenCodeWriter(Recorded):
     @asynccontextmanager
     async def keep(
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, key: str
-    ) -> AsyncIterator[_KeptWriter]:
+    ) -> AsyncGenerator[_KeptWriter]:
         """One agent for several messages: the first brings the brief, the rest only the news.
 
         The agent and its relay stay until the block ends. OpenCode keeps the session's history

@@ -1,12 +1,13 @@
 import type { Role } from "../helpers/roles";
+
 import { SEED as S } from "./seed-ids";
 
-export type Target = { button: string | RegExp } | { text: string };
+export type Target = { button: RegExp | string } | { text: string };
 
 /** One read-only action. A step never submits, saves, creates, deletes or approves. */
-export type Step = { click: Target } | { hover: Target } | { press: string } | { capture: string; fit?: boolean };
+export type Step = { capture: string; fit?: boolean } | { click: Target } | { hover: Target } | { press: string };
 
-export type Interaction = { name: string; role: Role; path: string; steps: readonly Step[] };
+export type Interaction = { name: string; path: string; role: Role; steps: readonly Step[] };
 
 const accountMenu = (role: Role, path: string): Interaction => ({
   name: "account-menu",
@@ -27,7 +28,7 @@ const sidebar = (role: Role, path: string): Interaction => ({
   ],
 });
 
-const dialog = (name: string, role: Role, path: string, button: string | RegExp): Interaction => ({
+const dialog = (name: string, role: Role, path: string, button: RegExp | string): Interaction => ({
   name,
   role,
   path,

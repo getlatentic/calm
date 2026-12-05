@@ -19,7 +19,9 @@ const contentHeight = (page: Page): Promise<number> =>
     let tallest = document.documentElement.scrollHeight;
     document.querySelectorAll("*").forEach((element) => {
       const { overflowY } = getComputedStyle(element);
-      if ((overflowY !== "auto" && overflowY !== "scroll") || element.scrollHeight <= element.clientHeight + 1) return;
+      if ((overflowY !== "auto" && overflowY !== "scroll") || element.scrollHeight <= element.clientHeight + 1) {
+        return;
+      }
       const box = element.getBoundingClientRect();
       const below = Math.max(0, window.innerHeight - box.bottom);
       tallest = Math.max(tallest, element.scrollHeight + box.top + below);
@@ -34,9 +36,13 @@ const contentHeight = (page: Page): Promise<number> =>
  */
 export async function fitViewportToContent(page: Page): Promise<void> {
   const base = page.viewportSize();
-  if (!base) throw new Error("fitViewportToContent needs a page with a viewport");
+  if (!base) {
+    throw new Error("fitViewportToContent needs a page with a viewport");
+  }
   const pass = async (remaining: number): Promise<void> => {
-    if (remaining === 0) return;
+    if (remaining === 0) {
+      return;
+    }
     const height = Math.min(Math.max(await contentHeight(page), base.height), MAX_HEIGHT);
     await page.setViewportSize({ width: base.width, height });
     await nextFrames(page);

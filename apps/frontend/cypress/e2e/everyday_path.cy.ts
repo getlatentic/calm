@@ -15,6 +15,7 @@ import {
   GENERATION_MS,
   get,
   post,
+  required,
   researcher,
   Run,
   RUN_FILE,
@@ -26,14 +27,14 @@ import {
 type Workspace = { id: string; name: string };
 type Lesson = { lesson_period_id: string; lesson_title: string; under_research_study: boolean };
 type Summary = {
-  plan_version_id: string | null;
+  plan_version_id: null | string;
   readiness: { base_pack_ready: boolean };
 };
-type GenerationStatus = { student_id: string; status: string };
-type PendingPack = { artefact_id: string; plan_version_id: string; learner_name?: string | null };
-type Me = { student_id: string | null };
+type GenerationStatus = { status: string; student_id: string };
+type PendingPack = { artefact_id: string; learner_name?: null | string; plan_version_id: string };
+type Me = { student_id: null | string };
 
-type Study = { investigation_id: string; investigation_code: string; title: string };
+type Study = { investigation_code: string; investigation_id: string; title: string };
 
 /** Where the run files its experiment: an earlier run's study, else a new one of its own. */
 const E2E_STUDY = "End-to-end test runs";
@@ -45,9 +46,10 @@ const E2E_STUDY = "End-to-end test runs";
 const study = (): Cypress.Chainable<string> =>
   get<Study[]>("/experiments/investigations", researcher()).then((studies) => {
     const found =
-      studies.find((s) => s.investigation_code === "INV-UNFILED") ??
-      studies.find((s) => s.title === E2E_STUDY);
-    if (found) return cy.wrap(found.investigation_id, { log: false });
+      studies.find((s) => s.investigation_code === "INV-UNFILED") ?? studies.find((s) => s.title === E2E_STUDY);
+    if (found) {
+      return cy.wrap(found.investigation_id, { log: false });
+    }
     return post<Study>("/experiments/investigations", researcher(), {
       title: E2E_STUDY,
       description: "Experiments the end-to-end specs make.",
@@ -61,26 +63,24 @@ const lessonPage = () => `/app/experiment-plans/${run.experimentId}`;
 describe("Everyday path: a lesson from no plan to a student's own revision note", () => {
   before(() => {
     get<Workspace[]>("/teaching/workspaces", teacher()).then((workspaces) => {
-      const workspace = workspaces.find((w) => /First Term/.test(w.name)) ?? workspaces[0];
-      get<Lesson[]>(`/experiments/workspaces/${workspace.id}/lessons`, researcher()).then(
-        (lessons) => {
-          const open = lessons.filter((l) => !l.under_research_study);
-          const chosen =
-            open.find((l) => l.lesson_period_id === Cypress.env("LESSON_ID")) ??
-            open[Math.floor(Math.random() * open.length)];
-          cy.log(`Lesson: ${chosen.lesson_title}`);
-          study().then((investigationId) => {
-            post<{ experiment_id: string }>("/experiments", researcher(), {
-              investigation_id: investigationId,
-              teacher_workspace_id: workspace.id,
-              lesson_period_id: chosen.lesson_period_id,
-            }).then(({ experiment_id }) => {
-              run.experimentId = experiment_id;
-              post(`/experiments/${experiment_id}/sandbox`, researcher(), { is_sandbox: true });
-            });
+      const workspace = workspaces.find((w) => w.name.includes("First Term")) ?? workspaces[0];
+      get<Lesson[]>(`/experiments/workspaces/${workspace.id}/lessons`, researcher()).then((lessons) => {
+        const open = lessons.filter((l) => !l.under_research_study);
+        const chosen =
+          open.find((l) => l.lesson_period_id === Cypress.env("LESSON_ID")) ??
+          open[Math.floor(Math.random() * open.length)];
+        cy.log(`Lesson: ${chosen.lesson_title}`);
+        study().then((investigationId) => {
+          post<{ experiment_id: string }>("/experiments", researcher(), {
+            investigation_id: investigationId,
+            teacher_workspace_id: workspace.id,
+            lesson_period_id: chosen.lesson_period_id,
+          }).then(({ experiment_id }) => {
+            run.experimentId = experiment_id;
+            post(`/experiments/${experiment_id}/sandbox`, researcher(), { is_sandbox: true });
           });
-        },
-      );
+        });
+      });
     });
   });
 
@@ -94,7 +94,7 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
     cy.location("pathname").should("eq", lessonPage());
     get<Summary>(`/experiments/${run.experimentId}/summary`, teacher()).then((summary) => {
       expect(summary.plan_version_id).to.be.a("string");
-      run.planVersionId = summary.plan_version_id as string;
+      run.planVersionId = required(summary.plan_version_id, "the summary's plan version");
     });
   });
 
@@ -127,21 +127,22 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
     cy.contains("Made by “Create the class revision note” above").should("be.visible");
     cy.contains("button", "Create the class revision note").click();
     cy.contains(/Class revision note · preparing/i).should("be.visible");
-    cy.contains(/Class revision note · awaiting you/i, { timeout: GENERATION_MS }).should(
-      "be.visible",
-    );
+    cy.contains(/Class revision note · awaiting you/i, { timeout: GENERATION_MS }).should("be.visible");
   });
 
   it("each student takes the class test and the survey, and a revisit shows it was taken", () => {
     students().forEach((code, index) => {
       get<Me>("/auth/me", code).then(({ student_id }) => {
-        run.studentIds?.push(student_id as string);
+        run.studentIds?.push(required(student_id, "the signed-in student's id"));
       });
       const exitPage = `/learn/exit-assessment?plan_version_id=${run.planVersionId}`;
       cy.visit(exitPage, as(code));
       // Each question is a radio group of its options A to D, in order.
       cy.get("[role=radiogroup]").each(($question, question) => {
-        cy.wrap($question).find("[role=radio]").eq((index + question) % 4).click();
+        cy.wrap($question)
+          .find("[role=radio]")
+          .eq((index + question) % 4)
+          .click();
       });
       cy.contains("button", "Submit my answers").click();
       cy.contains("Your answers are in").should("be.visible");
@@ -171,10 +172,10 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
         ),
       (rows) => {
         const failed = rows.find((row) => row.status === "failed");
-        if (failed) throw new Error(`A student's note failed: ${failed.student_id}`);
-        return (
-          rows.length === students().length && rows.every((row) => row.status === "succeeded")
-        );
+        if (failed) {
+          throw new Error(`A student's note failed: ${failed.student_id}`);
+        }
+        return rows.length === students().length && rows.every((row) => row.status === "succeeded");
       },
       GENERATION_MS * 2,
       "every student's note",
