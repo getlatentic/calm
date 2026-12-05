@@ -7,7 +7,7 @@ export type CheckinStart = "gaze" | "scheduled" | "self";
 export type Helped = "no" | "somewhat" | "yes";
 
 /** How a check-in ended: declined, skipped, or with a support chosen (and later, maybe, rated). */
-export type CheckinOutcome =
+type CheckinOutcome =
   | { actionId: null | string; helped: Helped | null; kind: "chose"; selectedEventId: string; support: SupportKind; }
   | { kind: "declined" }
   | { kind: "skipped" };

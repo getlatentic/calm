@@ -20,7 +20,7 @@ const CATEGORY_MESSAGE: Record<string, string> = {
 };
 
 /** Whether an execution ended in failure — read from `status`, not the message. */
-export function executionFailed(execution: ExperimentExecution): boolean {
+function executionFailed(execution: ExperimentExecution): boolean {
   return execution.status === "failed";
 }
 

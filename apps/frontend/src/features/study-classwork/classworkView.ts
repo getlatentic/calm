@@ -1,6 +1,6 @@
 import type { ClassworkAnswer, LearnerClasswork } from "./types";
 
-export type MarkVariant = "secondary" | "success" | "warning";
+type MarkVariant = "secondary" | "success" | "warning";
 
 export type MarkView = { label: string; variant: MarkVariant };
 

@@ -3,7 +3,7 @@
  * labelled with a version, which is logged with each decision. None is a validated classifier.
  */
 
-export const THRESHOLD_VERSION = "heuristic-0.1";
+const THRESHOLD_VERSION = "heuristic-0.1";
 
 export type TriggerConfig = {
   cooldownMs: number;

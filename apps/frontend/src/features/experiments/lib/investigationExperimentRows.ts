@@ -2,7 +2,7 @@ import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
 import type { InvestigationExperimentRow } from "./experiments";
 
-export type InvestigationTableRow = {
+type InvestigationTableRow = {
   experimentId: string;
   isSandbox: boolean;
   judgements: number;

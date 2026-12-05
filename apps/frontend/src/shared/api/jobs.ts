@@ -23,7 +23,7 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-export const getJob = (jobId: string): Promise<JobStatus> =>
+const getJob = (jobId: string): Promise<JobStatus> =>
   apiFetch<JobStatus>(`/jobs/${encodeURIComponent(jobId)}`);
 
 /** The newest job of this kind for the subject that the caller asked for, or null. */
@@ -42,7 +42,7 @@ export function isUnfinished(job: JobStatus | null | undefined): boolean {
  * The error carries the job's reason as `{"detail": …}`, the shape a refused request has,
  * so the pages that read a request's error read a job's the same way.
  */
-export async function awaitJob<R>(jobId: string): Promise<R> {
+async function awaitJob<R>(jobId: string): Promise<R> {
   const job = await getJob(jobId);
   if (job.state === "succeeded") return job.result as R;
   if (job.state === "failed" || job.state === "cancelled") {

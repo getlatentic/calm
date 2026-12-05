@@ -1,4 +1,4 @@
-export const BAND_LABEL: Record<string, string> = {
+const BAND_LABEL: Record<string, string> = {
   remediate: "Remediate",
   reinforce: "Reinforce",
   extend: "Extend",
@@ -8,7 +8,7 @@ export const BAND_LABEL: Record<string, string> = {
 /** A learner band's name for display; an unknown band is shown as it arrived. */
 export const bandLabel = (band: string): string => BAND_LABEL[band] ?? band;
 
-export const H1_LABEL: Record<string, string> = {
+const H1_LABEL: Record<string, string> = {
   C0: "C0 · objective only",
   C1: "C1 · lesson steps",
   C2: "C2 · + retrieval",

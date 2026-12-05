@@ -4,7 +4,7 @@ const plural = (count: number): string => (count === 1 ? "" : "s");
 
 export const itemCountText = (count: number): string => `${count} item${plural(count)}`;
 
-export const objectiveCountText = (count: number): string => `${count} objective${plural(count)}`;
+const objectiveCountText = (count: number): string => `${count} objective${plural(count)}`;
 
 /** What the saved report opens with: how many items, across how many objectives. */
 export function coverageHeading(coverage: ClassworkCoverage): string {

@@ -1,6 +1,6 @@
 import type { StudySource } from "@/features/class-evidence/api/studyResults";
 
-export type EvaluationNoteChoice = { noteId: string; planVersionId: string; title: string };
+type EvaluationNoteChoice = { noteId: string; planVersionId: string; title: string };
 
 export type EvaluationNotesView =
   | { choices: EvaluationNoteChoice[]; kind: "choices"; }

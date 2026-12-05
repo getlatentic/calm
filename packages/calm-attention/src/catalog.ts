@@ -28,7 +28,7 @@ export type ApprovedCatalog = {
 }
 
 /** An action may reach a learner only while approved and for the version being studied. */
-export function usable(catalog: ApprovedCatalog, action: ApprovedAction): boolean {
+function usable(catalog: ApprovedCatalog, action: ApprovedAction): boolean {
   return action.status === "approved" && action.approvedVersion === catalog.materialVersion;
 }
 

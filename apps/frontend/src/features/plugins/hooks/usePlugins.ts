@@ -8,7 +8,7 @@ import { installPlugin, listGenerators, listPlugins, removePlugin, updatePlugin 
 
 const PLUGINS = ["plugins"] as const;
 /** The Generators list; a plugin change or a new default changes it. */
-export const GENERATORS = ["generators"] as const;
+const GENERATORS = ["generators"] as const;
 
 /** The plugins, a page at a time. */
 export const usePluginPage = () => usePagedQuery({ queryKey: PLUGINS, filters: [], fetchPage: listPlugins });

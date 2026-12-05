@@ -4,7 +4,7 @@ import { API_BASE_URL } from "@/shared/api/client";
 import { authHeaders } from "@/shared/lib/auth";
 
 /** Where the API serves the content engine's MCP server. */
-export const MCP_PATH = "/mcp";
+const MCP_PATH = "/mcp";
 
 /** A client of the API's MCP server, signed in as the teacher. */
 export async function connectMcp(): Promise<Client> {

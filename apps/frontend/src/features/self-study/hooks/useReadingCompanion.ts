@@ -69,5 +69,3 @@ export function useReadingCompanion({ sessionId, planVersionId, title, steps, pa
     lastRead: openCheckin?.start === "gaze" ? openCheckin.sectionId : null,
   };
 }
-
-export type ReadingCompanion = ReturnType<typeof useReadingCompanion>;

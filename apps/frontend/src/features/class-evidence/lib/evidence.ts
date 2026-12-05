@@ -6,7 +6,7 @@ import { scoreText } from "@/features/learners/lib/learnerResults";
 /** What the evidence list is narrowed to: everyone, one band, or those who have not answered. */
 export type EvidenceFilter = "all" | "none" | ClassBand;
 
-export const FILTERS: { key: EvidenceFilter; label: string }[] = [
+const FILTERS: { key: EvidenceFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "remediate", label: BAND_LABEL.remediate },
   { key: "reinforce", label: BAND_LABEL.reinforce },

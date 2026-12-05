@@ -41,7 +41,7 @@ export type WorkflowPhase = {
 };
 
 /** Backend-computed "what should the researcher do next" suggestion. */
-export type WorkflowNextAction = {
+type WorkflowNextAction = {
   href?: null | string;
   label: string;
 };

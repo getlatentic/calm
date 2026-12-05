@@ -2,7 +2,7 @@ import type { AnySessionEvent, LessonManifest } from "@calm/attention";
 
 import { type CheckinStory, clock, sessionStory, type StoryLine, type StoryStep } from "./sessionStory";
 
-export type NumberedStory = { number: number; story: CheckinStory; };
+type NumberedStory = { number: number; story: CheckinStory; };
 
 export type SessionDataView = {
   caveat: { body: string; title: string; };

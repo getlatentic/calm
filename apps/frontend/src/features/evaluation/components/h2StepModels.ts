@@ -154,7 +154,7 @@ const sectionBand = (
   };
 };
 
-export const sectionStepModel = (inputs: SectionStepInputs): SectionStepModel => {
+const sectionStepModel = (inputs: SectionStepInputs): SectionStepModel => {
   const { detail, candidates, section, index } = inputs;
   const sectionKey = sectionFormKey(index);
   const drafts = candidates.map((candidate) => ({
@@ -196,7 +196,7 @@ type FinalStepInputs = {
   saved: Omit<SaveFooterFacts, "blockedMessage" | "canSave">;
 };
 
-export const finalStepModel = (inputs: FinalStepInputs): FinalStepModel => {
+const finalStepModel = (inputs: FinalStepInputs): FinalStepModel => {
   const { detail, candidates, accumulated } = inputs;
   const { ratedCount, missing, isComplete } = completion(detail.sections, candidates, accumulated);
 

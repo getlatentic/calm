@@ -13,10 +13,8 @@ import {
   exportExperimentPackets,
   freezeExperimentPlan,
   getExperiment,
-  getExperimentExecution,
   getExperimentSummary,
   launchExperimentExecution,
-  listExperimentApprovedVersions,
   listExperiments,
   listExperimentWorkspaceLessons,
   listExperimentWorkspaces,
@@ -90,14 +88,6 @@ export const useExperimentSummary = (experimentId: null | string) =>
     enabled: Boolean(experimentId),
   });
 
-/** Fetches a single execution detail payload. */
-export const useExperimentExecution = (executionId: null | string) =>
-  useQuery({
-    queryKey: executionId ? executionKey(executionId) : ["experimentExecution", "empty"],
-    queryFn: () => getExperimentExecution(executionId ?? ""),
-    enabled: Boolean(executionId),
-  });
-
 /** Lists workspace options for experiment creation and filtering. */
 export const useExperimentWorkspaces = (schoolId?: string) =>
   useQuery({
@@ -111,22 +101,6 @@ export const useExperimentWorkspaceLessons = (workspaceId: null | string) =>
     queryKey: ["experimentWorkspaceLessons", workspaceId ?? "empty"],
     queryFn: () => listExperimentWorkspaceLessons(workspaceId ?? ""),
     enabled: Boolean(workspaceId),
-  });
-
-/** Lists approved baseline versions for a selected workspace lesson. */
-export const useExperimentApprovedVersions = (
-  workspaceId: null | string,
-  lessonPeriodId: null | string
-) =>
-  useQuery({
-    queryKey: [
-      "experimentApprovedVersions",
-      workspaceId ?? "empty",
-      lessonPeriodId ?? "empty",
-    ],
-    queryFn: () =>
-      listExperimentApprovedVersions(workspaceId ?? "", lessonPeriodId ?? ""),
-    enabled: Boolean(workspaceId && lessonPeriodId),
   });
 
 /** Creates a new experiment and refreshes the list cache. */

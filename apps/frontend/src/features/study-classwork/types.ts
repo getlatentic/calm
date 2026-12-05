@@ -1,4 +1,4 @@
-export type ClassworkQuestion = {
+type ClassworkQuestion = {
   answer: null | string;
   /** Where the answer came from: the teacher's correction, or derived by the researcher. */
   answer_source: null | string;

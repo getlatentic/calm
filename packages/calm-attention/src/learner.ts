@@ -4,7 +4,7 @@ import { featureVector, fitLogistic, type Model } from "./logistic";
 import { emptyProfile, type LearnerProfile, MAX_EXAMPLES, MAX_ONSETS, type Preferences, SENSITIVITY_LIMIT } from "./profile";
 
 /** How much each kind of answer is trusted as a label of what the window was like. */
-export const LABEL_WEIGHT = { random: 1, detector_triggered: 0.5, self_caught: 0.5 } as const;
+const LABEL_WEIGHT = { random: 1, detector_triggered: 0.5, self_caught: 0.5 } as const;
 export type LabelOrigin = keyof typeof LABEL_WEIGHT;
 
 /** A support kind needs this many tries before its record can change what is recommended. */

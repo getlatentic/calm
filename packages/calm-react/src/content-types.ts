@@ -2,7 +2,7 @@
 
 /** What one part of drafted content covers. */
 
-export type Unit =
+type Unit =
   "curriculum_objective" | "lesson" | "lesson_objective" | "plan_step";
 
 /** One shape an item of a mixed list may take, named by the item's `kind`. */

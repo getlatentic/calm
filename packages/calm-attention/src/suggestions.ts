@@ -2,7 +2,7 @@ import type { SupportKind } from "./events";
 import type { ProfileChange } from "./learner";
 import type { LearnerProfile } from "./profile";
 
-export type SuggestionId = "ask_less" | "ask_more" | "break_reminder" | "prefer_support";
+type SuggestionId = "ask_less" | "ask_more" | "break_reminder" | "prefer_support";
 
 /** A change to how the extension works for this learner, offered with the evidence behind it. */
 export type Suggestion = {

@@ -95,7 +95,7 @@ export async function followEvents(
 }
 
 /** Where in a chat's stream to follow from, what stops it, and what receives each event. */
-export type FollowPosition = [after: number, signal: AbortSignal, onEvent: (event: ServerEvent) => void];
+type FollowPosition = [after: number, signal: AbortSignal, onEvent: (event: ServerEvent) => void];
 
 const followChat: ChatSource["follow"] = (contentId, chatId, ...position) =>
   followEvents(`${chats(contentId)}/${encodeURIComponent(chatId)}/events`, ...position);

@@ -8,7 +8,7 @@ import type { LessonObjective } from "./objectives";
 
 type Activity = NonNullable<LessonStepStructured["activities"]>[number];
 
-export type TaughtStepRow = {
+type TaughtStepRow = {
   activities: Activity[];
   body: string;
   content: string | undefined;

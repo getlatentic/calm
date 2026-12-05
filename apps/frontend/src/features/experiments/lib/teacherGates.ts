@@ -30,7 +30,7 @@ export function resolveLessonNoteGate(experiment: ExperimentSummary): LessonNote
 }
 
 /** A failed last attempt is not "preparing": the teacher must be offered the build again. */
-export function lastBuildFailed(experiment: ExperimentSummary): boolean {
+function lastBuildFailed(experiment: ExperimentSummary): boolean {
   return /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
 }
 

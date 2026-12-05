@@ -9,7 +9,7 @@ export const ADMIN_PAGES = [
 ];
 
 /** Paths the admin's tools live under, shown in the teacher's frame for an admin. */
-export const ADMIN_PATHS = [ADMIN_HOME, ...ADMIN_PAGES.map((page) => page.href)];
+const ADMIN_PATHS = [ADMIN_HOME, ...ADMIN_PAGES.map((page) => page.href)];
 
 export function isAdminPath(pathname: string): boolean {
   return ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

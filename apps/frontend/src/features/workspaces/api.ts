@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/client";
 
-export type WorkspaceRole = "owner" | "teacher";
+type WorkspaceRole = "owner" | "teacher";
 
 export type WorkspaceSummary = { id: string; name: string; role: WorkspaceRole };
 
@@ -78,7 +78,7 @@ export const addWorkspacePlugin = (id: string, folder: string) =>
 export const removeWorkspacePlugin = (id: string, folder: string) =>
   apiFetch<WorkspacePlugins>(`${pluginsOf(id)}/${encodeURIComponent(folder)}`, { method: "DELETE" });
 
-export type SubjectTeacher = { name: string; user_id: string; };
+type SubjectTeacher = { name: string; user_id: string; };
 
 /** ``name`` is the course, such as "JSS1 Mathematics"; ``subject`` is the subject, "Mathematics". */
 export type ClassSubject = { course_id: string; name: string; subject: string; teachers: SubjectTeacher[] };

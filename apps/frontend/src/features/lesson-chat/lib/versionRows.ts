@@ -1,6 +1,6 @@
 import type { MaterialVersions } from "../api/versions";
 
-export type VersionState = "approved" | "draft" | "earlier";
+type VersionState = "approved" | "draft" | "earlier";
 
 /** One version of a material as the pane lists it. */
 export type VersionRow = {

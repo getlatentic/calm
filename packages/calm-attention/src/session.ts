@@ -24,7 +24,7 @@ import { viewFor } from "./view";
 /** The gaze window is written to the log this often while nothing else is happening. */
 const OBSERVE_EVERY_MS = 5_000;
 /** A check-in card that nobody answers closes itself after this long. */
-export const CHECKIN_TIMEOUT_MS = 45_000;
+const CHECKIN_TIMEOUT_MS = 45_000;
 /** The longest session a probe schedule is drawn over. */
 const MAX_SCHEDULE_MS = 15 * 60_000;
 /** A reading can run longer than planned, so probes are drawn over at least this long. */
@@ -420,5 +420,5 @@ export class Session {
   }
 }
 
-export type { Intent, Overlay, PageContext, SensorKind, SessionDeps, SessionState, SessionSummary } from "./session-types";
+export type { Intent, PageContext, SessionDeps, SessionState, SessionSummary } from "./session-types";
 export { ENACT_DWELL_MS } from "./support-flow";

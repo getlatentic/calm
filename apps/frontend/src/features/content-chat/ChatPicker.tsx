@@ -2,7 +2,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import type { Chat } from "./chatApi";
 
-export const chatName = (chat: Chat): string =>
+const chatName = (chat: Chat): string =>
   chat.title ?? (chat.slot === 0 ? "This content" : `Chat ${chat.slot + 1}`);
 
 const TAB_COLOUR = {

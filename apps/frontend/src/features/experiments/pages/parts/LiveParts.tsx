@@ -29,7 +29,7 @@ function EventRow({ entry }: { entry: SyntheticLogEntry }) {
 }
 
 /** The events of the run so far, one line each. */
-export function EventLog({ entries }: { entries: SyntheticLogEntry[] }) {
+function EventLog({ entries }: { entries: SyntheticLogEntry[] }) {
   return (
     <Panel
       cardClassName="max-h-[30rem] overflow-y-auto [--card-spacing:--spacing(3)]"

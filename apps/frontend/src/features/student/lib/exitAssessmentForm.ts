@@ -14,7 +14,7 @@ export type AssessmentAnswerField = {
 };
 
 /** Per-objective survey (react-hook-form field): 1-5 per the learner-model spec. */
-export type AssessmentSurveyField = {
+type AssessmentSurveyField = {
   confidence: null | SurveyScale;
   lesson_objective_id: string;
   perceived_difficulty: null | SurveyScale;

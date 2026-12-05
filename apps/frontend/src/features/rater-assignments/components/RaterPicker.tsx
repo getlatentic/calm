@@ -17,7 +17,7 @@ const RATER_SELECT = {
   placeholder: "Select a rater…",
 } as const;
 
-export const raterOptions = (raters: RaterOption[]) =>
+const raterOptions = (raters: RaterOption[]) =>
   raters.map((rater) => ({ value: rater.rater_id, label: rater.display_name }));
 
 /** Drop raters already on the slot, so the picker only offers fresh ones. */

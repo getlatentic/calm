@@ -34,17 +34,6 @@ export type SessionSummary = { created_at: string; session_id: string; status: S
 /** The tutor's answer about one section. */
 export type TutorReply = { answer: string; refused: boolean };
 
-/** One guest session as a teacher sees it. */
-export type OverviewRow = {
-  created_at: string;
-  questions_asked: number;
-  sections_read: number;
-  sections_total: null | number;
-  session_id: string;
-  status: SessionStatus;
-  title: string;
-};
-
 const GUEST_KEY = "calm:self-study:guest";
 const GUEST_HEADER = "x-self-study-guest";
 
@@ -102,6 +91,3 @@ export const askAboutSection = (sessionId: string, stepId: string, question: str
 /** Keep how far the guest has read. */
 export const recordReading = (sessionId: string, sectionsRead: number) =>
   asGuest<void>(`/self-study/sessions/${sessionId}/reading`, json({ sections_read: sectionsRead }));
-
-/** The teacher's list of guest sessions (staff only). */
-export const fetchOverview = () => apiFetch<OverviewRow[]>("/self-study/overview");

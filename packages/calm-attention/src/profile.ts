@@ -30,7 +30,7 @@ export const MAX_ONSETS = 10;
 export const SENSITIVITY_LIMIT = 2;
 const MIN_BREAK_MS = 60_000;
 const MAX_BREAK_MS = 3_600_000;
-export const SUPPORT_KINDS: readonly SupportKind[] = ["continue", "reread_section", "worked_example", "practice", "hint", "noticing"];
+const SUPPORT_KINDS: readonly SupportKind[] = ["continue", "reread_section", "worked_example", "practice", "hint", "noticing"];
 
 export function emptyProfile(): LearnerProfile {
   return {

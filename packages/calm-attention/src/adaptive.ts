@@ -4,7 +4,7 @@ import type { LearnerModel } from "./learner";
 
 import { featureVector, probability } from "./logistic";
 
-export const ADAPTIVE_VERSION = "adaptive-0.1";
+const ADAPTIVE_VERSION = "adaptive-0.1";
 
 /**
  * Proposes a check-in from a model that starts as a rule of thumb and is refitted to the learner's

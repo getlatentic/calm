@@ -4,13 +4,13 @@ import type { ActionKind, ApprovedAction } from "./catalog";
  * What a lesson tells the agent about itself: its sections and the approved actions the agent may
  * recommend. The agent recommends only actions listed here, and only from an approved lesson.
  */
-export type LessonSection = {
+type LessonSection = {
   id: string;
   minutes: number;
   title: string;
 }
 
-export type PracticeItemRef = {
+type PracticeItemRef = {
   id: string;
   objectiveId: string;
   sectionId: string;

@@ -18,7 +18,7 @@ export function ChatHeader({ turnCount }: { turnCount: number }) {
   );
 }
 
-export function NoRevisions() {
+function NoRevisions() {
   return (
     <p className="text-xs italic text-muted-foreground/70">
       No revisions yet — this is the generated diagnostic.
@@ -39,7 +39,7 @@ function Turn({ turn }: { turn: DiagnosticRevisionTurn }) {
   );
 }
 
-export function TurnList({ turns }: { turns: DiagnosticRevisionTurn[] }) {
+function TurnList({ turns }: { turns: DiagnosticRevisionTurn[] }) {
   return (
     <ol className="max-h-64 space-y-3 overflow-y-auto pr-1">
       {turns.map((turn) => (

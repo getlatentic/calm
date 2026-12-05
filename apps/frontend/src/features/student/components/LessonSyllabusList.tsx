@@ -22,7 +22,7 @@ type LessonSyllabusListProps = {
   loading?: boolean;
 };
 
-export const LESSON_STATUS: Record<
+const LESSON_STATUS: Record<
   LessonStatus,
   { hint: string; label: string; variant: "outline" | "secondary" | "success"; }
 > = {

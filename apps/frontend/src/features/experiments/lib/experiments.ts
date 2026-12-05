@@ -3,37 +3,20 @@ import type { ComparePackManifest, LessonStepStructured } from "@calm/react";
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
 
-/**
- * Supported condition codes across H1 and H2 — the single frontend source of truth.
- * H1 conditions are the `C*` codes; H2 conditions are the `P*` codes. Adding/removing a
- * condition is a one-line edit here (everything that lists conditions derives from this).
- */
-export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "C4", "P0", "P1"] as const;
-
-/** Known execution status values. */
-export const EXECUTION_STATUSES = [
-  "draft",
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const;
-
 /** Hypothesis identifier. */
 export type Hypothesis = (typeof EXPERIMENT_HYPOTHESES)[number];
 
-/** Condition identifier. */
-export type ConditionCode = (typeof CONDITION_CODES)[number];
+/** Condition identifier: H1 conditions are the `C*` codes, H2 conditions the `P*` codes. */
+type ConditionCode = "C0" | "C1" | "C2" | "C3" | "C4" | "P0" | "P1";
 
 /** Execution state identifier. */
-export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
+type ExecutionStatus = "cancelled" | "draft" | "failed" | "queued" | "running" | "succeeded";
 
 /** Packet export state. */
-export type PacketStatus = "draft" | "exported" | "failed" | "queued" | "ready";
+type PacketStatus = "draft" | "exported" | "failed" | "queued" | "ready";
 
 /** Persisted focal-case category. */
-export type FocalCaseType =
+type FocalCaseType =
   | "extend"
   | "mixed_or_misconception"
   | "reinforce"
@@ -75,7 +58,7 @@ export type SyntheticProgressEvent = {
 };
 
 /** Hypothesis-specific experiment summary used by split H1/H2 pages. */
-export type ExperimentHypothesisSummary = {
+type ExperimentHypothesisSummary = {
   execution_count: number;
   latest_attempt_number?: null | number;
   latest_execution_id?: null | string;
@@ -133,18 +116,6 @@ export type ExperimentLessonOption = {
   lesson_title: string;
   period_number: number;
   week_number: number;
-};
-
-/** Selector option for approved baseline version picking. */
-export type ExperimentApprovedVersion = {
-  approved_at?: null | string;
-  approved_by?: null | string;
-  lesson_period_id?: null | string;
-  lesson_subtitle?: null | string;
-  lesson_title: string;
-  plan_id: string;
-  plan_version_id: string;
-  version_label: string;
 };
 
 /** Candidate learner that can be saved for H2. */
@@ -212,7 +183,7 @@ export type ExperimentSummary = {
 };
 
 /** Per-hypothesis rater-rating progress for a study. */
-export type RatingsHypothesisSummary = {
+type RatingsHypothesisSummary = {
   mean_overall: null | number;
   packet_count: number;
   rating_count: number;
@@ -291,7 +262,7 @@ export type InvestigationCreateRequest = {
 };
 
 /** One experiment's rating result within an investigation rollup. */
-export type InvestigationExperimentResult = {
+type InvestigationExperimentResult = {
   experiment_id: string;
   mean_overall: null | number;
   packet_count: number;
@@ -351,7 +322,7 @@ export type ExperimentComparison = {
 };
 
 /** One MCQ item shown in the journey diagnostic step (no answers exposed). */
-export type DiagnosticQuestionItem = {
+type DiagnosticQuestionItem = {
   difficulty?: null | string;
   item_id: string;
   options: Record<string, string>;
@@ -421,7 +392,7 @@ export type EvaluationPacket = {
 };
 
 /** Structured failure category set by the backend worker (null unless failed). */
-export type ExecutionErrorCategory =
+type ExecutionErrorCategory =
   | "cancelled"
   | "generation"
   | "inputs_missing"
@@ -482,19 +453,6 @@ export const experimentTitle = (experiment: ExperimentSummary | null) =>
   experiment?.experiment_code ||
   "Experiment";
 
-/** Returns the human-facing subtitle shown under experiment titles. */
-export const experimentSubtitle = (experiment: ExperimentSummary | null) => {
-  const parts = [
-    experiment?.school_name,
-    experiment?.class_name,
-    experiment?.subject_name,
-    experiment?.teacher_name,
-  ]
-    .map((part) => part?.trim())
-    .filter((part): part is string => Boolean(part));
-  return parts.join(" • ");
-};
-
 /** Returns the tone token used for status pills. */
 export const executionStatusTone = (status: string) => {
   const value = status.toLowerCase();
@@ -504,14 +462,8 @@ export const executionStatusTone = (status: string) => {
   return "muted";
 };
 
-/** Returns the expected condition set for a hypothesis, derived from CONDITION_CODES. */
-export const conditionCodesForHypothesis = (hypothesis: Hypothesis): ConditionCode[] =>
-  CONDITION_CODES.filter((code) =>
-    hypothesis === "H1" ? code.startsWith("C") : code.startsWith("P"),
-  );
-
 /** One pipeline step of an experiment, with its generation-log trace (if any). */
-export type ExperimentStoryStage = {
+type ExperimentStoryStage = {
   correlation_ids: string[];
   event_count: number;
   key: string;
@@ -585,7 +537,7 @@ export type H2Pair = { label: string; p0: null | number; p1: null | number };
  * each rating scored both packs for the same focal learner, so the contrast is
  * paired (Wilcoxon signed-rank). `by_focal` holds per-focal-learner paired means.
  */
-export type H2PairedComparison = {
+type H2PairedComparison = {
   by_focal: H2Pair[];
   cliffs_delta: null | number;
   mean_diff: null | number;

@@ -1,7 +1,7 @@
 import type { WebGazer } from "webgazer";
 
 /** Where the build copies MediaPipe's face-mesh files, served from the app's own origin. */
-export const FACE_MESH_PATH = "/mediapipe/face_mesh";
+const FACE_MESH_PATH = "/mediapipe/face_mesh";
 
 let loading: null | Promise<WebGazer> = null;
 

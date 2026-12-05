@@ -40,7 +40,7 @@ function auditCard(audit: RaterQueue["audit"]): LandingCard {
 }
 
 /** One card for each queue that has assignments. */
-export function raterCards(queue: RaterQueue | undefined): LandingCard[] {
+function raterCards(queue: RaterQueue | undefined): LandingCard[] {
   if (!queue) return [];
   const cards: LandingCard[] = [];
   if (queue.h1.length > 0) {

@@ -53,7 +53,7 @@ export type FaceFeatures = {
 }
 
 /** Which decider proposed a check-in and how strongly. */
-export type DeciderTrace = {
+type DeciderTrace = {
   id: string;
   score: null | number;
 }
@@ -104,38 +104,6 @@ export type EventPayloads = {
 
 export type EventKind = keyof EventPayloads;
 
-export const EVENT_KINDS: readonly EventKind[] = [
-  "session_started",
-  "sensor_permission",
-  "sensor_calibrated",
-  "section_entered",
-  "interaction",
-  "self_caught_drift",
-  "probe_shown",
-  "probe_deferred",
-  "probe_dismissed",
-  "thought_reported",
-  "awareness_reported",
-  "gaze_window_observed",
-  "attention_label",
-  "break_suggested",
-  "break_response",
-  "suggestion_response",
-  "checkin_considered",
-  "checkin_triggered",
-  "checkin_dismissed",
-  "checkin_suppressed",
-  "learner_response",
-  "strategy_selected",
-  "strategy_enacted",
-  "item_answered",
-  "reflection",
-  "session_summary",
-  "goal_set",
-  "prediction_submitted",
-  "strategy_planned",
-];
-
 export type SessionEvent<K extends EventKind = EventKind> = {
   eventId: string;
   kind: K;
@@ -149,27 +117,3 @@ export type SessionEvent<K extends EventKind = EventKind> = {
 
 /** Any event, as a discriminated union on `kind`. */
 export type AnySessionEvent = { [K in EventKind]: SessionEvent<K> }[EventKind];
-
-export function isEventKind(value: unknown): value is EventKind {
-  return typeof value === "string" && (EVENT_KINDS as readonly string[]).includes(value);
-}
-
-function hasIds(e: Record<string, unknown>): boolean {
-  return typeof e.eventId === "string" && typeof e.sessionId === "string" && typeof e.objectiveId === "string";
-}
-
-function hasTimeKindAndPayload(e: Record<string, unknown>): boolean {
-  const timed = typeof e.tsMs === "number" && Number.isFinite(e.tsMs);
-  return timed && isEventKind(e.kind) && typeof e.payload === "object" && e.payload !== null;
-}
-
-/** Reads exported JSON back into events; rejects anything that is not an event list. */
-export function parseEvents(raw: unknown): AnySessionEvent[] {
-  if (!Array.isArray(raw)) throw new Error("events must be an array");
-  return raw.map((item, index) => {
-    if (typeof item !== "object" || item === null) throw new Error(`event ${index} is not an object`);
-    const e = item as Record<string, unknown>;
-    if (!hasIds(e) || !hasTimeKindAndPayload(e)) throw new Error(`event ${index} does not match the event contract`);
-    return e as unknown as AnySessionEvent;
-  });
-}

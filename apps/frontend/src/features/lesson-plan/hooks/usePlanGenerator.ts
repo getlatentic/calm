@@ -13,7 +13,7 @@ import type { FormValues } from "../schemas";
 
 
 /** What a plan is generated from: the lesson, and the teacher it is for. */
-export type GenerateRequest = Pick<FormValues, "session_id" | "teacher_id">;
+type GenerateRequest = Pick<FormValues, "session_id" | "teacher_id">;
 
 type CurriculumObjectiveRef = {
   curriculum_objective_id: string;

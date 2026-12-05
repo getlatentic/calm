@@ -44,7 +44,7 @@ export function featureVector(f: GazeFeatures): FeatureVector {
   ];
 }
 
-export function sigmoid(z: number): number {
+function sigmoid(z: number): number {
   return 1 / (1 + Math.exp(-z));
 }
 

@@ -5,7 +5,7 @@ import { runSucceeded } from "./conditionRuns";
 /** Conditions whose pack has a dedicated researcher preview route. */
 const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 
-export type BadgeVariant = "default" | "destructive" | "secondary" | "success";
+type BadgeVariant = "default" | "destructive" | "secondary" | "success";
 
 export type ConditionGridRow = {
   artefactId: null | string;

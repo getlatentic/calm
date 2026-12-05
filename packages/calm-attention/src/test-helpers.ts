@@ -1,8 +1,8 @@
 import type { ApprovedCatalog } from "./catalog";
 import type { AnySessionEvent, EventKind, EventPayloads, ProbeOrigin } from "./events";
 
-export const OBJECTIVE = "obj-compare-fractions";
-export const SESSION = "session-test";
+const OBJECTIVE = "obj-compare-fractions";
+const SESSION = "session-test";
 
 type Options = {
   eventId?: string;

@@ -1,13 +1,10 @@
 import { apiFetch } from "@/shared/api/client";
 
-/** Discrete self-report scale for survey signals (legacy 3-bucket). */
-export type SignalLevel = "high" | "low" | "medium";
-
 /** Canonical 1-5 survey answer (learner-model spec: values in {1..5}). */
 export type SurveyScale = 1 | 2 | 3 | 4 | 5;
 
 /** One MCQ item served to the student (stem + options only — no answer/tags). */
-export type ExitAssessmentItem = {
+type ExitAssessmentItem = {
   difficulty?: null | string;
   item_id: string;
   options: Record<string, string>;
@@ -31,20 +28,20 @@ export type ExitAssessmentQuestions = {
 };
 
 /** One MCQ answer: the option key the student selected. */
-export type ExitAssessmentAnswer = {
+type ExitAssessmentAnswer = {
   item_id: string;
   selected_option: string;
 };
 
 /** Per-objective post-class survey: Confidence + Difficulty, 1-5. */
-export type ExitAssessmentObjectiveSurvey = {
+type ExitAssessmentObjectiveSurvey = {
   confidence?: null | SurveyScale;
   lesson_objective_id: string;
   perceived_difficulty?: null | SurveyScale;
 };
 
 /** Session-level survey: Interest + Affect, asked once for the whole session. */
-export type ExitAssessmentSessionSurvey = {
+type ExitAssessmentSessionSurvey = {
   affect?: null | SurveyScale;
   interest?: null | SurveyScale;
 };

@@ -1,6 +1,6 @@
 import type { Topic } from "@/features/self-study/api/selfStudy";
 
-export type TourOption = { detail: null | string; disabled: boolean; id: string; opening: boolean; title: string; };
+type TourOption = { detail: null | string; disabled: boolean; id: string; opening: boolean; title: string; };
 
 export type TourOptionsView = { count: number; kind: "loading"; } | { kind: "topics"; options: TourOption[] };
 

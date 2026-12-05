@@ -51,7 +51,7 @@ export function observationsOf(sessionId: string, events: readonly AnySessionEve
   });
 }
 
-export type ArmResult = {
+type ArmResult = {
   arm: string;
   /** Probability that a drift window scores above an on-task window; null for an arm with no score. */
   auc: null | number;

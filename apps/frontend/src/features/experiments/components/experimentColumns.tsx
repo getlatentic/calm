@@ -20,7 +20,7 @@ const join = (parts: (null | string | undefined)[]) =>
     .join(" · ") || "—";
 
 /** Where an experiment stands: ended, or its run status and which hypotheses can run. */
-export function experimentState(experiment: ExperimentSummary): string {
+function experimentState(experiment: ExperimentSummary): string {
   if (experiment.lifecycle_status === "ended") return "Ended";
   const ready = [
     experiment.readiness.h1_ready ? "H1 ready" : null,

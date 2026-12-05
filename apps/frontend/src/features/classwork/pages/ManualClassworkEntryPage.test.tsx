@@ -11,7 +11,6 @@ const api = vi.hoisted(() => ({
   fetchClassworkContext: vi.fn(),
   createExperimentManualClasswork: vi.fn(),
   deriveMisconceptions: vi.fn(),
-  fetchClassworkCoverage: vi.fn(),
 }));
 vi.mock("../api/manualClasswork", () => api);
 vi.mock("@/shared/router", () => ({

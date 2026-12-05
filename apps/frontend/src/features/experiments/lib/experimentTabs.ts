@@ -89,7 +89,7 @@ export function tabsFor(isEnded: boolean): Tab[] {
  * current path matches one of these, the breadcrumb's trailing crumb shows the
  * label and the tab bar shows no active tab.
  */
-export const PREVIEW_ROUTE_LABEL: Record<string, string> = {
+const PREVIEW_ROUTE_LABEL: Record<string, string> = {
   "/lesson-plan": "Lesson plan",
   "/assessment": "Exit assessment",
   "/c0": "C0 pack",

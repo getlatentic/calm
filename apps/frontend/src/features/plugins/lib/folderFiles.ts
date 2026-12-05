@@ -2,7 +2,7 @@ import type { PluginFiles } from "../types";
 
 /** What the API takes: at most this many files, and this many bytes of text in all. */
 export const MAX_FILES = 200;
-export const MAX_BYTES = 1_000_000;
+const MAX_BYTES = 1_000_000;
 
 const SKIPPED = /(^|\/)(\.[^/]+|node_modules)(\/|$)/;
 
