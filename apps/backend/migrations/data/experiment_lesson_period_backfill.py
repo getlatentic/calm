@@ -12,7 +12,7 @@ migration adds the column and BEFORE the ``(workspace, lesson_period_id)`` uniqu
 constraint is created (the constraint addition would otherwise allow duplicate
 NULLs to slip the intended one-experiment-per-lesson rule).
 
-Invocation: see ``scripts/seed_experiment_lesson_period.py``.
+Invocation: see ``scripts/seeds/seed_experiment_lesson_period.py``.
 """
 
 from __future__ import annotations

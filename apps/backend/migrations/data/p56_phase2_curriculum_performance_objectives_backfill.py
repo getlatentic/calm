@@ -20,7 +20,7 @@ This function:
    ``plan_version_objectives.curriculum_objective_id`` against the new
    table — proves the composite FK that lands next is safe.
 
-Invocation: see ``scripts/seed_curriculum_performance_objectives.py``.
+Invocation: see ``scripts/seeds/seed_curriculum_performance_objectives.py``.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 The copy of the raters' Drive folder: the instrument they were actually given, one
 document per assignment per rater, in delivery order. The `.docx` files are not committed:
-`scripts/fetch_datasets.py --experiments` fetches them from the ratings dataset on the Hub at
+`scripts/seeds/fetch_datasets.py --experiments` fetches them from the ratings dataset on the Hub at
 the revision `dataset/datasets.lock.json` pins, and checks every file's SHA-256.
 
 ## Which builds these are

@@ -12,7 +12,7 @@ The CALM study as a package: its design, the worksheets its raters read, and the
 uv add calm-study               # the harness-comparison arms need calm-study[frameworks]
 ```
 
-The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `experiments/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/experiments`, which `scripts/fetch_datasets.py --experiments` fills.
+The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `experiments/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/experiments`, which `scripts/seeds/fetch_datasets.py --experiments` fills.
 
 ```bash
 cd apps/backend

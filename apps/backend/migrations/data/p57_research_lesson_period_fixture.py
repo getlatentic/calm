@@ -20,7 +20,7 @@ a database that already has the fixture is a no-op. The 5 outlier rows are
 repointed only when their ``session_id`` matches the curriculum-side literal;
 rows already pointing at a UUID are left alone.
 
-Invocation: see ``scripts/seed_research_lesson_period_fixture.py``.
+Invocation: see ``scripts/seeds/seed_research_lesson_period_fixture.py``.
 """
 
 from __future__ import annotations

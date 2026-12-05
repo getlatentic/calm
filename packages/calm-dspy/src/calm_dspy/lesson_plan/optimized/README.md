@@ -16,7 +16,7 @@ few-shot demos) saved via `dspy.Module.save(...)` as JSON state, and loaded into
   run that produced the artifact above.
 - `whole_lesson_gepa_nolinkage.json` — **the bundled default** when
   `use_optimized_program=True`. Derived from the raw artifact by
-  `scripts/build_nolinkage_optimized_program.py`: it neutralises a grounded
+  `scripts/research/build_nolinkage_optimized_program.py`: it neutralises a grounded
   worksheet demonstration GEPA had frozen into its instructions (which
   hallucinated "distribute a worksheet" on cold-start — confirmed by ablation)
   and appends an explicit no-linkage grounding rule. Re-run that script after

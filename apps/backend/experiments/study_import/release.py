@@ -1,6 +1,6 @@
 """The published study this code imports: the two experiment datasets as the lock pins them.
 
-``scripts/fetch_datasets.py --experiments`` puts both datasets in the mirror,
+``scripts/seeds/fetch_datasets.py --experiments`` puts both datasets in the mirror,
 ``dataset/hub/<name>/``, and checks every file against its ``PROVENANCE.json``. The import
 reads them there, after checking that each ``PROVENANCE.json`` is the one the lock pins, so a
 study is imported from the pinned release or not at all. The importer is pinned too, by a
@@ -17,7 +17,7 @@ from app.config import BACKEND_DIR
 from experiments.dataset_lock import MIRROR, PROVENANCE, Pinned, load_lock
 from experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMismatchError
 
-FETCH = "PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments"
+FETCH = "PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments"
 
 
 class StudyDataMissingError(DatasetMismatchError):

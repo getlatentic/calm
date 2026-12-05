@@ -2,7 +2,7 @@
 # the Hub. See experiments/README.md, "Runs".
 /*/
 # The study's Part 1 run and its reports come from the alignment-ratings dataset on the Hub, through
-# scripts/fetch_datasets.py --experiments.
+# scripts/seeds/fetch_datasets.py --experiments.
 /DIAGNOSTIC-V4-RESULTS.md
 /FINAL-ANALYSIS*.md
 /HTML-INSTRUCTION-RESULTS.md
