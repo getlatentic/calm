@@ -11,14 +11,14 @@
  *     npx cypress run --spec cypress/e2e/sign_in.cy.ts
  */
 
-import { api, env } from "../support/stack";
+import { api, env, required } from "../support/stack";
 
 const MOCK_GOOGLE = () => env("MOCK_GOOGLE_URL", "http://localhost:8080");
 
-type Person = { sub: string; email: string; name: string; verified?: boolean };
+type Person = { email: string; name: string; sub: string; verified?: boolean };
 type WorkspaceSummary = { id: string };
 type Teaching = { classes: { class_id: string }[] };
-type SignInCard = { username: string; password: string };
+type SignInCard = { password: string; username: string };
 
 /** A person nobody has signed in as yet, so each run starts as a stranger to CALM. */
 const newPerson = (): Person => {
@@ -33,7 +33,7 @@ const signInAtGoogle = (person: Person) => {
     // Filled through the DOM: Cypress cannot log this form's textarea, whose placeholder has
     // line breaks, across origins.
     cy.document({ log: false }).then((doc) => {
-      const form = doc.querySelector("form") as HTMLFormElement;
+      const form = required(doc.querySelector("form"), "the sign-in form");
       (form.elements.namedItem("username") as HTMLInputElement).value = sub;
       (form.elements.namedItem("claims") as HTMLTextAreaElement).value = JSON.stringify({
         email,

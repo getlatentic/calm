@@ -1,4 +1,5 @@
 import type { Interaction } from "../data/interactions";
+
 import { fitViewportToContent } from "./fit-viewport";
 import { maskedRegions, preparePage } from "./prepare-page";
 import { sessionFor } from "./role-context";
@@ -15,7 +16,9 @@ export function defineInteractionTests(interactions: readonly Interaction[]): vo
         await page.goto(path);
         await preparePage(page);
         await runSteps(page, steps, async (state, fit) => {
-          if (fit) await fitViewportToContent(page);
+          if (fit) {
+            await fitViewportToContent(page);
+          }
           await expect(page).toHaveScreenshot(snapshotName(role, path, `${name}-${state}`), {
             mask: maskedRegions(page),
           });

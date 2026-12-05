@@ -20,3 +20,4 @@ packages/calm-dspy/src/**/*.json
 packages/calm-dspy/tests/**/*.json
 integrations/codex/lpcg/skills
 **/.import_linter_cache
+apps/frontend/public/mediapipe

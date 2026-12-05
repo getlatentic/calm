@@ -10,7 +10,9 @@ const candidates = [
   path.join(root, "../../node_modules/webgazer/dist/mediapipe/face_mesh"),
 ];
 const source = candidates.find((candidate) => existsSync(candidate));
-if (source === undefined) throw new Error("WebGazer's MediaPipe files are missing; run npm install");
+if (source === undefined) {
+  throw new Error("WebGazer's MediaPipe files are missing; run npm install");
+}
 const target = path.join(root, "public/mediapipe/face_mesh");
 mkdirSync(target, { recursive: true });
 cpSync(source, target, { recursive: true });

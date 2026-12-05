@@ -1,7 +1,7 @@
 import { ROUTES } from "./data/routes";
 import { TOLERANCES } from "./data/tolerances";
-import { maskedRegions, preparePage } from "./helpers/prepare-page";
 import { fitViewportToContent } from "./helpers/fit-viewport";
+import { maskedRegions, preparePage } from "./helpers/prepare-page";
 import { sessionFor } from "./helpers/role-context";
 import { ROLES } from "./helpers/roles";
 import { snapshotName } from "./helpers/snapshot-name";
