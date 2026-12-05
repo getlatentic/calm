@@ -31,3 +31,18 @@ export function Suggestions({ items, onPick }: { items: { id: string; label: str
     </div>
   );
 }
+
+/** One thing said in the chat, with whatever follows it kept close. */
+export function Exchange({ children }: { children: ReactNode }) {
+  return <div className="grid gap-2">{children}</div>;
+}
+
+/** One entry of the timeline, spaced from the next. */
+export function TimelineItem({ children }: { children: ReactNode }) {
+  return <div className="grid gap-3.5">{children}</div>;
+}
+
+/** An answer's formatted text. */
+export function Prose({ children }: { children: ReactNode }) {
+  return <div className="prose prose-sm max-w-none text-ink">{children}</div>;
+}

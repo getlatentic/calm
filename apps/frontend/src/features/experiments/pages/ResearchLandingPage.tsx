@@ -10,11 +10,14 @@ import { Link } from "@/shared/router";
 import { INVESTIGATION_COLUMNS } from "../components/investigationColumns";
 import { useInvestigationPage, usePublishedStudy } from "../hooks/useInvestigations";
 
+const STUDY_MISSING_LEDE = "The MSc study is not loaded: its experiment data was not fetched on this server.";
+
 /** Research home: every study, running ones first, a page at a time. A study is what you open. */
 export function ResearchLandingPage() {
   const { query, page, setPage } = useInvestigationPage();
   const studyMissing = usePublishedStudy().data?.imported === false;
   const total = query.data?.total ?? 0;
+  const lede = studyMissing ? STUDY_MISSING_LEDE : undefined;
   const view = tableView(
     { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
     { empty: "No studies yet.", error: "The studies did not load. Refresh to try again." },
@@ -25,7 +28,7 @@ export function ResearchLandingPage() {
       header={
         <PageHeader
           title="Studies"
-          lede={studyMissing ? "The MSc study is not loaded: its experiment data was not fetched on this server." : undefined}
+          lede={lede}
           action={
             <Link href="/research/investigations/new" className={buttonVariants()}>
               New study

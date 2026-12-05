@@ -43,7 +43,7 @@ function countUp(scope: HTMLElement) {
       ease: EASE,
       scrollTrigger: { trigger: element, ...ONCE },
       onUpdate: () => {
-        element.textContent = `${value.now.toFixed(decimals)}${suffix}`;
+        Object.assign(element, { textContent: `${value.now.toFixed(decimals)}${suffix}` });
       },
     });
   });
@@ -58,7 +58,7 @@ export function useLandingMotion(scope: RefObject<HTMLElement | null>) {
   useGSAP(
     () => {
       const root = scope.current;
-      if (!root || typeof window.matchMedia !== "function") return;
+      if (!root || typeof window.matchMedia !== "function") return undefined;
       const media = gsap.matchMedia();
       media.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from("[data-hero]", {

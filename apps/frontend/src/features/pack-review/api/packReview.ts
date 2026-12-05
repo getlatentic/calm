@@ -49,9 +49,8 @@ export const listPendingPacks = (
   if (planVersionId) params.set("plan_version_id", planVersionId);
   if (status !== "pending") params.set("status", status);
   const query = params.toString();
-  return apiFetch<PackArtefact[]>(
-    `${REVIEW_PACK}/pending${query ? `?${query}` : ""}`,
-  );
+  const search = query ? `?${query}` : "";
+  return apiFetch<PackArtefact[]>(`${REVIEW_PACK}/pending${search}`);
 };
 
 /** Fetch one pack artefact (manifest + review state) by id. */

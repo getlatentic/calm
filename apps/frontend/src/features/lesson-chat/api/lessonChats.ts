@@ -51,7 +51,6 @@ export const stopLessonChat = (
 
 /** The chats about a lesson, followed and listed as the chats on content are. */
 export const lessonChatSource: ChatSource = {
-  follow: (lessonId, chatId, after, signal, onEvent) =>
-    followEvents(`${chat(lessonId, chatId)}/events`, after, signal, onEvent),
+  follow: (lessonId, chatId, ...position) => followEvents(`${chat(lessonId, chatId)}/events`, ...position),
   chatsKey: lessonChatsKey,
 };

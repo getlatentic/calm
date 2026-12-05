@@ -1,21 +1,49 @@
 import { LiveThread } from "@/features/content-chat/LiveWork";
 import { LessonConversations } from "@/features/lesson-home/components/LessonConversations";
-import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
-import { useFollowJob } from "@/shared/hooks/useFollowJob";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
-import { Link, useRouter } from "@/shared/router";
-
-import { lessonChatAsking } from "@/features/agent-chat/lib/chatPaths";
-import { makeRequest } from "@/features/lesson-chat/lib/notMade";
+import { Stack } from "@/shared/components/ui/Layout";
+import { BackLink, PageTitle } from "@/shared/components/ui/NarrowPage";
 
 import { PlanWriting } from "../components/PlanWriting";
 import { PlanWays } from "../components/PlanWays";
-import { useDraftingProgress } from "../hooks/useDraftingProgress";
-import { planPath } from "../lib/planPaths";
+import { useMakePlan } from "../hooks/useMakePlan";
 
-/** The job that drafts a lesson's plan, as the server names its kind. */
-const DRAFT_KIND = "lesson_plans.generate";
+type MakePlan = ReturnType<typeof useMakePlan>;
+
+/** The agent at work while it drafts; the lesson's chats otherwise. */
+function MakePlanAgent({ make, lessonPeriodId }: { make: MakePlan; lessonPeriodId: string }) {
+  if (make.drafting) return <LiveThread events={make.lines} />;
+  return <LessonConversations lessonPeriodId={lessonPeriodId} />;
+}
+
+/** The ways to make the lesson's plan, under the page's title. */
+function PlanChoices({
+  lessonPeriodId,
+  onGenerate,
+}: {
+  lessonPeriodId: string;
+  onGenerate: () => void;
+}) {
+  return (
+    <Stack gap={5}>
+      <BackLink href={`/app/lessons/${lessonPeriodId}`} size="xs">
+        ‹ Overview
+      </BackLink>
+      <PageTitle
+        title="Make the lesson plan"
+        subtitle="You read and approve it before any material is made."
+      />
+      <PlanWays lessonPeriodId={lessonPeriodId} onGenerate={onGenerate} />
+    </Stack>
+  );
+}
+
+/** The plan as written so far while the agent drafts; the ways to make one otherwise. */
+function MakePlanMain({ make, lessonPeriodId }: { make: MakePlan; lessonPeriodId: string }) {
+  if (make.drafting) return <PlanWriting title={make.planTitle} outline={make.outline} />;
+  return <PlanChoices lessonPeriodId={lessonPeriodId} onGenerate={make.start} />;
+}
 
 /**
  * Where a lesson's plan is made: the agent writes it, or the teacher imports, writes or reuses one.
@@ -24,48 +52,12 @@ const DRAFT_KIND = "lesson_plans.generate";
  * it runs.
  */
 export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
-  const router = useRouter();
-  const { lesson } = useLessonHome(lessonPeriodId);
-  // The server's job for this lesson's draft outlives the page; the page follows it.
-  const draft = useFollowJob(DRAFT_KIND, `lesson:${lessonPeriodId}`, (job) => {
-    const planId = job?.result?.plan_id;
-    if (job?.state === "succeeded" && typeof planId === "string") router.replace(planPath(planId));
-  });
-  const drafting = draft.running;
-  const { lines, outline } = useDraftingProgress(lessonPeriodId, drafting);
-
-  // The agent writes the plan in the lesson's chat, like every other material.
-  const start = () => router.push(lessonChatAsking(lessonPeriodId, makeRequest("Lesson plan")));
-
-  const agent = drafting ? (
-    <LiveThread events={lines} />
-  ) : (
-    <LessonConversations lessonPeriodId={lessonPeriodId} />
-  );
+  const make = useMakePlan(lessonPeriodId);
+  const agent = <MakePlanAgent make={make} lessonPeriodId={lessonPeriodId} />;
 
   return (
     <WorkspacePage panel={<RightPanel needs={[]} agent={agent} />}>
-      {drafting ? (
-        <PlanWriting title={lesson?.title ?? "Lesson plan"} outline={outline} />
-      ) : (
-        <div className="flex flex-col gap-5">
-          <Link
-            href={`/app/lessons/${lessonPeriodId}`}
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            ‹ Overview
-          </Link>
-          <header className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold text-foreground">
-              Make the lesson plan
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              You read and approve it before any material is made.
-            </p>
-          </header>
-          <PlanWays lessonPeriodId={lessonPeriodId} onGenerate={start} />
-        </div>
-      )}
+      <MakePlanMain make={make} lessonPeriodId={lessonPeriodId} />
     </WorkspacePage>
   );
 }

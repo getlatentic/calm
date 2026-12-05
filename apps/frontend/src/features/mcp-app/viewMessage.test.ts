@@ -77,7 +77,7 @@ describe("deliverComment", () => {
 
   it("says yes when the chat of the content takes it", () => {
     const take = (event: Event) => {
-      (event as CustomEvent<ViewComment>).detail.taken = true;
+      Object.assign((event as CustomEvent<ViewComment>).detail, { taken: true });
     };
     window.addEventListener(COMMENT_EVENT, take);
 

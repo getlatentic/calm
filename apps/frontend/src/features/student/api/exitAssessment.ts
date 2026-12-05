@@ -128,8 +128,7 @@ export type AssessmentStatusRow = {
 /** Which of the given lessons have an assessment that's been released to students. */
 export const listAssessmentStatus = (planVersionIds: string[]) => {
   if (planVersionIds.length === 0) return Promise.resolve<AssessmentStatusRow[]>([]);
-  const params = new URLSearchParams();
-  for (const id of planVersionIds) params.append("plan_version_ids", id);
+  const params = new URLSearchParams(planVersionIds.map((id) => ["plan_version_ids", id]));
   return apiFetch<AssessmentStatusRow[]>(`${EXIT}/status?${params.toString()}`);
 };
 

@@ -1,11 +1,14 @@
 import { Link } from "@/shared/router";
 
 import { buttonVariants, Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 
+import { ErrorNote } from "./ExperimentText";
+import { GateCard, GateText } from "./GateCard";
 import type { ExperimentSummary } from "../lib/experiments";
+import { assertNever } from "../lib/assertNever";
+import { resolveLessonNoteGate } from "../lib/teacherGates";
 
 /**
  * The step between the accepted plan and the class revision note: the teacher creates the
@@ -13,50 +16,39 @@ import type { ExperimentSummary } from "../lib/experiments";
  * The class revision note is grounded in the accepted note, so it waits for this.
  */
 export function ExperimentLessonNoteGate({ experiment }: { experiment: ExperimentSummary }) {
-  const readiness = experiment.readiness;
-  const planVersionId = experiment.plan_version_id;
-  const create = useGenerateContent(planVersionId, "lesson-note");
-  const noteId = readiness.lesson_note_artefact_id;
+  const create = useGenerateContent(experiment.plan_version_id, "lesson-note");
+  const view = resolveLessonNoteGate(experiment);
+  const createLabel = create.isPending ? "Writing the lesson note…" : "Create the lesson note";
 
-  if (!planVersionId || !experiment.baseline_approved_by || readiness.lesson_note_approved) {
-    return null;
+  switch (view.kind) {
+    case "hidden":
+      return null;
+    case "create":
+      return (
+        <GateCard tone="warning" eyebrowTone="warning" eyebrow="Lesson note · ready to create">
+          <GateText>
+            Create the note for each step of your accepted plan. You&apos;ll review and accept it
+            next; the class revision note is built from it.
+          </GateText>
+          {create.isError && <ErrorNote>Couldn&apos;t create it — please try again.</ErrorNote>}
+          <Button isLoading={create.isPending} onClick={() => create.create({})}>
+            {createLabel}
+          </Button>
+        </GateCard>
+      );
+    case "review":
+      return (
+        <GateCard tone="warning" eyebrowTone="warning" eyebrow="Lesson note · awaiting you">
+          <GateText>
+            Read the note for each step, refine it if you&apos;d like, and accept it when you&apos;re
+            satisfied.
+          </GateText>
+          <Link href={`/app/content/${view.noteId}`} className={buttonVariants()}>
+            Review the lesson note →
+          </Link>
+        </GateCard>
+      );
+    default:
+      return assertNever(view);
   }
-
-  if (!noteId) {
-    return (
-      <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
-          Lesson note · ready to create
-        </p>
-        <p className="text-sm text-foreground">
-          Create the note for each step of your accepted plan. You&apos;ll review and accept it
-          next; the class revision note is built from it.
-        </p>
-        {create.isError ? (
-          <p className="text-sm text-destructive">Couldn&apos;t create it — please try again.</p>
-        ) : null}
-        <Button isLoading={create.isPending} onClick={() => create.create({})}>
-          {create.isPending ? "Writing the lesson note…" : "Create the lesson note"}
-        </Button>
-      </CardContent></Card>
-    );
-  }
-
-  return (
-    <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
-        Lesson note · awaiting you
-      </p>
-      <p className="text-sm text-foreground">
-        Read the note for each step, refine it if you&apos;d like, and accept it when you&apos;re
-        satisfied.
-      </p>
-      <Link
-        href={`/app/content/${noteId}`}
-        className={buttonVariants()}
-      >
-        Review the lesson note →
-      </Link>
-    </CardContent></Card>
-  );
 }

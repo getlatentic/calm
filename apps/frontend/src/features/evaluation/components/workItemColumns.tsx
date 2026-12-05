@@ -7,6 +7,21 @@ import { Link } from "@/shared/router";
 import { WORK_KIND_LABEL, workItemHref } from "../services/workItems";
 import type { WorkItem } from "../types";
 
+function StatusBadge({ done }: { done: boolean }) {
+  const variant = done ? "success" : "outline";
+  const label = done ? "Completed" : "To rate";
+  return <Badge variant={variant}>{label}</Badge>;
+}
+
+function OpenLink({ item }: { item: WorkItem }) {
+  const label = item.done ? "Review" : "Open";
+  return (
+    <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={workItemHref(item)}>
+      {label}
+    </Link>
+  );
+}
+
 /** The rater's queue columns; each row opens its item. */
 export const WORK_ITEM_COLUMNS: ColumnDef<WorkItem>[] = [
   { id: "item", header: "Item", meta: { className: "max-w-sm", cellClassName: "font-medium text-foreground" }, cell: ({ row }) => row.original.label },
@@ -14,17 +29,11 @@ export const WORK_ITEM_COLUMNS: ColumnDef<WorkItem>[] = [
   {
     id: "status",
     header: "Status",
-    cell: ({ row }) => (
-      <Badge variant={row.original.done ? "success" : "outline"}>{row.original.done ? "Completed" : "To rate"}</Badge>
-    ),
+    cell: ({ row }) => <StatusBadge done={row.original.done} />,
   },
   {
     id: "open",
     meta: { className: "text-right" },
-    cell: ({ row }) => (
-      <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={workItemHref(row.original)}>
-        {row.original.done ? "Review" : "Open"}
-      </Link>
-    ),
+    cell: ({ row }) => <OpenLink item={row.original} />,
   },
 ];

@@ -13,6 +13,7 @@ import { Link } from "@/shared/router";
 import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
 
 import type { Idea } from "../lib/homeIdeas";
+import { HomeSection } from "./HomeParts";
 import { MakingIcon } from "./makingIcon";
 
 /**
@@ -37,17 +38,7 @@ export function IdeaList({
     leave(idea.href);
   };
   return (
-    <section
-      data-home="ideas"
-      aria-labelledby="ideas-heading"
-      className="flex flex-col gap-2"
-    >
-      <h2
-        id="ideas-heading"
-        className="text-sm font-medium text-muted-foreground"
-      >
-        From your scheme of work
-      </h2>
+    <HomeSection name="ideas" heading="From your scheme of work">
       <ItemGroup className="gap-1">
         {ideas.map((idea) => (
           <Item
@@ -63,14 +54,14 @@ export function IdeaList({
               <ItemTitle>{idea.title}</ItemTitle>
               <ItemDescription>{idea.detail}</ItemDescription>
             </ItemContent>
-            {idea.thisWeek ? (
+            {idea.thisWeek && (
               <ItemActions className="max-sm:hidden">
                 <Badge variant="secondary">This week</Badge>
               </ItemActions>
-            ) : null}
+            )}
           </Item>
         ))}
       </ItemGroup>
-    </section>
+    </HomeSection>
   );
 }

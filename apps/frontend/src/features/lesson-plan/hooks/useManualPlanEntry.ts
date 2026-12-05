@@ -1,7 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { approveLessonPlan } from "@/features/content/api/content";
-
 import {
   createManualExperimentPlan,
   createManualPlan,
@@ -39,13 +37,5 @@ export function useCreateExperimentManualPlan() {
         input.sessionPlan,
         input.originalDocumentAttachmentId,
       ),
-  });
-}
-
-/** Freeze the plan the teacher just entered; they add their own classwork, so no class test. */
-export function useApprovePlan() {
-  return useMutation({
-    mutationFn: (input: { versionId: string }) =>
-      approveLessonPlan(input.versionId),
   });
 }

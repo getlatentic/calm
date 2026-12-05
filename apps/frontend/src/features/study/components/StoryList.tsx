@@ -1,10 +1,14 @@
+import type { ReactNode } from "react";
+
+import { assertNever } from "@/shared/lib/assertNever";
 import { Section } from "@/shared/components/site/Section";
 import { Link } from "@/shared/router";
 
 import { useStudyStories } from "../hooks/useStudyStories";
 import type { StudyStory } from "../types";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+
+import { CardGrid, ErrorNote, LinkedCard, MutedNote } from "./StudyParts";
 
 function place(story: StudyStory): string {
   return [story.term, story.week != null ? `Week ${story.week}` : null]
@@ -12,22 +16,30 @@ function place(story: StudyStory): string {
     .join(" · ");
 }
 
+function StoryLink({ experimentId, children }: { experimentId: string; children: ReactNode }) {
+  return (
+    <Link href={`/study/stories/${experimentId}`} className="group block h-full no-underline">
+      {children}
+    </Link>
+  );
+}
+
+function StoryPlace({ children }: { children: ReactNode }) {
+  return <span className="block text-xs text-muted-foreground">{children}</span>;
+}
+
+function StoryTitle({ children }: { children: ReactNode }) {
+  return <span className="mt-1 block font-semibold text-foreground">{children}</span>;
+}
+
 function StoryCard({ story }: { story: StudyStory }) {
   return (
-    <Link
-      href={`/study/stories/${story.experiment_id}`}
-      className="group block h-full no-underline"
-    >
-      <Card
-    size="sm"
-    className="h-full transition-colors group-hover:border-primary"
-  ><CardContent>
-        <span className="block text-xs text-muted-foreground">{place(story)}</span>
-        <span className="mt-1 block font-semibold text-foreground">
-          {story.lesson_title}
-        </span>
-      </CardContent></Card>
-    </Link>
+    <StoryLink experimentId={story.experiment_id}>
+      <LinkedCard>
+        <StoryPlace>{place(story)}</StoryPlace>
+        <StoryTitle>{story.lesson_title}</StoryTitle>
+      </LinkedCard>
+    </StoryLink>
   );
 }
 
@@ -37,25 +49,21 @@ function Stories() {
     case "loading":
       return <ContentSkeleton label="Loading" />;
     case "error":
-      return (
-        <p className="text-sm text-destructive">
-          The stories didn&apos;t load. Refresh to try again.
-        </p>
-      );
+      return <ErrorNote>The stories didn&apos;t load. Refresh to try again.</ErrorNote>;
     case "empty":
-      return (
-        <p className="text-sm text-muted-foreground">No stories are published yet.</p>
-      );
+      return <MutedNote>No stories are published yet.</MutedNote>;
     case "list":
       return (
-        <ul className="grid gap-4 md:grid-cols-3">
+        <CardGrid columns={3}>
           {view.stories.map((story) => (
             <li key={story.experiment_id}>
               <StoryCard story={story} />
             </li>
           ))}
-        </ul>
+        </CardGrid>
       );
+    default:
+      return assertNever(view);
   }
 }
 

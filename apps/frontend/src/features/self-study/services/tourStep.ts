@@ -3,7 +3,7 @@ import type { SessionState } from "@calm/attention";
 /** The tour's two tips: the panel once focus support is on, then the first check-in. */
 export type TourStep = "panel" | "checkin";
 
-export interface TourProgress {
+export type TourProgress = {
   guided: boolean;
   dismissed: ReadonlySet<TourStep>;
   chatOpen: boolean;

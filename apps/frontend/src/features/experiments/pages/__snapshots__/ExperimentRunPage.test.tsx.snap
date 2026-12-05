@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws an ended experiment and a running one > ended 1`] = `
+<div>
+  <p
+    class="py-6 text-muted-foreground text-sm"
+  >
+    Nothing runs on an ended experiment.
+  </p>
+</div>
+`;
+
+exports[`draws an ended experiment and a running one > running 1`] = `
+<div>
+  <div
+    class="py-6 space-y-4"
+  >
+    <p
+      class="text-muted-foreground text-sm"
+    >
+      A dry run with a synthetic teacher, class and raters. It streams on Live; ratings land on Results.
+    </p>
+    <div
+      data-stub="panel"
+    />
+  </div>
+</div>
+`;

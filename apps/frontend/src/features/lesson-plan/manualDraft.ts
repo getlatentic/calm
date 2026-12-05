@@ -78,6 +78,10 @@ export function emptyManualPlanDraft(): ManualPlanDraft {
 
 type Block = Record<string, unknown>;
 
+export function lessonObjectiveId(index: number): string {
+  return `lop${String(index).padStart(2, "0")}`;
+}
+
 function coreBlocks(objective: ObjectiveDraft, index: number): Block[] {
   const blocks: Block[] = [
     {
@@ -105,10 +109,6 @@ function coreBlocks(objective: ObjectiveDraft, index: number): Block[] {
   return blocks;
 }
 
-export function lessonObjectiveId(index: number): string {
-  return `lop${String(index).padStart(2, "0")}`;
-}
-
 /** The instructional_type the schema requires for a core step, derived from its
  *  blocks: concept = explanation only; procedure/representation also carry a
  *  worked example, so they are explain_example_practice. */
@@ -116,57 +116,52 @@ function coreInstructionalType(kcType: KcType): string {
   return kcType === "concept" ? "explain_only" : "explain_example_practice";
 }
 
-/** Assemble the draft into the SessionPlan-content payload the backend validates. */
-export function buildManualSessionPlanContent(
-  draft: ManualPlanDraft,
+function lessonObjectiveOf(
+  objective: ObjectiveDraft,
+  order: number,
   curriculumById: Map<string, CurriculumObjectiveOption>,
-): Record<string, unknown> {
-  const lessonObjectives = draft.objectives.map((objective, position) => {
-    const order = position + 1;
-    const curriculum = curriculumById.get(objective.curriculumObjectiveId);
-    return {
-      lesson_objective_id: lessonObjectiveId(order),
-      objective_text: objective.objectiveText,
-      objective_order: order,
-      curriculum_objective_id: objective.curriculumObjectiveId,
-      curriculum_objective_text:
-        curriculum?.objective_text ?? objective.objectiveText,
-      kc_type: objective.kcType,
-      kc_focus: objective.kcFocus,
-    };
-  });
+) {
+  const curriculum = curriculumById.get(objective.curriculumObjectiveId);
+  return {
+    lesson_objective_id: lessonObjectiveId(order),
+    objective_text: objective.objectiveText,
+    objective_order: order,
+    curriculum_objective_id: objective.curriculumObjectiveId,
+    curriculum_objective_text:
+      curriculum?.objective_text ?? objective.objectiveText,
+    kc_type: objective.kcType,
+    kc_focus: objective.kcFocus,
+  };
+}
 
-  const coreSteps = draft.objectives.map((objective, position) => {
-    const order = position + 1;
-    return {
-      step_id: `step-core-${order}`,
-      step_kind: "core",
-      kc_type: objective.kcType,
-      instructional_type: coreInstructionalType(objective.kcType),
-      lesson_objective_id: lessonObjectiveId(order),
-      title: objective.objectiveText || `Objective ${order}`,
-      content:
-        objective.explanation ||
-        objective.objectiveText ||
-        `Objective ${order}`,
-      estimated_minutes: 10,
-      blocks: coreBlocks(objective, order),
-      activities: [],
-    };
-  });
+function coreStepOf(objective: ObjectiveDraft, order: number) {
+  return {
+    step_id: `step-core-${order}`,
+    step_kind: "core",
+    kc_type: objective.kcType,
+    instructional_type: coreInstructionalType(objective.kcType),
+    lesson_objective_id: lessonObjectiveId(order),
+    title: objective.objectiveText || `Objective ${order}`,
+    content:
+      objective.explanation || objective.objectiveText || `Objective ${order}`,
+    estimated_minutes: 10,
+    blocks: coreBlocks(objective, order),
+    activities: [],
+  };
+}
 
-  const evaluationBlocks = draft.objectives.map((objective, position) => {
-    const order = position + 1;
-    return {
-      id: `blk-eval-pr-${order}`,
-      type: "practice",
-      question: objective.practice.question,
-      answer: objective.practice.answer,
-      lesson_objective_id: lessonObjectiveId(order),
-    };
-  });
+function evaluationBlockOf(objective: ObjectiveDraft, order: number) {
+  return {
+    id: `blk-eval-pr-${order}`,
+    type: "practice",
+    question: objective.practice.question,
+    answer: objective.practice.answer,
+    lesson_objective_id: lessonObjectiveId(order),
+  };
+}
 
-  const steps = [
+function stepsOf(draft: ManualPlanDraft) {
+  return [
     {
       step_id: "step-intro",
       step_kind: "intro",
@@ -176,7 +171,9 @@ export function buildManualSessionPlanContent(
       blocks: [],
       activities: [],
     },
-    ...coreSteps,
+    ...draft.objectives.map((objective, position) =>
+      coreStepOf(objective, position + 1),
+    ),
     {
       step_id: "step-evaluation",
       step_kind: "evaluation",
@@ -184,14 +181,24 @@ export function buildManualSessionPlanContent(
       title: "Evaluation",
       content: draft.evaluationSummary,
       estimated_minutes: 10,
-      blocks: evaluationBlocks,
+      blocks: draft.objectives.map((objective, position) =>
+        evaluationBlockOf(objective, position + 1),
+      ),
       activities: [],
     },
   ];
+}
 
+/** Assemble the draft into the SessionPlan-content payload the backend validates. */
+export function buildManualSessionPlanContent(
+  draft: ManualPlanDraft,
+  curriculumById: Map<string, CurriculumObjectiveOption>,
+): Record<string, unknown> {
   return {
-    lesson_plan_objectives: lessonObjectives,
-    steps,
+    lesson_plan_objectives: draft.objectives.map((objective, position) =>
+      lessonObjectiveOf(objective, position + 1, curriculumById),
+    ),
+    steps: stepsOf(draft),
     misconceptions: draft.misconceptions,
     instructional_materials: draft.instructionalMaterials,
     entry_behaviour: draft.entryBehaviour,
@@ -208,13 +215,13 @@ export function manualDraftIssues(draft: ManualPlanDraft): string[] {
     const order = position + 1;
     const label = `Objective ${order}`;
     if (!objective.curriculumObjectiveId)
-      issues.push(`${label}: map it to a curriculum objective.`);
+      {issues.push(`${label}: map it to a curriculum objective.`);}
     if (!objective.objectiveText.trim())
-      issues.push(`${label}: enter the objective text.`);
+      {issues.push(`${label}: enter the objective text.`);}
     if (!objective.kcFocus.trim())
-      issues.push(`${label}: enter what it focuses on.`);
+      {issues.push(`${label}: enter what it focuses on.`);}
     if (!objective.explanation.trim())
-      issues.push(`${label}: enter an explanation.`);
+      {issues.push(`${label}: enter an explanation.`);}
     if (
       !objective.practice.question.trim() ||
       !objective.practice.answer.trim()

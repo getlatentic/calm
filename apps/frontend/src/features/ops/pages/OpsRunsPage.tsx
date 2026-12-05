@@ -6,8 +6,10 @@ import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { tableView } from "@/shared/components/data-table/tableView";
 
 import type { ExecutionRow } from "../api";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { StateFilter } from "../components/StateFilter";
 import { runColumns } from "../components/runColumns";
+import { useConfirmation } from "@/shared/hooks/useConfirmation";
 import { useOpsActions, useOpsRuns } from "../hooks/useOps";
 import { RUN_STATES } from "../services/jobStates";
 import { OpsLayout } from "./OpsLayout";
@@ -17,13 +19,14 @@ export function OpsRunsPage() {
   const [status, setStatus] = useState("all");
   const { query, page, setPage } = useOpsRuns(status);
   const { redispatch, cancel } = useOpsActions();
-  const cancelRun = (run: ExecutionRow) => {
-    if (window.confirm(`Cancel run ${run.execution_id}?`)) cancel.mutate(run.execution_id);
-  };
+  const cancellation = useConfirmation<ExecutionRow>((run) => cancel.mutate(run.execution_id));
+  const question = cancellation.item ? `Cancel run ${cancellation.item.execution_id}?` : null;
   const view = tableView(
     { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
     { empty: "No runs in this state." },
   );
+  const total = query.data?.total ?? 0;
+  const isBusy = redispatch.isPending || cancel.isPending;
   return (
     <OpsLayout
       lede="Each run generates one experiment's materials; the runner carries it out as jobs."
@@ -33,13 +36,14 @@ export function OpsRunsPage() {
         label="Experiment runs"
         columns={runColumns({
           onRedispatch: (run) => redispatch.mutate(run.execution_id),
-          onCancel: cancelRun,
-          isBusy: redispatch.isPending || cancel.isPending,
+          onCancel: cancellation.ask,
+          isBusy,
         })}
         view={view}
         getRowId={(run) => run.execution_id}
       />
-      <DataTablePager page={page} pageSize={PAGE_SIZE} total={query.data?.total ?? 0} onPage={setPage} />
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+      <ConfirmDialog question={question} onConfirm={cancellation.confirm} onDismiss={cancellation.dismiss} />
     </OpsLayout>
   );
 }

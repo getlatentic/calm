@@ -1,3 +1,4 @@
+import { EngineManifest, LessonNoteManifest, EngineContentView, ExamQuestionsView, LessonNoteView, SlideDeckView } from "@calm/react";
 import { DiagnosticItemList } from "@/features/diagnostic-review/components/DiagnosticItemList";
 import { DiagnosticPayload } from "@/features/diagnostic-review/types";
 import { PackManifestPreview } from "@/features/pack-review/components/PackManifestPreview";
@@ -11,12 +12,7 @@ import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import { McpAppView } from "@/features/mcp-app/McpAppView";
 
 import { useSpec } from "../hooks/useContent";
-import { EngineManifest, LessonNoteManifest } from "@calm/react";
 import { ContentItem } from "@/features/content/types";
-import { EngineContentView } from "@calm/react";
-import { ExamQuestionsView } from "@calm/react";
-import { LessonNoteView } from "@calm/react";
-import { SlideDeckView } from "@calm/react";
 
 /**
  * Engine-built content, in the page the engine's MCP server draws it in. The app draws it from
@@ -24,6 +20,7 @@ import { SlideDeckView } from "@calm/react";
  */
 function EngineContent({ item }: { item: ContentItem }) {
   const spec = useSpec(item.type, item.provenance.specification?.revision);
+  const specification = spec.data ?? null;
   return (
     <McpAppView
       tool="show_content"
@@ -32,7 +29,7 @@ function EngineContent({ item }: { item: ContentItem }) {
       fallback={
         <EngineContentView
           manifest={item.content as unknown as EngineManifest}
-          spec={spec.data ?? null}
+          spec={specification}
         />
       }
     />

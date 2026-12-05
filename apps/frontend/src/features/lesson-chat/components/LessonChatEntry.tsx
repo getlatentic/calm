@@ -1,5 +1,6 @@
 import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
-import { Link } from "@/shared/router";
+import { OverlineSection } from "@/shared/components/ui/Overline";
+import { RuledLink, RuledList } from "@/shared/components/ui/RuledList";
 
 import { useLessonChats } from "../hooks/useLessonChats";
 import { useNow } from "../hooks/useNow";
@@ -19,35 +20,25 @@ export function LessonChatEntry({ lessonId }: { lessonId: string }) {
   const labelOf = (contentId: string) => materials.find((m) => m.contentId === contentId)?.label;
   const recent = byRecent(chats.data ?? []).slice(0, SHOWN);
   const now = useNow();
+  const startHint = recent.length === 0 ? "Start a chat" : "Open latest";
   return (
-    <section aria-label="Lesson chats" className="flex flex-col gap-2">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
-        Whole lesson
-      </h3>
-      <ul className="flex flex-col border border-border">
+    <OverlineSection label="Lesson chats" title="Whole lesson" level="h3">
+      <RuledList>
         {recent.map((chat) => (
-          <li key={chat.chat_id} className="border-t border-border first:border-t-0">
-            <Link
-              href={lessonChatsPath(lessonId, chat.chat_id)}
-              className="flex flex-col gap-0.5 px-3 py-2.5 text-sm hover:bg-muted"
-            >
-              <span className="font-semibold text-foreground">{lessonChatName(chat)}</span>
-              <span className="text-xs text-muted-foreground">{chatSubtitle(chat, labelOf, now)}</span>
-            </Link>
-          </li>
+          <RuledLink
+            key={chat.chat_id}
+            href={lessonChatsPath(lessonId, chat.chat_id)}
+            title={lessonChatName(chat)}
+            hint={chatSubtitle(chat, labelOf, now)}
+            stacked
+          />
         ))}
-        <li className="border-t border-border first:border-t-0">
-          <Link
-            href={lessonChatsPath(lessonId)}
-            className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-muted"
-          >
-            <span className="font-semibold text-foreground">Chat about the lesson</span>
-            <span className="text-xs text-muted-foreground">
-              {recent.length === 0 ? "Start a chat" : "Open latest"}
-            </span>
-          </Link>
-        </li>
-      </ul>
-    </section>
+        <RuledLink
+          href={lessonChatsPath(lessonId)}
+          title="Chat about the lesson"
+          hint={startHint}
+        />
+      </RuledList>
+    </OverlineSection>
   );
 }

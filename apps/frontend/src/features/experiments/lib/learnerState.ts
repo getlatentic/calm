@@ -59,3 +59,28 @@ export function objectiveStates(snapshot: unknown): ObjectiveStateRow[] {
     .filter((entry): entry is [string, Json] => isObject(entry[1]))
     .map(([objectiveId, state]) => fromStudyState(objectiveId, state));
 }
+
+const NO_VALUE = "—";
+
+export type LearnerStateTableRow = {
+  objectiveId: string;
+  objective: string;
+  band: string;
+  evidence: string;
+  misconception: string | null;
+};
+
+/** The table's rows: each objective by its text (else its id), with a dash where nothing was kept. */
+export function learnerStateTableRows(
+  states: readonly ObjectiveStateRow[],
+  objectives: readonly { id: string; text: string }[],
+): LearnerStateTableRow[] {
+  const objectiveText = new Map(objectives.map((objective) => [objective.id, objective.text]));
+  return states.map((state) => ({
+    objectiveId: state.objectiveId,
+    objective: objectiveText.get(state.objectiveId) ?? state.objectiveId,
+    band: state.band ?? NO_VALUE,
+    evidence: state.mastery ?? NO_VALUE,
+    misconception: state.misconception,
+  }));
+}

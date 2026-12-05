@@ -44,8 +44,10 @@ export const getStudyDesign = (investigationId: string): Promise<StudyDesign> =>
 /** One change the cleaning made to the teacher's pages, and what licensed it. */
 export type Cleaning = { what: string; change: string; why: string };
 
-const text = (value: unknown): string =>
-  value == null ? "" : typeof value === "string" ? value.trim() : JSON.stringify(value);
+const text = (value: unknown): string => {
+  if (value == null) return "";
+  return typeof value === "string" ? value.trim() : JSON.stringify(value);
+};
 
 /**
  * The changes a cleaned transcript's header lists. Lessons record them under `cleaned` or

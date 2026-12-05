@@ -1,9 +1,15 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { cn } from "@/shared/lib/utils";
 
+import { barHeight } from "../lib/barHeight";
 import { BAND_FILL } from "../lib/bands";
 import { lessonShort, weekOf } from "../lib/lessonTitle";
 import type { LearnerTest } from "../types";
+import { BarValue, ScoreBarItem, ScoreBars, WeekCaption, WeekLabel, WeekLabels } from "./LearnerParts";
+
+const scoreLabel = (test: LearnerTest) => (test.correct === null ? "Taken" : test.correct);
+
+const weekLabel = (test: LearnerTest) => weekOf(test.lesson_title) ?? "·";
 
 const share = (test: LearnerTest) => (test.correct === null || !test.out_of ? null : test.correct / test.out_of);
 
@@ -16,34 +22,30 @@ export function ScoresChart({ history }: { history: LearnerTest[] }) {
         <CardDescription>Each class test, oldest first</CardDescription>
       </CardHeader>
       <CardContent>
-        <ol aria-label="Scores, oldest first" className="flex h-36 items-end gap-3 border-b pb-1">
+        <ScoreBars label="Scores, oldest first">
           {history.map((test) => {
-            const part = share(test);
+            const height = barHeight(share(test), 6);
             return (
-              <li key={`${test.lesson_period_id}-${test.taken_at}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {test.correct === null ? "Taken" : test.correct}
-                </span>
+              <ScoreBarItem key={`${test.lesson_period_id}-${test.taken_at}`}>
+                <BarValue>{scoreLabel(test)}</BarValue>
                 <span
                   aria-hidden="true"
                   className={cn("w-full max-w-10 rounded-t-sm", BAND_FILL[test.band])}
-                  style={{ height: `${Math.max(6, Math.round((part ?? 0.5) * 100))}%` }}
+                  style={{ height }}
                 />
                 <span className="sr-only">{lessonShort(test.lesson_title)}</span>
-              </li>
+              </ScoreBarItem>
             );
           })}
-        </ol>
-        <ol aria-hidden="true" className="mt-1.5 flex gap-3">
+        </ScoreBars>
+        <WeekLabels>
           {history.map((test) => (
-            <li key={`${test.lesson_period_id}-${test.taken_at}`} className="flex-1 truncate text-center text-[11px] text-muted-foreground" title={lessonShort(test.lesson_title)}>
-              {weekOf(test.lesson_title) ?? "·"}
-            </li>
+            <WeekLabel key={`${test.lesson_period_id}-${test.taken_at}`} title={lessonShort(test.lesson_title)}>
+              {weekLabel(test)}
+            </WeekLabel>
           ))}
-        </ol>
-        <p aria-hidden="true" className="mt-1 text-center text-[11px] text-muted-foreground">
-          Week
-        </p>
+        </WeekLabels>
+        <WeekCaption />
       </CardContent>
     </Card>
   );

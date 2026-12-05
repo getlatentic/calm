@@ -10,5 +10,6 @@ const TABS = [
 /** Operations' three pages: whether work is being run, the jobs, and the experiment runs. */
 export function OpsTabs() {
   const pathname = usePathname();
-  return <TabBar label="Operations" tabs={TABS.map((tab) => ({ ...tab, active: pathname === tab.href }))} />;
+  const tabs = TABS.map((tab) => ({ ...tab, active: pathname === tab.href }));
+  return <TabBar label="Operations" tabs={tabs} />;
 }

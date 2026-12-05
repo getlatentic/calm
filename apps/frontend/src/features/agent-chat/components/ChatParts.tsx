@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, CircleAlertIcon, CopyIcon, ExternalLinkIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, CopyIcon, ExternalLinkIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
@@ -6,27 +6,36 @@ import { Elapsed, WorkLog } from "@/features/content-chat/LiveWork";
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 import { ChatComposer } from "@/shared/components/chat/ChatComposer";
 import { Badge } from "@/shared/components/ui/badge";
+import { MutedText } from "@/shared/components/ui/Text";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
+import { endedFacts, madeStateText, workBar } from "../lib/cardFacts";
 import type { DraftEnd } from "../lib/chatPhase";
 import { heldAsOne } from "../lib/heldMessages";
+import {
+  Disclosure,
+  FailureBox,
+  FailureReference,
+  FailureText,
+  HeldCancelButton,
+  HeldItem,
+  HeldList,
+  MadeHeaderLayout,
+  MadeStatus,
+  MadeTitle,
+  MadeToolbar,
+  NoticeActions,
+  NoticeBody,
+  NoticeHeading,
+  NoticeIcon,
+  NoticeLayout,
+  WorkCard,
+  WorkDetails,
+  WorkProgressBar,
+  WorkTitle,
+} from "./ChatCards";
 import { AgentMessage, TeacherMessage } from "./Messages";
-
-/** A small text toggle for something folded away, such as the agent's log or a failure's reason. */
-function Disclosure({ open, onToggle, show, hide }: { open: boolean; onToggle: () => void; show: string; hide: string }) {
-  return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={onToggle}
-      className="inline-flex items-center gap-1 self-start rounded-sm text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
-    >
-      {open ? hide : show}
-      <ChevronDownIcon aria-hidden="true" className={open ? "size-3.5 rotate-180 transition-transform" : "size-3.5 transition-transform"} />
-    </button>
-  );
-}
 
 /** How far the agent has come, as a share of what it writes; none when the agent does not say. */
 export type WorkProgress = { done: number; total: number } | null;
@@ -37,45 +46,27 @@ export type WorkProgress = { done: number; total: number } | null;
  */
 export function WorkingMessage({ title, lines, progress }: { title: string; lines: ProgressLine[]; progress: WorkProgress }) {
   const [open, setOpen] = useState(false);
-  const share = progress && progress.total > 0 ? Math.min(1, progress.done / progress.total) : null;
+  const bar = workBar(progress);
+  const hasLines = lines.length > 0;
+  const toggle = () => setOpen((wasOpen) => !wasOpen);
   return (
     <AgentMessage part="steps">
-      <div className="flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3">
-        <p className="flex items-center gap-2 text-sm">
-          <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-primary" />
-          <span className="font-medium">{title}</span>
-          <span className="ml-auto text-xs text-muted-foreground">
-            <Elapsed />
-          </span>
-        </p>
-        {share !== null && progress ? (
-          <div className="flex flex-col gap-1.5">
-            <div
-              role="progressbar"
-              aria-label={title}
-              aria-valuemin={0}
-              aria-valuemax={progress.total}
-              aria-valuenow={progress.done}
-              className="h-1.5 overflow-hidden rounded-full bg-muted"
-            >
-              <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(share * 100, 4)}%` }} />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {progress.done} of {progress.total} sections written
-            </p>
-          </div>
-        ) : null}
-        {lines.length > 0 ? (
+      <WorkCard>
+        <WorkTitle title={title}>
+          <Elapsed />
+        </WorkTitle>
+        {bar && <WorkProgressBar title={title} {...bar} />}
+        {hasLines && (
           <>
-            <Disclosure open={open} onToggle={() => setOpen(!open)} show="Show details" hide="Hide details" />
-            {open ? (
-              <div className="max-h-72 overflow-y-auto rounded-lg bg-muted/50 px-3 py-2 text-xs">
+            <Disclosure open={open} onToggle={toggle} show="Show details" hide="Hide details" />
+            {open && (
+              <WorkDetails>
                 <WorkLog events={lines} />
-              </div>
-            ) : null}
+              </WorkDetails>
+            )}
           </>
-        ) : null}
-      </div>
+        )}
+      </WorkCard>
     </AgentMessage>
   );
 }
@@ -83,6 +74,8 @@ export function WorkingMessage({ title, lines, progress }: { title: string; line
 /** The technical reason, for a report: small and soft, with a way to copy it. */
 function FailureDetails({ detail, reference }: { detail: string; reference: string | null }) {
   const [copied, setCopied] = useState(false);
+  const copyLabel = copied ? "Copied" : "Copy details";
+  const CopyStateIcon = copied ? CheckIcon : CopyIcon;
   const copy = () => {
     void navigator.clipboard
       ?.writeText(reference ? `${detail}\n${reference}` : detail)
@@ -90,24 +83,29 @@ function FailureDetails({ detail, reference }: { detail: string; reference: stri
       .catch(() => undefined);
   };
   return (
-    <div className="relative rounded-lg border border-border/60 bg-muted/60 px-3 py-2.5 pr-10">
-      <p className="font-mono text-[12px]/[1.6] break-words text-foreground/75">{detail}</p>
-      {reference ? <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">{reference}</p> : null}
+    <FailureBox>
+      <FailureText>{detail}</FailureText>
+      {reference && <FailureReference>{reference}</FailureReference>}
       <Button
         variant="ghost"
         size="icon-xs"
         className="absolute top-1.5 right-1.5 text-muted-foreground"
-        aria-label={copied ? "Copied" : "Copy details"}
+        aria-label={copyLabel}
         onClick={copy}
       >
-        {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+        <CopyStateIcon aria-hidden="true" />
       </Button>
-    </div>
+    </FailureBox>
   );
 }
 
 /** What a chat makes, for its words: "plan" is written, "slides" are made. */
 export type Making = { noun: string; verb: "write" | "make"; doing: string };
+
+const ENDED_ICON: Record<DraftEnd, ReactNode> = {
+  failed: <CircleAlertIcon className="size-4" />,
+  stopped: <SquareIcon className="size-3 fill-current" />,
+};
 
 /**
  * A draft that ended with nothing saved, stopped or failed: one card, the same shape either way,
@@ -127,36 +125,24 @@ export function EndedCard({
   onRetry: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const failed = ended === "failed";
+  const { failed, role, tone, title } = endedFacts(ended, making);
+  const showsDetails = failed && open;
+  const toggle = () => setOpen((wasOpen) => !wasOpen);
   return (
-    <div
-      data-chat={ended}
-      role={failed ? "alert" : "status"}
-      className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs"
-    >
-      <span
-        aria-hidden="true"
-        className={`grid size-7 shrink-0 place-items-center rounded-full ${failed ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}
-      >
-        {failed ? <CircleAlertIcon className="size-4" /> : <SquareIcon className="size-3 fill-current" />}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
-        <div>
-          <p className="font-semibold">
-            {failed ? `Couldn't ${making.verb} the ${making.noun}` : `Stopped ${making.doing} the ${making.noun}`}
-          </p>
-          <p className="text-muted-foreground">No draft was saved.</p>
-        </div>
-        <div className="flex items-center gap-4">
+    <NoticeLayout part={ended} role={role}>
+      <NoticeIcon tone={tone}>{ENDED_ICON[ended]}</NoticeIcon>
+      <NoticeBody>
+        <NoticeHeading title={title} note="No draft was saved." />
+        <NoticeActions>
           <Button size="sm" onClick={onRetry}>
             <RotateCcwIcon aria-hidden="true" />
             Try again
           </Button>
-          {failed ? <Disclosure open={open} onToggle={() => setOpen(!open)} show="Details" hide="Hide details" /> : null}
-        </div>
-        {failed && open ? <FailureDetails detail={detail} reference={reference} /> : null}
-      </div>
-    </div>
+          {failed && <Disclosure open={open} onToggle={toggle} show="Details" hide="Hide details" />}
+        </NoticeActions>
+        {showsDetails && <FailureDetails detail={detail} reference={reference} />}
+      </NoticeBody>
+    </NoticeLayout>
   );
 }
 
@@ -164,19 +150,16 @@ export function EndedCard({
 export function HeldMessages({ held, making, onCancel }: { held: string[]; making: Making; onCancel: (index: number) => void }) {
   if (held.length === 0) return null;
   return (
-    <div className="flex flex-col items-end gap-3" data-testid="chat-held">
+    <HeldList>
       {held.map((text, index) => (
-        <div key={`${index}-${text}`} className="flex max-w-[80%] flex-col items-end gap-1">
+        <HeldItem key={`${index}-${text}`}>
           <TeacherMessage>{text}</TeacherMessage>
-          <p className="text-xs text-muted-foreground">
-            Queued · sends when the {making.noun} is ready ·{" "}
-            <button type="button" className="font-medium text-foreground/80 underline-offset-2 hover:underline" onClick={() => onCancel(index)}>
-              Cancel
-            </button>
-          </p>
-        </div>
+          <MutedText size="xs">
+            Queued · sends when the {making.noun} is ready · <HeldCancelButton onCancel={() => onCancel(index)} />
+          </MutedText>
+        </HeldItem>
       ))}
-    </div>
+    </HeldList>
   );
 }
 
@@ -193,21 +176,21 @@ export function HoldingComposer({
   making: Making;
 }) {
   const [text, setText] = useState("");
-  return (
-    <ChatComposer
-      value={text}
-      onChange={setText}
-      onSend={() => {
-        onHold(text.trim());
-        setText("");
-      }}
-      placeholder="Ask for a change"
-      label="Ask for a change"
-      working={{ onStop, isStopping }}
-      hint={`Will send when the ${making.noun} is ready`}
-      testId="chat-hold"
-    />
-  );
+  const send = () => {
+    onHold(text.trim());
+    setText("");
+  };
+  const composer = {
+    value: text,
+    onChange: setText,
+    onSend: send,
+    placeholder: "Ask for a change",
+    label: "Ask for a change",
+    working: { onStop, isStopping },
+    hint: `Will send when the ${making.noun} is ready`,
+    testId: "chat-hold",
+  };
+  return <ChatComposer {...composer} />;
 }
 
 /** The chat of what was made, which first sends what she queued while it was written. */
@@ -223,15 +206,34 @@ export function MadeConversation({
   onHeldSent: () => void;
 }) {
   const comment = held.length > 0 ? { contentId, text: heldAsOne(held), highlight: null } : null;
+  const conversation = {
+    contentId,
+    open: true,
+    highlight: null,
+    onSent,
+    heldComment: comment,
+    onHeldCommentTaken: onHeldSent,
+  };
+  return <ContentConversation {...conversation} />;
+}
+
+/** Where Approve stands for what was made: its words, whether it can be pressed, and what it does. */
+export type MadeApproval = {
+  approved: boolean;
+  label: string;
+  canApprove: boolean;
+  isApproving: boolean;
+  onApprove: () => void;
+};
+
+function ApproveControl({ approval }: { approval: MadeApproval }) {
+  const { approved, label, isApproving, canApprove, onApprove } = approval;
+  const cannotApprove = !canApprove;
+  if (approved) return <Badge variant="success">Approved</Badge>;
   return (
-    <ContentConversation
-      contentId={contentId}
-      open
-      highlight={null}
-      onSent={onSent}
-      heldComment={comment}
-      onHeldCommentTaken={onHeldSent}
-    />
+    <Button size="sm" isLoading={isApproving} disabled={cannotApprove} onClick={onApprove} data-testid="made-approve">
+      {label}
+    </Button>
   );
 }
 
@@ -239,40 +241,19 @@ export function MadeConversation({
  * The head of what was made, beside the chat: its title and state, a way to open it on its own
  * page, and Approve, the one primary action, where she reads it.
  */
-export function MadeHeader({
-  title,
-  approved,
-  approveLabel,
-  onApprove,
-  isApproving,
-  canApprove,
-  openHref,
-}: {
-  title: ReactNode;
-  approved: boolean;
-  approveLabel: string;
-  onApprove: () => void;
-  isApproving: boolean;
-  canApprove: boolean;
-  openHref: string;
-}) {
+export function MadeHeader({ title, approval, openHref }: { title: ReactNode; approval: MadeApproval; openHref: string }) {
+  const stateText = madeStateText(approval.approved);
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-xs text-muted-foreground">{approved ? "Approved" : "Draft · read it, then approve"}</p>
+    <MadeHeaderLayout>
+      <MadeTitle>{title}</MadeTitle>
+      <MadeToolbar>
+        <MadeStatus>{stateText}</MadeStatus>
         <Link href={openHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <ExternalLinkIcon aria-hidden="true" />
           Full page
         </Link>
-        {approved ? (
-          <Badge variant="success">Approved</Badge>
-        ) : (
-          <Button size="sm" isLoading={isApproving} disabled={!canApprove} onClick={onApprove} data-testid="made-approve">
-            {approveLabel}
-          </Button>
-        )}
-      </div>
-    </div>
+        <ApproveControl approval={approval} />
+      </MadeToolbar>
+    </MadeHeaderLayout>
   );
 }

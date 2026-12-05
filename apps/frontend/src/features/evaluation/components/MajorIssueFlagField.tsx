@@ -13,6 +13,27 @@ type MajorIssueFlagFieldProps = {
   otherProps: UseFormRegisterReturn;
 };
 
+type FlagOptionProps = {
+  flag: EvaluationMajorIssueFlag;
+  selected: string[];
+  onToggle: (key: string) => void;
+};
+
+function FlagOption({ flag, selected, onToggle }: FlagOptionProps) {
+  const isChecked = selected.includes(flag.key);
+  return (
+    <label className="flex items-start gap-2 text-sm text-foreground">
+      <Checkbox checked={isChecked} className="mt-0.5" onCheckedChange={() => onToggle(flag.key)} />
+      <span>
+        <span className="font-medium">{flag.label}</span>
+        {flag.description && (
+          <span className="block text-xs leading-5 text-muted-foreground">{flag.description}</span>
+        )}
+      </span>
+    </label>
+  );
+}
+
 /**
  * Renders the Protocol §3.4 H1 major-issue checklist — a categorical
  * failure-mode tag the rater ticks alongside the 1-5 dimension scores. When the
@@ -38,33 +59,10 @@ export function MajorIssueFlagField({
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {flags.map((flag) => (
-          <label
-            key={flag.key}
-            className="flex items-start gap-2 text-sm text-foreground"
-          >
-            <Checkbox
-              checked={selected.includes(flag.key)}
-              className="mt-0.5"
-              onCheckedChange={() => onToggle(flag.key)}
-            />
-            <span>
-              <span className="font-medium">{flag.label}</span>
-              {flag.description ? (
-                <span className="block text-xs leading-5 text-muted-foreground">
-                  {flag.description}
-                </span>
-              ) : null}
-            </span>
-          </label>
+          <FlagOption key={flag.key} flag={flag} selected={selected} onToggle={onToggle} />
         ))}
       </div>
-      {showOther ? (
-        <Input
-          placeholder="Describe the other issue"
-          type="text"
-          {...otherProps}
-        />
-      ) : null}
+      {showOther && <Input placeholder="Describe the other issue" type="text" {...otherProps} />}
     </fieldset>
   );
 }

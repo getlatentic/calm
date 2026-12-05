@@ -1,4 +1,4 @@
-export interface TeachingWorkspace {
+export type TeachingWorkspace = {
   id: string;
   course_id: string;
   term_class_subject_id: string;

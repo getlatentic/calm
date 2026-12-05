@@ -1,7 +1,55 @@
-import { useLearnerAnswers } from "../hooks/useStudyResults";
+import type { ReactElement } from "react";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import type { LearnerAnswer, LearnerAnswers } from "../api/studyResults";
+import { useLearnerAnswers } from "../hooks/useStudyResults";
+import { answerFacts } from "../lib/answerFacts";
+import { resolveAnswersView } from "../lib/evidenceViews";
+import {
+  AnswerCard,
+  AnswerList,
+  BlockSection,
+  Body,
+  Muted,
+  SectionHeading,
+  SmallMuted,
+  Strong,
+} from "./EvidenceParts";
 
 const MISSED_ONLY = "Only the questions this learner got wrong were kept, so the ones they got right are not shown.";
+
+function AnswerRow({ answer }: { answer: LearnerAnswer }) {
+  const facts = answerFacts(answer);
+  return (
+    <AnswerCard>
+      <SmallMuted>{answer.objective_text}</SmallMuted>
+      <Body>{answer.question}</Body>
+      <Body>
+        <Strong>{facts.verdict}</Strong>
+        {facts.given}
+      </Body>
+      {facts.showsCorrection && <Muted>Should be: {answer.correct_answer}</Muted>}
+      {answer.misconception && <SmallMuted>Mistake shown: {answer.misconception}</SmallMuted>}
+    </AnswerCard>
+  );
+}
+
+function AnswersBlock({ answers }: { answers: LearnerAnswers }) {
+  const missedOnly = answers.source === "missed_only";
+  return (
+    <BlockSection label="Their answers">
+      <SectionHeading small>Their answers</SectionHeading>
+      {missedOnly && <SmallMuted>{MISSED_ONLY}</SmallMuted>}
+      <AnswerList>
+        {answers.answers.map((answer, index) => (
+          <AnswerRow key={`${index}-${answer.question}`} answer={answer} />
+        ))}
+      </AnswerList>
+    </BlockSection>
+  );
+}
 
 /** Every question the learner met on the lesson, with what they answered and what was right. */
 export function LearnerAnswersSection({
@@ -10,37 +58,20 @@ export function LearnerAnswersSection({
 }: {
   lessonPeriodId: string;
   studentId: string;
-}) {
-  const answers = useLearnerAnswers(lessonPeriodId, studentId);
-  if (answers.isLoading) return <ContentSkeleton label="Loading their answers" />;
-  if (answers.isError) return <p className="text-sm text-destructive">Couldn&apos;t load their answers.</p>;
-  if (!answers.data || answers.data.answers.length === 0) return null;
+}): ReactElement | null {
+  const request = useLearnerAnswers(lessonPeriodId, studentId);
+  const view = resolveAnswersView({ isLoading: request.isLoading, isError: request.isError, data: request.data });
 
-  return (
-    <section aria-label="Their answers" className="flex flex-col gap-3">
-      <h2 className="text-sm font-semibold text-foreground">Their answers</h2>
-      {answers.data.source === "missed_only" ? <p className="text-xs text-muted-foreground">{MISSED_ONLY}</p> : null}
-      <ol className="flex flex-col gap-3">
-        {answers.data.answers.map((answer, index) => (
-          <li
-            key={`${index}-${answer.question}`}
-            className="flex flex-col gap-2 border border-border bg-card px-4 py-3"
-          >
-            <p className="text-xs text-muted-foreground">{answer.objective_text}</p>
-            <p className="text-sm text-foreground">{answer.question}</p>
-            <p className="text-sm text-foreground">
-              <span className="font-semibold">{answer.correct ? "Right: " : "Wrong: "}</span>
-              {answer.student_answer || "No answer kept"}
-            </p>
-            {answer.correct ? null : (
-              <p className="text-sm text-muted-foreground">Should be: {answer.correct_answer}</p>
-            )}
-            {answer.misconception ? (
-              <p className="text-xs text-muted-foreground">Mistake shown: {answer.misconception}</p>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading their answers" />;
+    case "failed":
+      return <ErrorMessage>Couldn&apos;t load their answers.</ErrorMessage>;
+    case "none":
+      return null;
+    case "answers":
+      return <AnswersBlock answers={view.answers} />;
+    default:
+      return assertNever(view);
+  }
 }

@@ -22,3 +22,9 @@ export function materialsOf(
       status: content.review_status,
     }));
 }
+
+/** The label of a content type, or the type itself while the types are unknown. */
+export const typeLabeller =
+  (types: readonly { type: string; label: string }[] | undefined) =>
+  (type: string): string =>
+    types?.find((info) => info.type === type)?.label ?? type;

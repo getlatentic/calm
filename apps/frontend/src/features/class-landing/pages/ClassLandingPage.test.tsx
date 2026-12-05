@@ -9,10 +9,7 @@ import { ClassLandingPage } from "./ClassLandingPage";
 
 const state = vi.hoisted(() => ({
   setWorkspace: vi.fn(),
-  lessons: { lessons: [{}, {}], todo: [{ lesson_period_id: "P1" }, {}] } as {
-    lessons: unknown[];
-    todo: unknown[];
-  },
+  lessons: { lessons: [{}, {}], todo: [{ lesson_period_id: "P1" }, {}] },
   reviews: [] as unknown[],
   dates: {} as { current_week_number?: number; starts_on?: string },
 }));

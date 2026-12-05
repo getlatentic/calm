@@ -1,7 +1,57 @@
+import type { ReactNode } from "react";
+
 import { Link } from "@/shared/router";
 
 import { EvaluationPacket } from "../lib/experiments";
+import { type PacketRow, packetRow } from "../lib/packetRow";
+import { Note } from "./ExperimentText";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+
+const PILL = "inline-flex rounded-none px-2.5 py-0.5 text-[11px]";
+
+function Dash() {
+  return <span className="text-muted-foreground">—</span>;
+}
+
+function StatusLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className={`${PILL} bg-success/10 font-semibold uppercase tracking-[0.06em] text-success`}>
+      {children}
+    </span>
+  );
+}
+
+function ConditionLabel({ children }: { children: ReactNode }) {
+  return <span className={`${PILL} bg-accent font-semibold text-primary`}>{children}</span>;
+}
+
+function FocalCaseLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className={`${PILL} border border-border font-medium text-muted-foreground`}>
+      {children}
+    </span>
+  );
+}
+
+function PacketName({ row }: { row: PacketRow }) {
+  return (
+    <>
+      <div className="font-medium text-foreground" title={row.packetId}>
+        {row.packetCode}
+      </div>
+      <div className="font-mono text-xs text-muted-foreground">{row.shortId}</div>
+    </>
+  );
+}
+
+function PackLink({ href }: { href: string | null }) {
+  if (!href) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <Link href={href} className="text-xs font-semibold text-primary hover:underline">
+      Open pack →
+    </Link>
+  );
+}
 
 type ExperimentPacketTableProps = {
   packets: EvaluationPacket[];
@@ -9,29 +59,36 @@ type ExperimentPacketTableProps = {
   experimentBaseHref?: string;
 };
 
-/** Conditions whose pack has a dedicated researcher preview route. */
-const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
-
-/**
- * Pull the bits of `export_refs` a researcher actually wants at a glance —
- * which condition this packet rates and (for H2) which focal case it belongs to.
- */
-function readExportRefs(refs: Record<string, unknown> | null | undefined): {
-  conditionCode: string | null;
-  focalCaseType: string | null;
-} {
-  if (!refs || typeof refs !== "object") {
-    return { conditionCode: null, focalCaseType: null };
-  }
-  const conditionCode = typeof refs.condition_code === "string" ? refs.condition_code : null;
-  const focalCaseType = typeof refs.focal_case_type === "string" ? refs.focal_case_type : null;
-  return { conditionCode, focalCaseType };
+function ConditionCell({ code }: { code: string | null }) {
+  if (!code) return <Dash />;
+  return <ConditionLabel>{code}</ConditionLabel>;
 }
 
-/** Friendly truncation of an id like `EPK-xxxxxxxx…` (full id available via `title`). */
-function shortId(id: string): string {
-  if (id.length <= 18) return id;
-  return `${id.slice(0, 10)}…${id.slice(-4)}`;
+function FocalCaseCell({ focalCaseType }: { focalCaseType: string | null }) {
+  if (!focalCaseType) return <Dash />;
+  return <FocalCaseLabel>{focalCaseType}</FocalCaseLabel>;
+}
+
+function PacketTableRow({ row }: { row: PacketRow }) {
+  return (
+    <TableRow>
+      <TableCell>
+        <PacketName row={row} />
+      </TableCell>
+      <TableCell>
+        <StatusLabel>{row.status}</StatusLabel>
+      </TableCell>
+      <TableCell>
+        <ConditionCell code={row.conditionCode} />
+      </TableCell>
+      <TableCell>
+        <FocalCaseCell focalCaseType={row.focalCaseType} />
+      </TableCell>
+      <TableCell className="text-right">
+        <PackLink href={row.previewHref} />
+      </TableCell>
+    </TableRow>
+  );
 }
 
 /**
@@ -40,12 +97,9 @@ function shortId(id: string): string {
  * preview so the researcher can actually go somewhere from it.
  */
 export function ExperimentPacketTable({ packets, experimentBaseHref }: ExperimentPacketTableProps) {
-  if (packets.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No packets have been exported for this execution yet.
-      </p>
-    );
+  const rows = packets.map((packet) => packetRow(packet, experimentBaseHref));
+  if (rows.length === 0) {
+    return <Note>No packets have been exported for this execution yet.</Note>;
   }
 
   return (
@@ -61,61 +115,9 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
           </TableRow>
         </TableHeader>
         <TableBody>
-          {packets.map((packet) => {
-            const refs = readExportRefs(packet.export_refs);
-            const code = refs.conditionCode;
-            const previewHref =
-              experimentBaseHref && code && PREVIEWABLE.has(code.toUpperCase())
-                ? `${experimentBaseHref}/${code.toLowerCase()}`
-                : null;
-            return (
-              <TableRow key={packet.packet_id}>
-                <TableCell>
-                  <div className="font-medium text-foreground" title={packet.packet_id}>
-                    {packet.packet_code}
-                  </div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {shortId(packet.packet_id)}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="inline-flex rounded-none bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-success">
-                    {packet.status}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {code ? (
-                    <span className="inline-flex rounded-none bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                      {code}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  {refs.focalCaseType ? (
-                    <span className="inline-flex rounded-none border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {refs.focalCaseType}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-right">
-                  {previewHref ? (
-                    <Link
-                      href={previewHref}
-                      className="text-xs font-semibold text-primary hover:underline"
-                    >
-                      Open pack →
-                    </Link>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
+          {rows.map((row) => (
+            <PacketTableRow key={row.packetId} row={row} />
+          ))}
         </TableBody>
       </Table>
     </div>

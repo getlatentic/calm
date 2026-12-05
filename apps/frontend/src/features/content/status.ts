@@ -1,4 +1,3 @@
-import { ContentTypeSlug } from "@calm/react";
 import { ContentSummary, ExpertSources } from "@/features/content/types";
 
 export type ContentStatus = {
@@ -22,7 +21,7 @@ export function audienceLine(audience: string): string {
 /** The class-level content of a type for this lesson: the newest one, if any. */
 export function currentContent(
   items: ContentSummary[],
-  type: ContentTypeSlug,
+  type: string,
 ): ContentSummary | undefined {
   return items.find((item) => item.type === type && item.level === "class");
 }
@@ -59,7 +58,7 @@ export function groundingLine(
   if (!sources) return null;
   if (sources === "textbook") return "Grounded in the textbook";
   if (!note)
-    return "Grounded in the textbook: the lesson had no approved lesson note";
+    {return "Grounded in the textbook: the lesson had no approved lesson note";}
   const version = `lesson note version ${note.version}`;
   return sources === "both"
     ? `Grounded in ${version} and the textbook`

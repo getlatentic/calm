@@ -36,13 +36,18 @@ export const startChat = (contentId: string, title?: string): Promise<Chat> =>
     body: JSON.stringify({ title }),
   });
 
+/** What the teacher says to the agent: the words, the passage pointed at, and the version they are about. */
+export type OutgoingMessage = {
+  text: string;
+  highlight?: ChatHighlight | null;
+  baseVersion?: number | null;
+};
+
 /** Taken at once and answered in the background: the answer arrives on the chat's stream. */
 export const sendMessage = (
   contentId: string,
   chatId: string,
-  text: string,
-  highlight?: ChatHighlight | null,
-  baseVersion?: number | null,
+  { text, highlight, baseVersion }: OutgoingMessage,
 ): Promise<{ waiting: number }> =>
   apiFetch<{ waiting: number }>(
     `${chats(contentId)}/${encodeURIComponent(chatId)}/messages`,
@@ -79,28 +84,25 @@ export async function followEvents(
     signal,
   });
   if (!response.ok || !response.body)
-    throw new Error(`The chat could not be followed: ${response.status}`);
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    {throw new Error(`The chat could not be followed: ${response.status}`);}
   const parser = new SseParser();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    parser.push(value).forEach(onEvent);
-  }
+  const intoEvents = new WritableStream<string>({
+    write: (chunk) => {
+      parser.push(chunk).forEach(onEvent);
+    },
+  });
+  await response.body.pipeThrough(new TextDecoderStream()).pipeTo(intoEvents);
 }
 
-const followChat: ChatSource["follow"] = (contentId, chatId, after, signal, onEvent) =>
-  followEvents(`${chats(contentId)}/${encodeURIComponent(chatId)}/events`, after, signal, onEvent);
+/** Where in a chat's stream to follow from, what stops it, and what receives each event. */
+export type FollowPosition = [after: number, signal: AbortSignal, onEvent: (event: ServerEvent) => void];
+
+const followChat: ChatSource["follow"] = (contentId, chatId, ...position) =>
+  followEvents(`${chats(contentId)}/${encodeURIComponent(chatId)}/events`, ...position);
 
 /** Where a chat's events are followed from, and which list of chats a finished turn refreshes. */
 export type ChatSource = {
-  follow: (
-    scopeId: string,
-    chatId: string,
-    after: number,
-    signal: AbortSignal,
-    onEvent: (event: ServerEvent) => void,
-  ) => Promise<void>;
+  follow: (scopeId: string, chatId: string, ...position: FollowPosition) => Promise<void>;
   chatsKey: (scopeId: string) => readonly unknown[];
 };
 

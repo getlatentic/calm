@@ -52,7 +52,7 @@ const GUEST_HEADER = "x-self-study-guest";
 export function refusalOf(error: unknown): string | null {
   if (!(error instanceof Error)) return null;
   try {
-    const detail = (JSON.parse(error.message) as { detail?: unknown }).detail;
+    const {detail} = (JSON.parse(error.message) as { detail?: unknown });
     return typeof detail === "string" ? detail : null;
   } catch {
     return null;
@@ -62,9 +62,9 @@ export function refusalOf(error: unknown): string | null {
 async function guestToken(): Promise<string> {
   const kept = localStorage.getItem(GUEST_KEY);
   if (kept) return kept;
-  const { guest_token } = await apiFetch<{ guest_token: string }>("/self-study/guests", { method: "POST" });
-  localStorage.setItem(GUEST_KEY, guest_token);
-  return guest_token;
+  const { guest_token: token } = await apiFetch<{ guest_token: string }>("/self-study/guests", { method: "POST" });
+  localStorage.setItem(GUEST_KEY, token);
+  return token;
 }
 
 /** A request as this browser's guest; a token the server no longer knows is replaced once. */

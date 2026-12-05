@@ -1,10 +1,13 @@
 import { Link } from "@/shared/router";
 
 import { buttonVariants } from "@/shared/components/ui/button";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { PackManifestPreview } from "../components/PackManifestPreview";
+import { NotFoundPage, PreviewHeader, PreviewPage } from "../components/PreviewParts";
 import { usePackReview } from "../hooks/usePackReview";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
+import { resolveLessonPreviewView } from "./lessonPreviewView";
 
 const BACK_HREF = "/app/lesson-preview";
 
@@ -20,35 +23,37 @@ export default function LessonPreviewPage({
   artefactId: string;
 }) {
   const { pack, isLoading, isError } = usePackReview(artefactId);
+  const view = resolveLessonPreviewView({ pack, isLoading, isError });
 
-  if (isLoading) {
-    return (
-      <ContentSkeleton label="Loading lesson preview" className="p-8" />
-    );
-  }
-  if (isError || !pack) {
-    return (
-      <div className="mx-auto max-w-[40rem] p-8 text-center">
-        <h1 className="text-xl font-semibold text-foreground">
-          Lesson preview not found
-        </h1>
-        <Link href={BACK_HREF} className={buttonVariants({ variant: "ghost", className: "mt-4 inline-block" })}>Back to lesson preview</Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mx-auto w-full max-w-[48rem] p-6 md:p-8">
-      <header className="mb-6 flex items-center justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-          Phase 2 · Lesson preview
-        </p>
-        <Link href={BACK_HREF} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            Back to lessons
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading lesson preview" className="p-8" />;
+    case "notFound":
+      return (
+        <NotFoundPage title="Lesson preview not found">
+          <Link
+            href={BACK_HREF}
+            className={buttonVariants({ variant: "ghost", className: "mt-4 inline-block" })}
+          >
+            Back to lesson preview
           </Link>
-      </header>
-
-      <PackManifestPreview manifest={pack.manifest} />
-    </div>
-  );
+        </NotFoundPage>
+      );
+    case "ready":
+      return (
+        <PreviewPage>
+          <PreviewHeader
+            label="Phase 2 · Lesson preview"
+            action={
+              <Link href={BACK_HREF} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                Back to lessons
+              </Link>
+            }
+          />
+          <PackManifestPreview manifest={view.pack.manifest} />
+        </PreviewPage>
+      );
+    default:
+      return assertNever(view);
+  }
 }

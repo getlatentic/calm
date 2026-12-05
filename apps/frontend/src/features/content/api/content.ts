@@ -1,7 +1,7 @@
 import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 import type { JobAccepted } from "@/shared/api/jobs";
 
-import { Level, ContentTypeSlug, Spec } from "@calm/react";
+import { Level, Spec } from "@calm/react";
 import { Approval, ContentItem, ContentSummary, ContentTypeInfo, ExpertSources, Revision } from "@/features/content/types";
 
 const CONTENT = "/content";
@@ -16,7 +16,7 @@ export const listContentTypes = (workspaceId?: string | null): Promise<ContentTy
 
 /** Make a generator the one new content of the type is made with. */
 export const setDefaultGenerator = (
-  type: ContentTypeSlug,
+  type: string,
   level: Level,
   generator: string,
 ): Promise<ContentTypeInfo> =>
@@ -30,7 +30,7 @@ export const setDefaultGenerator = (
 
 /** One revision of a type's spec: what content built against it was asked to be. */
 export const getSpec = (
-  type: ContentTypeSlug,
+  type: string,
   revision: number,
 ): Promise<Spec> =>
   apiFetch<Spec>(
@@ -40,12 +40,11 @@ export const getSpec = (
 /** The content made from one plan version, newest first; one type of it when named. */
 export const findContent = (
   planVersionId: string,
-  type?: ContentTypeSlug,
-): Promise<ContentSummary[]> =>
-  apiFetch<ContentSummary[]>(
-    `${CONTENT}?plan_version_id=${encodeURIComponent(planVersionId)}` +
-      (type ? `&type=${encodeURIComponent(type)}` : ""),
-  );
+  type?: string,
+): Promise<ContentSummary[]> => {
+  const query = new URLSearchParams({ plan_version_id: planVersionId, ...(type ? { type } : {}) });
+  return apiFetch<ContentSummary[]>(`${CONTENT}?${query.toString()}`);
+};
 
 /** Every per-student revision note the caller may read, newest first. */
 export const findLearnerRevisionNotes = (): Promise<ContentSummary[]> =>
@@ -60,7 +59,7 @@ export const GENERATE_CONTENT = "content.generate";
 /** Stop a generation; whether one was under way. Nothing it wrote is saved. */
 export const stopGeneration = (
   planVersionId: string,
-  type: ContentTypeSlug,
+  type: string,
   level: Level = "class",
 ): Promise<{ stopped: boolean }> =>
   apiFetch<{ stopped: boolean }>(
@@ -71,7 +70,7 @@ export const stopGeneration = (
 /** What one generation acts on, spelled as the server spells it, so a page can follow it. */
 export const contentGenerationSubject = (
   planVersionId: string,
-  type: ContentTypeSlug,
+  type: string,
   level: Level = "class",
 ): string => `${planVersionId}:${type}:${level}`;
 
@@ -83,10 +82,9 @@ export const contentGenerationSubject = (
  */
 export const generateContent = (
   planVersionId: string,
-  type: ContentTypeSlug,
+  type: string,
   level: Level = "class",
-  sources?: ExpertSources,
-  instructions?: string,
+  { sources, instructions }: { sources?: ExpertSources; instructions?: string } = {},
 ): Promise<JobAccepted> =>
   apiFetch<JobAccepted>(CONTENT, {
     method: "POST",

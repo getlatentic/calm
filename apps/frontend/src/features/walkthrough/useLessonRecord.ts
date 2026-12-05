@@ -5,6 +5,7 @@ import type {
   ExperimentExecution,
   ExperimentFocalCase,
 } from "@/features/experiments/lib/experiments";
+import { sortedUnique } from "@/shared/lib/sortedText";
 
 const succeeded = (run: ExperimentConditionRun) =>
   Boolean(run.artefact_id) && /succeed|complete|done/i.test(run.status);
@@ -40,11 +41,9 @@ export function useLessonRecord(experimentId: string | undefined) {
   return {
     experiment,
     draws: h1.map((execution) => execution.attempt_number),
-    conditions: [
-      ...new Set(
-        h1.flatMap((execution) => (execution.condition_runs ?? []).map((r) => r.condition_code)),
-      ),
-    ].sort(),
+    conditions: sortedUnique(
+      h1.flatMap((execution) => (execution.condition_runs ?? []).map((r) => r.condition_code)),
+    ),
     learners,
     noteOf,
     learnerNote,

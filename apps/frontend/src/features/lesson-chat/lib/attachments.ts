@@ -30,7 +30,8 @@ export function toggled(attached: readonly Attached[], item: Attached): Attached
  * "nothing"); otherwise the material open beside the chat, at the version she is reading.
  */
 export function effectiveAttached(picked: readonly Attached[] | null, open: Attached | null): Attached[] {
-  return picked !== null ? [...picked] : open ? [open] : [];
+  if (picked !== null) return [...picked];
+  return open ? [open] : [];
 }
 
 export const isAttached = (attached: readonly Attached[], item: Attached): boolean =>
@@ -59,5 +60,6 @@ export function changingLine(
   if (attached.length === 0) return null;
   const parts = attached.map((a) => `${named(materials, a.contentId)} v${a.version}`);
   const last = parts.pop() as string;
-  return `Changing ${parts.length > 0 ? `${parts.join(", ")} and ` : ""}${last}`;
+  const earlier = parts.length > 0 ? `${parts.join(", ")} and ` : "";
+  return `Changing ${earlier}${last}`;
 }

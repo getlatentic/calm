@@ -1,5 +1,6 @@
 import { SettingsSection } from "@/features/settings/components/SettingsSection";
 import { workspaceSettings } from "@/features/settings/settingsNav";
+import { assertNever } from "@/shared/lib/assertNever";
 import { TabBar } from "@/shared/components/ui/TabBar";
 
 import { useMyWorkspaces, useWorkspace } from "./useWorkspaces";
@@ -15,29 +16,43 @@ export const WORKSPACE_TABS = [
 
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number]["tab"];
 
+const tabLinks = (workspaceId: string, openTab: WorkspaceTab) =>
+  WORKSPACE_TABS.map((each) => ({
+    href: `${workspaceSettings(workspaceId)}/${each.tab}`,
+    label: each.label,
+    active: each.tab === openTab,
+  }));
+
+function WorkspaceClasses({ workspaceId }: { workspaceId: string }) {
+  const { workspace } = useWorkspace(workspaceId);
+  const members = workspace?.members ?? [];
+  return <WorkspaceClassList workspaceId={workspaceId} members={members} />;
+}
+
+function TabPanel({ tab, workspaceId }: { tab: WorkspaceTab; workspaceId: string }) {
+  switch (tab) {
+    case "members":
+      return <WorkspaceMembers workspaceId={workspaceId} />;
+    case "classes":
+      return <WorkspaceClasses workspaceId={workspaceId} />;
+    case "plugins":
+      return <WorkspacePluginList workspaceId={workspaceId} />;
+    default:
+      return assertNever(tab);
+  }
+}
+
 /** ``/app/settings/workspaces/:id/:tab``: one workspace's members, classes or plugins, a tab each. */
 export function WorkspaceSettingsPage({ workspaceId, tab }: { workspaceId: string; tab: WorkspaceTab }) {
   const { data: workspaces } = useMyWorkspaces();
   const summary = workspaces?.find((workspace) => workspace.id === workspaceId);
   const open = WORKSPACE_TABS.find((each) => each.tab === tab) ?? WORKSPACE_TABS[0];
+  const title = summary?.name ?? "Workspace";
+  const links = tabLinks(workspaceId, open.tab);
   return (
-    <SettingsSection title={summary?.name ?? "Workspace"} description={open.description}>
-      <TabBar
-        label="Workspace"
-        tabs={WORKSPACE_TABS.map((each) => ({
-          href: `${workspaceSettings(workspaceId)}/${each.tab}`,
-          label: each.label,
-          active: each.tab === open.tab,
-        }))}
-      />
-      {open.tab === "members" ? <WorkspaceMembers workspaceId={workspaceId} /> : null}
-      {open.tab === "classes" ? <WorkspaceClasses workspaceId={workspaceId} /> : null}
-      {open.tab === "plugins" ? <WorkspacePluginList workspaceId={workspaceId} /> : null}
+    <SettingsSection title={title} description={open.description}>
+      <TabBar label="Workspace" tabs={links} />
+      <TabPanel tab={open.tab} workspaceId={workspaceId} />
     </SettingsSection>
   );
-}
-
-function WorkspaceClasses({ workspaceId }: { workspaceId: string }) {
-  const { workspace } = useWorkspace(workspaceId);
-  return <WorkspaceClassList workspaceId={workspaceId} members={workspace?.members ?? []} />;
 }

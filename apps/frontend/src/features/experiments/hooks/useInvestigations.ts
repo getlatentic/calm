@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 import {
   createInvestigation,
   endInvestigation,
@@ -9,7 +10,6 @@ import {
   listInvestigations,
 } from "../lib/api";
 import { InvestigationCreateRequest } from "../lib/experiments";
-import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
 const investigationKey = (id: string) => ["investigation", id] as const;
 

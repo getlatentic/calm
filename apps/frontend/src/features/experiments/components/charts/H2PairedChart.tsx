@@ -10,7 +10,7 @@ import {
 } from "recharts";
 
 import { H2Pair } from "../../lib/experiments";
-import { CHART, SERIES } from "./chartTheme";
+import { CHART, formatTooltipValue, learnerSeriesKey, seriesColor } from "./chartTheme";
 
 /** H2 paired P0->P1 scores, one line per focal learner — the personalisation lift. */
 export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
@@ -27,7 +27,7 @@ export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
     { stage: "P1 personalised" },
   ];
   usable.forEach((pair, index) => {
-    const key = `Learner ${index + 1}`;
+    const key = learnerSeriesKey(index);
     stages[0][key] = pair.p0 ?? 0;
     stages[1][key] = pair.p1 ?? 0;
   });
@@ -38,13 +38,13 @@ export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
         <CartesianGrid stroke={CHART.line} vertical={false} />
         <XAxis dataKey="stage" stroke={CHART.muted} fontSize={12} />
         <YAxis domain={[1, 5]} stroke={CHART.muted} fontSize={12} />
-        <Tooltip formatter={(value) => Number(value).toFixed(2)} />
+        <Tooltip formatter={formatTooltipValue} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
         {usable.map((_pair, index) => (
           <Line
             key={index}
-            dataKey={`Learner ${index + 1}`}
-            stroke={SERIES[index % SERIES.length]}
+            dataKey={learnerSeriesKey(index)}
+            stroke={seriesColor(index)}
             strokeWidth={2}
             dot={{ r: 3 }}
           />

@@ -53,6 +53,43 @@ export function weekNow(
 const toPlan = (week: WeekRow, inputs: Pick<IdeaInputs, "approved" | "drafted">) =>
   week.lessons.filter((lesson) => !inputs.approved.has(lesson.id) && !inputs.drafted.has(lesson.id));
 
+type LessonRef = { id: string; title: string };
+
+const planIdea = (lesson: LessonRef, week: number, thisWeek: boolean): Idea => ({
+  key: `plan-${lesson.id}`,
+  title: `Week ${week} · ${lesson.title}`,
+  detail: "Write the lesson plan",
+  said: `Write the lesson plan for ${lesson.title}`,
+  href: lessonChatPath(lesson.id),
+  making: "plan",
+  lessonId: lesson.id,
+  thisWeek,
+});
+
+/** The materials a lesson with an approved plan has not had made yet. */
+function missingMaterialIdeas(lesson: LessonRef, week: WeekRow, inputs: IdeaInputs): Idea[] {
+  const made = inputs.made.get(lesson.id) ?? new Set<string>();
+  return inputs.materials
+    .filter((material) => !made.has(material.type))
+    .map((material) => ({
+      key: `${material.type}-${lesson.id}`,
+      title: `Week ${week.number} · ${lesson.title}`,
+      detail: `Make the ${lower(material.label)}`,
+      said: `Make the ${lower(material.label)} for ${lesson.title}`,
+      href: lessonChatPath(lesson.id, material.type),
+      making: material.type,
+      lessonId: lesson.id,
+      thisWeek: week.current,
+    }));
+}
+
+/** Planning the first lesson of the next week that has one to plan. */
+function nextWeekIdeas(weeks: WeekRow[], now: WeekRow, inputs: IdeaInputs): Idea[] {
+  const after = weeks.find((week) => week.number > now.number && toPlan(week, inputs).length > 0);
+  if (!after) return [];
+  return toPlan(after, inputs).slice(0, 1).map((lesson) => planIdea(lesson, after.number, false));
+}
+
 /**
  * What a teacher can make now, at most four, this week first: plan this week's next lesson; make
  * a material missing from a lesson this week whose plan is approved; plan its other lessons; plan
@@ -62,40 +99,13 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
   const weeks = [...inputs.weeks].sort((a, b) => a.number - b.number);
   const now = weekNow(weeks, inputs);
   if (!now) return [];
-  const isCurrent = now.current;
-  const ideas: Idea[] = [];
   const unplanned = toPlan(now, inputs);
-
-  const plan = (lesson: { id: string; title: string }, week: number, thisWeek: boolean): Idea => ({
-    key: `plan-${lesson.id}`,
-    title: `Week ${week} · ${lesson.title}`,
-    detail: "Write the lesson plan",
-    said: `Write the lesson plan for ${lesson.title}`,
-    href: lessonChatPath(lesson.id),
-    making: "plan",
-    lessonId: lesson.id,
-    thisWeek,
-  });
-
-  if (unplanned[0]) ideas.push(plan(unplanned[0], now.number, isCurrent));
-  for (const lesson of now.lessons.filter((l) => inputs.approved.has(l.id))) {
-    const made = inputs.made.get(lesson.id) ?? new Set<string>();
-    for (const material of inputs.materials.filter((m) => !made.has(m.type))) {
-      ideas.push({
-        key: `${material.type}-${lesson.id}`,
-        title: `Week ${now.number} · ${lesson.title}`,
-        detail: `Make the ${lower(material.label)}`,
-        said: `Make the ${lower(material.label)} for ${lesson.title}`,
-        href: lessonChatPath(lesson.id, material.type),
-        making: material.type,
-        lessonId: lesson.id,
-        thisWeek: isCurrent,
-      });
-    }
-  }
-  for (const lesson of unplanned.slice(1)) ideas.push(plan(lesson, now.number, isCurrent));
-  const after = weeks.find((week) => week.number > now.number && toPlan(week, inputs).length > 0);
-  const nextLesson = after ? toPlan(after, inputs)[0] : undefined;
-  if (after && nextLesson) ideas.push(plan(nextLesson, after.number, false));
+  const planNow = (lesson: LessonRef) => planIdea(lesson, now.number, now.current);
+  const ideas = [
+    ...unplanned.slice(0, 1).map(planNow),
+    ...now.lessons.filter((lesson) => inputs.approved.has(lesson.id)).flatMap((lesson) => missingMaterialIdeas(lesson, now, inputs)),
+    ...unplanned.slice(1).map(planNow),
+    ...nextWeekIdeas(weeks, now, inputs),
+  ];
   return ideas.slice(0, LIMIT);
 }

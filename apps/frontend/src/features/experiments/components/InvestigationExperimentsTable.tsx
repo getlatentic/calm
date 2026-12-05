@@ -4,10 +4,54 @@ import { LINK } from "@/shared/components/ui/link-style";
 import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
 import { InvestigationExperimentRow } from "../lib/experiments";
+import { investigationTable } from "../lib/investigationExperimentRows";
+import { Note } from "./ExperimentText";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
-const placeOf = (experiment: InvestigationExperimentRow) =>
-  [experiment.school_name, experiment.subject_name].filter(Boolean).join(" · ") || "—";
+type Columns = Omit<ReturnType<typeof investigationTable>, "rows">;
+
+function ExperimentsHeader({ columns }: { columns: Columns }) {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Topic</TableHead>
+        {columns.showPlace && <TableHead>School · subject</TableHead>}
+        {columns.showStatus && <TableHead>Status</TableHead>}
+        {columns.showRatings && (
+          <>
+            <TableHead>Scores</TableHead>
+            <TableHead>Comparisons</TableHead>
+            <TableHead>Raters</TableHead>
+          </>
+        )}
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function ExperimentRow({ row, columns }: { row: ReturnType<typeof investigationTable>["rows"][number]; columns: Columns }) {
+  return (
+    <TableRow>
+      <TableCell className="align-top font-medium whitespace-normal text-foreground">
+        <Link href={`/research/experiments/${row.experimentId}`} className={LINK}>
+          {row.title}
+        </Link>
+        {row.isSandbox && (
+          <span className="ml-2 text-xs font-normal text-muted-foreground">sandbox</span>
+        )}
+      </TableCell>
+      {columns.showPlace && <TableCell className="text-muted-foreground">{row.place}</TableCell>}
+      {columns.showStatus && <TableCell className="text-muted-foreground">{row.status}</TableCell>}
+      {columns.showRatings && (
+        <>
+          <TableCell>{row.scores}</TableCell>
+          <TableCell>{row.judgements}</TableCell>
+          <TableCell>{row.raters}</TableCell>
+        </>
+      )}
+    </TableRow>
+  );
+}
 
 /**
  * A study's topics, one row per lesson, linked to the lesson's experiment. A column every row
@@ -22,56 +66,18 @@ export function InvestigationExperimentsTable({
   tallies?: StudyRatingsTally[];
 }) {
   if (experiments.length === 0) {
-    return <p className="text-sm text-muted-foreground">No experiments yet.</p>;
+    return <Note>No experiments yet.</Note>;
   }
-  const rows = [...experiments].sort((a, b) => a.experiment_code.localeCompare(b.experiment_code));
-  const showPlace = new Set(rows.map(placeOf)).size > 1;
-  const showStatus = rows.some((row) => row.status !== "succeeded");
-  const tally = new Map(tallies.map((each) => [each.plan_version_id, each]));
-  const showRatings = tallies.length > 0;
+  const { rows, ...columns } = investigationTable(experiments, tallies);
 
   return (
     <div className="overflow-x-auto">
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Topic</TableHead>
-            {showPlace ? <TableHead>School · subject</TableHead> : null}
-            {showStatus ? <TableHead>Status</TableHead> : null}
-            {showRatings ? (
-              <>
-                <TableHead>Scores</TableHead>
-                <TableHead>Comparisons</TableHead>
-                <TableHead>Raters</TableHead>
-              </>
-            ) : null}
-          </TableRow>
-        </TableHeader>
+        <ExperimentsHeader columns={columns} />
         <TableBody>
-          {rows.map((row) => {
-            const counts = row.plan_version_id ? tally.get(row.plan_version_id) : undefined;
-            return (
-              <TableRow key={row.experiment_id}>
-                <TableCell className="align-top font-medium whitespace-normal text-foreground">
-                  <Link href={`/research/experiments/${row.experiment_id}`} className={LINK}>
-                    {row.lesson_title ?? row.experiment_code}
-                  </Link>
-                  {row.is_sandbox ? (
-                    <span className="ml-2 text-xs font-normal text-muted-foreground">sandbox</span>
-                  ) : null}
-                </TableCell>
-                {showPlace ? <TableCell className="text-muted-foreground">{placeOf(row)}</TableCell> : null}
-                {showStatus ? <TableCell className="text-muted-foreground">{row.status}</TableCell> : null}
-                {showRatings ? (
-                  <>
-                    <TableCell>{counts?.scores ?? 0}</TableCell>
-                    <TableCell>{counts?.judgements ?? 0}</TableCell>
-                    <TableCell>{counts?.raters ?? 0}</TableCell>
-                  </>
-                ) : null}
-              </TableRow>
-            );
-          })}
+          {rows.map((row) => (
+            <ExperimentRow key={row.experimentId} row={row} columns={columns} />
+          ))}
         </TableBody>
       </Table>
     </div>

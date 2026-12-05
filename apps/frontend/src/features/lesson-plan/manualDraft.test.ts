@@ -48,9 +48,9 @@ describe("buildManualSessionPlanContent", () => {
 
   it("a concept core step has an explanation block only", () => {
     const content = buildManualSessionPlanContent(conceptDraft(), byId);
-    const steps = content.steps as Array<Record<string, unknown>>;
+    const steps = content.steps as Record<string, unknown>[];
     const core = steps.find((step) => step.step_kind === "core")!;
-    const blocks = core.blocks as Array<Record<string, unknown>>;
+    const blocks = core.blocks as Record<string, unknown>[];
     expect(blocks.map((block) => block.type)).toEqual(["explanation"]);
     expect(core.lesson_objective_id).toBe("lop01");
     // Schema-required step fields (the JSON-schema validator enforces these).
@@ -60,11 +60,11 @@ describe("buildManualSessionPlanContent", () => {
 
   it("every step carries the schema-required activity arrays + instructional_type", () => {
     const content = buildManualSessionPlanContent(conceptDraft(), byId);
-    const steps = content.steps as Array<Record<string, unknown>>;
-    for (const step of steps) {
+    const steps = content.steps as Record<string, unknown>[];
+    steps.forEach((step) => {
       expect(step.activities).toEqual([]);
       expect(step.blocks).toBeDefined();
-    }
+    });
     expect(
       steps.find((step) => step.step_kind === "evaluation")!.instructional_type,
     ).toBe("check");
@@ -79,9 +79,9 @@ describe("buildManualSessionPlanContent", () => {
       finalAnswer: "42",
     };
     const content = buildManualSessionPlanContent(draft, byId);
-    const steps = content.steps as Array<Record<string, unknown>>;
+    const steps = content.steps as Record<string, unknown>[];
     const core = steps.find((step) => step.step_kind === "core")!;
-    const blocks = core.blocks as Array<Record<string, unknown>>;
+    const blocks = core.blocks as Record<string, unknown>[];
     expect(blocks.map((block) => block.type)).toEqual([
       "explanation",
       "worked_example",
@@ -92,9 +92,9 @@ describe("buildManualSessionPlanContent", () => {
 
   it("the evaluation step has one practice per objective, each tagged to its objective", () => {
     const content = buildManualSessionPlanContent(conceptDraft(), byId);
-    const steps = content.steps as Array<Record<string, unknown>>;
+    const steps = content.steps as Record<string, unknown>[];
     const evaluation = steps.find((step) => step.step_kind === "evaluation")!;
-    const blocks = evaluation.blocks as Array<Record<string, unknown>>;
+    const blocks = evaluation.blocks as Record<string, unknown>[];
     expect(blocks).toHaveLength(1);
     expect(blocks[0].type).toBe("practice");
     expect(blocks[0].lesson_objective_id).toBe("lop01");

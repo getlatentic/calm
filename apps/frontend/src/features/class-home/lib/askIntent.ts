@@ -34,7 +34,7 @@ const words = (text: string): string[] => text.toLowerCase().match(/[a-z0-9]+/g)
 
 /** The week the text names: "week 4", "wk 4", "this week", "next week", "last week". */
 function weekNamed(text: string, current: number | null): number | null {
-  const numbered = text.toLowerCase().match(/\b(?:week|wk)\s*(\d{1,2})\b/);
+  const numbered = /\b(?:week|wk)\s*(\d{1,2})\b/.exec(text.toLowerCase());
   if (numbered) return Number(numbered[1]);
   if (current === null) return null;
   if (/\bnext week\b/i.test(text)) return current + 1;
@@ -45,13 +45,12 @@ function weekNamed(text: string, current: number | null): number | null {
 
 function makingNamed(text: string, materials: { type: string; label: string }[]): Making {
   const said = new Set(words(text));
-  for (const entry of MATERIAL_WORDS) {
+  const named = MATERIAL_WORDS.flatMap((entry): Making[] => {
     const material = materials.find((m) => m.type === entry.type);
-    if (material && entry.words.some((word) => said.has(word))) {
-      return { kind: "material", type: material.type, label: material.label };
-    }
-  }
-  return { kind: "plan" };
+    if (!material || !entry.words.some((word) => said.has(word))) return [];
+    return [{ kind: "material", type: material.type, label: material.label }];
+  });
+  return named[0] ?? { kind: "plan" };
 }
 
 /** How many of the topic words a lesson's title and its week's topic share. */

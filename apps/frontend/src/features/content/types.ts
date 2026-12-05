@@ -1,4 +1,4 @@
-import type { ContentTypeSlug, Level, Spec } from "@calm/react";
+import type { Level, Spec } from "@calm/react";
 
 export type Engine = "builtin" | "mcp";
 
@@ -17,7 +17,7 @@ export type GeneratorInfo = {
 };
 
 export type ContentTypeInfo = {
-  type: ContentTypeSlug;
+  type: string;
   /** What a person calls it. */
   label: string;
   audience: Audience;
@@ -34,7 +34,7 @@ export type ReviewStatus = "pending" | "approved" | "rejected";
 
 export type ContentSummary = {
   id: string;
-  type: ContentTypeSlug;
+  type: string;
   level: Level;
   plan_version_id: string;
   student_id: string | null;

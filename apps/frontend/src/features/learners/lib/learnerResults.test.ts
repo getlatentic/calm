@@ -1,7 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { LearnerTest } from "../types";
-import { recentTests, scoreText, trendSentence } from "./learnerResults";
+import { recentTests, revisionNoteView, scoreChange, scoreText, trendSentence } from "./learnerResults";
 
 const test = (correct: number | null, out_of: number | null = 5): LearnerTest => ({
   lesson_period_id: "p",
@@ -36,4 +36,31 @@ it("says nothing when there is one test or the tests are out of different totals
 it("writes a score, or says the test was taken without one", () => {
   expect(scoreText(2, 5)).toBe("2 of 5");
   expect(scoreText(null, null)).toBe("Taken");
+});
+
+describe("revisionNoteView", () => {
+  it("offers a review only when the note exists", () => {
+    expect(revisionNoteView({ revision_note: "to_review", revision_note_id: "n1" })).toEqual({ kind: "to_review", noteId: "n1" });
+    expect(revisionNoteView({ revision_note: "to_review", revision_note_id: null })).toEqual({ kind: "none" });
+  });
+
+  it("names the other states", () => {
+    expect(revisionNoteView({ revision_note: "approved", revision_note_id: "n1" })).toEqual({ kind: "approved" });
+    expect(revisionNoteView({ revision_note: "waiting_for_test", revision_note_id: null })).toEqual({ kind: "waiting_for_test" });
+    expect(revisionNoteView({ revision_note: "not_made", revision_note_id: null })).toEqual({ kind: "none" });
+  });
+});
+
+describe("scoreChange", () => {
+  it("has nothing to compare with fewer than two tests", () => {
+    expect(scoreChange([test(3)])).toBe("—");
+  });
+
+  it("shows marks when the totals match", () => {
+    expect(scoreChange([test(2), test(4)])).toBe("2 → 4");
+  });
+
+  it("shows the share right when the totals differ", () => {
+    expect(scoreChange([test(2, 4), test(4, 5)])).toBe("50% → 80%");
+  });
 });

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Section } from "@/shared/components/site/Section";
 import { Card, CardContent } from "@/shared/components/ui/card";
 
@@ -24,6 +26,45 @@ const BANDS = [
   },
 ];
 
+function BandList({ children }: { children: ReactNode }) {
+  return <ul className="grid gap-4 md:grid-cols-3">{children}</ul>;
+}
+
+function BandItem({ children }: { children: ReactNode }) {
+  return <li data-reveal>{children}</li>;
+}
+
+function BandCard({ children }: { children: ReactNode }) {
+  return (
+    <Card className="h-full shadow-(--shadow)">
+      <CardContent className="flex flex-col">{children}</CardContent>
+    </Card>
+  );
+}
+
+function BandName({ children }: { children: ReactNode }) {
+  return <p className="text-lg font-semibold text-foreground">{children}</p>;
+}
+
+function BandScore({ children }: { children: ReactNode }) {
+  return <p className="mt-1 text-sm text-muted-foreground">{children}</p>;
+}
+
+function BandNote({ children }: { children: ReactNode }) {
+  return <p className="mt-4 text-[15px] leading-relaxed text-foreground">{children}</p>;
+}
+
+function ExampleQuestion({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-auto pt-5">
+      <span className="block rounded-lg bg-accent px-4 py-3 text-[15px] text-foreground">
+        <span className="block text-xs font-semibold text-primary">Example question</span>
+        {children}
+      </span>
+    </p>
+  );
+}
+
 export function LearnerBands() {
   return (
     <Section
@@ -31,29 +72,18 @@ export function LearnerBands() {
       lede="Each learner's class test score decides which kind of note they get."
       tinted
     >
-      <ul className="grid gap-4 md:grid-cols-3">
+      <BandList>
         {BANDS.map((band) => (
-          <li key={band.name} data-reveal>
-            <Card className="h-full shadow-(--shadow)"><CardContent className="flex flex-col">
-              <p className="text-lg font-semibold text-foreground">{band.name}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {band.score} on the class test
-              </p>
-              <p className="mt-4 text-[15px] leading-relaxed text-foreground">
-                {band.note}
-              </p>
-              <p className="mt-auto pt-5">
-                <span className="block rounded-lg bg-accent px-4 py-3 text-[15px] text-foreground">
-                  <span className="block text-xs font-semibold text-primary">
-                    Example question
-                  </span>
-                  {band.example}
-                </span>
-              </p>
-            </CardContent></Card>
-          </li>
+          <BandItem key={band.name}>
+            <BandCard>
+              <BandName>{band.name}</BandName>
+              <BandScore>{band.score} on the class test</BandScore>
+              <BandNote>{band.note}</BandNote>
+              <ExampleQuestion>{band.example}</ExampleQuestion>
+            </BandCard>
+          </BandItem>
         ))}
-      </ul>
+      </BandList>
     </Section>
   );
 }

@@ -1,13 +1,25 @@
 import { useState } from "react";
 import { useStudentAuth } from "../context/StudentContext";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { LoginCard, LoginError, LoginField, LoginForm, LoginIntro, LoginMain } from "../components/LoginParts";
+
+const LEARNER_ID = {
+  id: "code",
+  type: "text",
+  placeholder: "e.g. ST-0aa8a863",
+  className: "h-auto rounded-none px-4 py-3 font-mono",
+} as const;
+
+const SUBMIT = { type: "submit", className: "w-full justify-center py-3" } as const;
 
 export default function StudentLoginPage() {
   const { login, error, isLoading } = useStudentAuth();
   const [code, setCode] = useState("");
+
+  const codeEmpty = !code;
+  const submitLabel = isLoading ? "Verifying…" : "Continue";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -16,50 +28,26 @@ export default function StudentLoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-background">
-      <Card className="w-full max-w-md [--card-spacing:--spacing(8)] animate-fade-up"><CardContent>
-        <div className="text-center mb-8">
-          <div className="mb-4 text-xs font-semibold uppercase tracking-wider text-primary">
-            Student Portal
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">Open a learner's portal</h1>
-          <p className="text-muted-foreground text-sm mt-2">
-            See the portal as a learner does. Learners sign in at /student.
-          </p>
-        </div>
+    <LoginMain>
+      <LoginCard>
+        <LoginIntro eyebrow="Student Portal" title="Open a learner's portal" line="See the portal as a learner does. Learners sign in at /student." />
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
+        <LoginForm onSubmit={handleSubmit}>
+          <LoginField>
             <Label htmlFor="code" className="text-muted-foreground">
               Learner ID
             </Label>
-            <Input
-              id="code"
-              type="text"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="e.g. ST-0aa8a863"
-              className="h-auto rounded-none px-4 py-3 font-mono"
-            />
-          </div>
+            <Input {...LEARNER_ID} value={code} onChange={(e) => setCode(e.target.value)} />
+          </LoginField>
 
-          {error && (
-            <div className="p-3 border border-destructive/10 bg-destructive/10 text-destructive text-sm">
-              {error}
-            </div>
-          )}
+          {error && <LoginError>{error}</LoginError>}
 
-          <Button
-            type="submit"
-            disabled={!code}
-            isLoading={isLoading}
-            className="w-full justify-center py-3"
-          >
-            {isLoading ? "Verifying…" : "Continue"}
+          <Button {...SUBMIT} disabled={codeEmpty} isLoading={isLoading}>
+            {submitLabel}
           </Button>
-        </form>
+        </LoginForm>
 
-      </CardContent></Card>
-    </main>
+      </LoginCard>
+    </LoginMain>
   );
 }

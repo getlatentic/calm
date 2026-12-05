@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { RatedSet } from "@/features/study-ratings/types";
 
-import { candidateOrder, part1Grid, part2ByLearner, raterLoads } from "./studySchedule";
+import { candidateOrder, completedTitle, conditionHref, part1Grid, part2ByLearner, raterLoads } from "./studySchedule";
 
 const set = (overrides: Partial<RatedSet>): RatedSet => ({
   part: 1,
@@ -78,5 +78,15 @@ describe("candidateOrder", () => {
     expect(candidateOrder(set({ part: 2, condition: "P1" }))).toBe("A: P1 · B: P0");
     expect(candidateOrder(set({ part: 2, condition: "P0" }))).toBe("A: P0 · B: P1");
     expect(candidateOrder(set({ condition: "C0" }))).toBeNull();
+  });
+});
+
+describe("completedTitle and conditionHref", () => {
+  it("shows the completion date only when there is one", () => {
+    expect(completedTitle({ date_completed: null } as RatedSet)).toBeUndefined();
+    expect(completedTitle({ date_completed: "2026-01-02" } as RatedSet)).toBe("2026-01-02");
+  });
+  it("links a condition and draw in lower case", () => {
+    expect(conditionHref("/base", "C1", 2)).toBe("/base/c1?draw=2");
   });
 });

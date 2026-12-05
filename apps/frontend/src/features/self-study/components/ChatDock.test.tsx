@@ -5,11 +5,13 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { ChatDock } from "./ChatDock";
 
+const noop = () => {};
+
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
-    observe() {}
-    disconnect() {}
-    unobserve() {}
+    observe = noop;
+    disconnect = noop;
+    unobserve = noop;
   };
 });
 afterEach(cleanup);
@@ -17,7 +19,7 @@ afterEach(cleanup);
 function dock(open: boolean, waiting: boolean) {
   const onOpenChange = vi.fn();
   render(
-    <ChatDock open={open} onOpenChange={onOpenChange} waiting={waiting} panelRef={createRef()} launcherRef={createRef()} footer={null}>
+    <ChatDock chat={{ open, waiting, onOpenChange }} refs={{ panel: createRef(), launcher: createRef() }} footer={null}>
       <p>Hello</p>
     </ChatDock>,
   );
@@ -40,6 +42,6 @@ it("opens over the page and closes from its own button", () => {
   const onOpenChange = dock(true, true);
   expect(screen.getByTestId("chat-panel").hidden).toBe(false);
   expect(screen.queryByTestId("checkin-peek")).toBeNull();
-  fireEvent.click(screen.getAllByLabelText("Close chat")[0]!);
+  fireEvent.click(screen.getAllByLabelText("Close chat")[0]);
   expect(onOpenChange).toHaveBeenCalledWith(false);
 });

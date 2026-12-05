@@ -11,6 +11,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 
 import { attachable, isAttached, type Attached, type Material } from "../lib/attachments";
+import { versionTag } from "../lib/versionTag";
 
 /**
  * The materials of the lesson, to attach to the next message: the version learners see and the
@@ -54,7 +55,7 @@ export function AttachMenu({
                   data-testid={`attach-${material.contentId}-${version}`}
                 >
                   v{version}
-                  {approved ? " · approved" : version === material.newestVersion ? " · newest" : ""}
+                  {versionTag(approved, version, material.newestVersion)}
                 </DropdownMenuCheckboxItem>
               );
             })}

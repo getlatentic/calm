@@ -36,11 +36,12 @@ export async function loadView(tool: string, input: Record<string, unknown>): Pr
       await client.close();
       return { status: "none" };
     }
+    const { _meta: pageMeta } = page;
     const result = await client.callTool({ name: tool, arguments: input });
     if (result.isError) throw new Error(`${tool} refused the request`);
     return {
       status: "ready",
-      view: { client, tool, html: page.text, csp: cspOf(page._meta), input, result },
+      view: { client, tool, html: page.text, csp: cspOf(pageMeta), input, result },
     };
   } catch (error) {
     await client.close().catch(() => undefined);

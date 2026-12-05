@@ -1,0 +1,131 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws both notes made, and one missing > both 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-8 py-6 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <a
+        class="hover:text-foreground text-muted-foreground text-sm"
+        href="/research/experiments/EXP-1/h2"
+      >
+        ← Focal learners
+      </a>
+      <h2
+        class="font-semibold text-foreground text-lg"
+      >
+        Ada
+        <span
+          class="capitalize font-normal ml-2 text-muted-foreground"
+        >
+          weak
+        </span>
+      </h2>
+    </header>
+    <div
+      data-stub="review"
+    />
+  </main>
+</div>
+`;
+
+exports[`draws both notes made, and one missing > one missing 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-8 py-6 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <a
+        class="hover:text-foreground text-muted-foreground text-sm"
+        href="/research/experiments/EXP-1/h2"
+      >
+        ← Focal learners
+      </a>
+      <h2
+        class="font-semibold text-foreground text-lg"
+      >
+        Ada
+        <span
+          class="capitalize font-normal ml-2 text-muted-foreground"
+        >
+          weak
+        </span>
+      </h2>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          This learner's two notes were not both made.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws loading and a learner who is not focal > loading 1`] = `
+<div>
+  <div
+    aria-label="Loading"
+    class="flex flex-col gap-2.5 py-4 w-full"
+    role="status"
+  >
+    <div
+      aria-hidden="true"
+      class="animate-pulse bg-muted h-4 rounded-md w-full"
+      data-slot="skeleton"
+    />
+    <div
+      aria-hidden="true"
+      class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+      data-slot="skeleton"
+    />
+    <div
+      aria-hidden="true"
+      class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+      data-slot="skeleton"
+    />
+  </div>
+</div>
+`;
+
+exports[`draws loading and a learner who is not focal > not focal 1`] = `
+<div>
+  <div
+    class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+    data-size="default"
+    data-slot="card"
+  >
+    <div
+      class="px-(--card-spacing) space-y-2"
+      data-slot="card-content"
+    >
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        This learner is not a focal learner of this experiment.
+      </p>
+      <a
+        class="font-semibold hover:underline text-primary text-sm"
+        href="/research/experiments/EXP-1/h2"
+      >
+        ← Back to H2
+      </a>
+    </div>
+  </div>
+</div>
+`;

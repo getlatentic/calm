@@ -12,6 +12,7 @@ export function DownloadFileButton({ contentId }: { contentId: string }) {
     onSuccess: ({ blob, filename }) => saveBlob(blob, filename),
   });
 
+  const label = download.isPending ? "Preparing file…" : "Download file";
   return (
     <>
       <Button
@@ -20,13 +21,13 @@ export function DownloadFileButton({ contentId }: { contentId: string }) {
         disabled={download.isPending}
         onClick={() => download.mutate()}
       >
-        {download.isPending ? "Preparing file…" : "Download file"}
+        {label}
       </Button>
-      {download.isError ? (
+      {download.isError && (
         <span role="alert" className="text-xs text-destructive">
           The file could not be prepared. Try again.
         </span>
-      ) : null}
+      )}
     </>
   );
 }

@@ -50,9 +50,9 @@ it("shows why a rejected version was rejected, and offers the agent", () => {
 it("offers to reject, ask for changes and approve a version waiting for review", () => {
   renderActions(decisionOf(item({}), "lesson note", null)!);
 
-  for (const name of ["Reject", "Ask for changes", "Approve"]) {
+  ["Reject", "Ask for changes", "Approve"].forEach((name) => {
     expect(screen.getByRole("button", { name })).toBeTruthy();
-  }
+  });
 });
 
 it("offers a feedback box to revise a material, but not a class test that is to be sent", () => {
@@ -61,7 +61,7 @@ it("offers a feedback box to revise a material, but not a class test that is to 
 });
 
 it("labels the feedback box so a teacher can find it", () => {
-  const body = decisionOf(item({}), "lesson note", null)!.body;
+  const {body} = (decisionOf(item({}), "lesson note", null)!);
   render(<QueryClientProvider client={new QueryClient()}>{body}</QueryClientProvider>);
 
   fireEvent.click(screen.getByRole("button", { name: "Revise with feedback" }));

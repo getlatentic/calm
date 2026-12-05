@@ -33,9 +33,9 @@ function readingSession(): Session {
 }
 
 function draw(session: Session) {
-  const overlay = session.getState().overlay;
+  const {overlay} = session.getState();
   if (overlay === null) return null;
-  return render(<CheckinStep session={session} overlay={overlay} label="Refocus 1" rows={[]} where={null} sectionIds={["a", "b"]} />);
+  return render(<CheckinStep session={session} overlay={overlay} context={{ label: "Refocus 1", rows: [], where: null, sectionIds: ["a", "b"] }} />);
 }
 
 it("asking for help offers what the note holds, and tapping one applies it at once", () => {
@@ -54,7 +54,7 @@ it("asking for help offers what the note holds, and tapping one applies it at on
 it("the chosen example is marked in its section until the learner says they have finished it", () => {
   const session = readingSession();
   session.selfCaught();
-  const overlay = session.getState().overlay;
+  const {overlay} = session.getState();
   if (overlay?.kind !== "support") throw new Error("expected support options");
   session.chooseSupport(overlay.options.find((option) => option.support === "worked_example")!);
 

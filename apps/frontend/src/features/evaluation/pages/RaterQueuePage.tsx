@@ -2,9 +2,10 @@ import { ListPage } from "@/shared/components/data-table/ListPage";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 
 import { NextItemLink } from "../components/NextItemLink";
-import { WorkQueueTable } from "../components/WorkQueueTable";
+import { RaterQueueBody } from "../components/RaterQueueBody";
 import { useWorkQueuePage } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
+import { queueLede } from "../services/queueLede";
 import { workKindOf } from "../services/workItems";
 import type { EvaluationHypothesis } from "../types";
 
@@ -14,23 +15,25 @@ const TITLE: Record<EvaluationHypothesis, string> = { H1: "Revision-note reviews
 export function RaterQueuePage({ hypothesis }: { hypothesis: EvaluationHypothesis }) {
   const { session, isHydrated } = useRaterSession();
   const queue = useWorkQueuePage(session?.rater_id, workKindOf(hypothesis));
-  const data = queue.query.data;
+  const {data} = queue.query;
 
   return (
     <ListPage
       header={
         <PageHeader
           title={TITLE[hypothesis]}
-          lede={data ? `${data.to_rate} of ${data.total} still to rate.` : undefined}
+          lede={queueLede(data)}
           action={<NextItemLink queue={data} label="Continue next" />}
         />
       }
     >
-      {!isHydrated ? null : session ? (
-        <WorkQueueTable queue={queue} empty="No revision notes are ready for review yet." />
-      ) : (
-        <p className="text-sm text-muted-foreground">Sign in with your rater account to view this queue.</p>
-      )}
+      <RaterQueueBody
+        isHydrated={isHydrated}
+        session={session}
+        queue={queue}
+        empty="No revision notes are ready for review yet."
+        signedOut="Sign in with your rater account to view this queue."
+      />
     </ListPage>
   );
 }

@@ -26,7 +26,9 @@ export const useMyWorkspaces = () => useQuery({ queryKey: MINE, queryFn: getWork
 export function useWorkspace(id: string) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: one(id), queryFn: () => getWorkspace(id) });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: one(id) });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: one(id) });
+  };
   const invite = useMutation({ mutationFn: (email: string) => inviteTo(id, email), onSuccess: refresh });
   const revoke = useMutation({ mutationFn: (inviteId: string) => revokeInvite(id, inviteId), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (userId: string) => removeMember(id, userId), onSuccess: refresh });

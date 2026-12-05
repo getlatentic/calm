@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -10,8 +10,39 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useSyllabusMutations } from "../hooks/useSyllabusMutations";
+import {
+  daySubmission,
+  initialDayFields,
+  parseDayNumber,
+  type DayFields,
+  type DayForm,
+} from "../lib/daySubmission";
 
-interface EditWeekModalProps {
+function FormFields({ children }: { children: ReactNode }) {
+  return <div className="space-y-4">{children}</div>;
+}
+
+function FieldGroup({ children }: { children: ReactNode }) {
+  return <div className="space-y-2">{children}</div>;
+}
+
+/** What a dialog's save button says: that it is saving, or what saving does. */
+function saveLabel(isPending: boolean, idleLabel: string): string {
+  return isPending ? "Saving..." : idleLabel;
+}
+
+const DAY_SAVE_LABEL = { ADD: "Add Session", EDIT: "Save Changes" } as const;
+const DAY_TITLE = { ADD: "Add Session", EDIT: "Edit Session" } as const;
+
+/** A dialog's change handler that closes it when the dialog is dismissed. */
+const closeWhenDismissed = (onClose: () => void) => (open: boolean) => {
+  if (!open) onClose();
+};
+
+const TEXT_FIELD = { type: "text", autoFocus: true } as const;
+const REQUIRED_TEXT_FIELD = { ...TEXT_FIELD, required: true } as const;
+
+type EditWeekModalProps = {
   isOpen: boolean;
   onClose: () => void;
   weekId: string;
@@ -31,31 +62,25 @@ const EditWeekModalContent = ({
   onClose: () => void;
 }) => {
   const [topic, setTopic] = useState(currentTopic);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    updateWeek.mutate({ weekId, payload: { title: topic } }, { onSuccess: onClose });
+  };
 
   return (
-    <form
-      id="edit-week-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        updateWeek.mutate(
-          { weekId, payload: { title: topic } },
-          { onSuccess: onClose }
-        );
-      }}
-    >
-      <div className="space-y-4">
-        <div className="space-y-2">
+    <form id="edit-week-form" onSubmit={submit}>
+      <FormFields>
+        <FieldGroup>
           <Label htmlFor="edit-week-topic">Topic</Label>
           <Input
             id="edit-week-topic"
-            type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="e.g. Introduction to Algebra"
-            autoFocus
+            {...TEXT_FIELD}
           />
-        </div>
-      </div>
+        </FieldGroup>
+      </FormFields>
     </form>
   );
 };
@@ -67,14 +92,10 @@ export const EditWeekModal = ({
   currentTopic,
 }: EditWeekModalProps) => {
   const { updateWeek } = useSyllabusMutations();
+  const label = saveLabel(updateWeek.isPending, "Save Changes");
 
   return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
+    <Dialog open={isOpen} onOpenChange={closeWhenDismissed(onClose)}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit Week Topic</DialogTitle>
@@ -95,7 +116,7 @@ export const EditWeekModal = ({
             type="submit"
             disabled={updateWeek.isPending}
           >
-            {updateWeek.isPending ? "Saving..." : "Save Changes"}
+            {label}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -103,101 +124,69 @@ export const EditWeekModal = ({
   );
 };
 
-interface EditDayModalProps {
+type EditDayModalProps = DayForm & {
   isOpen: boolean;
   onClose: () => void;
-  mode: "ADD" | "EDIT";
-  weekId?: string;
-  day?: {
-    id: string;
-    subtopic_title: string | null;
-    period_number: number;
-  };
+};
+
+type Mutations = ReturnType<typeof useSyllabusMutations>;
+
+function DayFieldGroups({ fields, onChange }: { fields: DayFields; onChange: (next: DayFields) => void }) {
+  return (
+    <FormFields>
+      <FieldGroup>
+        <Label htmlFor="edit-day-subtopic">Subtopic ID</Label>
+        <Input
+          id="edit-day-subtopic"
+          value={fields.subtopicId}
+          onChange={(e) => onChange({ ...fields, subtopicId: e.target.value })}
+          placeholder="e.g. jss1-math-fractions-equivalent-fractions"
+          {...REQUIRED_TEXT_FIELD}
+        />
+      </FieldGroup>
+
+      <FieldGroup>
+        <Label htmlFor="edit-day-sequence">Sequence Number</Label>
+        <Input
+          id="edit-day-sequence"
+          type="number"
+          value={fields.dayNumber}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange({ ...fields, dayNumber: parseDayNumber(e.target.value) })}
+          className="w-24"
+        />
+        <p className="text-xs text-muted-foreground">
+          Used for ordering within the week.
+        </p>
+      </FieldGroup>
+    </FormFields>
+  );
 }
 
 // Inner component that resets state when key changes
 const EditDayModalContent = ({
-  mode,
-  weekId,
-  day,
-  addDay,
-  updateDay,
+  form,
+  mutations,
   onClose,
 }: {
-  mode: "ADD" | "EDIT";
-  weekId?: string;
-  day?: EditDayModalProps["day"];
-  addDay: ReturnType<typeof useSyllabusMutations>["addDay"];
-  updateDay: ReturnType<typeof useSyllabusMutations>["updateDay"];
+  form: DayForm;
+  mutations: Mutations;
   onClose: () => void;
 }) => {
-  const [subtopicId, setSubtopicId] = useState(
-    mode === "EDIT" && day ? day.subtopic_title || "" : ""
-  );
-  const [dayNumber, setDayNumber] = useState(
-    mode === "EDIT" && day ? day.period_number : 1
-  );
+  const [fields, setFields] = useState(() => initialDayFields(form));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const submission = daySubmission(form, fields);
+    if (!submission) return;
+    if (submission.kind === "add") {
+      mutations.addDay.mutate({ weekId: submission.weekId, payload: submission.payload }, { onSuccess: onClose });
+    } else {
+      mutations.updateDay.mutate({ dayId: submission.dayId, payload: submission.payload }, { onSuccess: onClose });
+    }
+  };
 
   return (
-    <form
-      id="edit-day-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (mode === "ADD") {
-          if (!weekId) return;
-          addDay.mutate(
-            {
-              weekId,
-              payload: {
-                period_number: dayNumber || 99,
-                subtopic_id: subtopicId,
-              },
-            },
-            { onSuccess: onClose }
-          );
-        } else {
-          if (!day) return;
-          updateDay.mutate(
-            {
-              dayId: day.id,
-              payload: {
-                subtopic_id: subtopicId,
-                period_number: dayNumber,
-              },
-            },
-            { onSuccess: onClose }
-          );
-        }
-      }}
-    >
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="edit-day-subtopic">Subtopic ID</Label>
-          <Input
-            id="edit-day-subtopic"
-            type="text"
-            value={subtopicId}
-            onChange={(e) => setSubtopicId(e.target.value)}
-            placeholder="e.g. jss1-math-fractions-equivalent-fractions"
-            autoFocus
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="edit-day-sequence">Sequence Number</Label>
-          <Input
-            id="edit-day-sequence"
-            type="number"
-            value={dayNumber}
-            onChange={(e) => setDayNumber(parseInt(e.target.value) || 0)}
-            className="w-24"
-          />
-          <p className="text-xs text-muted-foreground">
-            Used for ordering within the week.
-          </p>
-        </div>
-      </div>
+    <form id="edit-day-form" onSubmit={submit}>
+      <DayFieldGroups fields={fields} onChange={setFields} />
     </form>
   );
 };
@@ -209,45 +198,30 @@ export const EditDayModal = ({
   weekId,
   day,
 }: EditDayModalProps) => {
-  const { addDay, updateDay } = useSyllabusMutations();
-  const isPending = addDay.isPending || updateDay.isPending;
+  const mutations = useSyllabusMutations();
+  const isPending = mutations.addDay.isPending || mutations.updateDay.isPending;
 
   // Create a stable key based on mode and day data
   const contentKey =
     mode === "EDIT" && day
       ? `edit-${day.id}-${day.subtopic_title}`
       : `add-${weekId}`;
+  const title = DAY_TITLE[mode];
+  const label = saveLabel(isPending, DAY_SAVE_LABEL[mode]);
 
   return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
+    <Dialog open={isOpen} onOpenChange={closeWhenDismissed(onClose)}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === "ADD" ? "Add Session" : "Edit Session"}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <EditDayModalContent
-          key={contentKey}
-          mode={mode}
-          weekId={weekId}
-          day={day}
-          addDay={addDay}
-          updateDay={updateDay}
-          onClose={onClose}
-        />
+        <EditDayModalContent key={contentKey} form={{ mode, weekId, day }} mutations={mutations} onClose={onClose} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button form="edit-day-form" type="submit" disabled={isPending}>
-            {isPending
-              ? "Saving..."
-              : mode === "ADD"
-                ? "Add Session"
-                : "Save Changes"}
+            {label}
           </Button>
         </DialogFooter>
       </DialogContent>

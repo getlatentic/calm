@@ -42,7 +42,7 @@ export const useSyntheticProgress = (experimentId: string | null) => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!experimentId) return;
+    if (!experimentId) return undefined;
     const socket = new WebSocket(syntheticProgressWsUrl(experimentId));
 
     socket.onopen = () => setState((prev) => ({ ...prev, connected: true }));

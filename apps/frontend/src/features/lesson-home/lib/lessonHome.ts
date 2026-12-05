@@ -183,6 +183,35 @@ function evidenceRow(
   return { key, title, status: "locked", detail: "Opens after the class test is sent" };
 }
 
+/** The learners' own notes: waiting for the teacher, done, ready to make from imported marks, or not yet open. */
+function personalisedRow(
+  lessonPeriodId: string,
+  notes: { made: number; awaiting: number },
+  importedLearners: number,
+): HomeRow {
+  const base = { key: "notes", title: "Personalised notes" } as const;
+  if (notes.awaiting > 0) {
+    return {
+      ...base,
+      status: "needsYou",
+      detail: `${Math.max(notes.made - notes.awaiting, 0)} approved · ${notes.awaiting} to review`,
+      action: { label: "Review", href: "/app/pack-reviews" },
+    };
+  }
+  if (notes.made > 0) {
+    return { ...base, status: "complete", detail: `${notes.made} approved`, href: "/app/pack-reviews" };
+  }
+  if (importedLearners > 0) {
+    return {
+      ...base,
+      status: "notStarted",
+      detail: "Give learners the imported marks to make their notes",
+      action: { label: "Make their notes", href: `/app/lessons/${lessonPeriodId}/evidence` },
+    };
+  }
+  return { ...base, status: "locked", detail: "Opens after learners answer" };
+}
+
 /**
  * The rows for the class's learners: evidence once the class test is sent, then their notes.
  * `notes.made` counts every learner who has a note, the ones awaiting review among them.
@@ -195,33 +224,7 @@ export function learnerRows(
 ): HomeRow[] {
   const testSent = currentContent(content, CLASS_TEST)?.review_status === "approved";
   const evidence = evidenceRow(lessonPeriodId, testSent, study);
-  const personalised: HomeRow =
-    notes.awaiting > 0
-      ? {
-          key: "notes",
-          title: "Personalised notes",
-          status: "needsYou",
-          detail: `${Math.max(notes.made - notes.awaiting, 0)} approved · ${notes.awaiting} to review`,
-          action: { label: "Review", href: "/app/pack-reviews" },
-        }
-      : notes.made > 0
-        ? {
-            key: "notes",
-            title: "Personalised notes",
-            status: "complete",
-            detail: `${notes.made} approved`,
-            href: "/app/pack-reviews",
-          }
-        : study.importedLearners > 0
-          ? {
-              key: "notes",
-              title: "Personalised notes",
-              status: "notStarted",
-              detail: "Give learners the imported marks to make their notes",
-              action: { label: "Make their notes", href: `/app/lessons/${lessonPeriodId}/evidence` },
-            }
-          : { key: "notes", title: "Personalised notes", status: "locked", detail: "Opens after learners answer" };
-  return [evidence, personalised];
+  return [evidence, personalisedRow(lessonPeriodId, notes, study.importedLearners)];
 }
 
 /** The lesson's title and week, found in the class's scheme of work. */
@@ -232,9 +235,10 @@ export function lessonOf(
   scheme: TermClassSubject | undefined,
   lessonPeriodId: string,
 ): { title: string; week: number } | null {
-  for (const week of scheme?.weeks ?? []) {
-    const period = week.lesson_periods.find((candidate) => bare(candidate.id) === bare(lessonPeriodId));
-    if (period) return { title: period.subtopic_title ?? period.title ?? week.title, week: week.week_number };
-  }
-  return null;
+  const found = (scheme?.weeks ?? []).flatMap((week) =>
+    week.lesson_periods
+      .filter((candidate) => bare(candidate.id) === bare(lessonPeriodId))
+      .map((period) => ({ title: period.subtopic_title ?? period.title ?? week.title, week: week.week_number })),
+  );
+  return found.at(0) ?? null;
 }

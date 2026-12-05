@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { LearnerResults } from "@/features/learners/types";
 
-import { resultsForLesson } from "./lessonLearnerResult";
+import { lessonPageFacts, lessonSubtitle, noteStatusText, resultsForLesson } from "./lessonLearnerResult";
 
 const RESULTS = {
   student_id: "S-1",
@@ -32,4 +32,19 @@ it("finds the lesson whether or not its id has hyphens", () => {
 
 it("has nothing for a lesson the learner has no result in", () => {
   expect(resultsForLesson(RESULTS, "cccc3333")).toEqual({ test: null, objectives: [], lesson: null });
+});
+
+it("says what a revision note's state means", () => {
+  expect(noteStatusText("to_review")).toBe("Waiting for your review");
+  expect(noteStatusText("something_new")).toBe("");
+});
+
+it("shows the no-result line only when the learner is known and has no test", () => {
+  expect(lessonPageFacts(null).noResult).toBe(false);
+  expect(lessonPageFacts({ test: null, objectives: [], lesson: null }).noResult).toBe(true);
+});
+
+it("titles the lesson with its week", () => {
+  expect(lessonSubtitle({ title: "Fractions", week: 3 })).toBe("Fractions · week 3");
+  expect(lessonSubtitle(null)).toBe("");
 });

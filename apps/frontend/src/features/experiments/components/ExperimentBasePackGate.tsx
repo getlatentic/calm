@@ -1,10 +1,52 @@
 import { Link } from "@/shared/router";
 
 import { buttonVariants, Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
+import { ErrorNote, Note } from "./ExperimentText";
+import { GateCard, GateText } from "./GateCard";
 import { useCreateReviewNote, useFollowExecution } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
+import { assertNever } from "../lib/assertNever";
+import { basePackBuilding, resolveBasePackGate } from "../lib/teacherGates";
+
+const CREATE_COPY = {
+  failed: {
+    eyebrow: "Class revision note · needs another try",
+    body: (
+      <GateText>
+        The last attempt to build the class revision note didn&apos;t finish. Run it again to
+        regenerate it from your accepted lesson.
+      </GateText>
+    ),
+    action: "Try again",
+  },
+  fresh: {
+    eyebrow: "Class revision note · ready to create",
+    body: (
+      <GateText>
+        Create the class revision note from your accepted plan and lesson note. You&apos;ll
+        review and accept it next, before your students&apos; personalised notes are built
+        from it.
+      </GateText>
+    ),
+    action: "Create the class revision note",
+  },
+} as const;
+
+type CreateGateProps = { create: ReturnType<typeof useCreateReviewNote>; failed: boolean };
+
+function CreateGate({ create, failed }: CreateGateProps) {
+  const copy = CREATE_COPY[failed ? "failed" : "fresh"];
+  return (
+    <GateCard tone="warning" eyebrowTone="warning" eyebrow={copy.eyebrow}>
+      {copy.body}
+      {create.isError && <ErrorNote>Couldn&apos;t start it — please try again.</ErrorNote>}
+      <Button isLoading={create.isPending} onClick={() => create.mutate()}>
+        {copy.action}
+      </Button>
+    </GateCard>
+  );
+}
 
 /**
  * The teacher gate that follows plan acceptance: the teacher explicitly creates
@@ -17,86 +59,41 @@ import type { ExperimentSummary } from "../lib/experiments";
  * ready; nothing once accepted (so the lesson advances).
  */
 export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentSummary }) {
-  const readiness = experiment.readiness;
-  const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
-  const buildStarted = experiment.h1_summary.execution_count > 0;
-  // A failed last attempt is NOT "preparing" — surface a re-run here. The
-  // teacher's "Create the class revision note" is the only way to (re)start the H1
-  // build, so a failed run must offer it again rather than spin forever.
-  const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
-  const building = buildStarted && !buildFailed && !readiness.base_pack_ready;
   useFollowExecution(
     experiment.experiment_id,
-    building ? (experiment.h1_summary.latest_execution_id ?? null) : null,
+    basePackBuilding(experiment) ? (experiment.h1_summary.latest_execution_id ?? null) : null,
   );
+  const view = resolveBasePackGate(experiment);
 
-  // Relevant once the plan and its lesson note are accepted; nothing to do once it's accepted.
-  if (!planFrozen || !readiness.lesson_note_approved || readiness.base_pack_approved) return null;
-
-  // Not generated yet (or the last attempt failed) and nothing in flight → the
-  // teacher's explicit create / re-create step.
-  if (!readiness.base_pack_ready && (!buildStarted || buildFailed)) {
-    return (
-      <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
-          Class revision note · {buildFailed ? "needs another try" : "ready to create"}
-        </p>
-        {buildFailed ? (
-          <p className="text-sm text-foreground">
-            The last attempt to build the class revision note didn&apos;t finish. Run it again to
-            regenerate it from your accepted lesson.
-          </p>
-        ) : (
-          <p className="text-sm text-foreground">
-            Create the class revision note from your accepted plan and lesson note. You&apos;ll
-            review and accept it next, before your students&apos; personalised notes are built
-            from it.
-          </p>
-        )}
-        {create.isError ? (
-          <p className="text-sm text-destructive">Couldn&apos;t start it — please try again.</p>
-        ) : null}
-        <Button isLoading={create.isPending} onClick={() => create.mutate()}>
-          {buildFailed ? "Try again" : "Create the class revision note"}
-        </Button>
-      </CardContent></Card>
-    );
+  switch (view.kind) {
+    case "hidden":
+      return null;
+    case "create":
+      return <CreateGate create={create} failed={view.failed} />;
+    case "preparing":
+      return (
+        <GateCard tone="plain" eyebrowTone="muted" eyebrow="Class revision note · preparing" tight>
+          <Note>
+            The revision note for your class is being prepared from your accepted lesson. It
+            will appear here for your review when it is ready, in a minute or two.
+          </Note>
+        </GateCard>
+      );
+    case "review":
+      return (
+        <GateCard tone="warning" eyebrowTone="warning" eyebrow="Class revision note · awaiting you">
+          <GateText>
+            The revision note generated from your lesson is ready. Read it through, refine it
+            if you&apos;d like, and accept it when you&apos;re satisfied — your students&apos;
+            personalised revision notes are built from the note you accept.
+          </GateText>
+          <Link href={`/app/pack-reviews/${view.artefactId}`} className={buttonVariants()}>
+            Review the revision note →
+          </Link>
+        </GateCard>
+      );
+    default:
+      return assertNever(view);
   }
-
-  // Build running but the note isn't ready yet.
-  if (!readiness.base_pack_ready || !readiness.base_pack_artefact_id) {
-    return (
-      <Card className="border border-border bg-card"><CardContent className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Class revision note · preparing
-        </p>
-        <p className="text-sm text-muted-foreground">
-          The revision note for your class is being prepared from your accepted lesson. It
-          will appear here for your review when it is ready, in a minute or two.
-        </p>
-      </CardContent></Card>
-    );
-  }
-
-  const reviewHref = `/app/pack-reviews/${readiness.base_pack_artefact_id}`;
-
-  return (
-    <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
-        Class revision note · awaiting you
-      </p>
-      <p className="text-sm text-foreground">
-        The revision note generated from your lesson is ready. Read it through, refine it
-        if you&apos;d like, and accept it when you&apos;re satisfied — your students&apos;
-        personalised revision notes are built from the note you accept.
-      </p>
-      <Link
-        href={reviewHref}
-        className={buttonVariants()}
-      >
-        Review the revision note →
-      </Link>
-    </CardContent></Card>
-  );
 }

@@ -1,30 +1,88 @@
+import type { ReactNode } from "react";
+
 import { SyntheticProgressState } from "../hooks/useSyntheticProgress";
-import { SyntheticProgressEvent } from "../lib/experiments";
+import { assertNever } from "../lib/assertNever";
+import { resolveRunStatus, type FlowSummary, type FlowTone } from "../lib/syntheticFlows";
 
-const FLOW_LABELS: Record<string, string> = {
-  loop: "Full loop",
-  generation: "Study-pack generation",
-  teacher_review: "Teacher review",
-  students: "Synthetic students",
-  ratings: "Expert ratings",
+const BAR_COLOR: Record<FlowTone, string> = {
+  error: "bg-destructive",
+  done: "bg-success",
+  active: "bg-primary",
 };
-// Priority when several flows have events: the orchestrated loop wins, then the
-// most "downstream" stage. Used to pick which flow to feature prominently.
-const FLOW_ORDER = ["loop", "ratings", "teacher_review", "students", "generation"] as const;
-
-const pctOf = (event: SyntheticProgressEvent): number => {
-  const total = event.total ?? 0;
-  const done = event.done ?? 0;
-  if (total > 0) return Math.min(100, Math.round((done / total) * 100));
-  return event.type === "done" ? 100 : 8;
+const DOT_COLOR: Record<FlowTone, string> = {
+  error: "bg-destructive",
+  done: "bg-success",
+  active: "bg-primary animate-pulse",
 };
 
-const statusWord = (event: SyntheticProgressEvent): string => {
-  if (event.type === "error") return "failed";
-  if (event.type === "done") return "done";
-  const total = event.total ?? 0;
-  return total > 0 ? `${event.done ?? 0}/${total}` : "running…";
+function NoRunYet() {
+  return (
+    <div className="rounded-xl border border-dashed border-border bg-muted/40 px-3 py-3 text-[11px] text-muted-foreground">
+      No synthetic run yet. Start at step 2 (Generate study packs), or click{" "}
+      <span className="font-semibold">Run full synthetic loop</span>. Live progress shows here.
+    </div>
+  );
+}
+
+function StatusPanel({ children }: { children: ReactNode }) {
+  return (
+    <div className="space-y-2 rounded-xl border border-border bg-muted/50 px-3 py-3">{children}</div>
+  );
+}
+
+function FeaturedFlow({ flow, dotColor }: { flow: FlowSummary; dotColor: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className={`h-2.5 w-2.5 rounded-none ${dotColor}`} />
+      <span className="text-xs font-semibold text-foreground">{flow.label}</span>
+      <span className="text-[11px] text-muted-foreground">{flow.status}</span>
+    </div>
+  );
+}
+
+function OtherFlows({ flows }: { flows: FlowSummary[] }) {
+  return (
+    <ul className="flex gap-1">
+      {flows.map((flow) => (
+        <li
+          key={flow.key}
+          className="rounded-none bg-border/60 px-2 py-0.5 text-[10px] text-muted-foreground"
+        >
+          {flow.label}: {flow.status}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FlowHeader({ children }: { children: ReactNode }) {
+  return <header className="flex items-center justify-between">{children}</header>;
+}
+
+function ProgressBar({ percent, color }: { percent: number; color: string }) {
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-none bg-border">
+      <div
+        className={`h-full rounded-none transition-all ${color}`}
+        style={{ width: `${percent}%` }}
+      />
+    </div>
+  );
+}
+
+const MESSAGE_COLOR: Record<FlowTone, string> = {
+  error: "text-destructive",
+  done: "text-muted-foreground",
+  active: "text-muted-foreground",
 };
+
+function FlowMessage({ tone, children }: { tone: FlowTone; children: ReactNode }) {
+  return (
+    <p className={`text-[11px] ${MESSAGE_COLOR[tone]}`}>
+      {children}
+    </p>
+  );
+}
 
 /**
  * One prominent, always-present status block for the synthetic harness. Features the
@@ -33,63 +91,23 @@ const statusWord = (event: SyntheticProgressEvent): string => {
  * glance — driven by the per-flow WebSocket events.
  */
 export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressState }) {
-  const present: { key: string; event: SyntheticProgressEvent }[] = [];
-  for (const key of FLOW_ORDER) {
-    const event = progress[key];
-    if (event) present.push({ key, event });
+  const view = resolveRunStatus(progress);
+
+  switch (view.kind) {
+    case "noRun":
+      return <NoRunYet />;
+    case "flows":
+      return (
+        <StatusPanel>
+          <FlowHeader>
+            <FeaturedFlow flow={view.featured} dotColor={DOT_COLOR[view.tone]} />
+            <OtherFlows flows={view.others} />
+          </FlowHeader>
+          <ProgressBar percent={view.percent} color={BAR_COLOR[view.tone]} />
+          {view.message && <FlowMessage tone={view.tone}>{view.message}</FlowMessage>}
+        </StatusPanel>
+      );
+    default:
+      return assertNever(view);
   }
-
-  if (present.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border bg-muted/40 px-3 py-3 text-[11px] text-muted-foreground">
-        No synthetic run yet. Start at step 2 (Generate study packs), or click{" "}
-        <span className="font-semibold">Run full synthetic loop</span>. Live progress shows here.
-      </div>
-    );
-  }
-
-  const running = present.find((entry) => entry.event.type === "progress" || entry.event.type === "start");
-  const featured = running ?? present[present.length - 1];
-  const event = featured.event;
-  const isError = event.type === "error";
-  const isDone = event.type === "done";
-  const barColor = isError ? "bg-destructive" : isDone ? "bg-success" : "bg-primary";
-  const dotColor = isError ? "bg-destructive" : isDone ? "bg-success" : "bg-primary animate-pulse";
-
-  return (
-    <div className="space-y-2 rounded-xl border border-border bg-muted/50 px-3 py-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-none ${dotColor}`} />
-          <span className="text-xs font-semibold text-foreground">
-            {FLOW_LABELS[featured.key] ?? featured.key}
-          </span>
-          <span className="text-[11px] text-muted-foreground">{statusWord(event)}</span>
-        </div>
-        <div className="flex gap-1">
-          {present
-            .filter((entry) => entry.key !== featured.key)
-            .map((entry) => (
-              <span
-                key={entry.key}
-                className="rounded-none bg-border/60 px-2 py-0.5 text-[10px] text-muted-foreground"
-              >
-                {FLOW_LABELS[entry.key] ?? entry.key}: {statusWord(entry.event)}
-              </span>
-            ))}
-        </div>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-none bg-border">
-        <div
-          className={`h-full rounded-none transition-all ${barColor}`}
-          style={{ width: `${pctOf(event)}%` }}
-        />
-      </div>
-      {event.message ? (
-        <p className={`text-[11px] ${isError ? "text-destructive" : "text-muted-foreground"}`}>
-          {event.message}
-        </p>
-      ) : null}
-    </div>
-  );
 }

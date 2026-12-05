@@ -1,7 +1,7 @@
 import type { ReviewNoteSection } from "@calm/react";
 
 /** One slide of a lesson: a section's teaching, or one of its practice questions. */
-export interface LessonSlide {
+export type LessonSlide = {
   key: string;
   sectionIndex: number;
   part: "learn" | "practice";

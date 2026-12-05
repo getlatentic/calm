@@ -11,7 +11,8 @@ import {
 
 import { CHART } from "@/features/experiments/components/charts/chartTheme";
 
-import { AXIS, CONDITION_FILL, inOrder, inkLabel } from "./chartStyle";
+import { AXIS, inOrder, inkLabel } from "./chartStyle";
+import { conditionFill, conditionsOf, rowsChartHeight } from "./chartLayout";
 import { SCORE_LABELS, favourableRows, spreadRows } from "./proportions";
 import { InstrumentCriterion, LessonResults } from "./types";
 
@@ -28,7 +29,7 @@ export function FavourableChart({
   results: LessonResults;
   criteria: InstrumentCriterion[];
 }) {
-  const conditions = [...new Set(results.part_1.map((mean) => mean.condition))].sort();
+  const conditions = conditionsOf(results.part_1);
   return (
     <ResponsiveContainer width="100%" height={270}>
       <BarChart
@@ -48,7 +49,7 @@ export function FavourableChart({
           <Bar
             key={condition}
             dataKey={condition}
-            fill={CONDITION_FILL[condition] ?? CHART.info}
+            fill={conditionFill(condition)}
             radius={[2, 2, 0, 0]}
           />
         ))}
@@ -62,7 +63,7 @@ export function SpreadChart({ results }: { results: LessonResults }) {
   const rows = spreadRows(results);
   const labels = [...SCORE_LABELS];
   return (
-    <ResponsiveContainer width="100%" height={60 + rows.length * 44}>
+    <ResponsiveContainer width="100%" height={rowsChartHeight(rows.length)}>
       <BarChart
         data={rows}
         layout="vertical"

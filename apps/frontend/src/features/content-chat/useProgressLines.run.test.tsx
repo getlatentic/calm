@@ -26,7 +26,9 @@ it("shows nothing of the run before while the next one starts, and keeps a stopp
   await act(async () => undefined);
   expect(hook.result.current.map((l) => l.id)).toEqual([1, 2]);
 
-  api.apiFetch.mockReturnValueOnce(new Promise(() => undefined));
+  api.apiFetch.mockReturnValueOnce(new Promise<void>(() => {
+      // never settles: the read is still under way
+    }));
   hook.rerender({ running: true, keep: false });
   expect(hook.result.current).toEqual([]);
 });

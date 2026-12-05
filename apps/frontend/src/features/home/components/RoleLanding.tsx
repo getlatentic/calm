@@ -1,12 +1,9 @@
 import { ReactNode } from "react";
-import { Link } from "@/shared/router";
+
+import { CardItem, CardList, RoleHeader, RoleMain, type LandingCard } from "./RoleParts";
 
 /** One action card on a role-specific research home. */
-export type LandingCard = {
-  href: string;
-  label: string;
-  body: string;
-};
+export type { LandingCard };
 
 type RoleLandingProps = {
   /** Eyebrow text — shows the role context, e.g. ``Teacher``. */
@@ -30,36 +27,16 @@ export function RoleLanding({
   topContent,
 }: RoleLandingProps) {
   return (
-    <main className="flex w-full flex-col gap-8 py-8">
-      <header className="space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-          {eyebrow}
-        </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          {title}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {lede}
-        </p>
-      </header>
+    <RoleMain>
+      <RoleHeader eyebrow={eyebrow} title={title} lede={lede} />
 
       {topContent}
 
-      <ul className="grid gap-3 md:grid-cols-2">
+      <CardList>
         {cards.map((card) => (
-          <li key={card.href}>
-            <Link
-              href={card.href}
-              className="block h-full border border-border bg-card p-5 transition hover:border-primary"
-            >
-              <p className="text-base font-semibold text-foreground">
-                {card.label}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{card.body}</p>
-            </Link>
-          </li>
+          <CardItem key={card.href} card={card} />
         ))}
-      </ul>
-    </main>
+      </CardList>
+    </RoleMain>
   );
 }

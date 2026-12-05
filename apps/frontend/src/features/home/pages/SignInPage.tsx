@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import {
   SignInDivider,
@@ -21,6 +21,18 @@ const SIGN_IN_PROBLEMS: Record<string, string> = {
     "That email already belongs to another CALM account, so this Google account cannot sign in with it.",
 };
 
+function SignInChoices({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-4">{children}</div>;
+}
+
+function SignInProblem({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" data-testid="sign-in-error" className="text-sm font-medium text-destructive">
+      {children}
+    </p>
+  );
+}
+
 /** ``/sign-in``: sign in with Google. Google's sign-in comes back here when it does not finish. */
 export default function SignInPage() {
   const router = useRouter();
@@ -37,22 +49,14 @@ export default function SignInPage() {
   return (
     <SignInLayout aside={<ProductStack />}>
       <SignInHeading title="Sign in to CALM" />
-      <div className="flex flex-col gap-4">
+      <SignInChoices>
         <GoogleButton
           onClick={google.signIn}
           busy={google.busy}
           label="Continue with Google"
           className="w-full text-base"
         />
-        {problem ? (
-          <p
-            role="alert"
-            data-testid="sign-in-error"
-            className="text-sm font-medium text-destructive"
-          >
-            {problem}
-          </p>
-        ) : null}
+        {problem && <SignInProblem>{problem}</SignInProblem>}
         <SignInDivider />
         <Link
           href="/student"
@@ -60,7 +64,7 @@ export default function SignInPage() {
         >
           Sign in as a student
         </Link>
-      </div>
+      </SignInChoices>
     </SignInLayout>
   );
 }

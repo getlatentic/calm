@@ -1,7 +1,58 @@
 import { ExperimentRatingsSummary } from "../lib/experiments";
+import { resolveLoaded } from "../lib/loadedView";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import { Note, SmallNote } from "./ExperimentText";
+import { Stack } from "./ExperimentLayout";
+import { Stat, StatTile, StatValue, TileGrid } from "./StatTile";
 
 const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
+
+function PacketProgress({ rated, total }: { rated: number; total: number }) {
+  const percent = total > 0 ? Math.round((rated / total) * 100) : 0;
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-2 flex-1 overflow-hidden rounded-none bg-border/40">
+        <div className="h-full rounded-none bg-primary" style={{ width: `${percent}%` }} />
+      </div>
+      <span className="text-xs font-medium text-muted-foreground">
+        {rated}/{total} packets rated
+      </span>
+    </div>
+  );
+}
+
+function HypothesisMeans({ byHypothesis }: { byHypothesis: ExperimentRatingsSummary["by_hypothesis"] }) {
+  return (
+    <ul className="mt-1 space-y-0.5 text-sm text-foreground">
+      {Object.entries(byHypothesis).map(([hyp, summary]) => (
+        <li key={hyp}>
+          {hyp}: {fmt(summary.mean_overall)}{" "}
+          <span className="text-xs text-muted-foreground">({summary.rating_count} ratings)</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RatingsSummary({ ratings }: { ratings: ExperimentRatingsSummary }) {
+  return (
+    <Stack gap={4}>
+      <PacketProgress rated={ratings.rated_packet_count} total={ratings.packet_count} />
+      <TileGrid>
+        <StatTile label="Ratings">
+          <StatValue>{ratings.total_ratings}</StatValue>
+          <SmallNote>{ratings.distinct_raters} rater(s)</SmallNote>
+        </StatTile>
+        <Stat label="Mean overall" value={fmt(ratings.mean_overall)} />
+        <StatTile label="By hypothesis">
+          <HypothesisMeans byHypothesis={ratings.by_hypothesis} />
+        </StatTile>
+      </TileGrid>
+    </Stack>
+  );
+}
 
 /**
  * Rater-rating progress for a study: how many packets have been rated, by how many
@@ -15,51 +66,15 @@ export function ResearchRatingsProgress({
   ratings: ExperimentRatingsSummary | undefined;
   isLoading: boolean;
 }) {
-  if (isLoading) {
-    return <TableSkeleton label="Loading ratings" />;
+  const view = resolveLoaded(isLoading, ratings);
+  switch (view.kind) {
+    case "loading":
+      return <TableSkeleton label="Loading ratings" />;
+    case "missing":
+      return <Note>No ratings available.</Note>;
+    case "ready":
+      return <RatingsSummary ratings={view.data} />;
+    default:
+      return assertNever(view);
   }
-  if (!ratings) {
-    return <p className="text-sm text-muted-foreground">No ratings available.</p>;
-  }
-
-  const pct =
-    ratings.packet_count > 0
-      ? Math.round((ratings.rated_packet_count / ratings.packet_count) * 100)
-      : 0;
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-none bg-border/40">
-          <div className="h-full rounded-none bg-primary" style={{ width: `${pct}%` }} />
-        </div>
-        <span className="text-xs font-medium text-muted-foreground">
-          {ratings.rated_packet_count}/{ratings.packet_count} packets rated
-        </span>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ratings</p>
-          <p className="mt-1 text-2xl font-semibold text-foreground">{ratings.total_ratings}</p>
-          <p className="text-xs text-muted-foreground">{ratings.distinct_raters} rater(s)</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Mean overall</p>
-          <p className="mt-1 text-2xl font-semibold text-foreground">{fmt(ratings.mean_overall)}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">By hypothesis</p>
-          <ul className="mt-1 space-y-0.5 text-sm text-foreground">
-            {Object.entries(ratings.by_hypothesis).map(([hyp, summary]) => (
-              <li key={hyp}>
-                {hyp}: {fmt(summary.mean_overall)}{" "}
-                <span className="text-xs text-muted-foreground">({summary.rating_count} ratings)</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
 }

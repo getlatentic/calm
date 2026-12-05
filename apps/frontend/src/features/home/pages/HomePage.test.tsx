@@ -66,15 +66,11 @@ it("walks one objective to each learner, with every step the teacher approves, a
     "Review learner notes",
   ]);
   expect(screen.getAllByText("You approve")).toHaveLength(3);
-  for (const heading of [
-    "How CALM works",
-    "A note for each learner",
-    "Tested and evaluated by experts",
-  ]) {
-    expect(
-      screen.getByRole("heading", { level: 2, name: heading }),
-    ).toBeTruthy();
-  }
+  ["How CALM works", "A note for each learner", "Tested and evaluated by experts"].forEach(
+    (heading) => {
+      expect(screen.getByRole("heading", { level: 2, name: heading })).toBeTruthy();
+    },
+  );
   expect(
     screen.getByRole("link", { name: /Open data/ }).getAttribute("target"),
   ).toBe("_blank");

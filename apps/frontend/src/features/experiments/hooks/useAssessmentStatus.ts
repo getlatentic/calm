@@ -9,7 +9,7 @@ import { listAssessmentStatus } from "../lib/api";
  */
 export const useAssessmentStatus = (planVersionIds: string[], enabled: boolean) =>
   useQuery({
-    queryKey: ["assessmentStatus", [...planVersionIds].sort()],
+    queryKey: ["assessmentStatus", planVersionIds.toSorted((a, b) => a.localeCompare(b))],
     queryFn: () => listAssessmentStatus(planVersionIds),
     enabled: enabled && planVersionIds.length > 0,
   });

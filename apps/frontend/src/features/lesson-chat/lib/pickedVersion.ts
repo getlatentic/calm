@@ -26,3 +26,8 @@ export function commentAsMessage(
     attached: [{ contentId: material.contentId, version: comment.baseVersion ?? versionShown(material, shown) }],
   };
 }
+
+/** Tells the page that sent the comment that a chat took it. */
+export function markTaken(comment: ViewComment): void {
+  Object.assign(comment, { taken: true });
+}

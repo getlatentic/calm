@@ -3,6 +3,8 @@ import type {
   ContentBlock,
 } from "@calm/react";
 
+import { assertNever } from "@/shared/lib/assertNever";
+
 import type { SessionPlanData } from "../components/SessionPlanView";
 
 /** One thing that differs between two versions, as the words each version has. */
@@ -30,6 +32,8 @@ function describeBlock(block: ContentBlock): string {
       return `${block.problem} ${block.steps.map((step) => step.content).join(" ")} ${block.final_answer}`.trim();
     case "visual":
       return block.caption ?? "A drawing";
+    default:
+      return assertNever(block);
   }
 }
 
@@ -77,6 +81,17 @@ function planFields(plan: SessionPlanData): Record<string, string> {
   };
 }
 
+/** How a step of the later version differs from the same step of the earlier one; none when it does not. */
+function stepChange(was: LessonStepStructured | undefined, step: LessonStepStructured): StepChange[] {
+  const base = { stepId: step.step_id, title: step.title };
+  if (!was) {
+    const changes = changedFields({}, stepFields(step)).filter((change) => change.after !== "");
+    return [{ ...base, kind: "added", changes }];
+  }
+  const changes = changedFields(stepFields(was), stepFields(step));
+  return changes.length > 0 ? [{ ...base, kind: "changed", changes }] : [];
+}
+
 /** What changed from one version of a plan to another: the plan's basis, then step by step. */
 export function diffPlans(
   before: SessionPlanData,
@@ -84,43 +99,13 @@ export function diffPlans(
 ): PlanDiff {
   const beforeSteps = new Map(before.steps.map((step) => [step.step_id, step]));
   const afterIds = new Set(after.steps.map((step) => step.step_id));
-  const steps: StepChange[] = [];
-
-  for (const step of after.steps) {
-    const was = beforeSteps.get(step.step_id);
-    if (!was) {
-      steps.push({
-        stepId: step.step_id,
-        title: step.title,
-        kind: "added",
-        changes: changedFields({}, stepFields(step)).filter(
-          (change) => change.after !== "",
-        ),
-      });
-      continue;
-    }
-    const changes = changedFields(stepFields(was), stepFields(step));
-    if (changes.length > 0)
-      steps.push({
-        stepId: step.step_id,
-        title: step.title,
-        kind: "changed",
-        changes,
-      });
-  }
-  for (const step of before.steps) {
-    if (!afterIds.has(step.step_id)) {
-      steps.push({
-        stepId: step.step_id,
-        title: step.title,
-        kind: "removed",
-        changes: [],
-      });
-    }
-  }
+  const kept = after.steps.flatMap((step) => stepChange(beforeSteps.get(step.step_id), step));
+  const removed = before.steps
+    .filter((step) => !afterIds.has(step.step_id))
+    .map((step): StepChange => ({ stepId: step.step_id, title: step.title, kind: "removed", changes: [] }));
   return {
     overall: changedFields(planFields(before), planFields(after)),
-    steps,
+    steps: [...kept, ...removed],
   };
 }
 

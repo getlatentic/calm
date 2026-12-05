@@ -1,11 +1,41 @@
-import { Link } from "@/shared/router";
-
-import { Card, CardContent } from "@/shared/components/ui/card";
+import { assertNever } from "@/shared/lib/assertNever";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Part2Review } from "@/features/study-review/Part2Review";
 
 import { useExperiment } from "../hooks/useExperiments";
 import { objectiveStates } from "../lib/learnerState";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { resolveLearnerCompare, type LearnerCompareView } from "./learnerPackCompare";
+import { LearnerHeader, LearnerNotesLayout } from "./parts/LearnerNotesParts";
+import { Panel } from "./parts/Panel";
+import { MutedText, TextLink } from "./parts/Text";
+
+type ReadyCompare = Extract<LearnerCompareView, { kind: "ready" }>;
+
+type NotesReviewProps = {
+  learnerId: string;
+  focalCase: ReadyCompare["focalCase"];
+  pair: ReadyCompare["pair"];
+};
+
+/** The side-by-side review once both notes exist; before that, a line saying so. */
+function NotesReview({ learnerId, focalCase, pair }: NotesReviewProps) {
+  if (!pair) {
+    return (
+      <Panel>
+        <MutedText>This learner&apos;s two notes were not both made.</MutedText>
+      </Panel>
+    );
+  }
+  return (
+    <Part2Review
+      planVersionId={pair.planVersionId}
+      learnerId={learnerId}
+      p0Id={pair.p0Id}
+      p1Id={pair.p1Id}
+      states={objectiveStates(focalCase.learner_state_snapshot)}
+    />
+  );
+}
 
 /**
  * One focal learner's two revision notes compared, read only, as the study's raters compared
@@ -19,64 +49,27 @@ export function LearnerPackComparePage({
   learnerId: string;
 }) {
   const experimentQuery = useExperiment(experimentId);
-  const execution = (experimentQuery.data?.executions ?? [])
-    .filter((item) => item.hypothesis === "H2")
-    .sort((a, b) => (b.attempt_number ?? 0) - (a.attempt_number ?? 0))[0];
-  const focalCase = execution?.focal_cases?.find((item) => item.learner_id === learnerId);
-  const runs = (execution?.condition_runs ?? []).filter((run) => run.learner_id === learnerId);
-  const p0 = runs.find((run) => run.condition_code === "P0");
-  const p1 = runs.find((run) => run.condition_code === "P1");
-  const states = objectiveStates(focalCase?.learner_state_snapshot);
+  const experiment = experimentQuery.data;
+  const view = resolveLearnerCompare(experimentQuery.isLoading, experiment, learnerId);
 
-  if (experimentQuery.isLoading) {
-    return <ContentSkeleton label="Loading" className="py-4" />;
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading" className="py-4" />;
+    case "notFocal":
+      return (
+        <Panel className="space-y-2">
+          <MutedText>This learner is not a focal learner of this experiment.</MutedText>
+          <TextLink href={`/research/experiments/${experimentId}/h2`}>← Back to H2</TextLink>
+        </Panel>
+      );
+    case "ready":
+      return (
+        <LearnerNotesLayout>
+          <LearnerHeader experimentId={experimentId} focalCase={view.focalCase} />
+          <NotesReview learnerId={learnerId} focalCase={view.focalCase} pair={view.pair} />
+        </LearnerNotesLayout>
+      );
+    default:
+      return assertNever(view);
   }
-  if (!execution || !focalCase) {
-    return (
-      <Card><CardContent className="space-y-2">
-        <p className="text-sm text-muted-foreground">
-          This learner is not a focal learner of this experiment.
-        </p>
-        <Link
-          href={`/research/experiments/${experimentId}/h2`}
-          className="text-sm font-semibold text-primary hover:underline"
-        >
-          ← Back to H2
-        </Link>
-      </CardContent></Card>
-    );
-  }
-
-  return (
-    <main className="flex w-full flex-col gap-8 py-6">
-      <div className="space-y-1">
-        <Link
-          href={`/research/experiments/${experimentId}/h2`}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Focal learners
-        </Link>
-        <h2 className="text-lg font-semibold text-foreground">
-          {focalCase.learner_name ?? focalCase.learner_id}
-          <span className="ml-2 font-normal text-muted-foreground capitalize">{focalCase.focal_type}</span>
-        </h2>
-      </div>
-
-      {experimentQuery.data?.plan_version_id && p0?.artefact_id && p1?.artefact_id ? (
-        <Part2Review
-          planVersionId={experimentQuery.data.plan_version_id}
-          learnerId={learnerId}
-          p0Id={p0.artefact_id}
-          p1Id={p1.artefact_id}
-          states={states}
-        />
-      ) : (
-        <Card><CardContent>
-          <p className="text-sm text-muted-foreground">
-            This learner&apos;s two notes were not both made.
-          </p>
-        </CardContent></Card>
-      )}
-    </main>
-  );
 }

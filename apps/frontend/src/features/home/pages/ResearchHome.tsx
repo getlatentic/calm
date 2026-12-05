@@ -2,9 +2,33 @@ import { Navigate } from "react-router";
 
 import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";
+import { resolveResearchHome } from "../services/researchHomeView";
 import { RaterHome } from "./RaterHome";
+
+type Actor = ReturnType<typeof useAuthMe>["data"];
+
+const roleOf = (actor: Actor) => actor?.role ?? "anonymous";
+
+const greetingOf = (actor: Actor): string => actor?.full_name ?? actor?.email ?? "there";
+
+const STUDENT_CARDS: LandingCard[] = [
+  {
+    href: "/learn",
+    label: "Your assessments",
+    body: "Take the exit assessments your teacher has prepared, and read your revision notes.",
+  },
+];
+
+function NoRoleNotice() {
+  return (
+    <main className="py-10 text-sm text-muted-foreground">
+      Your account doesn&apos;t have a role yet.
+    </main>
+  );
+}
 
 /** ``/research`` home: branches by the authenticated role.
  *
@@ -14,41 +38,30 @@ import { RaterHome } from "./RaterHome";
  */
 export function ResearchHome() {
   const { data: actor } = useAuthMe();
-  const role = actor?.role ?? "anonymous";
-  const greeting = actor?.full_name ?? actor?.email ?? "there";
+  const view = resolveResearchHome(roleOf(actor));
+  const greeting = greetingOf(actor);
 
-  if (role === "research_manager") {
-    return <ResearchLandingPage />;
+  switch (view.kind) {
+    case "researcher":
+      return <ResearchLandingPage />;
+    case "teacher":
+      // A teacher, and an admin who teaches too, opens into the class they last used.
+      return <Navigate to="/app/home" replace />;
+    case "rater":
+      return <RaterHome greeting={greeting} />;
+    case "student":
+      return (
+        <RoleLanding
+          eyebrow="Student"
+          title={`Welcome, ${greeting}`}
+          lede="Your exit-assessment sessions and the per-lesson revision notes your teacher has approved for you."
+          cards={STUDENT_CARDS}
+        />
+      );
+    case "noRole":
+      // ``anonymous`` is caught by the gate; this is a defensive fallthrough only.
+      return <NoRoleNotice />;
+    default:
+      return assertNever(view);
   }
-  if (role === "teacher" || role === "admin") {
-    // A teacher, and an admin who teaches too, opens into the class they last used.
-    return <Navigate to="/app/home" replace />;
-  }
-  if (role === "rater") {
-    return <RaterHome greeting={greeting} />;
-  }
-  if (role === "student") {
-    return (
-      <RoleLanding
-        eyebrow="Student"
-        title={`Welcome, ${greeting}`}
-        lede="Your exit-assessment sessions and the per-lesson revision notes your teacher has approved for you."
-        cards={STUDENT_CARDS}
-      />
-    );
-  }
-  // ``anonymous`` is caught by the gate; this is a defensive fallthrough only.
-  return (
-    <main className="py-10 text-sm text-muted-foreground">
-      Your account doesn&apos;t have a role yet.
-    </main>
-  );
 }
-
-const STUDENT_CARDS: LandingCard[] = [
-  {
-    href: "/learn",
-    label: "Your assessments",
-    body: "Take the exit assessments your teacher has prepared, and read your revision notes.",
-  },
-];

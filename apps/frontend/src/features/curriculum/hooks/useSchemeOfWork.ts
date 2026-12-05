@@ -33,8 +33,7 @@ export type TermClassSubject = {
 /**
  * Fetch scheme-of-work data by TermClassSubject ID.
  */
-export const useSchemeOfWork = (tcsId: string | undefined) => {
-  return useQuery({
+export const useSchemeOfWork = (tcsId: string | undefined) => useQuery({
     queryKey: ["teaching", "term-class-subject", tcsId],
     queryFn: () => {
       if (!tcsId) throw new Error("TCS ID required");
@@ -42,4 +41,3 @@ export const useSchemeOfWork = (tcsId: string | undefined) => {
     },
     enabled: !!tcsId,
   });
-};

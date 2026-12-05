@@ -7,7 +7,7 @@ import { ReuseLessonPlanPage } from "./ReuseLessonPlanPage";
 
 const state = vi.hoisted(() => ({
   mutate: vi.fn(),
-  data: undefined as unknown,
+  data: undefined,
   push: vi.fn(),
 }));
 

@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { CHART, H1_DIMENSION_LABELS, SERIES, labelFor } from "./chartTheme";
+import { CHART, H1_DIMENSION_LABELS, formatTooltipValue, labelFor, seriesColor } from "./chartTheme";
 
 type DimensionMeans = Record<string, Record<string, number | null>>;
 
@@ -33,14 +33,14 @@ export function H1DimensionChart({ dimensions }: { dimensions: DimensionMeans })
         <CartesianGrid stroke={CHART.line} vertical={false} />
         <XAxis dataKey="code" stroke={CHART.muted} fontSize={12} />
         <YAxis domain={[1, 5]} stroke={CHART.muted} fontSize={12} />
-        <Tooltip formatter={(value) => Number(value).toFixed(2)} />
+        <Tooltip formatter={formatTooltipValue} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
         {dimensionIds.map((id, index) => (
           <Bar
             key={id}
             dataKey={id}
             name={labelFor(H1_DIMENSION_LABELS, id)}
-            fill={SERIES[index % SERIES.length]}
+            fill={seriesColor(index)}
             radius={[2, 2, 0, 0]}
           />
         ))}

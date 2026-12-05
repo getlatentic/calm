@@ -1,5 +1,6 @@
 import type { SupportKind, SupportOption, ThoughtState } from "@calm/attention";
 
+import { assertNever } from "@/shared/lib/assertNever";
 import type { CheckinStart, Helped, OpenCheckin } from "@/shared/lib/attention/checkinRecords";
 
 /** The answers to "what were you thinking about?", in a learner's words. */
@@ -80,6 +81,8 @@ export function optionCopy(option: SupportOption, where: string | null): { title
       return { title: "Take a short pause", detail: "Notice where your attention is" };
     case "continue":
       return { title: "Just carry on", detail: "Closes the check-in" };
+    default:
+      return assertNever(option.support);
   }
 }
 
@@ -89,4 +92,32 @@ export function underwayLine(support: SupportKind, where: string | null): string
   if (support === "practice" || support === "hint") return `I’ve opened it in ${at}. Answer it there when you’re ready.`;
   if (support === "reread_section") return `Take your time with ${at}. Say when you’ve reread it.`;
   return `I’ve marked the worked example in ${at}. Take your time with it.`;
+}
+
+/** The step counter on the thought question: a random probe is a single question, not step one of three. */
+export function probeMeta(origin: string): string | undefined {
+  return origin === "random" ? undefined : "1 of 3";
+}
+
+export type SupportChoice = { key: string; title: string; detail: string; suggested: boolean; option: SupportOption };
+
+/** The supports on offer as buttons, each worded for the section it would open. */
+export function supportChoices(options: readonly SupportOption[], sectionIds: readonly string[]): SupportChoice[] {
+  return options.map((option) => {
+    const copy = optionCopy(option, sectionName(sectionIds, option.sectionId));
+    return { key: `${option.support}-${option.actionId ?? "none"}`, title: copy.title, detail: copy.detail, suggested: option.recommended, option };
+  });
+}
+
+export function supportQuestion(afterAwareness: boolean): string {
+  return afterAwareness ? "That’s common. What would help you get back to studying?" : "What would help you get back to studying?";
+}
+
+export function supportMeta(afterAwareness: boolean): string | undefined {
+  return afterAwareness ? "3 of 3" : undefined;
+}
+
+/** True when the support options come after the learner said whether they had noticed. */
+export function followsAwareness(cause: string): boolean {
+  return cause === "awareness";
 }

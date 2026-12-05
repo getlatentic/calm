@@ -1,4 +1,5 @@
 import { EvaluationMeta } from "../types";
+import { Eyebrow } from "./Eyebrow";
 
 /**
  * Slim study-identity banner (institution + study title) shown atop the rater
@@ -11,9 +12,9 @@ export function RaterStudyBanner({ meta }: { meta?: EvaluationMeta }) {
 
   return (
     <div className="border-b border-border pb-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground">
+      <Eyebrow size="small" tone="foreground">
         {meta.institution_name}
-      </p>
+      </Eyebrow>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">{meta.study_title}</p>
     </div>
   );

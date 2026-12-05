@@ -4,8 +4,8 @@ import { PAGE_SIZE, type Page } from "@/shared/api/page";
 import { approveContent, findContent } from "@/features/content/api/content";
 import type { ContentItem } from "@/features/content/types";
 
-import { ExperimentApprovedVersion, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentFilters, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, EvaluationPacket, DiagnosticQuestions, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults, buildExperimentQuery } from "./experiments";
 import type { ComparePackManifest } from "@calm/react";
+import { ExperimentApprovedVersion, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentFilters, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, EvaluationPacket, DiagnosticQuestions, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults, buildExperimentQuery } from "./experiments";
 
 type ExperimentConditionRunPayload = {
   experiment_condition_run_id: string;
@@ -229,10 +229,12 @@ export const exportExperimentPackets = async (
   };
 };
 
+const schoolQuery = (schoolId?: string): string => (schoolId ? `?school_id=${schoolId}` : "");
+
 /** Lists researcher-facing workspace options. */
 export const listExperimentWorkspaces = async (schoolId?: string) =>
   apiFetch<ExperimentWorkspaceOption[]>(
-    `/experiments/workspaces${schoolId ? `?school_id=${schoolId}` : ""}`
+    `/experiments/workspaces${schoolQuery(schoolId)}`
   );
 
 /** Lists lessons available inside a selected workspace. */
@@ -460,8 +462,7 @@ export const listAssessmentStatus = async (
   planVersionIds: string[],
 ): Promise<AssessmentStatus[]> => {
   if (planVersionIds.length === 0) return [];
-  const params = new URLSearchParams();
-  for (const id of planVersionIds) params.append("plan_version_ids", id);
+  const params = new URLSearchParams(planVersionIds.map((id) => ["plan_version_ids", id]));
   return apiFetch<AssessmentStatus[]>(`/assessments/exit-assessment/status?${params.toString()}`);
 };
 

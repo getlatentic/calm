@@ -1,16 +1,11 @@
-import { useState } from "react";
-
 import { Button } from "@/shared/components/ui/button";
-import { Link, useRouter } from "@/shared/router";
+import { ButtonRow } from "@/shared/components/ui/ButtonRow";
+import { BackLink, NarrowPage, PageTitle } from "@/shared/components/ui/NarrowPage";
 
-import type { PlanSource } from "../api/reusePlan";
-import { CurriculumChoices } from "../components/CurriculumChoices";
+import { ReuseFeedback } from "../components/ReuseFeedback";
 import { PlanSourcePicker } from "../components/PlanSourcePicker";
 import { ThisLesson } from "../components/ThisLesson";
-import { useReuseLessonPlan } from "../hooks/useReuseLessonPlan";
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong.";
+import { useReuseLessonPlanPage } from "../hooks/useReuseLessonPlanPage";
 
 /**
  * Use a plan that already exists as this lesson's plan: an approved plan of another lesson, or a
@@ -21,79 +16,31 @@ export function ReuseLessonPlanPage({
 }: {
   lessonPeriodId: string;
 }) {
-  const router = useRouter();
-  const reuse = useReuseLessonPlan(lessonPeriodId);
-  const [source, setSource] = useState<PlanSource | null>(null);
-  const [chosen, setChosen] = useState<Record<string, string>>({});
-  const needsChoice =
-    reuse.data?.status === "needs_curriculum_choice" ? reuse.data : null;
-  const ready =
-    source !== null &&
-    (needsChoice === null ||
-      needsChoice.unmapped.every(
-        (objective) => chosen[objective.lesson_objective_id],
-      ));
-
-  const submit = () => {
-    if (!source) return;
-    reuse.mutate(
-      { source, choices: chosen },
-      {
-        onSuccess: (result) => {
-          if (result.status === "reused")
-            router.push(`/app/lesson-plan/${result.plan.plan_id}`);
-        },
-      },
-    );
-  };
+  const form = useReuseLessonPlanPage(lessonPeriodId);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
-      <Link
-        href={`/app/lessons/${lessonPeriodId}`}
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
+    <NarrowPage>
+      <BackLink href={`/app/lessons/${lessonPeriodId}`}>
         ‹ Back to the lesson
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">
-          Use an existing plan
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Choose a plan that already exists. It keeps its steps and the wording
-          of its objectives. You read it through and accept it as you would any
-          plan.
-        </p>
-      </header>
-      <ThisLesson lessonPeriodId={lessonPeriodId} />
-      <PlanSourcePicker
-        exceptLessonId={lessonPeriodId}
-        onChange={(next) => {
-          setSource(next);
-          setChosen({});
-          reuse.reset();
-        }}
+      </BackLink>
+      <PageTitle
+        size="sm"
+        title="Use an existing plan"
+        subtitle="Choose a plan that already exists. It keeps its steps and the wording of its objectives. You read it through and accept it as you would any plan."
       />
-      {needsChoice ? (
-        <CurriculumChoices
-          unmapped={needsChoice.unmapped}
-          choices={needsChoice.choices}
-          chosen={chosen}
-          onChoose={(objective, curriculum) =>
-            setChosen((now) => ({ ...now, [objective]: curriculum }))
-          }
-        />
-      ) : null}
-      {reuse.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(reuse.error)}
-        </p>
-      ) : null}
-      <div>
-        <Button isLoading={reuse.isPending} disabled={!ready} onClick={submit}>
+      <ThisLesson lessonPeriodId={lessonPeriodId} />
+      <PlanSourcePicker exceptLessonId={lessonPeriodId} onChange={form.pickSource} />
+      <ReuseFeedback
+        pending={form.pending}
+        chosen={form.chosen}
+        onChoose={form.chooseCurriculum}
+        failure={form.failure}
+      />
+      <ButtonRow>
+        <Button isLoading={form.isSubmitting} disabled={form.notReady} onClick={form.submit}>
           Use this plan
         </Button>
-      </div>
-    </div>
+      </ButtonRow>
+    </NarrowPage>
   );
 }

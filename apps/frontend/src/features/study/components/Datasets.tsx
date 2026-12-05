@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
+
 import { DATASET_URL, OPEN_DATA_URL } from "@/shared/brand/brand";
 import { Section } from "@/shared/components/site/Section";
-import { Card, CardContent } from "@/shared/components/ui/card";
+
+import { CardGrid, LinkedCard } from "./StudyParts";
 
 const DATASETS = [
   {
@@ -25,44 +28,51 @@ const DATASETS = [
   },
 ];
 
+function DatasetLink({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <a href={DATASET_URL(name)} target="_blank" rel="noreferrer" className="group block h-full no-underline">
+      {children}
+    </a>
+  );
+}
+
+function DatasetTitle({ children }: { children: ReactNode }) {
+  return <span className="block font-semibold text-foreground">{children}</span>;
+}
+
+function DatasetLine({ children }: { children: ReactNode }) {
+  return <span className="mt-1 block text-sm text-muted-foreground">{children}</span>;
+}
+
+function DatasetName({ children }: { children: ReactNode }) {
+  return <span className="mt-3 block font-mono text-xs text-primary">{children}</span>;
+}
+
+function AllDatasetsLink() {
+  return (
+    <a href={OPEN_DATA_URL} target="_blank" rel="noreferrer" className="mt-6 inline-flex text-sm font-semibold text-primary underline underline-offset-4">
+      All datasets on Hugging Face
+    </a>
+  );
+}
+
 export function Datasets() {
   return (
     <Section id="data" title="Datasets" tinted>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <CardGrid columns={2}>
         {DATASETS.map((dataset) => (
           <li key={dataset.name}>
-            <a
-              href={DATASET_URL(dataset.name)}
-              target="_blank"
-              rel="noreferrer"
-              className="group block h-full no-underline"
-            >
-              <Card
-        size="sm"
-        className="h-full transition-colors group-hover:border-primary"
-      ><CardContent>
-                <span className="block font-semibold text-foreground">
-                  {dataset.title}
-                </span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  {dataset.line}
-                </span>
-                <span className="mt-3 block font-mono text-xs text-primary">
-                  {dataset.name}
-                </span>
-              </CardContent></Card>
-            </a>
+            <DatasetLink name={dataset.name}>
+              <LinkedCard>
+                <DatasetTitle>{dataset.title}</DatasetTitle>
+                <DatasetLine>{dataset.line}</DatasetLine>
+                <DatasetName>{dataset.name}</DatasetName>
+              </LinkedCard>
+            </DatasetLink>
           </li>
         ))}
-      </ul>
-      <a
-        href={OPEN_DATA_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-6 inline-flex text-sm font-semibold text-primary underline underline-offset-4"
-      >
-        All datasets on Hugging Face
-      </a>
+      </CardGrid>
+      <AllDatasetsLink />
     </Section>
   );
 }

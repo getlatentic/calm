@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 
 import {
   attachExitAssessmentSurvey,
@@ -9,37 +9,106 @@ import {
   listMyClassLessons,
   listSubmissions,
   submitExitAssessment,
-  SurveyScale,
 } from "@/features/student/api/exitAssessment";
+import {
+  answeredByObjectiveOf,
+  assessmentPhase,
+  emptyFormValues,
+  itemOffsetsOf,
+  resolveDiagnostic,
+  type AssessmentFormValues,
+  type ExitAssessmentStep,
+} from "@/features/student/lib/exitAssessmentForm";
 import { isSurveyComplete } from "@/features/student/lib/surveyCompletion";
 
-/** Wizard step for the exit-assessment flow. */
-export type ExitAssessmentStep = "select" | "assess";
+export type {
+  AssessmentAnswerField,
+  AssessmentFormValues,
+  AssessmentSurveyField,
+  ExitAssessmentPhase,
+  ExitAssessmentStep,
+} from "@/features/student/lib/exitAssessmentForm";
 
-/** Sub-phase within "assess": test first, survey only after the score is in. */
-export type ExitAssessmentPhase = "questions" | "survey" | "done";
+const NO_SURVEY = { interest: null, affect: null };
 
-/** Per-item selected option (react-hook-form field). */
-export type AssessmentAnswerField = {
-  item_id: string;
-  lesson_objective_id: string;
-  selected_option: string;
-};
+/** The lessons to pick from, the chosen lesson's questions, and this student's earlier submissions. */
+function useAssessmentQueries(studentId: string | null, step: ExitAssessmentStep, planVersionId: string | null) {
+  const lessonsQuery = useQuery({
+    queryKey: ["exitAssessmentLessons", studentId],
+    queryFn: listMyClassLessons,
+    enabled: Boolean(studentId) && step === "select",
+  });
+  const questionsQuery = useQuery({
+    queryKey: ["exitAssessmentQuestions", planVersionId],
+    queryFn: () => getExitAssessmentQuestions(planVersionId as string),
+    enabled: Boolean(planVersionId) && step === "assess",
+  });
+  // A student who already answered comes back to the survey, or to the finished screen.
+  const submissionsQuery = useQuery({
+    queryKey: ["studentSubmissions", studentId],
+    queryFn: () => listSubmissions(studentId as string),
+    enabled: Boolean(studentId) && Boolean(planVersionId) && step === "assess",
+  });
+  return { lessonsQuery, questionsQuery, submissionsQuery };
+}
 
-/** Per-objective survey (react-hook-form field): 1-5 per the learner-model spec. */
-export type AssessmentSurveyField = {
-  lesson_objective_id: string;
-  confidence: SurveyScale | null;
-  perceived_difficulty: SurveyScale | null;
-};
+/** The react-hook-form for the answers and survey, with what the screen derives from its values. */
+function useAssessmentForm(objectives: Parameters<typeof emptyFormValues>[0]) {
+  const formValues = useMemo(() => emptyFormValues(objectives), [objectives]);
+  const form = useForm<AssessmentFormValues>({ values: formValues });
+  const itemOffsets = useMemo(() => itemOffsetsOf(objectives), [objectives]);
+  const watchedAnswers = useWatch({ control: form.control, name: "answers" });
+  const answeredByObjective = useMemo(() => answeredByObjectiveOf(watchedAnswers ?? []), [watchedAnswers]);
+  const [watchedSurvey, watchedSession] = useWatch({
+    control: form.control,
+    name: ["survey", "session"],
+  });
+  const surveyComplete = isSurveyComplete({ survey: watchedSurvey ?? [], session: watchedSession ?? NO_SURVEY });
+  return { form, itemOffsets, answeredByObjective, surveyComplete };
+}
 
-/** The full react-hook-form value shape. */
-export type AssessmentFormValues = {
-  answers: AssessmentAnswerField[];
-  survey: AssessmentSurveyField[];
-  /** Session-level Interest + Affect (asked once for the whole session). */
-  session: { interest: SurveyScale | null; affect: SurveyScale | null };
-};
+type SubmitIds = { studentId: string | null; planVersionId: string | null; diagnosticId: string | null };
+
+/**
+ * Step 1 grades the answers at once and the survey screen follows (survey_pending defers pack
+ * generation). Step 2 attaches the post-class survey, which completes the evidence; the backend then
+ * generates the student's pack as a pending artefact for teacher review.
+ */
+function useAssessmentSubmit(form: UseFormReturn<AssessmentFormValues>, ids: SubmitIds, onGraded: (diagnosticId: string) => void, onSurveyDone: () => void) {
+  const submitMutation = useMutation({
+    mutationFn: () =>
+      submitExitAssessment({
+        student_id: ids.studentId as string,
+        plan_version_id: ids.planVersionId as string,
+        answers: form.getValues().answers.filter((answer) => answer.selected_option),
+        survey: [],
+        survey_pending: true,
+      }),
+    onSuccess: (data) => onGraded(data.diagnostic_id),
+  });
+  const surveyMutation = useMutation({
+    mutationFn: () => {
+      const values = form.getValues();
+      return attachExitAssessmentSurvey(ids.diagnosticId as string, {
+        survey: values.survey,
+        session_survey: values.session,
+      });
+    },
+    onSuccess: onSurveyDone,
+  });
+  return { submitMutation, surveyMutation };
+}
+
+/** The wizard's step and chosen lesson: a lesson known up front skips the picker. */
+function useLessonChoice(initialPlanVersionId: string | null | undefined) {
+  const [step, setStep] = useState<ExitAssessmentStep>(initialPlanVersionId ? "assess" : "select");
+  const [planVersionId, setPlanVersionId] = useState<string | null>(initialPlanVersionId ?? null);
+  const selectLesson = (versionId: string) => {
+    setPlanVersionId(versionId);
+    setStep("assess");
+  };
+  return { step, planVersionId, selectLesson };
+}
 
 /**
  * Glue hook for the student MCQ exit-assessment: lesson + question queries, a
@@ -51,150 +120,38 @@ export const useExitAssessment = (
   studentId: string | null,
   initialPlanVersionId?: string | null
 ) => {
-  const [step, setStep] = useState<ExitAssessmentStep>(
-    initialPlanVersionId ? "assess" : "select"
-  );
-  const [planVersionId, setPlanVersionId] = useState<string | null>(
-    initialPlanVersionId ?? null
-  );
-  const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
+  const { step, planVersionId, selectLesson } = useLessonChoice(initialPlanVersionId);
+  const [gradedId, setGradedId] = useState<string | null>(null);
   const [surveyDone, setSurveyDone] = useState(false);
 
-  const lessonsQuery = useQuery({
-    queryKey: ["exitAssessmentLessons", studentId],
-    queryFn: listMyClassLessons,
-    enabled: Boolean(studentId) && step === "select",
-  });
-
-  const questionsQuery = useQuery({
-    queryKey: ["exitAssessmentQuestions", planVersionId],
-    queryFn: () => getExitAssessmentQuestions(planVersionId as string),
-    enabled: Boolean(planVersionId) && step === "assess",
-  });
-
-  // A student who already answered comes back to the survey, or to the finished screen.
-  const submissionsQuery = useQuery({
-    queryKey: ["studentSubmissions", studentId],
-    queryFn: () => listSubmissions(studentId as string),
-    enabled: Boolean(studentId) && Boolean(planVersionId) && step === "assess",
-  });
-  const earlier = submissionsQuery.data?.find((row) => row.plan_version_id === planVersionId);
-  const activeDiagnosticId = diagnosticId ?? earlier?.diagnostic_id ?? null;
-  const alreadySubmitted = !diagnosticId && Boolean(earlier);
-
+  const { lessonsQuery, questionsQuery, submissionsQuery } = useAssessmentQueries(studentId, step, planVersionId);
+  const { diagnosticId, alreadySubmitted, surveyPending } = resolveDiagnostic(submissionsQuery.data, planVersionId, gradedId);
   const objectives = useMemo(
     () => questionsQuery.data?.objectives ?? [],
     [questionsQuery.data]
   );
-  const hasItems = objectives.some((objective) => objective.items.length > 0);
-
-  const formValues = useMemo<AssessmentFormValues>(
-    () => ({
-      answers: objectives.flatMap((objective) =>
-        objective.items.map((item) => ({
-          item_id: item.item_id,
-          lesson_objective_id: objective.lesson_objective_id,
-          selected_option: "",
-        }))
-      ),
-      survey: objectives.map((objective) => ({
-        lesson_objective_id: objective.lesson_objective_id,
-        confidence: null,
-        perceived_difficulty: null,
-      })),
-      session: { interest: null, affect: null },
-    }),
-    [objectives]
+  const { form, itemOffsets, answeredByObjective, surveyComplete } = useAssessmentForm(objectives);
+  const { submitMutation, surveyMutation } = useAssessmentSubmit(
+    form,
+    { studentId, planVersionId, diagnosticId },
+    setGradedId,
+    () => setSurveyDone(true),
   );
-
-  const form = useForm<AssessmentFormValues>({ values: formValues });
-
-  const itemOffsets = useMemo(() => {
-    const offsets: number[] = [];
-    let acc = 0;
-    for (const objective of objectives) {
-      offsets.push(acc);
-      acc += objective.items.length;
-    }
-    return offsets;
-  }, [objectives]);
-
-  const watchedAnswers = useWatch({ control: form.control, name: "answers" });
-  const answeredByObjective = useMemo(() => {
-    const out: Record<string, { answered: number; total: number }> = {};
-    for (const answer of watchedAnswers ?? []) {
-      const tally = out[answer.lesson_objective_id] ?? { answered: 0, total: 0 };
-      tally.total += 1;
-      if (answer.selected_option) tally.answered += 1;
-      out[answer.lesson_objective_id] = tally;
-    }
-    return out;
-  }, [watchedAnswers]);
-
-  const [watchedSurvey, watchedSession] = useWatch({
-    control: form.control,
-    name: ["survey", "session"],
-  });
-  const surveyComplete = isSurveyComplete({
-    survey: watchedSurvey ?? [],
-    session: watchedSession ?? { interest: null, affect: null },
-  });
-
-
-  // Step 1: answers only — graded immediately; the survey screen follows.
-  // survey_pending defers pack generation until the survey is attached.
-  const submitMutation = useMutation({
-    mutationFn: () => {
-      const values = form.getValues();
-      return submitExitAssessment({
-        student_id: studentId as string,
-        plan_version_id: planVersionId as string,
-        answers: values.answers.filter((answer) => answer.selected_option),
-        survey: [],
-        survey_pending: true,
-      });
-    },
-    onSuccess: (data) => setDiagnosticId(data.diagnostic_id),
-  });
-
-  // Step 2: the post-class survey — completes the evidence; the backend then
-  // generates the student's pack as a pending artefact for teacher review.
-  const surveyMutation = useMutation({
-    mutationFn: () => {
-      const values = form.getValues();
-      return attachExitAssessmentSurvey(activeDiagnosticId as string, {
-        survey: values.survey,
-        session_survey: values.session,
-      });
-    },
-    onSuccess: () => setSurveyDone(true),
-  });
-
-  // questions -> (answers graded) -> survey -> done. The survey only appears
-  // AFTER the score is submitted so it can't colour how students answer.
-  const phase: ExitAssessmentPhase = !activeDiagnosticId
-    ? "questions"
-    : surveyDone || (alreadySubmitted && !earlier?.survey_pending)
-      ? "done"
-      : "survey";
 
   return {
     step,
-    phase,
+    phase: assessmentPhase({ diagnosticId, surveyDone, alreadySubmitted, surveyPending }),
     objectives,
-    hasItems,
+    hasItems: objectives.some((objective) => objective.items.length > 0),
     itemOffsets,
     form,
     lessonsQuery,
     questionsQuery,
     answeredByObjective,
-    diagnosticId: activeDiagnosticId,
+    diagnosticId,
     alreadySubmitted,
     isCheckingSubmission: submissionsQuery.isLoading,
-    selectLesson: (versionId: string) => {
-      setPlanVersionId(versionId);
-      setStep("assess");
-    },
+    selectLesson,
     submit: submitMutation.mutate,
     isSubmitting: submitMutation.isPending,
     submitSurvey: surveyMutation.mutate,

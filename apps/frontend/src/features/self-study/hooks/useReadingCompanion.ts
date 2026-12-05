@@ -13,14 +13,14 @@ const GUEST_LEARNER = "guest";
 const IN_NOTE: ReadonlySet<SupportKind> = new Set(["worked_example", "reread_section", "practice", "hint"]);
 
 /** A support the learner chose that is carried out in the note: where, and whether they have finished it. */
-export interface StrategyInNote {
+export type StrategyInNote = {
   support: SupportKind;
   sectionId: string;
   label: string;
   finished: boolean;
 }
 
-interface Options {
+type Options = {
   sessionId: string;
   planVersionId: string;
   title: string;

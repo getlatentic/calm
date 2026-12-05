@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
+
 import { Link } from "@/shared/router";
 
 import { ExperimentSummary } from "../lib/experiments";
+import { numbered } from "../lib/journeyDeck";
 import { buildLessonPrepSteps, LessonPrepStatus, StudentNoteProgress } from "../services/lessonPrep";
 
 const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labelClass: string }> = {
@@ -9,6 +12,60 @@ const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labe
   auto: { ring: "border-border bg-card text-muted-foreground", label: "Preparing…", labelClass: "text-muted-foreground" },
   upcoming: { ring: "border-border bg-card text-muted-foreground/70", label: "Later", labelClass: "text-muted-foreground/70" },
 };
+
+type Step = ReturnType<typeof buildLessonPrepSteps>[number];
+
+function StepNumber({ step, number }: { step: Step; number: number }) {
+  const marker = step.status === "done" ? "✓" : number;
+  return (
+    <span
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${STATUS_STYLE[step.status].ring}`}
+    >
+      {marker}
+    </span>
+  );
+}
+
+function StepBody({ children }: { children: ReactNode }) {
+  return <div className="flex-1 border-b border-border/60 pb-3">{children}</div>;
+}
+
+function StepHeading({ step }: { step: Step }) {
+  const style = STATUS_STYLE[step.status];
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm font-semibold text-foreground">{step.title}</p>
+      <span className={`text-[11px] font-semibold uppercase tracking-wide ${style.labelClass}`}>
+        {style.label}
+      </span>
+    </div>
+  );
+}
+
+function StepDetail({ children }: { children: ReactNode }) {
+  return <p className="mt-0.5 text-xs text-muted-foreground">{children}</p>;
+}
+
+function OpenStepLink({ href }: { href: string }) {
+  return (
+    <Link href={href} className="mt-1 inline-block text-xs font-semibold text-primary hover:underline">
+      Open this step →
+    </Link>
+  );
+}
+
+function StepRow({ step, number }: { step: Step; number: number }) {
+  return (
+    <li className="flex gap-3">
+      <StepNumber step={step} number={number} />
+      <StepBody>
+        <StepHeading step={step} />
+        <StepDetail>{step.detail}</StepDetail>
+        {step.href && <OpenStepLink href={step.href} />}
+      </StepBody>
+    </li>
+  );
+}
 
 /**
  * Read-only map of the teacher's lesson-preparation workflow for one lesson:
@@ -32,35 +89,9 @@ export function LessonPrepChecklist({
 
   return (
     <ol className="space-y-3">
-      {steps.map((step, index) => {
-        const style = STATUS_STYLE[step.status];
-        return (
-          <li key={step.title} className="flex gap-3">
-            <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${style.ring}`}
-            >
-              {step.status === "done" ? "✓" : index + 1}
-            </span>
-            <div className="flex-1 border-b border-border/60 pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-foreground">{step.title}</p>
-                <span className={`text-[11px] font-semibold uppercase tracking-wide ${style.labelClass}`}>
-                  {style.label}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">{step.detail}</p>
-              {step.href ? (
-                <Link
-                  href={step.href}
-                  className="mt-1 inline-block text-xs font-semibold text-primary hover:underline"
-                >
-                  Open this step →
-                </Link>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
+      {numbered(steps).map(({ item, number }) => (
+        <StepRow key={item.title} step={item} number={number} />
+      ))}
     </ol>
   );
 }

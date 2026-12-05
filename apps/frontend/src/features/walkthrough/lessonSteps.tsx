@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { SectionCompare } from "@calm/react";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { LearnerStateTable } from "@/features/experiments/components/LearnerStateTable";
 import { StoryLessonPlan } from "@/features/experiments/components/StoryLessonPlan";
 import { useExperimentStory } from "@/features/experiments/hooks/useExperimentStory";
@@ -12,6 +12,8 @@ import { Part1Review } from "@/features/study-review/Part1Review";
 import { Part2Review } from "@/features/study-review/Part2Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
 
+import { BesideLabel, ConditionBar, PlaceSummary, StepStack } from "./StepParts";
+import { placeLine } from "./placeLine";
 import { LessonRecord, useLessonObjectives } from "./useLessonRecord";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
@@ -21,24 +23,13 @@ const Waiting = () => <TableSkeleton label="Loading" />;
 export function LessonStep({ experimentId }: { experimentId: string }) {
   const story = useExperimentStory(experimentId).data;
   if (!story) return <Waiting />;
-  const curriculum = story.curriculum;
-  const place = [
-    curriculum?.subject,
-    curriculum?.grade,
-    curriculum?.term,
-    curriculum?.week != null ? `Week ${curriculum.week}` : null,
-  ].filter(Boolean);
+  const {curriculum} = story;
+  const place = placeLine(curriculum);
   return (
-    <div className="space-y-6">
-      <div className="space-y-1 text-sm">
-        <p className="text-muted-foreground">{place.join(" · ")}</p>
-        <p className="text-foreground">
-          <span className="text-muted-foreground">{curriculum?.topic} › </span>
-          <span className="font-medium">{curriculum?.subtopic}</span>
-        </p>
-      </div>
+    <StepStack gap={6}>
+      <PlaceSummary place={place} topic={curriculum?.topic} subtopic={curriculum?.subtopic} />
       <StoryLessonPlan plan={story.lesson_plan} />
-    </div>
+    </StepStack>
   );
 }
 
@@ -50,8 +41,8 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
   const c3 = usePackManifest(record.noteOf("C3", draw)).data;
   if (!leftNote || !c3) return <Waiting />;
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3 text-sm">
+    <StepStack gap={4}>
+      <ConditionBar>
         <ToggleGroup
           aria-label="Condition"
           size="sm"
@@ -67,8 +58,8 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <span className="text-muted-foreground">beside C3</span>
-      </div>
+        <BesideLabel>beside C3</BesideLabel>
+      </ConditionBar>
       <SectionCompare
         leftLabel={`${left} · draw ${draw}`}
         rightLabel={`C3 · draw ${draw}`}
@@ -76,7 +67,7 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
         right={c3}
         onSurface
       />
-    </div>
+    </StepStack>
   );
 }
 
@@ -124,8 +115,8 @@ export function RatersStep({ record }: { record: LessonRecord }) {
   const view = useExperimentAssignments(record.experiment?.experiment_id ?? "").data;
   if (!record.experiment || !view) return <Waiting />;
   return (
-    <div className="space-y-10">
+    <StepStack gap={10}>
       <ConcludedRaters experiment={record.experiment} view={view} />
-    </div>
+    </StepStack>
   );
 }

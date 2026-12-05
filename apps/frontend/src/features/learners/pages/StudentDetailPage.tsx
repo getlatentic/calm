@@ -1,18 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
+import type { ReactElement } from "react";
+import { assertNever } from "@/shared/lib/assertNever";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { TabBar } from "@/shared/components/ui/TabBar";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
 import { LearnerDetails } from "../components/LearnerDetails";
 import { LearnerHeader } from "../components/LearnerHeader";
+import { Notice, PageStack } from "../components/LearnerParts";
 import { LearnerOverview } from "../components/LearnerOverview";
 import { LearnerLessons } from "../components/LearnerResults";
 import { LearnersPanel } from "../components/LearnersPanel";
 import { useLearnerResults } from "../hooks/useLearnerResults";
-import { classLearnersQuery } from "../lib/classLearnersQuery";
-import { learnerOverview } from "../lib/learnerOverview";
-import { learnerRecordQuery } from "../lib/learnerRecordQuery";
+import { useOpenLearner } from "../hooks/useOpenLearner";
+import { firstNameOf, learnerTabLinks } from "../lib/learnerPage";
+import { resolveLearnerResultsView, type ResultsTab } from "../lib/learnerResultsView";
+import type { LearnerProfile } from "../types";
 
 export const LEARNER_TABS = [
   { tab: "overview", label: "Overview" },
@@ -22,44 +24,58 @@ export const LEARNER_TABS = [
 
 export type LearnerTab = (typeof LEARNER_TABS)[number]["tab"];
 
-/** ``/app/learners/:id/:tab``: one learner in the open class: where they stand, their lessons, their record. */
-export function LearnerDetailPage({ learnerId, tab }: { learnerId: string; tab: LearnerTab }) {
-  const { currentWorkspace } = useTeachingWorkspace();
-  const inClass = useQuery(classLearnersQuery(currentWorkspace?.id ?? "")).data?.learners.find(
-    (learner) => learner.student_id === learnerId,
-  );
-  const record = useQuery(learnerRecordQuery(learnerId));
-  const learner = record.data;
-  const name = learner?.full_name ?? inClass?.full_name ?? "Learner";
-  const line = learner
-    ? [learner.class_name ?? learner.grade, currentWorkspace?.subject_name, learner.sign_in_id ? `Student ID ${learner.sign_in_id}` : null]
-        .filter(Boolean)
-        .join(" · ")
-    : undefined;
-
-  return (
-    <WorkspacePage panel={<LearnersPanel notesToReview={inClass?.notes_to_review ?? 0} whose={inClass?.full_name ?? ""} />}>
-      <div className="flex flex-col gap-6">
-        <LearnerHeader name={name} line={line} band={inClass?.last_test?.band ?? null} />
-        <TabBar
-          label="Learner"
-          tabs={LEARNER_TABS.map((each) => ({ href: `/app/learners/${learnerId}/${each.tab}`, label: each.label, active: each.tab === tab }))}
-        />
-        {record.isError ? <p className="text-sm text-destructive">The learner did not load. Refresh to try again.</p> : null}
-        {tab === "details" ? (
-          learner ? <LearnerDetails learner={learner} /> : null
-        ) : (
-          <LearnerResultsTab learnerId={learnerId} tab={tab} firstName={name.split(/\s+/)[0]} />
-        )}
-      </div>
-    </WorkspacePage>
-  );
+function LearnerResultsTab({ learnerId, tab, firstName }: { learnerId: string; tab: ResultsTab; firstName: string }): ReactElement | null {
+  const results = useLearnerResults(learnerId);
+  const view = resolveLearnerResultsView({ tab, isError: results.isError, results: results.data });
+  switch (view.kind) {
+    case "unavailable":
+      return <Notice>Results are not available for this learner in this class.</Notice>;
+    case "loading":
+      return null;
+    case "lessons":
+      return <LearnerLessons lessons={view.lessons} />;
+    case "overview":
+      return <LearnerOverview overview={view.overview} studentId={learnerId} firstName={firstName} />;
+    default:
+      return assertNever(view);
+  }
 }
 
-function LearnerResultsTab({ learnerId, tab, firstName }: { learnerId: string; tab: "overview" | "lessons"; firstName: string }) {
-  const results = useLearnerResults(learnerId);
-  if (results.isError) return <p className="text-sm text-muted-foreground">Results are not available for this learner in this class.</p>;
-  if (!results.data) return null;
-  if (tab === "lessons") return <LearnerLessons lessons={results.data.lessons} />;
-  return <LearnerOverview overview={learnerOverview(results.data)} studentId={learnerId} firstName={firstName} />;
+function LearnerTabContent({
+  learnerId,
+  tab,
+  learner,
+  firstName,
+}: {
+  learnerId: string;
+  tab: LearnerTab;
+  learner: LearnerProfile | undefined;
+  firstName: string;
+}): ReactElement | null {
+  switch (tab) {
+    case "details":
+      return learner ? <LearnerDetails learner={learner} /> : null;
+    case "overview":
+    case "lessons":
+      return <LearnerResultsTab learnerId={learnerId} tab={tab} firstName={firstName} />;
+    default:
+      return assertNever(tab);
+  }
+}
+
+/** ``/app/learners/:id/:tab``: one learner in the open class: where they stand, their lessons, their record. */
+export function LearnerDetailPage({ learnerId, tab }: { learnerId: string; tab: LearnerTab }) {
+  const { learner, isError, name, line, notesToReview, whose, band } = useOpenLearner(learnerId);
+  const tabLinks = learnerTabLinks(learnerId, LEARNER_TABS, tab);
+
+  return (
+    <WorkspacePage panel={<LearnersPanel notesToReview={notesToReview} whose={whose} />}>
+      <PageStack>
+        <LearnerHeader name={name} line={line} band={band} />
+        <TabBar label="Learner" tabs={tabLinks} />
+        {isError && <ErrorMessage>The learner did not load. Refresh to try again.</ErrorMessage>}
+        <LearnerTabContent learnerId={learnerId} tab={tab} learner={learner} firstName={firstNameOf(name)} />
+      </PageStack>
+    </WorkspacePage>
+  );
 }

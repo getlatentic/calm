@@ -1,13 +1,19 @@
+import type { ReactElement } from "react";
 import { CheckIcon, ClipboardCheckIcon, FileTextIcon } from "lucide-react";
 
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import type { useMaterialChat } from "../hooks/useMaterialChat";
 import { lessonChatPath } from "../lib/chatPaths";
+import { composerView, madeCardStatus } from "../lib/chatViews";
+import { threadFacts } from "../lib/threadFacts";
+import { askedFallback, materialIntroLead, needsPlanNote } from "../lib/threadText";
 import { failureText } from "../lib/failureText";
 import { useShowPane } from "./ChatLayout";
+import { DoneNote, MadeCard, NoticeBody, NoticeHeading, NoticeIcon, NoticeLayout, OfferAction, ThreadLayout } from "./ChatCards";
 import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage, type Making } from "./ChatParts";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
@@ -20,37 +26,35 @@ const makingOf = (chat: MaterialChat): Making => ({ noun: chat.label.toLowerCase
  * the plan, and the chat offers nothing else.
  */
 function NeedsPlan({ chat }: { chat: MaterialChat }) {
+  const note = needsPlanNote(makingOf(chat).noun, chat.label, chat.lesson?.title ?? null);
   return (
-    <div data-chat="intro" className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs">
-      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+    <NoticeLayout part="intro">
+      <NoticeIcon tone="accent">
         <ClipboardCheckIcon className="size-4" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
-        <div>
-          <p className="font-semibold">Approve the lesson plan first</p>
-          <p className="text-muted-foreground">
-            The {makingOf(chat).noun} {chat.label.endsWith("s") ? "use" : "uses"} the approved lesson plan
-            {chat.lesson ? ` for ${chat.lesson.title}` : ""}.
-          </p>
-        </div>
-        <div>
+      </NoticeIcon>
+      <NoticeBody>
+        <NoticeHeading
+          title="Approve the lesson plan first"
+          note={note}
+        />
+        <OfferAction>
           <Link href={lessonChatPath(chat.lessonPeriodId)} className={buttonVariants({ size: "sm" })}>
             Review lesson plan
           </Link>
-        </div>
-      </div>
-    </div>
+        </OfferAction>
+      </NoticeBody>
+    </NoticeLayout>
   );
 }
 
 /** The agent's first word: what it makes, for which lesson, and from what. */
 function Understood({ chat }: { chat: MaterialChat }) {
   if (!chat.lesson) return null;
-  const what = makingOf(chat).noun;
+  const lead = materialIntroLead(chat.phase, makingOf(chat).noun);
   return (
     <AgentMessage part="intro">
       <p>
-        {chat.phase === "done" ? `This is the ${what} for ` : `I'll make the ${what} for `}
+        {lead}
         <b>{chat.lesson.title}</b>, Week {chat.lesson.week}, from its approved plan.
       </p>
     </AgentMessage>
@@ -61,29 +65,28 @@ function Understood({ chat }: { chat: MaterialChat }) {
 function MaterialReady({ chat }: { chat: MaterialChat }) {
   const showPane = useShowPane();
   if (!chat.made) return null;
+  const paneIsATab = showPane !== null;
+  const status = madeCardStatus(chat.approved, paneIsATab);
+  const paneButtonLabel = chat.approved ? "View" : "Review";
   return (
     <AgentMessage part="ready">
-      {chat.wrote ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      {chat.wrote && (
+        <DoneNote>
           <CheckIcon aria-hidden="true" className="size-3.5" /> Made the {makingOf(chat).noun}
-        </p>
-      ) : null}
-      <div data-testid="material-card" className="flex items-center gap-3 rounded-xl border bg-card p-3">
-        <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-accent text-accent-foreground">
-          <FileTextIcon className="size-4" />
-        </span>
-        <span className="flex-1">
-          <span className="block font-medium">{chat.label}</span>
-          <span className="block text-xs text-muted-foreground">
-            {chat.approved ? "Approved" : showPane ? "Draft" : "Draft · read it on the right, then approve"}
-          </span>
-        </span>
-        {showPane ? (
+        </DoneNote>
+      )}
+      <MadeCard
+        testId="material-card"
+        icon={<FileTextIcon className="size-4" />}
+        name={chat.label}
+        status={status}
+      >
+        {showPane && (
           <Button size="sm" onClick={showPane}>
-            {chat.approved ? "View" : "Review"}
+            {paneButtonLabel}
           </Button>
-        ) : null}
-      </div>
+        )}
+      </MadeCard>
     </AgentMessage>
   );
 }
@@ -94,45 +97,49 @@ function MaterialReady({ chat }: { chat: MaterialChat }) {
  */
 export function MaterialThread({ chat }: { chat: MaterialChat }) {
   const making = makingOf(chat);
+  const facts = threadFacts(chat.phase, chat.hasPlan && !chat.isLoading);
+  const asked = askedFallback(chat.askedText, `Make the ${making.noun}`);
+  const needsPlan = !chat.hasPlan;
+  const workingTitle = `Making the ${making.noun}`;
+  const failedDetail = failureText(parseGenerateError(chat.failure));
   return (
-    <div className="flex flex-col gap-4">
-      <TeacherMessage>{chat.askedText ?? `Make the ${making.noun}`}</TeacherMessage>
-      {chat.hasPlan ? <Understood chat={chat} /> : <NeedsPlan chat={chat} />}
-      {chat.phase === "writing" ? <WorkingMessage title={`Making the ${making.noun}`} lines={chat.lines} progress={null} /> : null}
-      {chat.phase === "stopped" || chat.phase === "failed" ? (
-        <EndedCard
-          ended={chat.phase}
-          making={making}
-          detail={failureText(parseGenerateError(chat.failure))}
-          reference={chat.reference}
-          onRetry={chat.start}
-        />
-      ) : null}
-      {chat.phase === "idle" && chat.hasPlan && !chat.isLoading ? (
+    <ThreadLayout>
+      <TeacherMessage>{asked}</TeacherMessage>
+      {chat.hasPlan && <Understood chat={chat} />}
+      {needsPlan && <NeedsPlan chat={chat} />}
+      {facts.isWriting && <WorkingMessage title={workingTitle} lines={chat.lines} progress={null} />}
+      {facts.ended && (
+        <EndedCard ended={facts.ended} making={making} detail={failedDetail} reference={chat.reference} onRetry={chat.start} />
+      )}
+      {facts.offersStart && (
         <AgentMessage part="offer">
           <p>Shall I make the {making.noun}? You read and approve before learners see anything.</p>
-          <div>
+          <OfferAction>
             <Button size="sm" onClick={chat.start}>
               Make the {making.noun}
             </Button>
-          </div>
+          </OfferAction>
         </AgentMessage>
-      ) : null}
-      {chat.phase === "done" ? <MaterialReady chat={chat} /> : <HeldMessages held={chat.held} making={making} onCancel={chat.unhold} />}
-    </div>
+      )}
+      {facts.isDone && <MaterialReady chat={chat} />}
+      {facts.showsHeld && <HeldMessages held={chat.held} making={making} onCancel={chat.unhold} />}
+    </ThreadLayout>
   );
 }
 
 /** Where she talks to the agent: the material's own chat once it is made; while it is, a box that queues her words. */
-export function MaterialComposer({ chat }: { chat: MaterialChat }) {
-  const making = makingOf(chat);
-  if (!chat.hasPlan) return null;
-  if (chat.phase === "done" && chat.made) {
-    return <MadeConversation contentId={chat.made.id} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
+export function MaterialComposer({ chat }: { chat: MaterialChat }): ReactElement | null {
+  // Without an approved plan nothing is asked, so there is nobody to talk to.
+  const view = composerView(chat.hasPlan ? chat.phase : "idle", chat.made?.id);
+  switch (view.kind) {
+    case "conversation":
+      return <MadeConversation contentId={view.contentId} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
+    case "holding":
+      return <HoldingComposer onHold={chat.hold} onStop={chat.stop} isStopping={chat.isStopping} making={makingOf(chat)} />;
+    case "none":
+      // Before anything is asked, and after a draft that saved nothing, the card's button is the way on.
+      return null;
+    default:
+      return assertNever(view);
   }
-  if (chat.phase === "writing") {
-    return <HoldingComposer onHold={chat.hold} onStop={chat.stop} isStopping={chat.isStopping} making={making} />;
-  }
-  // Before anything is asked, and after a draft that saved nothing, the card's button is the way on.
-  return null;
 }

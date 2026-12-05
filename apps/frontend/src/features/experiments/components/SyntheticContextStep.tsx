@@ -1,14 +1,15 @@
+import type { ReactNode } from "react";
+
 import { ResearchDefaults } from "../lib/experiments";
+import { type LessonContextParts, contextLine } from "../lib/syntheticContextLine";
+import { StepNumber } from "./SyntheticSteps";
+
+function ContextLine({ children }: { children: ReactNode }) {
+  return <p className="text-[11px] text-muted-foreground">{children}</p>;
+}
 
 /** The lesson context a synthetic experiment is scoped to (from the experiment detail). */
-export type LessonContext = {
-  schoolName?: string | null;
-  className?: string | null;
-  subjectName?: string | null;
-  gradeLevel?: string | null;
-  term?: string | null;
-  lessonTitle?: string | null;
-};
+export type LessonContext = LessonContextParts;
 
 /**
  * Step 1 of the synthetic harness: the lesson context the synthetic teacher works from
@@ -22,29 +23,20 @@ export function SyntheticContextStep({
   context?: LessonContext;
   defaults?: ResearchDefaults;
 }) {
-  const parts = [
-    context?.schoolName,
-    context?.className,
-    context?.subjectName,
-    context?.gradeLevel,
-    context?.term,
-  ].filter((part, index, all) => Boolean(part) && all.indexOf(part) === index);
+  const line = contextLine(context);
   return (
     <div className="flex items-start gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-primary text-xs font-semibold text-white">
-        1
-      </span>
+      <StepNumber number={1} />
       <div className="space-y-0.5">
         <p className="text-xs font-semibold text-foreground">Lesson context (subtopic)</p>
-        <p className="text-[11px] text-muted-foreground">
-          {parts.length ? parts.join(" · ") : "Lesson context unavailable"}
-          {context?.lessonTitle ? ` — ${context.lessonTitle}` : ""}
-        </p>
-        {defaults ? (
-          <p className="text-[11px] text-muted-foreground">
+        <ContextLine>
+          {line}
+        </ContextLine>
+        {defaults && (
+          <ContextLine>
             Configured default: {defaults.term} · {defaults.subtopic}
-          </p>
-        ) : null}
+          </ContextLine>
+        )}
       </div>
     </div>
   );

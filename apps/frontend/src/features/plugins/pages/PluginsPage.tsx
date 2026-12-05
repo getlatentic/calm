@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 
 import { useContentTypes, useSetDefaultGenerator } from "@/features/content/hooks/useContent";
 import { PAGE_SIZE } from "@/shared/api/page";
@@ -15,7 +15,7 @@ import { pluginColumns } from "../components/pluginColumns";
 import { Problems } from "../components/Problems";
 import { useGeneratorPage, useInstallPlugin, usePluginPage } from "../hooks/usePlugins";
 import { problemsOf } from "../lib/problems";
-import type { GeneratorRow } from "../types";
+import type { GeneratorRow, PluginFiles } from "../types";
 
 const TABS = [
   { href: "/research/plugins", label: "Plugins", tab: "plugins" },
@@ -29,40 +29,7 @@ const LEDE: Record<Tab, string> = {
   generators: "New content is made with its type's default generator; content already made keeps its own.",
 };
 
-/** Researcher: the plugins that add kinds of content, and the generators each kind can use. */
-export function PluginsPage({ tab }: { tab: Tab }) {
-  const install = useInstallPlugin();
-  const [problems, setProblems] = useState<string[]>([]);
-
-  return (
-    <ListPage
-      header={
-        <div className="flex shrink-0 flex-col gap-4">
-          <PageHeader
-            title="Plugins"
-            lede={LEDE[tab]}
-            action={
-              <FolderPicker
-                label="Add a plugin"
-                variant="default"
-                busy={install.isPending}
-                onFiles={(files) => {
-                  setProblems([]);
-                  install.mutate(files, { onError: (error) => setProblems(problemsOf(error)) });
-                }}
-                onProblem={(problem) => setProblems([problem])}
-              />
-            }
-          />
-          <Problems title="Nothing was changed." lines={problems} onClose={() => setProblems([])} />
-          <TabBar label="Plugins" tabs={TABS.map((item) => ({ ...item, active: item.tab === tab }))} />
-        </div>
-      }
-    >
-      {tab === "generators" ? <GeneratorsTable onProblems={setProblems} /> : <PluginsTable onProblems={setProblems} />}
-    </ListPage>
-  );
-}
+type TableProps = { onProblems: (problems: string[]) => void };
 
 function PluginsTable({ onProblems }: { onProblems: (problems: string[]) => void }) {
   const { query, page, setPage } = usePluginPage();
@@ -72,10 +39,11 @@ function PluginsTable({ onProblems }: { onProblems: (problems: string[]) => void
     { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
     { empty: "No plugin is installed.", error: "The plugins did not load. Refresh to try again." },
   );
+  const total = query.data?.total ?? 0;
   return (
     <>
       <DataTable label="Plugins" columns={pluginColumns({ labels, onProblems })} view={view} getRowId={(plugin) => plugin.name} />
-      <DataTablePager page={page} pageSize={PAGE_SIZE} total={query.data?.total ?? 0} onPage={setPage} />
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
   );
 }
@@ -94,6 +62,7 @@ function GeneratorsTable({ onProblems }: { onProblems: (problems: string[]) => v
       { onError: (error) => onProblems(problemsOf(error)) },
     );
   };
+  const total = query.data?.total ?? 0;
   return (
     <>
       <DataTable
@@ -102,7 +71,49 @@ function GeneratorsTable({ onProblems }: { onProblems: (problems: string[]) => v
         view={view}
         getRowId={(generator) => `${generator.type}:${generator.level}:${generator.ref}`}
       />
-      <DataTablePager page={page} pageSize={PAGE_SIZE} total={query.data?.total ?? 0} onPage={setPage} />
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
+  );
+}
+
+const TABLE_BY_TAB: Record<Tab, ComponentType<TableProps>> = {
+  plugins: PluginsTable,
+  generators: GeneratorsTable,
+};
+
+/** Researcher: the plugins that add kinds of content, and the generators each kind can use. */
+export function PluginsPage({ tab }: { tab: Tab }) {
+  const install = useInstallPlugin();
+  const [problems, setProblems] = useState<string[]>([]);
+  const Table = TABLE_BY_TAB[tab];
+  const tabs = TABS.map((item) => ({ ...item, active: item.tab === tab }));
+  const installFrom = (files: PluginFiles) => {
+    setProblems([]);
+    install.mutate(files, { onError: (error) => setProblems(problemsOf(error)) });
+  };
+
+  return (
+    <ListPage
+      header={
+        <div className="flex shrink-0 flex-col gap-4">
+          <PageHeader
+            title="Plugins"
+            lede={LEDE[tab]}
+            action={
+              <FolderPicker
+                label="Add a plugin"
+                variant="default"
+                busy={install.isPending}
+                onPick={{ files: installFrom, problem: (problem) => setProblems([problem]) }}
+              />
+            }
+          />
+          <Problems title="Nothing was changed." lines={problems} onClose={() => setProblems([])} />
+          <TabBar label="Plugins" tabs={tabs} />
+        </div>
+      }
+    >
+      <Table onProblems={setProblems} />
+    </ListPage>
   );
 }

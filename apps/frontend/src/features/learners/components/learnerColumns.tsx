@@ -20,7 +20,8 @@ function Notes({ learner }: { learner: ClassLearner }) {
       </span>
     );
   }
-  return <span>{learner.notes_approved > 0 ? "All approved" : "No notes yet"}</span>;
+  const text = learner.notes_approved > 0 ? "All approved" : "No notes yet";
+  return <span>{text}</span>;
 }
 
 /** A class's columns. The name's link covers its row, so the row is the way into the learner. */

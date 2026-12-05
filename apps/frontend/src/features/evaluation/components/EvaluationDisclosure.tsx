@@ -17,6 +17,7 @@ export function EvaluationDisclosure({
   children,
 }: EvaluationDisclosureProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const arrowTurn = isOpen ? "rotate-180" : "";
 
   return (
     <Collapsible
@@ -28,17 +29,9 @@ export function EvaluationDisclosure({
       <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left">
         <div className="space-y-1">
           <p className="text-sm font-semibold text-foreground">{title}</p>
-          {summary ? (
-            <p className="text-sm text-muted-foreground">{summary}</p>
-          ) : null}
+          {summary && <p className="text-sm text-muted-foreground">{summary}</p>}
         </div>
-        <span
-          className={`text-xs font-semibold text-primary transition ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        >
-          ▾
-        </span>
+        <span className={`text-xs font-semibold text-primary transition ${arrowTurn}`}>▾</span>
       </CollapsibleTrigger>
       <CollapsibleContent className="border-t border-border px-4 py-4">
         {children}

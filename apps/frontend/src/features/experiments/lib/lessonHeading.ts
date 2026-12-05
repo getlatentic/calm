@@ -4,7 +4,7 @@ import { experimentTitle, type ExperimentSummary } from "./experiments";
 export type LessonHeading = { name: string; where: string };
 
 /** `JSS1 Mathematics Week 9 Session 4: Prime numbers`: the slot, then the lesson's name. */
-const TITLE = /^.*?\bWeek\s+(\d+)\s+Session\s+(\d+):\s*(.+)$/;
+const TITLE = /\bWeek\s{1,3}(\d{1,3})\s{1,3}Session\s{1,3}(\d{1,3}):\s{0,3}(\S.*)$/;
 
 /**
  * The stored title joins the class, the subject, the week, the session and the lesson's name in

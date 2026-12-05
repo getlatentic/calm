@@ -25,8 +25,9 @@ export const useGenerationStatuses = (planVersionId: string | null) => {
         : false,
   });
 
-  const byStudent = new Map<string, StudentPackGenerationStatusRow>();
-  for (const row of query.data ?? []) byStudent.set(row.student_id, row);
+  const byStudent = new Map<string, StudentPackGenerationStatusRow>(
+    (query.data ?? []).map((row) => [row.student_id, row] as const),
+  );
 
   return {
     statuses: query.data ?? [],

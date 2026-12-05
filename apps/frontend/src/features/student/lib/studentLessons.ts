@@ -1,4 +1,4 @@
-import type { SubjectSyllabus, SyllabusLesson } from "../hooks/useStudentSyllabus";
+import type { SubjectSyllabus, SyllabusLesson } from "./syllabus";
 
 export type StudentSummary = {
   student_id: string;
@@ -44,20 +44,25 @@ export type StudentPackResponse = {
   } | null;
 };
 
+const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
+
 /** Flatten an approved pack artefact into the summary the lesson list renders. */
-export const artefactResponseToSummary = (pack: StudentPackResponse): ArtefactSummary => ({
-  artefact_id: pack.artefact_id,
-  plan_version_id: pack.plan_version_id,
-  student_id: pack.learner_id ?? null,
-  subject: pack.manifest?.subject ?? null,
-  track: pack.manifest?.track ?? null,
-  grade: pack.manifest?.grade ?? null,
-  term: pack.manifest?.term ?? null,
-  week: pack.manifest?.week ?? null,
-  topic: pack.manifest?.topic ?? null,
-  subtopic: pack.manifest?.subtopic ?? null,
-  created_at: pack.created_at ?? null,
-});
+export const artefactResponseToSummary = (pack: StudentPackResponse): ArtefactSummary => {
+  const manifest = pack.manifest ?? {};
+  return {
+    artefact_id: pack.artefact_id,
+    plan_version_id: pack.plan_version_id,
+    student_id: orNull(pack.learner_id),
+    subject: orNull(manifest.subject),
+    track: orNull(manifest.track),
+    grade: orNull(manifest.grade),
+    term: orNull(manifest.term),
+    week: orNull(manifest.week),
+    topic: orNull(manifest.topic),
+    subtopic: orNull(manifest.subtopic),
+    created_at: orNull(pack.created_at),
+  };
+};
 
 export const buildStudentLabel = (student: StudentSummary) => {
   const parts = [student.full_name, student.grade].filter(Boolean);
@@ -74,7 +79,7 @@ export const formatArtefactSubtitle = (artefact: ArtefactSummary) => {
   if (artefact.subtopic && artefact.topic && artefact.subtopic !== artefact.topic) {
     return artefact.subtopic;
   }
-  return artefact.term ? `${artefact.term}` : "";
+  return artefact.term ? artefact.term : "";
 };
 
 export const formatTermWeek = (artefact: ArtefactSummary) => {

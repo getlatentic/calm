@@ -1,4 +1,5 @@
-import type { LearnerTest } from "../types";
+import type { LearnerLesson, LearnerTest } from "../types";
+import { BAND_LABEL } from "./bands";
 
 const RECENT = 3;
 
@@ -27,6 +28,12 @@ export function scoreText(correct: number | null, outOf: number | null): string 
   return correct === null || outOf === null ? "Taken" : `${correct} of ${outOf}`;
 }
 
+/** The score and band words for a lesson's row; empty until the learner has a band. */
+export function lessonResultText(lesson: Pick<LearnerLesson, "band" | "correct" | "out_of">): { score: string; band: string } {
+  if (!lesson.band) return { score: "", band: "" };
+  return { score: scoreText(lesson.correct, lesson.out_of), band: BAND_LABEL[lesson.band] };
+}
+
 /** Where a lesson opens for the teacher. */
 export const lessonHref = (lessonPeriodId: string): string =>
   `/app/lessons/${encodeURIComponent(lessonPeriodId)}`;
@@ -34,3 +41,32 @@ export const lessonHref = (lessonPeriodId: string): string =>
 /** Where a revision note opens for the teacher to review. */
 export const noteHref = (artefactId: string): string =>
   `/app/pack-reviews/${encodeURIComponent(artefactId)}`;
+
+/** Where a lesson's revision note stands for the learner. */
+export type RevisionNoteView =
+  | { kind: "to_review"; noteId: string }
+  | { kind: "approved" }
+  | { kind: "waiting_for_test" }
+  | { kind: "none" };
+
+export function revisionNoteView(lesson: Pick<LearnerLesson, "revision_note" | "revision_note_id">): RevisionNoteView {
+  if (lesson.revision_note === "to_review" && lesson.revision_note_id) {
+    return { kind: "to_review", noteId: lesson.revision_note_id };
+  }
+  if (lesson.revision_note === "approved") return { kind: "approved" };
+  if (lesson.revision_note === "waiting_for_test") return { kind: "waiting_for_test" };
+  return { kind: "none" };
+}
+
+const percent = (test: LearnerTest) =>
+  test.correct === null || !test.out_of ? "—" : `${Math.round((test.correct / test.out_of) * 100)}%`;
+
+/** How the score moved from the oldest to the newest of the recent tests: marks when the tests share a total, else the share right. */
+export function scoreChange(recent: LearnerTest[]): string {
+  if (recent.length < 2) return "—";
+  const first = recent[0];
+  const last = recent[recent.length - 1];
+  const sameTotal = recent.every((test) => test.out_of === first.out_of);
+  if (sameTotal) return `${first.correct ?? "—"} → ${last.correct ?? "—"}`;
+  return `${percent(first)} → ${percent(last)}`;
+}

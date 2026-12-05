@@ -6,6 +6,9 @@ const serialize = (svg: SVGSVGElement): string => {
   return new XMLSerializer().serializeToString(clone);
 };
 
+const utf8ToBase64 = (text: string): string =>
+  btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
+
 const triggerDownload = (href: string, filename: string) => {
   const anchor = document.createElement("a");
   anchor.href = href;
@@ -19,7 +22,7 @@ export const downloadSvg = (container: HTMLElement | null, filename: string) => 
   if (!svg) {
     return;
   }
-  const blob = new Blob([serialize(svg as SVGSVGElement)], { type: "image/svg+xml" });
+  const blob = new Blob([serialize(svg)], { type: "image/svg+xml" });
   const url = URL.createObjectURL(blob);
   triggerDownload(url, filename);
   URL.revokeObjectURL(url);
@@ -49,5 +52,5 @@ export const downloadPng = (container: HTMLElement | null, filename: string) => 
     ctx.drawImage(image, 0, 0);
     triggerDownload(canvas.toDataURL("image/png"), filename);
   };
-  image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(data)))}`;
+  image.src = `data:image/svg+xml;base64,${utf8ToBase64(data)}`;
 };

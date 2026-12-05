@@ -1,7 +1,20 @@
+import type { ReactNode } from "react";
+
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { RuledItem, RuledList } from "@/shared/components/ui/RuledList";
+import { MutedText } from "@/shared/components/ui/Text";
 import { Link } from "@/shared/router";
 
 import { importPlanPath, reusePlanPath, writePlanPath } from "../lib/planPaths";
+
+function WayText({ title, detail }: { title: string; detail: string }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <MutedText>{detail}</MutedText>
+    </div>
+  );
+}
 
 function Way({
   title,
@@ -10,16 +23,13 @@ function Way({
 }: {
   title: string;
   detail: string;
-  action: React.ReactNode;
+  action: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-t border-border px-4 py-4 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        <p className="text-sm text-muted-foreground">{detail}</p>
-      </div>
+    <RuledItem className="flex items-center gap-4 px-4 py-4">
+      <WayText title={title} detail={detail} />
       {action}
-    </li>
+    </RuledItem>
   );
 }
 
@@ -33,7 +43,7 @@ export function PlanWays({
 }) {
   const quiet = buttonVariants({ variant: "secondary" });
   return (
-    <ul className="border border-border bg-card">
+    <RuledList filled>
       <Way
         title="Generate with the agent"
         detail="The agent writes it from the scheme of work."
@@ -66,6 +76,6 @@ export function PlanWays({
           </Link>
         }
       />
-    </ul>
+    </RuledList>
   );
 }

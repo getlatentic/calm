@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import {
   Controller,
   type FieldPath,
@@ -15,6 +15,10 @@ export type SurveyScaleOption = {
   readonly label: string;
 };
 
+function ScaleQuestion({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col text-sm text-muted-foreground">{children}</div>;
+}
+
 /** A 1-5 survey question that starts unanswered, so a 3 in the data is always a choice. */
 export function SurveyScaleSelect({
   form,
@@ -28,25 +32,25 @@ export function SurveyScaleSelect({
   options: readonly SurveyScaleOption[];
 }) {
   const id = useId();
+  const selected = (value: unknown) => (typeof value === "number" ? String(value) : null);
+  const look = { id, placeholder: "Choose an answer", className: "mt-1 max-w-[24rem] text-foreground" };
   const choices = options.map((option) => ({ value: String(option.value), label: option.label }));
   return (
     <Controller
       control={form.control}
       name={name}
       render={({ field }) => (
-        <div className="flex flex-col text-sm text-muted-foreground">
+        <ScaleQuestion>
           <Label htmlFor={id} className="block text-sm leading-normal font-normal text-muted-foreground">
             {question}
           </Label>
           <OptionSelect
-            id={id}
+            {...look}
             options={choices}
-            placeholder="Choose an answer"
-            value={typeof field.value === "number" ? String(field.value) : null}
+            value={selected(field.value)}
             onValueChange={(value) => field.onChange(Number(value))}
-            className="mt-1 max-w-[24rem] text-foreground"
           />
-        </div>
+        </ScaleQuestion>
       )}
     />
   );

@@ -7,6 +7,7 @@ import { MaterialComposer, MaterialThread } from "../components/MaterialThread";
 import { MaterialPane } from "../components/MaterialPane";
 import { useMaterialChat } from "../hooks/useMaterialChat";
 import { readAsk } from "../lib/chatRequest";
+import { paneStatus } from "../lib/chatViews";
 
 /**
  * ``/app/lessons/:id/chat/:type``: a lesson's chat with the agent about one material made from its
@@ -16,15 +17,15 @@ export function MaterialChatPage({ lessonPeriodId, type }: { lessonPeriodId: str
   const chat = useMaterialChat(lessonPeriodId, type);
   const [arriving] = useState(() => readAsk(lessonPeriodId, type)?.start === true);
 
+  const layout = {
+    thread: <MaterialThread chat={chat} />,
+    composer: <MaterialComposer chat={chat} />,
+    pane: <MaterialPane chat={chat} />,
+    paneLabel: chat.label,
+    paneStatus: paneStatus(chat.phase, chat.approved, "Making"),
+    arriving,
+  };
+
   if (chat.isLoading) return <PageSkeleton label="Opening the chat" className="p-6" />;
-  return (
-    <ChatLayout
-      thread={<MaterialThread chat={chat} />}
-      composer={<MaterialComposer chat={chat} />}
-      pane={<MaterialPane chat={chat} />}
-      paneLabel={chat.label}
-      paneStatus={chat.phase === "writing" ? "Making" : chat.phase === "done" ? (chat.approved ? "Approved" : "Draft") : null}
-      arriving={arriving}
-    />
-  );
+  return <ChatLayout {...layout} />;
 }

@@ -8,9 +8,8 @@ const KNOWN: Record<string, string> = {
 
 /** What a teacher reads when an import is refused, from the API's error text. */
 export function importErrorText(message: string): string {
-  for (const [code, text] of Object.entries(KNOWN)) {
-    if (message.includes(code)) return text;
-  }
+  const known = Object.entries(KNOWN).find(([code]) => message.includes(code));
+  if (known) return known[1];
   if (message.includes("the_plan_lacks_the_objectives")) {
     return "This lesson's plan does not cover the objectives those marks belong to. Pick the lesson this plan was reused from.";
   }

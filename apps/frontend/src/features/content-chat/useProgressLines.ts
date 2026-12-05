@@ -15,6 +15,7 @@ type Progress = { lines: ProgressLine[]; next: number };
 type Extra<E> = Omit<Progress, "lines" | "next"> & E;
 
 const POLL_MS = 2000;
+
 const KEPT = 300;
 
 /**
@@ -32,18 +33,30 @@ export function appendLines(
   return lines.slice(-KEPT);
 }
 
-/**
- * What an agent is doing, read from `path` now and then while `running`. Empty when nothing is
- * running, so a finished run's lines are never shown against the next. A null `path` reads nothing.
- * With `keep`, a run that stopped is read once and its lines stay, to show where it stopped.
- */
-export function useProgressLines(
-  path: string | null,
-  params: Record<string, string>,
-  running: boolean,
-  keep = false,
-): ProgressLine[] {
-  return useProgress(path, params, running, keep).lines;
+type Reading<E> = {
+  path: string;
+  /** The query parameters, as JSON. */
+  key: string;
+  signal: AbortSignal;
+  onRead: (lines: ProgressLine[], rest: Extra<E>) => void;
+};
+
+/** A read of `path` that asks only for lines after those already read, keeps them, and skips a read that fails. */
+function progressReader<E extends object>({ path, key, signal, onRead }: Reading<E>): () => Promise<void> {
+  let kept: ProgressLine[] = [];
+  let after = 0;
+  return async () => {
+    try {
+      const query = new URLSearchParams({ ...JSON.parse(key), after: String(after) });
+      const progress = await apiFetch<Progress & E>(`${path}?${query.toString()}`, { signal });
+      const { lines: fresh, next, ...rest } = progress;
+      after = next;
+      kept = appendLines(kept, fresh);
+      onRead(kept, rest as unknown as Extra<E>);
+    } catch {
+      // The next read tries again; the page already shows that the agent is at work.
+    }
+  };
 }
 
 /** The same read as `useProgressLines`, with the rest of what the server sent besides the lines. */
@@ -68,33 +81,22 @@ export function useProgress<E extends object = object>(
   }
 
   useEffect(() => {
-    if (!(running || keep) || !path) return;
+    if (!(running || keep) || !path) return undefined;
     const controller = new AbortController();
-    let kept: ProgressLine[] = [];
-    let after = 0;
-    const read = async () => {
-      try {
-        const query = new URLSearchParams({
-          ...JSON.parse(key),
-          after: String(after),
-        });
-        const progress = await apiFetch<Progress & E>(
-          `${path}?${query.toString()}`,
-          {
-            signal: controller.signal,
-          },
-        );
-        const { lines: fresh, next, ...rest } = progress;
-        after = next;
-        kept = appendLines(kept, fresh);
+    const read = progressReader<E>({
+      path,
+      key,
+      signal: controller.signal,
+      onRead: (kept, rest) => {
         setLines(kept);
-        setExtra(rest as unknown as Extra<E>);
-      } catch {
-        // The next read tries again; the page already shows that the agent is at work.
-      }
+        setExtra(rest);
+      },
+    });
+    const poll = () => {
+      void read();
     };
-    void read();
-    const timer = running ? setInterval(() => void read(), POLL_MS) : undefined;
+    poll();
+    const timer = running ? setInterval(poll, POLL_MS) : undefined;
     return () => {
       controller.abort();
       clearInterval(timer);
@@ -102,4 +104,18 @@ export function useProgress<E extends object = object>(
   }, [path, key, running, keep]);
 
   return running || keep ? { lines, extra } : { lines: [], extra: null };
+}
+
+/**
+ * What an agent is doing, read from `path` now and then while `running`. Empty when nothing is
+ * running, so a finished run's lines are never shown against the next. A null `path` reads nothing.
+ * With `keep`, a run that stopped is read once and its lines stay, to show where it stopped.
+ */
+export function useProgressLines(
+  path: string | null,
+  params: Record<string, string>,
+  running: boolean,
+  keep = false,
+): ProgressLine[] {
+  return useProgress(path, params, running, keep).lines;
 }

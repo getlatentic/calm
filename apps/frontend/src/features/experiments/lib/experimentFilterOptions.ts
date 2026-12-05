@@ -1,0 +1,64 @@
+import {
+  EXPERIMENT_HYPOTHESES,
+  type ExperimentFilters,
+  type ExperimentWorkspaceOption,
+} from "./experiments";
+
+/** A Select cannot hold an empty value, so "no filter" is this option and maps back to "". */
+export const ALL_OPTION = "all";
+
+export const fromOption = (value: string) => (value === ALL_OPTION ? "" : value);
+
+type Option = { value: string; label: string };
+
+export type ExperimentFilterFields = {
+  experimentCode: string;
+  query: string;
+  status: string;
+  schoolValue: string;
+  workspaceValue: string;
+  hypothesisValue: string;
+  schoolOptions: Option[];
+  workspaceOptions: Option[];
+  hypothesisOptions: Option[];
+};
+
+function schoolOptions(workspaces: readonly ExperimentWorkspaceOption[]): Option[] {
+  const names = new Map(workspaces.map((w) => [w.school_id, w.school_name]));
+  return [
+    { value: ALL_OPTION, label: "All schools" },
+    ...Array.from(names, ([value, label]) => ({ value, label })),
+  ];
+}
+
+function workspaceOptions(
+  workspaces: readonly ExperimentWorkspaceOption[],
+  schoolId: string | undefined
+): Option[] {
+  const inSchool = schoolId ? workspaces.filter((w) => w.school_id === schoolId) : workspaces;
+  return [
+    { value: ALL_OPTION, label: "All workspaces" },
+    ...inSchool.map((w) => ({ value: w.teacher_workspace_id, label: w.workspace_name })),
+  ];
+}
+
+/** The text and select values the filter bar shows, with "no filter" resolved to its own option. */
+export function experimentFilterFields(
+  filters: ExperimentFilters,
+  workspaces: readonly ExperimentWorkspaceOption[]
+): ExperimentFilterFields {
+  return {
+    experimentCode: filters.experimentCode ?? "",
+    query: filters.query ?? "",
+    status: filters.status ?? "",
+    schoolValue: filters.schoolId || ALL_OPTION,
+    workspaceValue: filters.teacherWorkspaceId || ALL_OPTION,
+    hypothesisValue: filters.hypothesis || ALL_OPTION,
+    schoolOptions: schoolOptions(workspaces),
+    workspaceOptions: workspaceOptions(workspaces, filters.schoolId),
+    hypothesisOptions: [
+      { value: ALL_OPTION, label: "All hypotheses" },
+      ...EXPERIMENT_HYPOTHESES.map((value) => ({ value, label: value })),
+    ],
+  };
+}

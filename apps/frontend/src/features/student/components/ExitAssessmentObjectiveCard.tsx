@@ -6,7 +6,10 @@ import {
   type SurveyScaleOption,
 } from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
-import { Card, CardContent } from "@/shared/components/ui/card";
+
+import { objectiveTitle } from "@/features/student/lib/exitAssessmentRows";
+
+import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
 
 /** 1-5 answer options per the learner-model survey spec. */
 const CONFIDENCE_OPTIONS: readonly SurveyScaleOption[] = [
@@ -41,15 +44,14 @@ export function ExitAssessmentObjectiveCard({
   surveyIndex: number;
   form: UseFormReturn<AssessmentFormValues>;
 }) {
+  const title = objectiveTitle(objective);
   return (
-    <Card as="article" className="[--card-spacing:--spacing(5)]"><CardContent>
-      <h3 className="mb-3 font-semibold text-foreground">
+    <Panel as="article">
+      <SurveyHeading>
         About Objective {objectiveNumber}:{" "}
-        {objective.objective_text ?? objective.lesson_objective_id}
-      </h3>
-      {/* One survey question per row — side-by-side selects read as one combined
-          question and cramp on small screens. */}
-      <div className="flex flex-col gap-4">
+        {title}
+      </SurveyHeading>
+      <SurveyStack>
         <SurveyScaleSelect
           form={form}
           name={`survey.${surveyIndex}.confidence`}
@@ -62,7 +64,7 @@ export function ExitAssessmentObjectiveCard({
           question="How difficult was this for you?"
           options={DIFFICULTY_OPTIONS}
         />
-      </div>
-    </CardContent></Card>
+      </SurveyStack>
+    </Panel>
   );
 }

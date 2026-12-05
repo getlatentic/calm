@@ -1,5 +1,7 @@
 import { ChevronRightIcon } from "lucide-react";
 
+import { weekLabel } from "@/features/student/lib/lessonRows";
+import { resolveSyllabusList } from "@/features/student/lib/syllabusListView";
 import { LessonStatus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Badge } from "@/shared/components/ui/badge";
@@ -12,6 +14,7 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/shared/components/ui/item";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 type LessonSyllabusListProps = {
@@ -32,37 +35,45 @@ export const LESSON_STATUS: Record<
 
 export const lessonHref = (lesson: SyllabusLesson) => `/learn/lesson/${lesson.versionId}`;
 
-/** Lessons as rows, each opening its own page (test, then revision note), with where it stands. */
-export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {
-  if (loading) return <ContentSkeleton label="Loading lessons" />;
-  if (lessons.length === 0) {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyTitle>No lessons yet</EmptyTitle>
-          <EmptyDescription>A lesson appears here once your teacher opens its test.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
+function LessonRows({ lessons }: { lessons: SyllabusLesson[] }) {
+  const rows = lessons.map((lesson) => ({ lesson, status: LESSON_STATUS[lesson.status], week: weekLabel(lesson), href: lessonHref(lesson) }));
   return (
     <ItemGroup className="gap-2">
-      {lessons.map((lesson) => {
-        const status = LESSON_STATUS[lesson.status];
-        return (
-          <Item key={lesson.versionId} variant="outline" render={<Link href={lessonHref(lesson)} />}>
-            <ItemContent>
-              <ItemDescription>Week {lesson.week ?? "—"}</ItemDescription>
-              <ItemTitle>{lesson.title}</ItemTitle>
-              <ItemDescription>{status.hint}</ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Badge variant={status.variant}>{status.label}</Badge>
-              <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-            </ItemActions>
-          </Item>
-        );
-      })}
+      {rows.map(({ lesson, status, week, href }) => (
+        <Item key={lesson.versionId} variant="outline" render={<Link href={href} />}>
+          <ItemContent>
+            <ItemDescription>{week}</ItemDescription>
+            <ItemTitle>{lesson.title}</ItemTitle>
+            <ItemDescription>{status.hint}</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Badge variant={status.variant}>{status.label}</Badge>
+            <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+          </ItemActions>
+        </Item>
+      ))}
     </ItemGroup>
   );
+}
+
+/** Lessons as rows, each opening its own page (test, then revision note), with where it stands. */
+export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {
+  const view = resolveSyllabusList(lessons, loading);
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading lessons" />;
+    case "empty":
+      return (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>No lessons yet</EmptyTitle>
+            <EmptyDescription>A lesson appears here once your teacher opens its test.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      );
+    case "lessons":
+      return <LessonRows lessons={view.lessons} />;
+    default:
+      return assertNever(view);
+  }
 }

@@ -42,10 +42,12 @@ export const updateResearchSchool = async (
 export const getSchoolSetupCatalog = async () =>
   apiFetch<SchoolSetupCatalog>("/school/setup/catalog");
 
+const schoolQuery = (schoolId?: string) => (schoolId ? `?school_id=${schoolId}` : "");
+
 /** Lists setup workspaces for the selected school. */
 export const listSchoolSetupWorkspaces = async (schoolId?: string) =>
   apiFetch<SchoolSetupWorkspace[]>(
-    `/school/setup/workspaces${schoolId ? `?school_id=${schoolId}` : ""}`
+    `/school/setup/workspaces${schoolQuery(schoolId)}`
   );
 
 /** Creates a school workspace assignment. */
@@ -70,7 +72,7 @@ export const createTeacher = async (payload: {
 
 /** Lists classes scoped to the selected school. */
 export const listSchoolClasses = async (schoolId?: string) =>
-  apiFetch<SchoolClass[]>(`/school/classes${schoolId ? `?school_id=${schoolId}` : ""}`);
+  apiFetch<SchoolClass[]>(`/school/classes${schoolQuery(schoolId)}`);
 
 /** Creates a basic learner record and assigns it to a class. */
 export const createResearchLearner = async (
@@ -82,7 +84,7 @@ export const createResearchLearner = async (
   });
 
 /** Lists learners scoped to a single class for the selected-school page. */
-export const listResearchLearners = async (classId?: string) =>
-  apiFetch<ResearchLearnerList>(
-    `/learners${classId ? `?class_id=${classId}&page=1&page_size=100` : "?page=1&page_size=100"}`
-  );
+export const listResearchLearners = async (classId?: string) => {
+  const scope = classId ? `class_id=${classId}&` : "";
+  return apiFetch<ResearchLearnerList>(`/learners?${scope}page=1&page_size=100`);
+};

@@ -1,13 +1,15 @@
 import type { Overlay, Session, SupportOption } from "@calm/attention";
 
 import { Button } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import { Tag } from "@/features/self-study/components/Tag";
 
 import { AnswerButton, CheckinFrame } from "./CheckinFrame";
-import { HELPED_CHOICES, optionCopy, sectionName, THOUGHT_CHOICES } from "./copy";
+import { AnswerList, BodyText, ButtonRow, OfferText, Question, SkipButton } from "./CheckinParts";
+import { followsAwareness, HELPED_CHOICES, probeMeta, supportChoices, supportMeta, supportQuestion, THOUGHT_CHOICES } from "./copy";
 
-interface Props {
-  session: Session;
-  overlay: Overlay;
+export type CheckinContext = {
   /** The check-in's heading, such as "Check-in 1". */
   label: string;
   /** The answers given so far in this check-in. */
@@ -17,30 +19,10 @@ interface Props {
   sectionIds: readonly string[];
 }
 
-/**
- * The check-in as it stands, in the chat: the offer, the thought question, whether they had
- * noticed, what would help, and later whether it helped. Each answer applies when tapped, and the
- * answers so far stay in view above the next question.
- */
-export function CheckinStep({ session, overlay, label, rows, where, sectionIds }: Props) {
-  switch (overlay.kind) {
-    case "checkin":
-      return <OfferStep session={session} label={label} where={where} />;
-    case "probe":
-      return <ThoughtStep session={session} label={label} rows={rows} meta={overlay.origin === "random" ? undefined : "1 of 3"} />;
-    case "awareness":
-      return <AwarenessStep session={session} label={label} rows={rows} />;
-    case "support":
-      return <SupportStep session={session} label={label} rows={rows} options={overlay.options} afterAwareness={overlay.cause === "awareness"} sectionIds={sectionIds} />;
-    case "reflection":
-      return <ReflectionStep session={session} label={label} />;
-    case "noticing":
-      return <NoticingStep session={session} label={label} body={overlay.body} />;
-    case "break":
-      return <BreakStep session={session} />;
-    case "review":
-      return null;
-  }
+type Props = {
+  session: Session;
+  overlay: Overlay;
+  context: CheckinContext;
 }
 
 /** How long gaze was away in the window that brought the check-in, in whole seconds. */
@@ -54,97 +36,86 @@ function awaySentence(session: Session): string {
 
 function OfferStep({ session, label, where }: { session: Session; label: string; where: string | null }) {
   return (
-    <CheckinFrame label={label} testId="checkin-offer" active>
-      <div className="grid gap-1">
-        <p className="text-[15px] font-semibold text-ink">Would you like a quick check-in?</p>
-        <p className="text-sm text-ink-2">{awaySentence(session)} That doesn’t always mean you lost focus.</p>
-      </div>
-      {where !== null ? (
-        <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-warning-tint px-2.5 py-0.5 text-xs font-medium text-warning-ink">
-          <span className="size-1.5 rounded-full bg-warning" aria-hidden />
-          Last place you read: {where}
-        </span>
-      ) : null}
-      <div className="flex gap-2">
+    <CheckinFrame header={{ label }} testId="checkin-offer" active>
+      <OfferText title="Would you like a quick check-in?">{awaySentence(session)} That doesn’t always mean you lost focus.</OfferText>
+      {where && <Tag tone="warning">Last place you read: {where}</Tag>}
+      <ButtonRow>
         <Button size="sm" onClick={() => session.respondToCheckin("check_in")} data-testid="check-in">
           Check in
         </Button>
         <Button size="sm" variant="outline" onClick={() => session.respondToCheckin("continue_learning")}>
           Not now
         </Button>
-      </div>
+      </ButtonRow>
     </CheckinFrame>
   );
 }
 
 function ThoughtStep({ session, label, rows, meta }: { session: Session; label: string; rows: readonly [string, string][]; meta: string | undefined }) {
   return (
-    <CheckinFrame label={label} meta={meta} testId="thought-probe" active rows={rows}>
-      <p className="text-[15px] font-semibold text-ink">Just before this, what were you thinking about?</p>
-      <div className="grid gap-1.5">
+    <CheckinFrame header={{ label, meta }} testId="thought-probe" active rows={rows}>
+      <Question>Just before this, what were you thinking about?</Question>
+      <AnswerList>
         {THOUGHT_CHOICES.map((choice) => (
           <AnswerButton key={choice.value} title={choice.label} onClick={() => session.submitThought(choice.value)} />
         ))}
-      </div>
-      <button type="button" onClick={() => session.skipProbe()} className="justify-self-start text-xs text-ink-2 underline underline-offset-2 hover:text-ink">
-        Skip this check-in
-      </button>
+      </AnswerList>
+      <SkipButton onClick={() => session.skipProbe()}>Skip this check-in</SkipButton>
     </CheckinFrame>
   );
 }
 
 function AwarenessStep({ session, label, rows }: { session: Session; label: string; rows: readonly [string, string][] }) {
   return (
-    <CheckinFrame label={label} meta="2 of 3" testId="awareness-probe" active rows={rows}>
-      <p className="text-[15px] font-semibold text-ink">Before I asked, had you noticed you were thinking about something else?</p>
-      <div className="grid gap-1.5">
+    <CheckinFrame header={{ label, meta: "2 of 3" }} testId="awareness-probe" active rows={rows}>
+      <Question>Before I asked, had you noticed you were thinking about something else?</Question>
+      <AnswerList>
         <AnswerButton title="Yes, I’d noticed" onClick={() => session.submitAwareness(true)} />
         <AnswerButton title="No, not until you asked" onClick={() => session.submitAwareness(false)} />
-      </div>
+      </AnswerList>
     </CheckinFrame>
   );
 }
 
-interface SupportProps {
+type SupportProps = {
   session: Session;
-  label: string;
-  rows: readonly [string, string][];
+  context: CheckinContext;
   options: readonly SupportOption[];
   afterAwareness: boolean;
-  sectionIds: readonly string[];
 }
 
-function SupportStep({ session, label, rows, options, afterAwareness, sectionIds }: SupportProps) {
+function SupportStep({ session, context, options, afterAwareness }: SupportProps) {
+  const { label, rows, sectionIds } = context;
+  const choices = supportChoices(options, sectionIds);
   return (
-    <CheckinFrame label={label} meta={afterAwareness ? "3 of 3" : undefined} testId="support-options" active rows={rows}>
-      <p className="text-[15px] font-semibold text-ink">{afterAwareness ? "That’s common. What would help you get back to studying?" : "What would help you get back to studying?"}</p>
-      <div className="grid gap-1.5">
-        {options.map((option) => {
-          const copy = optionCopy(option, sectionName(sectionIds, option.sectionId));
-          return <AnswerButton key={`${option.support}-${option.actionId ?? "none"}`} title={copy.title} detail={copy.detail} suggested={option.recommended} onClick={() => session.chooseSupport(option)} />;
-        })}
-      </div>
+    <CheckinFrame header={{ label, meta: supportMeta(afterAwareness) }} testId="support-options" active rows={rows}>
+      <Question>{supportQuestion(afterAwareness)}</Question>
+      <AnswerList>
+        {choices.map((choice) => (
+          <AnswerButton key={choice.key} title={choice.title} detail={choice.detail} suggested={choice.suggested} onClick={() => session.chooseSupport(choice.option)} />
+        ))}
+      </AnswerList>
     </CheckinFrame>
   );
 }
 
 function ReflectionStep({ session, label }: { session: Session; label: string }) {
   return (
-    <CheckinFrame label={label} meta="last question" testId="reflection" active>
-      <p className="text-[15px] font-semibold text-ink">Did that help you get back to studying?</p>
-      <div className="grid grid-cols-3 gap-1.5">
+    <CheckinFrame header={{ label, meta: "last question" }} testId="reflection" active>
+      <Question>Did that help you get back to studying?</Question>
+      <AnswerList columns={3}>
         {HELPED_CHOICES.map((choice) => (
           <AnswerButton key={choice.value} title={choice.label} onClick={() => session.submitReflection(choice.value, null)} />
         ))}
-      </div>
+      </AnswerList>
     </CheckinFrame>
   );
 }
 
 function NoticingStep({ session, label, body }: { session: Session; label: string; body: string }) {
   return (
-    <CheckinFrame label={label} testId="noticing" active>
-      <p className="text-sm text-ink">{body}</p>
+    <CheckinFrame header={{ label }} testId="noticing" active>
+      <BodyText>{body}</BodyText>
       <Button size="sm" className="justify-self-start" onClick={() => session.completeNoticing()}>
         I’m ready to carry on
       </Button>
@@ -154,16 +125,45 @@ function NoticingStep({ session, label, body }: { session: Session; label: strin
 
 function BreakStep({ session }: { session: Session }) {
   return (
-    <CheckinFrame label="Break" testId="break-offer" active>
-      <p className="text-sm text-ink">Time for a short break? You asked for one about this far into a lesson.</p>
-      <div className="flex gap-2">
+    <CheckinFrame header={{ label: "Break" }} testId="break-offer" active>
+      <BodyText>Time for a short break? You asked for one about this far into a lesson.</BodyText>
+      <ButtonRow>
         <Button size="sm" onClick={() => session.respondToBreak("take_break")}>
           Take a short break
         </Button>
         <Button size="sm" variant="outline" onClick={() => session.respondToBreak("keep_going")}>
           Keep going
         </Button>
-      </div>
+      </ButtonRow>
     </CheckinFrame>
   );
+}
+
+/**
+ * The check-in as it stands, in the chat: the offer, the thought question, whether they had
+ * noticed, what would help, and later whether it helped. Each answer applies when tapped, and the
+ * answers so far stay in view above the next question.
+ */
+export function CheckinStep({ session, overlay, context }: Props) {
+  const { label, rows, where } = context;
+  switch (overlay.kind) {
+    case "checkin":
+      return <OfferStep session={session} label={label} where={where} />;
+    case "probe":
+      return <ThoughtStep session={session} label={label} rows={rows} meta={probeMeta(overlay.origin)} />;
+    case "awareness":
+      return <AwarenessStep session={session} label={label} rows={rows} />;
+    case "support":
+      return <SupportStep session={session} context={context} options={overlay.options} afterAwareness={followsAwareness(overlay.cause)} />;
+    case "reflection":
+      return <ReflectionStep session={session} label={label} />;
+    case "noticing":
+      return <NoticingStep session={session} label={label} body={overlay.body} />;
+    case "break":
+      return <BreakStep session={session} />;
+    case "review":
+      return null;
+    default:
+      return assertNever(overlay);
+  }
 }

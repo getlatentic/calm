@@ -16,7 +16,7 @@ const isStep = (line: Line): line is Step =>
 export function blocksOf(lines: readonly Line[]): Block[] {
   const blocks: Block[] = [];
   let card: Extract<Block, { kind: "steps" }> | null = null;
-  for (const line of lines) {
+  lines.forEach((line) => {
     if (!isStep(line)) {
       if (line.from === "teacher") card = null;
       blocks.push({ kind: "line", line });
@@ -26,7 +26,7 @@ export function blocksOf(lines: readonly Line[]): Block[] {
       card = { kind: "steps", id: line.id, steps: [line] };
       blocks.push(card);
     }
-  }
+  });
   return blocks;
 }
 

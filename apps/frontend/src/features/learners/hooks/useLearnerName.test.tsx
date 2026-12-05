@@ -26,6 +26,8 @@ it("names a learner of the open class", async () => {
 it("has no name for a learner who is not in the open class", async () => {
   const { result } = renderHook(() => useLearnerName("S-9"), { wrapper });
 
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 50);
+  });
   expect(result.current).toBeNull();
 });
