@@ -10,7 +10,7 @@ import hashlib
 import hmac
 import os
 
-SIGNING_KEY_ENV = "DOWNLOAD_LINK_SECRET"  # nosec B105 - the variable's name, not its value
+SIGNING_KEY_ENV = "DOWNLOAD_LINK_SECRET"
 LIFETIME_SECONDS = 15 * 60
 
 

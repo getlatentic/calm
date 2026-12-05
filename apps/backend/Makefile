@@ -53,6 +53,7 @@ complexity:
 
 types:
 	uv run mypy
+	uv run python scripts/check_ty_baseline.py
 
 coverage:
 	uv run coverage run --branch -m pytest

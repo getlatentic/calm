@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import socket
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -12,7 +12,7 @@ from starlette.types import ASGIApp
 
 
 @asynccontextmanager
-async def served_locally(app: ASGIApp) -> AsyncIterator[int]:
+async def served_locally(app: ASGIApp) -> AsyncGenerator[int]:
     """The port ``app`` answers on, for the length of the block."""
     listening = socket.socket()
     listening.bind(("127.0.0.1", 0))

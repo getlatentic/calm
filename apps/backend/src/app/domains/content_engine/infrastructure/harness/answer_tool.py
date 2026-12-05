@@ -7,7 +7,7 @@ OpenCode's structured output bring it, rather than as JSON the model writes in i
 from __future__ import annotations
 
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -63,7 +63,7 @@ def answer_server(tool: Tool, schema: type[BaseModel], answer: Answer) -> Server
 
 
 @asynccontextmanager
-async def answering(tool: Tool, schema: type[BaseModel]) -> AsyncIterator[tuple[Relay, Answer]]:
+async def answering(tool: Tool, schema: type[BaseModel]) -> AsyncGenerator[tuple[Relay, Answer]]:
     """The tool served on a free local port behind a bearer token, and what it was told."""
     answer = Answer()
     token = secrets.token_urlsafe(32)

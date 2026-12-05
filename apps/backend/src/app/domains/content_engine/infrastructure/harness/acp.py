@@ -8,7 +8,7 @@ model calls as the loop allows, or once the answer it was asked for has come.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -248,7 +248,7 @@ class AcpAgent:
 @asynccontextmanager
 async def launched(
     argv: tuple[str, ...], *, env: Mapping[str, str], cwd: Path
-) -> AsyncIterator[AcpAgent]:
+) -> AsyncGenerator[AcpAgent]:
     """An initialised agent, its process shut down when the block ends.
 
     Its error output goes to a file in ``cwd``, so an error can quote it.
