@@ -40,6 +40,7 @@ describe("engine content in the page of an MCP server", () => {
           "the engine's lesson note",
         ).then((found) => {
           contentId = found.find((note) => !known.has(note.id))?.id ?? "";
+          expect(contentId).to.not.equal("");
         });
       });
     });

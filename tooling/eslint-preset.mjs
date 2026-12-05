@@ -10,7 +10,7 @@ import { docsPreset } from "./eslint-docs.mjs";
 import { jsxLogicRules, propCountRules } from "./eslint-jsx-logic.mjs";
 import { unitLimits } from "./eslint-limits.mjs";
 import { orderingPreset } from "./eslint-ordering.mjs";
-import { typedChoices, typedPreset } from "./eslint-typed.mjs";
+import { typedChoices, typedPreset, untypedPreset } from "./eslint-typed.mjs";
 import { testingLibraryPreset, vitestPreset } from "./eslint-tests.mjs";
 
 const airbnb = [
@@ -47,6 +47,7 @@ const projectChoices = {
 const DEV_DEPENDENCY_FILES = [
   "**/*.test.{ts,tsx}",
   "**/*.config.{ts,mjs,js}",
+  "**/vitest.setup.ts",
   "**/test/**",
   "**/tests/**",
   "**/testing/**",
@@ -63,7 +64,9 @@ export const strictPreset = [
   ...airbnb,
   ...typedPreset,
   { files: ["**/*.{ts,tsx,mts,mjs}"], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  { files: ["**/*.cjs"], languageOptions: { sourceType: "commonjs", globals: globals.node } },
   { rules: { ...formattingAndResolutionOff, ...typedChoices, ...projectChoices, curly: ["error", "all"] } },
+  ...untypedPreset,
   { files: [SOURCE], ignores: [TESTS], rules: unitLimits },
   {
     files: DEV_DEPENDENCY_FILES,
