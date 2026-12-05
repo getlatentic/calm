@@ -34,14 +34,24 @@ const projectChoices = {
   "@typescript-eslint/consistent-type-definitions": ["error", "type"],
   "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
   "no-use-before-define": "off",
-  "@typescript-eslint/no-use-before-define": ["error", { functions: true, variables: true, classes: true, typedefs: false }],
+  "@typescript-eslint/no-use-before-define": [
+    "error",
+    { functions: true, variables: true, classes: true, typedefs: false },
+  ],
   "no-void": ["error", { allowAsStatement: true }],
   "sonarjs/prefer-read-only-props": "off",
   // Its autofix drops assertions the compiler needs (`undefined as Actor | undefined`), so it is not applied.
   "@typescript-eslint/no-unnecessary-type-assertion": "off",
 };
 
-const DEV_DEPENDENCY_FILES = ["**/*.test.{ts,tsx}", "**/*.config.{ts,mjs,js}", "**/test/**", "**/tests/**", "**/testing/**", "**/*.stories.tsx"];
+const DEV_DEPENDENCY_FILES = [
+  "**/*.test.{ts,tsx}",
+  "**/*.config.{ts,mjs,js}",
+  "**/test/**",
+  "**/tests/**",
+  "**/testing/**",
+  "**/*.stories.tsx",
+];
 
 const SOURCE = "src/**/*.{ts,tsx,mts}";
 const TESTS = "**/*.test.{ts,tsx}";
@@ -53,9 +63,12 @@ export const strictPreset = [
   ...airbnb,
   ...typedPreset,
   { files: ["**/*.{ts,tsx,mts,mjs}"], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
-  { rules: { ...formattingAndResolutionOff, ...typedChoices, ...projectChoices } },
+  { rules: { ...formattingAndResolutionOff, ...typedChoices, ...projectChoices, curly: ["error", "all"] } },
   { files: [SOURCE], ignores: [TESTS], rules: unitLimits },
-  { files: DEV_DEPENDENCY_FILES, rules: { "import-x/no-extraneous-dependencies": ["error", { devDependencies: true }] } },
+  {
+    files: DEV_DEPENDENCY_FILES,
+    rules: { "import-x/no-extraneous-dependencies": ["error", { devDependencies: true }] },
+  },
   ...orderingPreset,
   ...docsPreset,
   ...unicornPreset,
