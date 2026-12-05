@@ -13,6 +13,7 @@ import dspy
 from calm.engine.loop import WriterStoppedError
 from calm.engine.tools import text_of
 from calm.json_types import JsonObject
+from calm.text.docstrings import dedented
 from dspy.adapters.types.tool import convert_input_schema_to_tool_args
 from mcp import Client
 from mcp.types import Tool
@@ -76,7 +77,7 @@ def _bridged(client: Client, tool: Tool, loop: asyncio.AbstractEventLoop) -> dsp
     return dspy.Tool(
         call,
         name=tool.name,
-        desc=tool.description or tool.name,
+        desc=dedented(tool.description or tool.name),
         args=args,
         arg_types=arg_types,
         arg_desc=arg_desc,
