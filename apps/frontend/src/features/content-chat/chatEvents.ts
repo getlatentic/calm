@@ -16,7 +16,7 @@ type Reaction = {
 /** What an event changes outside the transcript: a started message leaves the queue, a finished turn refreshes what it touched. */
 export function reactToEvent(event: ServerEvent, { queryClient, chatsKey, setQueued }: Reaction): void {
   if (event.kind === "user_message") {
-    const said = String(event.data.text ?? "");
+    const said = typeof event.data.text === "string" ? event.data.text : "";
     setQueued((waiting) => withoutFirst(waiting, said));
   }
   if (event.kind === "turn_done" && event.data.changed !== false) {

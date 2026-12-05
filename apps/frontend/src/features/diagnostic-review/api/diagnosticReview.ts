@@ -1,6 +1,7 @@
 import type { PlanObjective } from "@calm/react";
 
 import { apiFetch } from "@/shared/api/client";
+import { nonEmpty } from "@/shared/lib/nonEmpty";
 
 import { DiagnosticRevisionThread, SubmitDiagnosticTurnResult } from "../types";
 
@@ -20,7 +21,7 @@ export const getReviewedPlan = async (planVersionId: string): Promise<ReviewedPl
     `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}`
   );
   return {
-    title: plan.subtopic || plan.topic || "",
+    title: nonEmpty(plan.subtopic) ?? nonEmpty(plan.topic) ?? "",
     objectives: plan.lesson_plan_objectives ?? [],
   };
 };

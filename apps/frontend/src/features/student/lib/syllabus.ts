@@ -1,5 +1,7 @@
 import type { LessonVersionSummary } from "@/features/student/api/exitAssessment";
 
+import { firstText } from "@/shared/lib/firstText";
+
 import type { ArtefactSummary } from "./studentLessons";
 
 /** Where a lesson sits in the student's flow. */
@@ -56,7 +58,7 @@ function syllabusLesson(lesson: LessonVersionSummary, facts: SyllabusFacts): Syl
     versionId: lesson.version_id,
     subject: lesson.subject || "Other",
     week: lesson.week ?? null,
-    title: lesson.subtopic || lesson.topic || `Week ${lesson.week ?? "?"}`,
+    title: firstText(lesson.subtopic, lesson.topic) ?? `Week ${lesson.week ?? "?"}`,
     status: lessonStatus(lesson.version_id, pack, facts),
     pack,
   };

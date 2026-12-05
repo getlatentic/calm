@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PROBES, DEFAULT_TRIGGER } from "./config";
 import { classify, type Rect } from "./gaze";
+import { must } from "./must";
 import { ProbeRunner, scheduleProbes } from "./probes";
 import { seeded } from "./random";
 import { REPLAYS, type ReplaySegment, ReplaySensor } from "./replay";
@@ -43,12 +44,11 @@ const suppressions = (r: { atMs: number; result: TriggerResult }[]) =>
 describe("trigger controller", () => {
   it("asks for a check-in once gaze has stayed off the content for the dwell window", () => {
     const { results } = run(REPLAYS.looksAway);
-    const [first] = triggers(results);
-    expect(first).toBeDefined();
+    const first = must(triggers(results)[0], "first check-in");
     // 8 s on content, then away: 90% of a 20 s window is away after 18 s of looking away.
-    expect(first!.atMs).toBeGreaterThanOrEqual(26_000);
-    expect(first!.atMs).toBeLessThanOrEqual(28_500);
-    expect(first!.result.action === "trigger" && first!.result.features.validProportion).toBeGreaterThanOrEqual(0.8);
+    expect(first.atMs).toBeGreaterThanOrEqual(26_000);
+    expect(first.atMs).toBeLessThanOrEqual(28_500);
+    expect(first.result.action === "trigger" && first.result.features.validProportion).toBeGreaterThanOrEqual(0.8);
   });
 
   it("does not trigger on a brief glance away", () => {
@@ -116,8 +116,10 @@ describe("trigger controller", () => {
     const { results } = run(long, {}, controller);
     expect(triggers(results)).toHaveLength(2);
     expect(suppressions(results)).toContain("rate_limit");
-    const [first, second] = triggers(results);
-    expect(second!.atMs - first!.atMs).toBeGreaterThanOrEqual(DEFAULT_TRIGGER.cooldownMs);
+    const found = triggers(results);
+    const first = must(found[0], "first check-in");
+    const second = must(found[1], "second check-in");
+    expect(second.atMs - first.atMs).toBeGreaterThanOrEqual(DEFAULT_TRIGGER.cooldownMs);
   });
 
   it("logs the threshold version with every decision it reports", () => {
@@ -132,9 +134,9 @@ describe("random probe schedule", () => {
     for (let seed = 1; seed <= 200; seed += 1) {
       const times = scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(seed));
       expect(times).toHaveLength(3);
-      for (let i = 1; i < times.length; i += 1) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(90_000);
-      expect(times[0]!).toBeGreaterThanOrEqual(DEFAULT_PROBES.edgeBufferMs);
-      expect(times[2]!).toBeLessThanOrEqual(SESSION_MS - DEFAULT_PROBES.edgeBufferMs);
+      for (let i = 1; i < times.length; i += 1) expect(must(times[i], "probe time") - must(times[i - 1], "previous probe time")).toBeGreaterThanOrEqual(90_000);
+      expect(must(times[0], "first probe time")).toBeGreaterThanOrEqual(DEFAULT_PROBES.edgeBufferMs);
+      expect(must(times[2], "third probe time")).toBeLessThanOrEqual(SESSION_MS - DEFAULT_PROBES.edgeBufferMs);
     }
   });
 
@@ -144,7 +146,7 @@ describe("random probe schedule", () => {
   });
 
   it("spreads probe times across the session rather than clustering them", () => {
-    const firsts = Array.from({ length: 400 }, (_, i) => scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(i + 1))[0]!);
+    const firsts = Array.from({ length: 400 }, (_, i) => must(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(i + 1))[0], "first probe"));
     const mean = firsts.reduce((a, b) => a + b, 0) / firsts.length;
     expect(Math.max(...firsts) - Math.min(...firsts)).toBeGreaterThan(60_000);
     expect(mean).toBeGreaterThan(DEFAULT_PROBES.edgeBufferMs);
@@ -153,7 +155,7 @@ describe("random probe schedule", () => {
   it("schedules only as many probes as fit a short session, and none when nothing fits", () => {
     const short = scheduleProbes(3 * 60_000, DEFAULT_PROBES, seeded(1));
     expect(short).toHaveLength(2);
-    expect(short[1]! - short[0]!).toBeGreaterThanOrEqual(DEFAULT_PROBES.minSpacingMs);
+    expect(must(short[1], "second probe") - must(short[0], "first probe")).toBeGreaterThanOrEqual(DEFAULT_PROBES.minSpacingMs);
     expect(short.every((t) => t >= DEFAULT_PROBES.edgeBufferMs && t <= 3 * 60_000 - DEFAULT_PROBES.edgeBufferMs)).toBe(true);
     expect(scheduleProbes(90_000, DEFAULT_PROBES, seeded(1))).toHaveLength(1);
     expect(scheduleProbes(80_000, DEFAULT_PROBES, seeded(1))).toEqual([]);

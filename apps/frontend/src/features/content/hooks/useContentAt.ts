@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import type { ContentItem } from "../types";
 
@@ -22,8 +22,7 @@ export function useContentAt(
     current.data.type !== "class-test";
   const body = useQuery({
     queryKey: versionBodyKey(contentId, version ?? 0),
-    queryFn: () => getVersionBody(contentId, version as number),
-    enabled: older,
+    queryFn: older ? () => getVersionBody(contentId, version) : skipToken,
   });
   if (!current.data) return { item: null, isLoading: current.isLoading };
   if (!older) return { item: current.data, isLoading: false };

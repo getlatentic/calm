@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 
 import { apiFetch } from "@/shared/api/client";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { firstText } from "@/shared/lib/firstText";
 
 import type { TeachingWorkspace } from "../types";
 
@@ -42,7 +43,7 @@ export function useTeachingWorkspaceState(): TeachingWorkspaceState {
   return {
     workspaces,
     currentWorkspace,
-    teacherId: currentWorkspace?.teacher_id || null,
+    teacherId: firstText(currentWorkspace?.teacher_id) ?? null,
     setWorkspace,
     isLoading: isLoading || me.isPending,
   };

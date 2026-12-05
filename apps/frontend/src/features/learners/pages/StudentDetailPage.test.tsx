@@ -45,7 +45,7 @@ vi.mock("@/shared/api/client", () => {
     if (path.startsWith("/school/subject-offerings")) return offerings;
     return [];
   };
-  return { apiFetch: vi.fn(async (path: string) => respond(path)) };
+  return { apiFetch: vi.fn((path: string) => Promise.resolve(respond(path))) };
 });
 
 

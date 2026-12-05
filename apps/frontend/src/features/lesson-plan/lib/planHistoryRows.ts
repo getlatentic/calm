@@ -48,6 +48,6 @@ export function openedChange(
 ): null | { before: NumberedVersion; open: NumberedVersion; } {
   const open = versions.find((version) => version.number === shown);
   if (!open) return null;
-  const before = versions[open.number - 2];
+  const before = open.number >= 2 ? versions.at(open.number - 2) : undefined;
   return before ? { open, before } : null;
 }

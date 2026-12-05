@@ -6,7 +6,7 @@ export function initialsOf(text: string): string {
     .split(/[\s@._-]+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((segment) => segment[0]?.toUpperCase() ?? "")
+    .map((segment) => segment.charAt(0).toUpperCase())
     .join("");
   return letters || "?";
 }

@@ -8,11 +8,14 @@ import { ChatDock } from "./ChatDock";
 const noop = () => {};
 
 beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    disconnect = noop;
-    observe = noop;
-    unobserve = noop;
-  };
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      disconnect = noop;
+      observe = noop;
+      unobserve = noop;
+    },
+  );
 });
 
 function dock(open: boolean, waiting: boolean) {

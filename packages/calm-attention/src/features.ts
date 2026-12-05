@@ -37,7 +37,7 @@ function countBlinks(withPose: readonly ClassifiedSample[]): number {
 function faceFeatures(window: readonly ClassifiedSample[], expected: number, windowMs: number): FaceFeatures | null {
   const withPose = window.filter((s) => s.pose !== undefined);
   if (withPose.length === 0) return null;
-  const poses = withPose.map((s) => s.pose!);
+  const poses = withPose.flatMap((s) => (s.pose === undefined ? [] : [s.pose]));
   return {
     faceProportion: round2(Math.min(1, withPose.length / expected)),
     headTurn: round2(mean(poses.map((p) => Math.abs(p.yaw)))),

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { getReviewPackManifest } from "@/features/experiments/lib/api";
 
@@ -6,7 +6,6 @@ import { getReviewPackManifest } from "@/features/experiments/lib/api";
 export function usePackManifest(artefactId: null | string | undefined) {
   return useQuery({
     queryKey: ["pack-manifest", artefactId],
-    queryFn: () => getReviewPackManifest(artefactId as string),
-    enabled: Boolean(artefactId),
+    queryFn: artefactId ? () => getReviewPackManifest(artefactId) : skipToken,
   });
 }

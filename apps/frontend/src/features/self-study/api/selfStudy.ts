@@ -58,8 +58,11 @@ async function guestToken(): Promise<string> {
 
 /** A request as this browser's guest; a token the server no longer knows is replaced once. */
 async function asGuest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const send = async () =>
-    apiFetch<T>(path, { ...init, headers: { ...(init.headers ?? {}), [GUEST_HEADER]: await guestToken() } });
+  const send = async () => {
+    const headers = new Headers(init.headers);
+    headers.set(GUEST_HEADER, await guestToken());
+    return apiFetch<T>(path, { ...init, headers });
+  };
   try {
     return await send();
   } catch (error) {
@@ -90,4 +93,4 @@ export const askAboutSection = (sessionId: string, stepId: string, question: str
 
 /** Keep how far the guest has read. */
 export const recordReading = (sessionId: string, sectionsRead: number) =>
-  asGuest<void>(`/self-study/sessions/${sessionId}/reading`, json({ sections_read: sectionsRead }));
+  asGuest<undefined>(`/self-study/sessions/${sessionId}/reading`, json({ sections_read: sectionsRead }));

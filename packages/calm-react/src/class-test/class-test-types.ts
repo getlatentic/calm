@@ -2,7 +2,7 @@
 export type DiagnosticItem = {
   correct_option: string;
   difficulty: string;
-  distractor_misconceptions: Record<string, string>;
+  distractor_misconceptions?: Record<string, string>;
   item_id: string;
   lesson_objective_id: string;
   options: Record<string, string>;

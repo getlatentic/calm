@@ -143,7 +143,7 @@ export function ExperimentFocalLearnerPicker({
   const currentValues = useWatch({
     control: form.control,
     name: "learnerIds",
-  }) ?? [];
+  });
 
   const toggleLearner = (learnerId: string) => {
     form.setValue("learnerIds", toggleLearnerId(currentValues, learnerId), { shouldDirty: true });
@@ -161,7 +161,9 @@ export function ExperimentFocalLearnerPicker({
           candidates={candidates}
           isSaving={isSaving}
           selected={currentValues}
-          onSubmit={submit}
+          onSubmit={(event) => {
+            void submit(event);
+          }}
           onToggle={toggleLearner}
         />
       </CardContent>

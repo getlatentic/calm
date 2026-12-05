@@ -28,9 +28,9 @@ export function rosterLine(input: { availableCount: number; itemCount: number; l
 }
 
 export const saveErrorMessage = (error: unknown) =>
-  (error as Error | null)?.message || "Could not save — please try again.";
+  error instanceof Error && error.message !== "" ? error.message : "Could not save — please try again.";
 
-export const objectiveLabel = (objective: OnBehalfObjective) => objective.objective_text || objective.lesson_objective_id;
+export const objectiveLabel = (objective: OnBehalfObjective) => objective.objective_text?.length ? objective.objective_text : objective.lesson_objective_id;
 
 export const objectiveOptions = (objectives: OnBehalfObjective[]): Option[] =>
   objectives.map((objective) => ({ value: objective.lesson_objective_id, label: objectiveLabel(objective) }));

@@ -17,7 +17,7 @@ type ReadyLessonPlanProps = {
 };
 
 function ReadyLessonPlan({ planVersionId, plan, exporting, onExport }: ReadyLessonPlanProps) {
-  const versionId = plan.version_id ?? planVersionId;
+  const versionId = plan.version_id;
   return (
     <PlanPreviewLayout>
       <PlanPreviewHeader exporting={exporting} versionId={versionId} onExport={onExport} />

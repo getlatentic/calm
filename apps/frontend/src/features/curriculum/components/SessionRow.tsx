@@ -1,6 +1,7 @@
 import { CheckIcon, PencilIcon, TrashIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
+import { nonEmpty } from "@/shared/lib/nonEmpty";
 import { cn } from "@/shared/lib/utils";
 
 import type { LessonPeriod } from "../hooks/useSchemeOfWork";
@@ -72,8 +73,8 @@ export function SessionRow({
   state: RowState;
 }) {
   const subtitle = lessonPeriodSubtitle(day);
-  const title = day.title || day.subtopic_title;
-  const hasActions = Boolean(onEdit || onDelete);
+  const title = nonEmpty(day.title) ?? day.subtopic_title;
+  const hasActions = onEdit !== undefined || onDelete !== undefined;
   const buttonClass = cn(
     "flex w-full cursor-pointer items-start gap-3 rounded-lg border p-3 text-left transition-all duration-200 group-hover/item:pr-14",
     state.open

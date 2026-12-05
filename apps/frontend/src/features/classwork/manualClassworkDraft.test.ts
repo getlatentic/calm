@@ -64,7 +64,7 @@ describe("manualClassworkIssues", () => {
     const draft: ClassworkDraft = {
       items: [{ ...validItem(), options: [{ key: "A", text: "3" }, { key: "B", text: "" }] }],
     };
-    expect(manualClassworkIssues(draft, OBJECTIVE_IDS).some((i) => /two options/.test(i))).toBe(true);
+    expect(manualClassworkIssues(draft, OBJECTIVE_IDS).some((i) => i.includes("two options"))).toBe(true);
   });
 
   it("flags a correct option that is blank or unset", () => {

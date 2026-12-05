@@ -32,7 +32,12 @@ export function AddTeacherForm() {
   });
 
   return (
-    <form className="grid gap-3 md:grid-cols-[1fr_1fr_0.8fr_auto]" onSubmit={submit}>
+    <form
+      className="grid gap-3 md:grid-cols-[1fr_1fr_0.8fr_auto]"
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+    >
       <Input
         placeholder="Teacher full name"
         {...form.register("full_name")}

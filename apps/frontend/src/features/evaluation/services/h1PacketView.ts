@@ -25,11 +25,18 @@ function workspaceLabel(detail: H1PacketDetail): string {
   return `${detail.candidate_label}${count}`;
 }
 
+function workspaceTitle(detail: H1PacketDetail): string {
+  const summary = lessonSummary(detail.reference_sheet);
+  if (summary) return summary;
+  if (detail.lesson_title) return detail.lesson_title;
+  return "Lesson reference";
+}
+
 export type H1WorkspaceHeading = { label: string; title: string };
 
 export function h1WorkspaceHeading(detail: H1PacketDetail): H1WorkspaceHeading {
   return {
     label: workspaceLabel(detail),
-    title: lessonSummary(detail.reference_sheet) || detail.lesson_title || "Lesson reference",
+    title: workspaceTitle(detail),
   };
 }

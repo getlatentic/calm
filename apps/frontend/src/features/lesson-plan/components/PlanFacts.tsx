@@ -34,7 +34,7 @@ function TopicLines({ children }: { children: ReactNode }) {
 /** The lesson's subject, grade, term and week, and its topic and subtopic. */
 export function PlanFacts({ metadata }: { metadata: Metadata }) {
   const hasWeek = metadata.week != null;
-  const hasTopicLines = Boolean(metadata.topic || metadata.subtopic);
+  const hasTopicLines = [metadata.topic, metadata.subtopic].some(Boolean);
   return (
     <FactsBox>
       <FactRow>

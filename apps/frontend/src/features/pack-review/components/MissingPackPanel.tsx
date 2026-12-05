@@ -86,7 +86,9 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
       <MissingPackHeader
         actions={
           <>
-            <Button size="sm" variant="ghost" onClick={() => refetch()}>
+            <Button size="sm" variant="ghost" onClick={() => {
+              void refetch();
+            }}>
               Refresh
             </Button>
             <Button

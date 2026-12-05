@@ -27,7 +27,10 @@ export function useReuseLessonNote(lessonPeriodId: string) {
   );
 
   const copy = useMutation({
-    mutationFn: (sourceId: string) => reuseLessonNote(sourceId, home.planVersionId as string),
+    mutationFn: (sourceId: string) => {
+      if (home.planVersionId === null) throw new Error("The lesson has no plan to copy the note onto.");
+      return reuseLessonNote(sourceId, home.planVersionId);
+    },
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       router.push(`/app/content/${result.content_id}`);

@@ -1,4 +1,5 @@
 import { ContentItem, ReviewRecord } from "@/features/content/types";
+import { nonEmpty } from "@/shared/lib/nonEmpty";
 
 const CHECK_LABELS: Record<string, string> = {
   objective_coverage: "Every objective has a section",
@@ -60,7 +61,7 @@ type StoredStep = {
 export function sectionCitations(item: ContentItem): SectionCitations[] {
   const steps = (item.content as { steps?: StoredStep[] }).steps ?? [];
   return steps.map((step, index) => ({
-    title: step.title?.trim() || `Section ${index + 1}`,
+    title: nonEmpty(step.title?.trim()) ?? `Section ${index + 1}`,
     refs: [
       ...new Set(
         (step.blocks ?? []).flatMap((block) => block.source_refs ?? []),

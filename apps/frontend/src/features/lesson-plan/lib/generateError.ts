@@ -14,14 +14,21 @@ function detailMessage(detail: ErrorDetail): null | string {
 
 function bodyMessage(raw: string): null | string {
   try {
-    return detailMessage(JSON.parse(raw)?.detail);
+    const body: unknown = JSON.parse(raw);
+    if (typeof body !== "object" || body === null || !("detail" in body)) return null;
+    return detailMessage(body.detail as ErrorDetail);
   } catch {
     return null;
   }
 }
 
+function rawMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return typeof error === "string" ? error : "";
+}
+
 /** Turns a raw apiFetch error body into a readable message (handles the 422 validation shape). */
 export function parseGenerateError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error ?? "");
+  const raw = rawMessage(error);
   return bodyMessage(raw) ?? (raw || "Generation failed. Please try again.");
 }

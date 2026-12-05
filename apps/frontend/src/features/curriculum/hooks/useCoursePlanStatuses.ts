@@ -47,5 +47,5 @@ export const useCoursePlanStatuses = ({
       );
     },
     // Only fetch if we have some context
-    enabled: !!(subject || term),
+    enabled: Boolean(subject) || Boolean(term),
   });

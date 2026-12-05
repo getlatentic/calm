@@ -5,7 +5,7 @@ import { ComparativeJudgement } from "./types";
 type Rated = { criterion_id: string; rater: string; };
 
 /** The raters in a set of rows, in name order, each once. */
-export function ratersOf<T extends Rated>(rows: T[]): string[] {
+export function ratersOf(rows: Rated[]): string[] {
   return sortedUnique(rows.map((row) => row.rater));
 }
 

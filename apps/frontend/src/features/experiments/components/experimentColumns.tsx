@@ -26,7 +26,7 @@ function experimentState(experiment: ExperimentSummary): string {
     experiment.readiness.h1_ready ? "H1 ready" : null,
     experiment.readiness.h2_ready ? "H2 ready" : null,
   ];
-  return join([experiment.status ?? "created", ...ready]);
+  return join([experiment.status, ...ready]);
 }
 
 function TopicCell({ experiment, href }: { experiment: ExperimentSummary; href: string }) {

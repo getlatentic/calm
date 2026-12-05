@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
@@ -37,14 +37,14 @@ function useAssessmentQueries(studentId: null | string, step: ExitAssessmentStep
   });
   const questionsQuery = useQuery({
     queryKey: ["exitAssessmentQuestions", planVersionId],
-    queryFn: () => getExitAssessmentQuestions(planVersionId as string),
-    enabled: Boolean(planVersionId) && step === "assess",
+    queryFn: planVersionId ? () => getExitAssessmentQuestions(planVersionId) : skipToken,
+    enabled: step === "assess",
   });
   // A student who already answered comes back to the survey, or to the finished screen.
   const submissionsQuery = useQuery({
     queryKey: ["studentSubmissions", studentId],
-    queryFn: () => listSubmissions(studentId as string),
-    enabled: Boolean(studentId) && Boolean(planVersionId) && step === "assess",
+    queryFn: studentId ? () => listSubmissions(studentId) : skipToken,
+    enabled: Boolean(planVersionId) && step === "assess",
   });
   return { lessonsQuery, questionsQuery, submissionsQuery };
 }
@@ -54,14 +54,20 @@ function useAssessmentForm(objectives: Parameters<typeof emptyFormValues>[0]) {
   const formValues = useMemo(() => emptyFormValues(objectives), [objectives]);
   const form = useForm<AssessmentFormValues>({ values: formValues });
   const itemOffsets = useMemo(() => itemOffsetsOf(objectives), [objectives]);
-  const watchedAnswers = useWatch({ control: form.control, name: "answers" });
+  // The watched fields are undefined until the form has taken its values.
+  const watchedAnswers = useWatch({ control: form.control, name: "answers" }) as AssessmentFormValues["answers"] | undefined;
   const answeredByObjective = useMemo(() => answeredByObjectiveOf(watchedAnswers ?? []), [watchedAnswers]);
   const [watchedSurvey, watchedSession] = useWatch({
     control: form.control,
     name: ["survey", "session"],
-  });
+  }) as [AssessmentFormValues["survey"] | undefined, AssessmentFormValues["session"] | undefined];
   const surveyComplete = isSurveyComplete({ survey: watchedSurvey ?? [], session: watchedSession ?? NO_SURVEY });
   return { form, itemOffsets, answeredByObjective, surveyComplete };
+}
+
+function present<T>(value: null | T, what: string): T {
+  if (value === null) throw new Error(`Cannot submit without ${what}`);
+  return value;
 }
 
 type SubmitIds = { diagnosticId: null | string; planVersionId: null | string; studentId: null | string; };
@@ -75,8 +81,8 @@ function useAssessmentSubmit(form: UseFormReturn<AssessmentFormValues>, ids: Sub
   const submitMutation = useMutation({
     mutationFn: () =>
       submitExitAssessment({
-        student_id: ids.studentId as string,
-        plan_version_id: ids.planVersionId as string,
+        student_id: present(ids.studentId, "a student"),
+        plan_version_id: present(ids.planVersionId, "a lesson"),
         answers: form.getValues().answers.filter((answer) => answer.selected_option),
         survey: [],
         survey_pending: true,
@@ -86,7 +92,7 @@ function useAssessmentSubmit(form: UseFormReturn<AssessmentFormValues>, ids: Sub
   const surveyMutation = useMutation({
     mutationFn: () => {
       const values = form.getValues();
-      return attachExitAssessmentSurvey(ids.diagnosticId as string, {
+      return attachExitAssessmentSurvey(present(ids.diagnosticId, "a graded assessment"), {
         survey: values.survey,
         session_survey: values.session,
       });

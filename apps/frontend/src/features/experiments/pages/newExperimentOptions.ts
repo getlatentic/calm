@@ -31,7 +31,8 @@ type LessonNames = Pick<ExperimentLessonOption, "lesson_subtitle" | "lesson_titl
  * study.
  */
 export const lessonTopic = (lesson: LessonNames) => {
-  const topic = (lesson.lesson_subtitle || lesson.lesson_title || "").trim();
+  const subtitle = lesson.lesson_subtitle;
+  const topic = (subtitle?.length ? subtitle : lesson.lesson_title).trim();
   return topic && topic.toLowerCase() !== "lesson" ? topic : null;
 };
 

@@ -43,4 +43,4 @@ export function stepFactsOf(step: LessonStepStructured): StepFacts {
 
 /** A block's key: its id, or its position when it has none. */
 export const blockKeyOf = (block: { id?: null | string }, at: number): string =>
-  block.id || `block-${at}`;
+  block.id?.length ? block.id : `block-${at}`;

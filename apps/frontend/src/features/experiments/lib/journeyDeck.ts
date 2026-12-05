@@ -52,8 +52,8 @@ export type DeckNeighbour = { disabled: boolean; index: number; label: string; }
 
 /** The previous and next steps around the current one, named at the foot of the panel. */
 export function deckNeighbours(slides: readonly SlideLike[], current: number) {
-  const previous = slides[current - 1];
-  const next = slides[current + 1];
+  const previous = current > 0 ? slides.at(current - 1) : undefined;
+  const next = slides.at(current + 1);
   return {
     previous: { label: previous?.title ?? "", disabled: !previous, index: current - 1 } satisfies DeckNeighbour,
     next: { label: next?.title ?? "", disabled: !next, index: current + 1 } satisfies DeckNeighbour,

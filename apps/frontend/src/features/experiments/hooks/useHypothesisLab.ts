@@ -84,11 +84,11 @@ function useLabActions(
       save: (learnerIds) => focal.mutateAsync(learnerIds).then(() => undefined),
     },
     retry: {
-      retryingCode: retry.isPending ? (retry.variables ?? null) : null,
+      retryingCode: retry.isPending ? retry.variables : null,
       retry: (code) => retry.mutate(code),
     },
     packs: {
-      exportingArtefactId: packDownload.isPending ? (packDownload.variables ?? null) : null,
+      exportingArtefactId: packDownload.isPending ? packDownload.variables : null,
       exportPack: (artefactId) => packDownload.mutate(artefactId),
     },
   };
@@ -102,7 +102,7 @@ export function useHypothesisLab(experimentId: string, hypothesis: Hypothesis): 
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data ?? null;
   const executions = executionsOf(experiment?.executions, hypothesis);
-  const latest = executions[0] ?? null;
+  const latest = executions.at(0) ?? null;
   const baseHref = `/research/experiments/${experimentId}`;
   const actions = useLabActions(experimentId, hypothesis, latest, baseHref);
 
@@ -121,7 +121,7 @@ export function useHypothesisLab(experimentId: string, hypothesis: Hypothesis): 
     generation: actions.generation(conditionRuns, experiment),
     focal: {
       ...actions.focal,
-      selectedLearnerIds: (experiment.selected_focal_learners ?? []).map((item) => item.learner_id),
+      selectedLearnerIds: experiment.selected_focal_learners.map((item) => item.learner_id),
     },
     retry: actions.retry,
     packs: actions.packs,

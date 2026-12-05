@@ -1,3 +1,5 @@
+import { nonEmpty } from "@/shared/lib/nonEmpty";
+
 import type { KnowledgeComponentOption, ManualClassworkObjective } from "./api/manualClasswork";
 
 // A Select item cannot carry an empty value, so "not chosen" uses this one.
@@ -21,7 +23,7 @@ export function objectiveOptions(objectives: ManualClassworkObjective[]): { labe
     { value: NONE, label: "— tag to a lesson objective —" },
     ...objectives.map((objective) => ({
       value: objective.lesson_objective_id,
-      label: objective.objective_text || objective.lesson_objective_id,
+      label: nonEmpty(objective.objective_text) ?? objective.lesson_objective_id,
     })),
   ];
 }

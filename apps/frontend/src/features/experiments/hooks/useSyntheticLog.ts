@@ -22,6 +22,7 @@ export const useSyntheticLog = (experimentId: null | string) => {
     socket.onerror = () => setConnected(false);
     socket.onmessage = (event) => {
       try {
+        if (typeof event.data !== "string") return;
         const payload = JSON.parse(event.data) as SyntheticProgressEvent;
         setEntries((prev) => [...prev.slice(-199), { ...payload, at: Date.now() }]);
       } catch {

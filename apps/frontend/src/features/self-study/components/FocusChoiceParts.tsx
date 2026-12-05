@@ -80,7 +80,6 @@ type AdultConsentProps = {
 
 export function AdultConsent({ adult, missing, onChange }: AdultConsentProps) {
   const tone = missing ? CONSENT_TONE.missing : CONSENT_TONE.given;
-  const confirm = (value: boolean) => onChange(value === true);
   const hintId = missing ? "focus-adult-hint" : undefined;
   return (
     <div className="grid gap-1.5">
@@ -90,7 +89,7 @@ export function AdultConsent({ adult, missing, onChange }: AdultConsentProps) {
           tone,
         )}
       >
-        <Checkbox aria-describedby={hintId} checked={adult} data-testid="focus-adult" onCheckedChange={confirm} />
+        <Checkbox aria-describedby={hintId} checked={adult} data-testid="focus-adult" onCheckedChange={(value) => onChange(value)} />
         <span>I am 18 or older and I agree to use my camera for this.</span>
       </Label>
       {missing && (

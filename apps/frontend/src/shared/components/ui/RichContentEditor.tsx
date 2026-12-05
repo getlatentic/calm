@@ -1,6 +1,5 @@
 import { type Editor, EditorContent } from "@tiptap/react";
 
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useRichContentEditor } from "@/shared/hooks/useRichContentEditor";
 import { cn } from "@/shared/lib/utils";
 
@@ -71,10 +70,6 @@ export function RichContentEditor({
   value: string;
 }) {
   const editor = useRichContentEditor({ value, onChange, placeholder, rows });
-
-  if (!editor) {
-    return <Skeleton aria-label="Loading editor" className="h-10 w-full" role="status" />;
-  }
 
   return (
     <div className="border border-input bg-card focus-within:border-primary">

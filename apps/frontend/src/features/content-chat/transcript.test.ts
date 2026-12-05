@@ -107,8 +107,8 @@ describe("transcript", () => {
       kept(6, "agent_text", { part_id: "c", text: "Thinking." }),
     ]);
 
-    const agents = state.lines.filter((line) => line.from === "agent");
-    expect(agents.map((line) => line.from === "agent" && line.minor)).toEqual([
+    const agents = state.lines.flatMap((line) => (line.from === "agent" ? [line.minor] : []));
+    expect(agents).toEqual([
       true,
       undefined,
       undefined,

@@ -19,7 +19,7 @@ const SELECTION_CLASS = {
  * the small × (shown on hover) removes it.
  */
 export function InlineMathView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
-  const latex = (node.attrs.latex as string) ?? "";
+  const latex = typeof node.attrs.latex === "string" ? node.attrs.latex : "";
   const isEmpty = latex.trim() === "";
   const wrapperClass = selected ? SELECTION_CLASS.selected : SELECTION_CLASS.unselected;
 

@@ -23,8 +23,8 @@ describe("readCheckins", () => {
       event("awareness_reported", 46_000, { priorAwareness: false }),
       event("strategy_selected", 48_000, { support: "reread_section", actionId: null, recommended: true }),
     ]);
-    expect(records).toEqual([
-      expect.objectContaining({ start: "gaze", atMs: 38_000, thought: "task_unrelated", noticed: false, outcome: expect.objectContaining({ kind: "chose", support: "reread_section", helped: null }) }),
+    expect(records).toMatchObject([
+      { start: "gaze", atMs: 38_000, thought: "task_unrelated", noticed: false, outcome: { kind: "chose", support: "reread_section", helped: null } },
     ]);
   });
 

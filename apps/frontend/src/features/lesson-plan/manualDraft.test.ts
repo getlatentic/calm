@@ -19,6 +19,12 @@ const byId = new Map(
   CURRICULUM.map((option) => [option.curriculum_objective_id, option]),
 );
 
+function stepOfKind(steps: Record<string, unknown>[], kind: string) {
+  const found = steps.find((step) => step.step_kind === kind);
+  if (!found) throw new Error(`The plan has no ${kind} step.`);
+  return found;
+}
+
 function conceptDraft() {
   const draft = emptyManualPlanDraft();
   draft.intro.content = "Recap counting.";
@@ -49,7 +55,7 @@ describe("buildManualSessionPlanContent", () => {
   it("a concept core step has an explanation block only", () => {
     const content = buildManualSessionPlanContent(conceptDraft(), byId);
     const steps = content.steps as Record<string, unknown>[];
-    const core = steps.find((step) => step.step_kind === "core")!;
+    const core = stepOfKind(steps, "core");
     const blocks = core.blocks as Record<string, unknown>[];
     expect(blocks.map((block) => block.type)).toEqual(["explanation"]);
     expect(core.lesson_objective_id).toBe("lop01");
@@ -66,7 +72,7 @@ describe("buildManualSessionPlanContent", () => {
       expect(step.blocks).toBeDefined();
     });
     expect(
-      steps.find((step) => step.step_kind === "evaluation")!.instructional_type,
+      stepOfKind(steps, "evaluation").instructional_type,
     ).toBe("check");
   });
 
@@ -80,7 +86,7 @@ describe("buildManualSessionPlanContent", () => {
     };
     const content = buildManualSessionPlanContent(draft, byId);
     const steps = content.steps as Record<string, unknown>[];
-    const core = steps.find((step) => step.step_kind === "core")!;
+    const core = stepOfKind(steps, "core");
     const blocks = core.blocks as Record<string, unknown>[];
     expect(blocks.map((block) => block.type)).toEqual([
       "explanation",
@@ -93,7 +99,7 @@ describe("buildManualSessionPlanContent", () => {
   it("the evaluation step has one practice per objective, each tagged to its objective", () => {
     const content = buildManualSessionPlanContent(conceptDraft(), byId);
     const steps = content.steps as Record<string, unknown>[];
-    const evaluation = steps.find((step) => step.step_kind === "evaluation")!;
+    const evaluation = stepOfKind(steps, "evaluation");
     const blocks = evaluation.blocks as Record<string, unknown>[];
     expect(blocks).toHaveLength(1);
     expect(blocks[0].type).toBe("practice");

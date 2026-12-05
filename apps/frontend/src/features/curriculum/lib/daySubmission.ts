@@ -17,7 +17,7 @@ const UNORDERED_DAY_NUMBER = 99;
 /** The fields the dialog opens with: the lesson's own when editing, blank when adding. */
 export function initialDayFields(form: DayForm): DayFields {
   if (form.mode === "EDIT" && form.day) {
-    return { subtopicId: form.day.subtopic_title || "", dayNumber: form.day.period_number };
+    return { subtopicId: form.day.subtopic_title ?? "", dayNumber: form.day.period_number };
   }
   return { subtopicId: "", dayNumber: 1 };
 }

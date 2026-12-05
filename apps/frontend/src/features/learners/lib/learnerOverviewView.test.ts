@@ -69,7 +69,7 @@ describe("needsHelpView", () => {
   });
 
   it("links the revision note only while it waits for review", () => {
-    expect(needsHelpView(overview({ note: note("to_review") }), false).reviewNote).toMatchObject({ lessonTitle: expect.any(String) });
+    expect(needsHelpView(overview({ note: note("to_review") }), false).reviewNote?.lessonTitle).toEqual(expect.any(String));
     expect(needsHelpView(overview({ note: note("approved") }), false).reviewNote).toBeNull();
     expect(needsHelpView(overview({}), false).hasGaps).toBe(false);
   });

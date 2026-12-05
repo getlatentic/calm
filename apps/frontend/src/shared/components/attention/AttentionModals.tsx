@@ -16,7 +16,7 @@ export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
   const setupActions = {
     onUseCamera: useCamera,
     onRecordedGaze: actions.useRecordedGaze,
-    onCalibrate: camera.startCalibration,
+    onCalibrate: () => camera.startCalibration(),
     onSkipCamera: actions.skipCamera,
     onRetryCamera: actions.retryCamera,
     onStart: () => session.startLesson(),
@@ -26,7 +26,7 @@ export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
     <>
       <AttentionSetupDialog actions={setupActions} open={actions.setupOpen} ready={agent.ready} setup={camera.setup} />
       {actions.calibrationSensor && (
-        <GazeCalibration sensor={actions.calibrationSensor} onCancel={camera.cancelCalibration} onDone={camera.finishCalibration} />
+        <GazeCalibration sensor={actions.calibrationSensor} onCancel={() => camera.cancelCalibration()} onDone={(result) => camera.finishCalibration(result)} />
       )}
       {agent.reviewing && (
         <SessionReviewDialog

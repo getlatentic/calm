@@ -5,6 +5,7 @@ import type { GazeFeatures } from "./events";
 import { AdaptiveDecider } from "./adaptive";
 import { LearnerModel } from "./learner";
 import { featureVector, fitLogistic, type LabelledWindow, PRIOR, probability } from "./logistic";
+import { must } from "./must";
 import { emptyProfile, parseProfile } from "./profile";
 import { seeded } from "./random";
 
@@ -70,7 +71,7 @@ describe("learning from a learner's own probe answers", () => {
     const after = new AdaptiveDecider(learnerWith(labels)).verdict(0, headTurnedOnly);
     expect(before.propose).toBe(false);
     expect(after.propose).toBe(true);
-    expect(after.score!).toBeGreaterThan(before.score!);
+    expect(must(after.score, "after score")).toBeGreaterThan(must(before.score, "before score"));
   });
 
   it("keeps reading quiet and still catches looking away after learning", () => {
@@ -82,13 +83,13 @@ describe("learning from a learner's own probe answers", () => {
   it("does not depend on the order the answers arrived in", () => {
     const a = learnerWith(labels).model();
     const b = learnerWith([...labels].reverse()).model();
-    a.weights.forEach((w, i) => expect(w).toBeCloseTo(b.weights[i]!, 6));
+    a.weights.forEach((w, i) => expect(w).toBeCloseTo(must(b.weights[i], "weight"), 6));
     expect(a.bias).toBeCloseTo(b.bias, 6);
   });
 
   it("is held near the prior by two contradicting answers", () => {
     const model = learnerWith([[lookingAway, "task_related"], [lookingAway, "task_unrelated"]]).model();
-    model.weights.forEach((w, i) => expect(Math.abs(w - PRIOR.weights[i]!)).toBeLessThan(1.5));
+    model.weights.forEach((w, i) => expect(Math.abs(w - must(PRIOR.weights[i], "prior weight"))).toBeLessThan(1.5));
   });
 
   it("does not learn from an unsure answer, and weighs a detector-triggered answer less", () => {
@@ -120,7 +121,7 @@ describe("sensitivity and the profile", () => {
   it("asking less often raises the bar and asking more often lowers it", () => {
     const base = new LearnerModel();
     const borderline = window({ outsideProportion: 0.8 });
-    const score = (l: LearnerModel) => new AdaptiveDecider(l).verdict(0, borderline).score!;
+    const score = (l: LearnerModel) => must(new AdaptiveDecider(l).verdict(0, borderline).score, "score");
     const less = new LearnerModel();
     less.applyChange({ preferences: { sensitivity: -1.4 } });
     const more = new LearnerModel();

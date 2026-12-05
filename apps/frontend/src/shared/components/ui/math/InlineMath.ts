@@ -74,7 +74,7 @@ export const InlineMath = Node.create({
       latex: {
         default: "",
         parseHTML: (element) => element.getAttribute("data-latex") ?? "",
-        renderHTML: (attributes) => ({ "data-latex": attributes.latex }),
+        renderHTML: (attributes) => ({ "data-latex": typeof attributes.latex === "string" ? attributes.latex : "" }),
       },
     };
   },

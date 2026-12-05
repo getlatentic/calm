@@ -65,7 +65,7 @@ describe("session storage", () => {
     events.flush();
     events.append("a", event(2));
     events.flush();
-    expect(JSON.parse(store.getItem("calm:attention:sessions")!)).toEqual(["a"]);
-    expect(JSON.parse(store.getItem("calm:attention:session:a")!)).toHaveLength(2);
+    expect(JSON.parse(store.getItem("calm:attention:sessions") ?? "null")).toEqual(["a"]);
+    expect(JSON.parse(store.getItem("calm:attention:session:a") ?? "null")).toHaveLength(2);
   });
 });

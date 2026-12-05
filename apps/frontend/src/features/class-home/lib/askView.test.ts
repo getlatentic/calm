@@ -5,8 +5,12 @@ import { type AskOutcome, askView } from "./askView";
 const view = (outcome: AskOutcome, text = "") => askView(outcome, text, "hint");
 
 it("says why nothing opened, and points the textarea at that sentence", () => {
-  expect(view({ kind: "empty" })).toMatchObject({ problem: expect.stringContaining("Say what you want"), describedBy: "hint", invalid: true });
-  expect(view({ kind: "none" })).toMatchObject({ problem: expect.stringContaining("Nothing in the scheme"), describedBy: "hint", invalid: true });
+  const empty = view({ kind: "empty" });
+  expect(empty.problem).toContain("Say what you want");
+  expect(empty).toMatchObject({ describedBy: "hint", invalid: true });
+  const none = view({ kind: "none" });
+  expect(none.problem).toContain("Nothing in the scheme");
+  expect(none).toMatchObject({ describedBy: "hint", invalid: true });
 });
 
 it("says nothing is wrong before a send, and when lessons are offered", () => {

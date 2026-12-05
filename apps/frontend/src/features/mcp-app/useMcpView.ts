@@ -34,7 +34,7 @@ export async function loadView(tool: string, input: Record<string, unknown>): Pr
       return { status: "none" };
     }
     const { contents } = await client.readResource({ uri });
-    const page = contents[0];
+    const page = contents.at(0);
     if (!page || !("text" in page) || page.mimeType !== MCP_APP_MIME) {
       await client.close();
       return { status: "none" };

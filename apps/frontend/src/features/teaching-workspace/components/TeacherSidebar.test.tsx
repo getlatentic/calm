@@ -67,7 +67,7 @@ vi.mock("@/features/lesson-home/components/LessonSidebar", () => ({
 }));
 
 beforeAll(() => {
-  window.matchMedia ??= ((query: string) => ({
+  window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
     addEventListener: () => undefined,

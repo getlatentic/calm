@@ -140,7 +140,8 @@ export const listApprovals = (contentId: string): Promise<Approval[]> =>
 export const approveLessonPlan = async (
   planVersionId: string,
 ): Promise<ContentItem> => {
-  const [plan] = await findContent(planVersionId, "lesson-plan");
+  const plans = await findContent(planVersionId, "lesson-plan");
+  const plan = plans.at(0);
   if (!plan) throw new Error("This lesson plan was not found.");
   if (plan.plan_version_id !== planVersionId) {
     throw new Error(
@@ -158,7 +159,8 @@ export const closeLessonPlan = async (
   planVersionId: string,
   reason: string,
 ): Promise<ContentItem> => {
-  const [plan] = await findContent(planVersionId, "lesson-plan");
+  const plans = await findContent(planVersionId, "lesson-plan");
+  const plan = plans.at(0);
   if (!plan) throw new Error("This lesson plan was not found.");
   return rejectContent(plan.id, plan.version, reason);
 };

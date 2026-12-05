@@ -22,7 +22,7 @@ export function useOpenLessonChat(lessonId: string, chatId: null | string) {
     handled.current = true;
     const to = (id: string) =>
       lessonChatsPath(lessonId, id) + (request === null ? "" : `?${ASK}=${encodeURIComponent(request)}`);
-    const latest = known[known.length - 1];
+    const latest = known.at(-1);
     if (latest && request === null) router.replace(to(latest.chat_id));
     else start.mutate(undefined, { onSuccess: (made) => router.replace(to(made.chat_id)) });
   }, [chatId, known, lessonId, request, router, start]);

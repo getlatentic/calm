@@ -6,6 +6,7 @@ import { DEFAULT_TRIGGER, type TriggerConfig } from "./config";
 import manifestJson from "./fixtures/lesson.manifest.json";
 import { parseManifest } from "./lesson";
 import { MemoryStore } from "./memory-store";
+import { must } from "./must";
 import { seeded } from "./random";
 import { REPLAYS, type ReplaySegment, ReplaySensor } from "./replay";
 import { ENACT_DWELL_MS, type Intent, Session } from "./session";
@@ -75,7 +76,7 @@ describe("the learner journey", () => {
     expect(support?.kind).toBe("support");
     if (support?.kind !== "support") throw new Error("expected support options");
     expect(support.options.map((o) => o.support)).toEqual(expect.arrayContaining(["reread_section", "practice", "continue"]));
-    const reread = support.options.find((o) => o.support === "reread_section")!;
+    const reread = must(support.options.find((o) => o.support === "reread_section"), "reread_section option");
     expect(reread.recommended).toBe(true);
 
     h.session.chooseSupport(reread);
@@ -84,7 +85,7 @@ describe("the learner journey", () => {
     expect(h.find("strategy_enacted")).toHaveLength(0);
 
     // Selecting is not enacting: the learner has to spend time in the section.
-    h.session.enterSection(reread.sectionId!);
+    h.session.enterSection(must(reread.sectionId, "reread section id"));
     h.run(ENACT_DWELL_MS + 1_000);
     expect(h.find("strategy_enacted")).toHaveLength(1);
 
@@ -114,7 +115,7 @@ describe("the learner journey", () => {
     h.session.selfCaught();
     const support = overlay(h);
     if (support?.kind !== "support") throw new Error("expected support");
-    h.session.chooseSupport(support.options.find((o) => o.support === "continue")!);
+    h.session.chooseSupport(must(support.options.find((o) => o.support === "continue"), "continue option"));
     expect(h.find("strategy_enacted")).toHaveLength(1);
     expect(overlay(h)).toBeNull();
   });
@@ -124,7 +125,7 @@ describe("the learner journey", () => {
     h.session.selfCaught();
     const support = overlay(h);
     if (support?.kind !== "support") throw new Error("expected support");
-    h.session.chooseSupport(support.options.find((o) => o.support === "practice")!);
+    h.session.chooseSupport(must(support.options.find((o) => o.support === "practice"), "practice option"));
     expect(h.intents[0]).toMatchObject({ type: "open_practice" });
     expect(h.find("strategy_enacted")).toHaveLength(0);
     h.session.itemAnswered({ itemId: "p1", correct: false, confidence: "somewhat", responseMs: 4000 });
@@ -139,14 +140,14 @@ describe("the learner's own end to a strategy", () => {
     h.session.selfCaught();
     const support = overlay(h);
     if (support?.kind !== "support") throw new Error("expected support");
-    const example = support.options.find((o) => o.support === "worked_example") ?? support.options.find((o) => o.support === "reread_section")!;
+    const example = must(support.options.find((o) => o.support === "worked_example") ?? support.options.find((o) => o.support === "reread_section"), "support option");
     h.session.chooseSupport(example);
     expect(h.find("strategy_enacted")).toHaveLength(0);
 
     h.session.finishStrategy();
     const enacted = h.find("strategy_enacted");
     expect(enacted).toHaveLength(1);
-    expect(overlay(h)).toMatchObject({ kind: "reflection", refersToEventId: enacted[0]!.eventId });
+    expect(overlay(h)).toMatchObject({ kind: "reflection", refersToEventId: must(enacted[0], "enacted event").eventId });
     h.session.submitReflection("yes", null);
 
     // Saying done again asks nothing more.
@@ -160,9 +161,9 @@ describe("the learner's own end to a strategy", () => {
     h.session.selfCaught();
     const support = overlay(h);
     if (support?.kind !== "support") throw new Error("expected support");
-    const reread = support.options.find((o) => o.support === "reread_section")!;
+    const reread = must(support.options.find((o) => o.support === "reread_section"), "reread_section option");
     h.session.chooseSupport(reread);
-    h.session.enterSection(reread.sectionId!);
+    h.session.enterSection(must(reread.sectionId, "reread section id"));
     h.run(ENACT_DWELL_MS + 1_000, () => overlay(h) !== null);
     expect(h.find("strategy_enacted")).toHaveLength(1);
 
@@ -176,7 +177,7 @@ describe("the gaze readout", () => {
   it("keeps the last half-minute in slots: on the note while reading, then away once the replay looks away", () => {
     const h = startWithReplay();
     h.run(6_000);
-    const reading = h.session.getState().trail!;
+    const reading = must(h.session.getState().trail, "trail");
     expect(reading).toHaveLength(30);
     expect(reading.slice(-5)).toEqual(["on", "on", "on", "on", "on"]);
     expect(reading.slice(0, 20).every((slot) => slot === "none")).toBe(true);
@@ -185,7 +186,7 @@ describe("the gaze readout", () => {
       if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
       return false;
     });
-    expect(h.session.getState().trail!.slice(-5)).toEqual(["away", "away", "away", "away", "away"]);
+    expect(must(h.session.getState().trail, "trail").slice(-5)).toEqual(["away", "away", "away", "away", "away"]);
   });
 
   it("gaze on a neutral region, such as the chat, is neither on nor away and never brings a check-in", () => {
@@ -200,7 +201,7 @@ describe("the gaze readout", () => {
       return false;
     });
     expect(h.find("checkin_triggered")).toHaveLength(0);
-    expect(h.session.getState().trail!.slice(-5)).toEqual(["neutral", "neutral", "neutral", "neutral", "neutral"]);
+    expect(must(h.session.getState().trail, "trail").slice(-5)).toEqual(["neutral", "neutral", "neutral", "neutral", "neutral"]);
   });
 });
 
@@ -216,8 +217,8 @@ describe("random probes", () => {
       return false;
     });
     expect(shownAt).toHaveLength(3);
-    expect(shownAt[1]! - shownAt[0]!).toBeGreaterThanOrEqual(89_000);
-    expect(shownAt[2]! - shownAt[1]!).toBeGreaterThanOrEqual(89_000);
+    expect(must(shownAt[1], "second probe") - must(shownAt[0], "first probe")).toBeGreaterThanOrEqual(89_000);
+    expect(must(shownAt[2], "third probe") - must(shownAt[1], "second probe")).toBeGreaterThanOrEqual(89_000);
     expect(h.find("probe_shown").every((e) => e.origin === "random")).toBe(true);
   });
 
@@ -332,7 +333,7 @@ describe("review and export", () => {
     h.session.selfCaught();
     const support = overlay(h);
     if (support?.kind !== "support") throw new Error("expected support");
-    h.session.chooseSupport(support.options.find((o) => o.support === "continue")!);
+    h.session.chooseSupport(must(support.options.find((o) => o.support === "continue"), "continue option"));
     h.session.finish();
     const summary = h.session.summary();
     expect(summary.selfCaught).toBe(1);
@@ -345,9 +346,9 @@ describe("review and export", () => {
     h.session.selfCaught();
     const support = overlay(h);
     if (support?.kind !== "support") throw new Error("expected support");
-    const reread = support.options.find((o) => o.support === "reread_section")!;
+    const reread = must(support.options.find((o) => o.support === "reread_section"), "reread_section option");
     h.session.chooseSupport(reread);
-    h.session.enterSection(reread.sectionId!);
+    h.session.enterSection(must(reread.sectionId, "reread section id"));
     h.run(ENACT_DWELL_MS + 1_000);
     h.session.itemAnswered({ itemId: "p1", correct: true, confidence: null, responseMs: 3000 });
     h.session.submitReflection("yes", "my private note");
@@ -370,13 +371,13 @@ describe("review and export", () => {
 describe("configurable thresholds", () => {
   const checkinAt = (trigger?: TriggerConfig) => {
     const h = startWithReplay(REPLAYS.looksAway, 3, trigger);
-    let at: null | number = null;
+    const seen: { at: null | number } = { at: null };
     h.run(120_000, () => {
       if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
-      if (overlay(h)?.kind === "checkin") at = h.session.recorder.elapsedMs();
-      return at !== null;
+      if (overlay(h)?.kind === "checkin") seen.at = h.session.recorder.elapsedMs();
+      return seen.at !== null;
     });
-    return { at, h };
+    return { at: seen.at, h };
   };
 
   it("records the thresholds a session ran with, and says when they are not the defaults", () => {
@@ -393,7 +394,7 @@ describe("configurable thresholds", () => {
     const eager = checkinAt({ ...DEFAULT_TRIGGER, offContentDwellMs: 10_000, minOutsideProportion: 0.6, thresholdVersion: "heuristic-0.1+custom" }).at;
     expect(standard).not.toBeNull();
     expect(eager).not.toBeNull();
-    expect(eager!).toBeLessThan(standard! - 5_000);
+    expect(must(eager, "eager check-in")).toBeLessThan(must(standard, "standard check-in") - 5_000);
   });
 
   it("publishes the latest gaze window for the readout, rounded, once a section has run a full window", () => {
@@ -406,8 +407,8 @@ describe("configurable thresholds", () => {
     });
     const {gaze} = h.session.getState();
     expect(gaze).not.toBeNull();
-    expect(gaze!.outsideProportion).toBe(0);
-    expect(gaze!.validProportion).toBeGreaterThan(0.9);
+    expect(must(gaze, "gaze window").outsideProportion).toBe(0);
+    expect(must(gaze, "gaze window").validProportion).toBeGreaterThan(0.9);
   });
 });
 

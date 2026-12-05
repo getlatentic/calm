@@ -62,7 +62,7 @@ export function useClassSetup({
 
   const classroom = classes.find((c) => c.class_id === classId);
   const offered = curriculaFor(curricula, classroom);
-  const curriculum = offered.find((c) => c.course_id === courseId) ?? offered[0];
+  const curriculum = offered.find((c) => c.course_id === courseId) ?? offered.at(0);
   const terms = curriculum?.terms ?? [];
   const chosenTerm = terms.includes(term) ? term : (terms[0] ?? "");
 

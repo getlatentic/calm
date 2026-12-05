@@ -92,8 +92,8 @@ export function ReferenceSheetContent({
 }: {
   referenceSheet: EvaluationReferenceSheet;
 }) {
-  const previousKnowledge = referenceSheet.entry_behaviour ?? [];
-  const evaluation = referenceSheet.evaluation ?? [];
+  const previousKnowledge = referenceSheet.entry_behaviour;
+  const { evaluation } = referenceSheet;
   return (
     <ReferenceLayout>
       <ContextPairs>

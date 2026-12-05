@@ -45,6 +45,6 @@ export function lessonRouteOf(pathname: string): LessonRoute | null {
   const hit = ROUTES.flatMap(([pattern, make]) => {
     const match = pattern.exec(pathname);
     return match ? [{ segment: match[1], make }] : [];
-  })[0];
+  }).at(0);
   return hit ? decoded(hit.segment, hit.make) : null;
 }

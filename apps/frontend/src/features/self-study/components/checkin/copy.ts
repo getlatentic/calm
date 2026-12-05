@@ -79,7 +79,7 @@ function optionCopy(option: SupportOption, where: null | string): { detail: stri
     case "practice":
       return { title: "Try a practice question", detail: `In ${at}` };
     case "reread_section":
-      return { title: "Reread this section", detail: `${at[0]?.toUpperCase()}${at.slice(1)}, at your own pace` };
+      return { title: "Reread this section", detail: `${at.charAt(0).toUpperCase()}${at.slice(1)}, at your own pace` };
     case "worked_example":
       return { title: "Show me a worked example", detail: `Step by step, in ${at}` };
     default:

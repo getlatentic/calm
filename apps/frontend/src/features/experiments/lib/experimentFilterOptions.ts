@@ -1,3 +1,5 @@
+import { nonEmpty } from "@/shared/lib/nonEmpty";
+
 import {
   EXPERIMENT_HYPOTHESES,
   type ExperimentFilters,
@@ -42,6 +44,8 @@ function workspaceOptions(
   ];
 }
 
+const orAll = (value: string | undefined) => (nonEmpty(value) ?? ALL_OPTION);
+
 /** The text and select values the filter bar shows, with "no filter" resolved to its own option. */
 export function experimentFilterFields(
   filters: ExperimentFilters,
@@ -51,9 +55,9 @@ export function experimentFilterFields(
     experimentCode: filters.experimentCode ?? "",
     query: filters.query ?? "",
     status: filters.status ?? "",
-    schoolValue: filters.schoolId || ALL_OPTION,
-    workspaceValue: filters.teacherWorkspaceId || ALL_OPTION,
-    hypothesisValue: filters.hypothesis || ALL_OPTION,
+    schoolValue: orAll(filters.schoolId),
+    workspaceValue: orAll(filters.teacherWorkspaceId),
+    hypothesisValue: orAll(filters.hypothesis),
     schoolOptions: schoolOptions(workspaces),
     workspaceOptions: workspaceOptions(workspaces, filters.schoolId),
     hypothesisOptions: [

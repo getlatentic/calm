@@ -14,7 +14,7 @@ export function useH2Navigation(
   const [activeIndex, setActiveIndex] = useState(() =>
     firstUnratedIndex(sections, candidates, seed)
   );
-  const [revealed, setRevealed] = useState(() => initiallyRevealed(sections, candidates, seed));
+  const [revealed, setRevealed] = useState<Partial<Record<string, boolean>>>(() => initiallyRevealed(sections, candidates, seed));
   const [warningFor, setWarningFor] = useState<null | string>(null);
 
   return {

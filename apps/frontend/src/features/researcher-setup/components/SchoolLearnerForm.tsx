@@ -24,7 +24,12 @@ export function SchoolLearnerForm({
   const { form, submit } = useSchoolLearnerForm({ classId, grade, onSubmit });
 
   return (
-    <form className="grid gap-3 md:grid-cols-3" onSubmit={submit}>
+    <form
+      className="grid gap-3 md:grid-cols-3"
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+    >
       <Input
         placeholder="Learner code"
         {...form.register("code")}

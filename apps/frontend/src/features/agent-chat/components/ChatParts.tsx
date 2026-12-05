@@ -79,7 +79,8 @@ function FailureDetails({ detail, reference }: { detail: string; reference: null
   const copyLabel = copied ? "Copied" : "Copy details";
   const CopyStateIcon = copied ? CheckIcon : CopyIcon;
   const copy = () => {
-    void navigator.clipboard
+    const { clipboard } = navigator as Partial<Navigator>;
+    void clipboard
       ?.writeText(reference ? `${detail}\n${reference}` : detail)
       .then(() => setCopied(true))
       .catch(() => undefined);

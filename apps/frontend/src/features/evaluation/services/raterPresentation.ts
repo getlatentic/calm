@@ -50,14 +50,14 @@ export function getLearnerSummary(focalLearner: EvaluationLearnerStateCard) {
 
 /** Formats one mastered section into a short rater-facing label. */
 export function formatMasteredSection(section: Record<string, unknown>) {
-  return String(
-    section.section_title ??
-      section.title ??
-      section.objective_text ??
-      section.lesson_objective_text ??
-      section.section_id ??
-      "Mastered section"
-  );
+  const labels = [
+    section.section_title,
+    section.title,
+    section.objective_text,
+    section.lesson_objective_text,
+    section.section_id,
+  ];
+  return labels.find((label): label is string => typeof label === "string") ?? "Mastered section";
 }
 
 /** Formats the stored rater name into a display-friendly heading form. */

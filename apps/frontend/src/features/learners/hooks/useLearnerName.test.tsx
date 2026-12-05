@@ -11,7 +11,7 @@ vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => 
   useTeachingWorkspace: () => ({ currentWorkspace: { id: "W-1" } }),
 }));
 vi.mock("@/shared/api/client", () => ({
-  apiFetch: async () => ({ learners: [{ student_id: "S-1", full_name: "Adebayo Oluwaseun" }] }),
+  apiFetch: () => Promise.resolve({ learners: [{ student_id: "S-1", full_name: "Adebayo Oluwaseun" }] }),
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (

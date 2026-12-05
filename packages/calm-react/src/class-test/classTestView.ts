@@ -1,5 +1,6 @@
 import type { DiagnosticItem, PlanObjective } from "./class-test-types";
 
+import { nonEmpty } from "../text/nonEmpty";
 import { humaniseMisconceptionCode } from "./misconception";
 import { objectiveLabel } from "./objectiveLabel";
 
@@ -33,12 +34,12 @@ export function classTestView(items: readonly DiagnosticItem[], paged: boolean):
 
 /** The heading of an objective's page: how the plan names the objective, or "Questions". */
 export function objectiveHeading(objectives: PlanObjective[], objectiveId: string): string {
-  return objectiveLabel(objectives, objectiveId) || "Questions";
+  return objectiveLabel(objectives, objectiveId) ?? "Questions";
 }
 
 /** An item's React key: its id, or its place where the item was saved without one. */
 export function itemKey(item: DiagnosticItem, index: number): string {
-  return item.item_id || `item-${index}`;
+  return nonEmpty(item.item_id, `item-${index}`);
 }
 
 /** An item's title: "Q3", and the objective it tests when the page does not already say. */

@@ -12,15 +12,15 @@ export function selectedWorkspaceId(
   userId: null | string,
   lastUsed: null | string,
 ): null | string {
-  return picked && picked.userId === userId ? picked.workspaceId : lastUsed;
+  return picked !== null && picked.userId === userId ? picked.workspaceId : lastUsed;
 }
 
 /** The selected class; the primary class when it is not among the listed ones, else the first. */
 export function currentWorkspaceOf(workspaces: TeachingWorkspace[], selectedId: null | string): null | TeachingWorkspace {
   return (
-    workspaces.find((workspace) => workspace.id === selectedId) ||
-    workspaces.find((workspace) => workspace.is_primary) ||
-    workspaces[0] ||
+    workspaces.find((workspace) => workspace.id === selectedId) ??
+    workspaces.find((workspace) => workspace.is_primary) ??
+    workspaces.at(0) ??
     null
   );
 }

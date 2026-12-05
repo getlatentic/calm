@@ -39,6 +39,7 @@ const SCHEME = {
   ],
 };
 
+const scrollIntoView = vi.fn();
 const state = vi.hoisted(() => ({
   isLoading: false,
   currentWorkspace: null as unknown,
@@ -79,7 +80,8 @@ beforeEach(() => {
   state.lessons = { lessons: [{}, {}, {}], todo: [{ lesson_period_id: "P1" }, {}, {}] };
   state.reviews = [];
   state.packs = [];
-  Element.prototype.scrollIntoView = vi.fn();
+  scrollIntoView.mockClear();
+  Element.prototype.scrollIntoView = scrollIntoView;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -191,5 +193,5 @@ it("goes to this week from the button, opening it and scrolling to it", () => {
   fireEvent.click(screen.getByRole("button", { name: /Fractions/ }));
   fireEvent.click(screen.getByRole("button", { name: "Go to this week" }));
   expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
-  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
 });

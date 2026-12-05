@@ -1,3 +1,5 @@
+import { nonEmpty } from "@/shared/lib/nonEmpty";
+
 import type { ClassworkCoverage, ClassworkObjectiveCoverage, ManualClassworkContext } from "./api/manualClasswork";
 
 const plural = (count: number): string => (count === 1 ? "" : "s");
@@ -22,7 +24,8 @@ export function objectiveLabel(objectiveText: Map<string, null | string | undefi
 }
 
 /** The lesson's name: its subtopic, else its topic. */
-export const lessonHeading = (lesson: ManualClassworkContext): null | string | undefined => lesson.subtopic || lesson.topic;
+export const lessonHeading = (lesson: ManualClassworkContext): null | string | undefined =>
+  nonEmpty(lesson.subtopic) ?? lesson.topic;
 
 /** The lesson's subject and topic, as one line. */
 export function lessonSubline(lesson: ManualClassworkContext): string {

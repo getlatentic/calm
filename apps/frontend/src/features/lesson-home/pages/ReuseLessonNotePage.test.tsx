@@ -13,7 +13,7 @@ import { ReuseLessonNotePage } from "./ReuseLessonNotePage";
 
 const state = vi.hoisted(() => ({
   planVersionId: "LPV-NEW" as null | string,
-  reuse: vi.fn(),
+  reuse: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   push: vi.fn(),
   notes: [] as unknown[],
 }));

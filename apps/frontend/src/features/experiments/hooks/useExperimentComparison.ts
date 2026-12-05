@@ -33,7 +33,7 @@ export function useExperimentComparison(experimentId: null | string) {
     queryFn: async (): Promise<ExperimentComparison> => {
       const id = experimentId ?? "";
       const detail = await getExperiment(id);
-      const executions = detail.executions ?? [];
+      const { executions } = detail;
       const h1 = executions.find((execution) => execution.hypothesis === "H1");
       const h2 = executions.find((execution) => execution.hypothesis === "H2");
       const h1Runs = h1?.condition_runs ?? [];
@@ -41,7 +41,7 @@ export function useExperimentComparison(experimentId: null | string) {
 
       const manifests = await readManifests(id, artefactIdsOf([...h1Runs, ...h2Runs]));
       const manifestOf = (artefactId: null | string | undefined) =>
-        (artefactId && manifests.get(artefactId)) || null;
+        artefactId ? (manifests.get(artefactId) ?? null) : null;
 
       return {
         experiment_id: id,

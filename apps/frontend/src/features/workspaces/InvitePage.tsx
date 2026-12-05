@@ -110,7 +110,7 @@ function InviteBody({
 
 /** ``/invites/:token``: sign in, see the invitation, and join the workspace. */
 export default function InvitePage() {
-  const { token } = useParams<{ token: string }>();
+  const { token = "" } = useParams();
   const { data: me, isLoading } = useAuthMe();
   const google = useGoogleSignIn(`/invites/${token}`);
   const signedIn = me !== undefined && me.role !== "anonymous";

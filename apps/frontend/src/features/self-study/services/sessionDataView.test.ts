@@ -26,5 +26,8 @@ it("numbers steps from one and marks estimated lines", () => {
 });
 
 it("times each raw event from the origin", () => {
-  expect(eventRows([event("1", "session_started", 5000)], 5000)).toEqual([{ id: "1", text: expect.stringContaining("session_started") }]);
+  const rows = eventRows([event("1", "session_started", 5000)], 5000);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.id).toBe("1");
+  expect(rows[0]?.text).toContain("session_started");
 });

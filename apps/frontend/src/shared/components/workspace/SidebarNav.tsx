@@ -67,8 +67,8 @@ function WaitingDot() {
 }
 
 function Item({ item }: { item: NavItem }) {
-  const marked = Boolean(item.count || item.waiting);
-  const countLabel = item.count || null;
+  const countLabel = item.count === 0 ? null : (item.count ?? null);
+  const marked = countLabel !== null || item.waiting === true;
   return (
     <SidebarMenuItem>
       <RowButton item={item} />

@@ -14,7 +14,7 @@ export type TextPart = { kind: "figure"; source: string } | { kind: "text"; text
 export function splitFigures(text: string): TextPart[] {
   const parts: TextPart[] = [];
   const last = [...text.matchAll(FIGURE)].reduce((end, match) => {
-    const start = match.index ?? 0;
+    const start = match.index;
     if (start > end) parts.push({ kind: "text", text: text.slice(end, start) });
     parts.push({ kind: "figure", source: match[1].trim() });
     return start + match[0].length;

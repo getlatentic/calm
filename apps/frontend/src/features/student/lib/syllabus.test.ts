@@ -38,6 +38,6 @@ it("groups approved lessons by subject, once per week and title, in week order",
 });
 
 it("names a lesson by subtopic, topic, or its week", () => {
-  const [subject] = buildSubjects([lesson("a", { topic: null, subtopic: null, week: null })], none);
+  const subject = buildSubjects([lesson("a", { topic: null, subtopic: null, week: null })], none).at(0);
   expect(subject?.lessons[0]?.title).toBe("Week ?");
 });

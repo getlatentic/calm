@@ -1,3 +1,5 @@
+import type { FormEvent } from "react";
+
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { H2StepModel } from "./h2StepModels";
@@ -45,13 +47,20 @@ export function H2RubricForm({
   onSubmit,
 }: H2RubricFormProps) {
   const { step, submit } = useH2Rating({ detail, nextPacketHref, onOpenPacketBrief, onSubmit });
+  const save = () => {
+    void submit();
+  };
+  const submitForm = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save();
+  };
 
   return (
     <form
       className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6"
-      onSubmit={submit}
+      onSubmit={submitForm}
     >
-      <StepBody isSaving={isSaving} step={step} onSave={submit} />
+      <StepBody isSaving={isSaving} step={step} onSave={save} />
     </form>
   );
 }

@@ -84,7 +84,7 @@ function observed(first: AnySessionEvent, at: (e: AnySessionEvent) => number, re
 /** The decision logged just before a check-in was shown, which names the rule or model behind it. */
 function deciderOf(events: readonly AnySessionEvent[], shown: AnySessionEvent) {
   const index = events.indexOf(shown);
-  const considered = events[index - 1];
+  const considered = index > 0 ? events.at(index - 1) : undefined;
   return considered?.kind === "checkin_considered" && considered.payload.outcome === "trigger" ? considered.payload.decider : undefined;
 }
 
@@ -106,7 +106,7 @@ function offerResponse(slice: AnySessionEvent[], at: (e: AnySessionEvent) => num
 }
 
 function decided(slice: AnySessionEvent[], events: readonly AnySessionEvent[], at: (e: AnySessionEvent) => number, thresholds: Thresholds): null | StoryStep {
-  const first = slice[0];
+  const first = slice.at(0);
   if (first?.kind !== "checkin_triggered") return null;
   const rule = offerRule(deciderOf(events, first), first, thresholds);
   return { title: "Decided", source: "rule", lines: [{ atMs: at(first), text: rule }, ...offerResponse(slice, at)] };

@@ -1,3 +1,5 @@
+import { useParams } from "react-router";
+
 import type { StudySession } from "@/features/self-study/api/selfStudy";
 
 import { NotePane } from "@/features/self-study/components/NotePane";
@@ -9,7 +11,7 @@ import { useStartSession, useStudySession } from "@/features/self-study/hooks/us
 import { resolveSessionPage } from "@/features/self-study/services/sessionPageView";
 import { Button } from "@/shared/components/ui/button";
 import { assertNever } from "@/shared/lib/assertNever";
-import { useParams, useSearchParams } from "@/shared/router";
+import { useSearchParams } from "@/shared/router";
 
 function Frame({ title, sessionId, body }: { body: React.ReactNode; sessionId: string; title: string; }) {
   return (
@@ -45,7 +47,7 @@ function PreparingView({ session }: { session: StudySession }) {
  * lesson has the room.
  */
 export function SelfStudySessionPage() {
-  const { sessionId = "" } = useParams<{ sessionId: string }>();
+  const { sessionId = "" } = useParams();
   const guided = useSearchParams().get("guided") === "1";
   const { data: session, isLoading, isError } = useStudySession(sessionId);
   const view = resolveSessionPage({ isLoading, isError, session });

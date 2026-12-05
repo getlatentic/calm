@@ -1,5 +1,7 @@
 import type { ContentBlock } from "@calm/react";
 
+import { firstText } from "@/shared/lib/firstText";
+
 import type { ReviewLessonPlan } from "../api/lessonPlan";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -29,7 +31,7 @@ export type CompareView = {
 export function compareViewOf(plan: ReviewLessonPlan): CompareView {
   const objectives = plan.lesson_plan_objectives.map((o) => o.objective_text);
   return {
-    title: plan.subtopic || plan.topic || "Lesson plan",
+    title: firstText(plan.subtopic, plan.topic) ?? "Lesson plan",
     objectives: objectives as string[],
     hasObjectives: objectives.length > 0,
     steps: plan.steps.map((step, index) => ({

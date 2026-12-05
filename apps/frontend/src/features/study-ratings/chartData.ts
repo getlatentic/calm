@@ -1,3 +1,4 @@
+import { firstText } from "@/shared/lib/firstText";
 import { sortedUnique } from "@/shared/lib/sortedText";
 
 import { outcomeCounts, OUTCOMES, overallMeans } from "./lessonResults";
@@ -62,7 +63,7 @@ export function objectiveSeries(objectives: ObjectiveMean[]): ObjectiveSeries[] 
     const entry = byKey.get(key) ?? {
       key,
       lesson: point.lesson,
-      text: point.objective_text || point.objective_id,
+      text: firstText(point.objective_text) ?? point.objective_id,
       means: {},
     };
     entry.means[point.condition] = Number(point.mean.toFixed(2));

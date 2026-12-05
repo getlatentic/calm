@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { classChatsKey, listClassChats } from "../api/classChats";
 
@@ -6,8 +6,7 @@ import { classChatsKey, listClassChats } from "../api/classChats";
 export function useClassChats(workspaceId: null | string) {
   return useQuery({
     queryKey: classChatsKey(workspaceId),
-    queryFn: () => listClassChats(workspaceId as string),
-    enabled: Boolean(workspaceId),
+    queryFn: workspaceId ? () => listClassChats(workspaceId) : skipToken,
     select: (data) => data.chats,
   });
 }

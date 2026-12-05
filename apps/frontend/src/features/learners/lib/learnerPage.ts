@@ -21,9 +21,9 @@ export function learnerLine(
 }
 
 /** Each tab as a link, the open one marked. */
-export function learnerTabLinks<T extends { label: string; tab: string; }>(
+export function learnerTabLinks(
   learnerId: string,
-  tabs: readonly T[],
+  tabs: readonly { label: string; tab: string; }[],
   openTab: string,
 ): { active: boolean; href: string; label: string; }[] {
   return tabs.map((each) => ({

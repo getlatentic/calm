@@ -31,6 +31,6 @@ export const objectiveMisconception = (detail: H2PacketDetail, section: H2Sectio
   );
 
 export const firstMasteredSection = (detail: H2PacketDetail): null | string => {
-  const first = detail.focal_learner.mastered_sections[0];
+  const first = detail.focal_learner.mastered_sections.at(0);
   return first ? formatMasteredSection(first) : null;
 };

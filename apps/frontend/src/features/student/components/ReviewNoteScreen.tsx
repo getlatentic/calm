@@ -29,7 +29,9 @@ export function ReviewNoteScreen({
     const normalised = normaliseBand(band);
     return normalised ? <ReviewNoteInsight band={normalised} /> : null;
   };
-  const exportPdf = () => pdf.exportPdf(artefactId);
+  const exportPdf = () => {
+    void pdf.exportPdf(artefactId);
+  };
 
   return (
     <PageMain>

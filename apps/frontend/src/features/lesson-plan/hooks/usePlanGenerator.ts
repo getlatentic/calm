@@ -170,7 +170,7 @@ export const usePlanGenerator = (initialPlanId?: string) => {
     refetch,
   } = useQuery({
     queryKey: ["plan", activePlanId],
-    queryFn: () => latestVersionOf(activePlanId as string),
+    queryFn: () => latestVersionOf(activePlanId ?? ""),
     enabled: !!activePlanId,
   });
   const generateMutation = useGeneratePlan();
@@ -178,7 +178,7 @@ export const usePlanGenerator = (initialPlanId?: string) => {
   const closeMutation = useClosePlan();
 
   // Prefer fetched plan (persistent), fallback to just-generated plan (ephemeral before redirect)
-  const planData = fetchedPlan || generateMutation.data || null;
+  const planData = fetchedPlan ?? generateMutation.data ?? null;
 
   return {
     planData,

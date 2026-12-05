@@ -36,7 +36,7 @@ export function ReviewNoteWithSupport({
   const [section, setSection] = useState(0);
   const manifest = useMemo(() => noteToManifest(note), [note]);
   const showAgent = note.steps.length > 0 && !isLoading;
-  const current = note.steps[section]?.step_id ?? note.steps[0]?.step_id ?? "";
+  const current = note.steps.at(section)?.step_id ?? note.steps.at(0)?.step_id ?? "";
 
   const goToSection = (sectionId: string) => {
     const index = note.steps.findIndex((step) => step.step_id === sectionId);

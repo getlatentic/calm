@@ -185,7 +185,7 @@ export function longestWaiting(
 ): LessonWaiting | null {
   const oldest = [...reviews].sort((a, b) =>
     a.waiting_since.localeCompare(b.waiting_since),
-  )[0];
+  ).at(0);
   if (!oldest) return null;
   const label = WAITING_LABEL[oldest.oldest_kind];
   const waiting = weeks.flatMap((week): LessonWaiting[] => {

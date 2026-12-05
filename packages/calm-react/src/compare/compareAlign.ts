@@ -1,3 +1,4 @@
+import { nonEmpty } from "../text/nonEmpty";
 import { ComparePackManifest, ComparePackStep } from "./compare-types";
 
 /** A section aligned across two packs (same lesson objective on the left + right). */
@@ -10,7 +11,7 @@ export type AlignedSection = {
 };
 
 const keyOf = (step: ComparePackStep, index: number) =>
-  step.lesson_objective_id || step.step_id || String(index);
+  nonEmpty(step.lesson_objective_id, nonEmpty(step.step_id, String(index)));
 
 /**
  * Aligns two packs section-by-section (by lesson objective) so the same section can
@@ -33,7 +34,7 @@ export function alignSections(
     const counterpart = rightByKey.get(key) ?? null;
     rows.push({
       key,
-      title: step.title || counterpart?.title || "Section",
+      title: nonEmpty(step.title, nonEmpty(counterpart?.title, "Section")),
       objectiveId: step.lesson_objective_id ?? counterpart?.lesson_objective_id ?? null,
       left: step,
       right: counterpart,
@@ -44,7 +45,7 @@ export function alignSections(
     if (seen.has(key)) return;
     rows.push({
       key,
-      title: step.title || "Section",
+      title: nonEmpty(step.title, "Section"),
       objectiveId: step.lesson_objective_id ?? null,
       left: null,
       right: step,

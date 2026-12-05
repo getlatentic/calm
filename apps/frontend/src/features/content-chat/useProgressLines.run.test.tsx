@@ -18,11 +18,11 @@ it("shows nothing of the run before while the next one starts, and keeps a stopp
       useProgressLines("/progress", { a: "1" }, running, keep),
     { initialProps: { running: true, keep: false } },
   );
-  await act(async () => undefined);
+  await act(() => Promise.resolve());
   expect(result.current.map((l) => l.id)).toEqual([1, 2]);
 
   rerender({ running: false, keep: true });
-  await act(async () => undefined);
+  await act(() => Promise.resolve());
   expect(result.current.map((l) => l.id)).toEqual([1, 2]);
 
   api.apiFetch.mockReturnValueOnce(new Promise<void>(() => {

@@ -7,8 +7,8 @@ import ManualPlanEntryPage from "./ManualPlanEntryPage";
 const state = vi.hoisted(() => ({
   context: { isLoading: false, isError: false, data: undefined as unknown },
   issues: ["Add an objective."],
-  create: vi.fn(),
-  createExperiment: vi.fn(),
+  create: vi.fn<(variables: unknown, options: { onSuccess: (plan: unknown) => void }) => void>(),
+  createExperiment: vi.fn<(variables: unknown, options: { onSuccess: () => void }) => void>(),
   push: vi.fn(),
   createError: null as unknown as Error | null,
 }));

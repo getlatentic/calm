@@ -5,6 +5,7 @@ import { DEFAULT_TRIGGER } from "./config";
 import { HeuristicDecider } from "./decider";
 import { LearnerModel } from "./learner";
 import { featureVector, fitLogistic, type LabelledWindow, probability } from "./logistic";
+import { must } from "./must";
 
 export type LabelledObservation = {
   features: GazeFeatures;
@@ -124,7 +125,7 @@ export function evaluate(observations: readonly LabelledObservation[]): Evaluati
     const heuristic = fixed.verdict(0, o.features);
     const starting = prior.verdict(0, o.features);
     const model = fitLogistic(examples.filter((_, j) => j !== i));
-    const learnedScore = probability(model, examples[i]!.x);
+    const learnedScore = probability(model, must(examples[i], "example").x);
     return {
       y: o.unrelated,
       fixed: { propose: heuristic.propose, score: null },

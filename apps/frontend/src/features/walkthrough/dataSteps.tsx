@@ -19,7 +19,8 @@ const Missing = () => <MutedNote>Not published for this lesson.</MutedNote>;
 
 const field = (transcript: Transcript, name: string): string => {
   const value = transcript.header[name];
-  return value == null ? "—" : String(value);
+  const isScalar = typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+  return isScalar ? String(value) : "—";
 };
 
 function TeacherPagesSection({ teacher }: { teacher: Transcript | undefined }) {

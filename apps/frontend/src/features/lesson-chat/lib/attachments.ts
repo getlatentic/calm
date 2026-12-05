@@ -59,7 +59,8 @@ export function changingLine(
 ): null | string {
   if (attached.length === 0) return null;
   const parts = attached.map((a) => `${named(materials, a.contentId)} v${a.version}`);
-  const last = parts.pop() as string;
+  const last = parts.pop();
+  if (last === undefined) return null;
   const earlier = parts.length > 0 ? `${parts.join(", ")} and ` : "";
   return `Changing ${earlier}${last}`;
 }

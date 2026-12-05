@@ -109,7 +109,7 @@ export function useLessonReading(
     lastRead,
     started,
     sessionData,
-    current: session.steps[section],
+    current: session.steps.at(section),
     stepStart: openCheckin?.start ?? latest?.start ?? "scheduled",
     waiting: isWaiting(state),
     tip,

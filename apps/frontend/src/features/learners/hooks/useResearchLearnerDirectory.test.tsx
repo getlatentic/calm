@@ -7,21 +7,23 @@ import { expect, it, vi } from "vitest";
 
 import { useResearchLearnerDirectory } from "./useResearchLearnerDirectory";
 
-const listResearchLearners = vi.fn(async (_filters: unknown) => ({ items: [], total: 0, page: 1, page_size: 50 }));
+const listResearchLearners = vi.fn((_filters: unknown) => Promise.resolve({ items: [], total: 0, page: 1, page_size: 50 }));
 
 vi.mock("../api", () => ({
-  getResearchLearnerExperimentContext: async () => ({
-    experiment_code: "EXP-1",
-    school_id: "school-1",
-    teacher_workspace_id: "ws-1",
-    class_id: "class-1",
-  }),
-  listResearchLearnerSchools: async () => [],
-  listResearchLearnerClasses: async () => [],
-  listResearchLearnerWorkspaces: async () => [
-    { teacher_workspace_id: "ws-1", workspace_name: "JSS1 Gold", class_id: "class-1", grade_level: "JSS1" },
-    { teacher_workspace_id: "ws-2", workspace_name: "SS2 Blue", class_id: "class-2", grade_level: "SS2" },
-  ],
+  getResearchLearnerExperimentContext: () =>
+    Promise.resolve({
+      experiment_code: "EXP-1",
+      school_id: "school-1",
+      teacher_workspace_id: "ws-1",
+      class_id: "class-1",
+    }),
+  listResearchLearnerSchools: () => Promise.resolve([]),
+  listResearchLearnerClasses: () => Promise.resolve([]),
+  listResearchLearnerWorkspaces: () =>
+    Promise.resolve([
+      { teacher_workspace_id: "ws-1", workspace_name: "JSS1 Gold", class_id: "class-1", grade_level: "JSS1" },
+      { teacher_workspace_id: "ws-2", workspace_name: "SS2 Blue", class_id: "class-2", grade_level: "SS2" },
+    ]),
   listResearchLearners: (filters: unknown) => listResearchLearners(filters),
 }));
 
