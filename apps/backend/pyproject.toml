@@ -69,7 +69,7 @@ dev = [
     "ruff>=0.14.10",
     "statsmodels>=0.15.0",
     "svglib>=2.2.0",
-    "ty>=0.0.7",
+    "ty>=1.2.0",
     "types-jsonschema>=4.26.0.20260518",
     "types-openpyxl>=3.1.5.20261017",
     "types-pyyaml>=6.0.12.20261113",
@@ -212,10 +212,9 @@ module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"
           "casbin.*", "casbin_async_sqlalchemy_adapter.*"]
 ignore_missing_imports = true
 
-# --- ty: Astral's pre-release type checker. Scoped to `src/app/` to match mypy's
-# `files` so the two checkers look at the same world. ty is run
-# advisorily via `npm run type-check`; the load-bearing gate is mypy through
-# `make quality`. Revisit scope when ty hits GA.
+# --- ty: Astral's type checker, scoped to `src/app/` to match mypy's `files` so the two
+# checkers look at the same world. `npm run type-check` and `make types` run mypy and ty
+# (through scripts/check_ty_baseline.py, which fails on any diagnostic not in ty-baseline.txt). ---
 [tool.ty.src]
 include = ["src/app"]
 
@@ -227,7 +226,7 @@ source = ["src/app"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-# fail_under = <TBD>  # set once the baseline is measured; ratchet upward.
+fail_under = 75  # 76% on the CI runner on 2026-12-05, which skips tests that need LaTeX, a browser or a model; raise it when coverage rises.
 
 # --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
 [tool.bandit]

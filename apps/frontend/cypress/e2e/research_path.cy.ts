@@ -10,20 +10,10 @@
  * CYPRESS_EXPERIMENT_ID names another experiment whose class note is approved.
  */
 
-import {
-  as,
-  env,
-  GENERATION_MS,
-  get,
-  rater,
-  researcher,
-  Run,
-  RUN_FILE,
-  until,
-} from "../support/stack";
+import { as, env, GENERATION_MS, get, rater, researcher, Run, RUN_FILE, until } from "../support/stack";
 
 type Summary = {
-  h2_summary: { latest_execution_status: string | null };
+  h2_summary: { latest_execution_status: null | string };
 };
 type Export = { packets: { evaluation_packet_id: string }[] };
 
@@ -51,13 +41,15 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
       multiple: true,
     });
     cy.contains("button", "Save focal learners").click();
-    cy.contains(/[1-9]\d* saved/).should("be.visible");
+    cy.contains(/[1-9]\d{0,6} saved/).should("be.visible");
     cy.contains("button", "Generate P0 / P1").click();
     until(
       () => get<Summary>(`/experiments/${experimentId}/summary`, researcher()),
       ({ h2_summary }) => {
         const status = h2_summary.latest_execution_status ?? "";
-        if (/fail/i.test(status)) throw new Error(`H2 ended ${status}.`);
+        if (/fail/i.test(status)) {
+          throw new Error(`H2 ended ${status}.`);
+        }
         return status === "succeeded";
       },
       GENERATION_MS,
@@ -68,7 +60,7 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
   it("the researcher exports the rater packets for H1 and H2", () => {
     cy.visit(experimentPage("h2"), as(researcher()));
     cy.contains("button", "Export packets").click();
-    cy.contains(/[1-9]\d* packets? ready for raters/).should("be.visible");
+    cy.contains(/[1-9]\d{0,6} packets? ready for raters/).should("be.visible");
     cy.visit(experimentPage("h1"), as(researcher()));
     cy.contains("Teacher approved", { matchCase: false }).should("be.visible");
     cy.intercept("POST", "**/packets/export").as("export");
@@ -79,7 +71,7 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
         h1PacketIds = body.packets.map((packet) => packet.evaluation_packet_id);
         expect(h1PacketIds).to.have.length.greaterThan(0);
       });
-    cy.contains(/[1-9]\d* packets? ready for raters/).should("be.visible");
+    cy.contains(/[1-9]\d{0,6} packets? ready for raters/).should("be.visible");
   });
 
   it("the researcher assigns a rater to everything", () => {
@@ -95,7 +87,9 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
     cy.contains("button", "Start review").should("be.visible");
     cy.get("body").invoke("text").should("not.match", CONDITION_CODE);
     cy.contains("button", "Start review").click();
-    cy.get("button").filter((_, el) => el.innerText.trim() === "4").click({ multiple: true });
+    cy.get("button")
+      .filter((_, el) => el.innerText.trim() === "4")
+      .click({ multiple: true });
     cy.location("pathname").then((packetPath) => {
       cy.contains("button", "Save & open next revision note").click();
       cy.location("pathname").should("not.eq", packetPath);

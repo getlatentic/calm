@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 
 from calm.engine.drafting.plugin_tools import StoredFile
@@ -152,7 +152,7 @@ def build_content_mcp_server(checker: Callable[[], Checker] | None = None) -> MC
 
 
 @asynccontextmanager
-async def external_servers(type_slug: str) -> AsyncIterator[list[Source]]:
+async def external_servers(type_slug: str) -> AsyncGenerator[list[Source]]:
     """The external servers the type's current spec lists, connected for one run."""
     async with AsyncSessionLocal() as db:
         spec = await build_content_catalogue().current(db, type_slug)

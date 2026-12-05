@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 
 const FIXED_NOW = new Date("2026-12-04T12:00:00Z");
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -23,7 +23,9 @@ export const test = base.extend({
     await page.addInitScript(SEEDED_RANDOM);
     await page.route("**/*", (route) => {
       const request = route.request();
-      if (READ_METHODS.has(request.method())) return route.fallback();
+      if (READ_METHODS.has(request.method())) {
+        return route.fallback();
+      }
       refused.push(`${request.method()} ${request.url()}`);
       return route.abort();
     });

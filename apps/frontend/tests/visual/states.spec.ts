@@ -1,5 +1,5 @@
-import { STATE_PATHS } from "./data/state-paths";
 import { ROUTES } from "./data/routes";
+import { STATE_PATHS } from "./data/state-paths";
 import { API_URL } from "./helpers/env";
 import { maskedRegions, waitForQuietDom } from "./helpers/prepare-page";
 import { sessionFor } from "./helpers/role-context";

@@ -46,11 +46,11 @@ claude --plugin-dir packages/calm-materials/src/calm_materials/plugins/slide-dec
 
 ## What is here
 
-| Path | Holds |
-| --- | --- |
-| `.claude-plugin/marketplace.json` | The marketplace: the six plugins below, with each one's description and dependencies. |
-| `integrations/codex/lpcg/` | `lpcg`: the workflow skill and `.mcp.json`, the connection to the server. |
-| `packages/calm-materials/src/calm_materials/plugins/<type>/` | One plugin for each type, with its skills. It depends on `lpcg`. |
+| Path                                                         | Holds                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `.claude-plugin/marketplace.json`                            | The marketplace: the six plugins below, with each one's description and dependencies. |
+| `integrations/codex/lpcg/`                                   | `lpcg`: the workflow skill and `.mcp.json`, the connection to the server.             |
+| `packages/calm-materials/src/calm_materials/plugins/<type>/` | One plugin for each type, with its skills. It depends on `lpcg`.                      |
 
 A plugin has one manifest, `plugin.json`. Claude Code needs no manifest of its own, so the marketplace
 holds what only Claude Code reads. `tests/test_claude_code_plugins.py` fails when a plugin gains a

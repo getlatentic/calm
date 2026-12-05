@@ -5,11 +5,11 @@ Each type has a spec: what the content is, who reads it, and what it must do.
 
 ## Two engines
 
-| Engine | Types | How content is made |
-| --- | --- | --- |
-| `builtin` | `lesson-note`, `class-test`, `revision-note` | Each type has its own generator. |
-| `builtin` | `lesson-plan` | The content engine drafts it, like an `mcp` type, and saves it as a plan version. |
-| `mcp` | `exam-questions`, every type a plugin adds (such as `slide-deck`), and every type registered through the API | The content engine builds it part by part through MCP tools. |
+| Engine    | Types                                                                                                        | How content is made                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `builtin` | `lesson-note`, `class-test`, `revision-note`                                                                 | Each type has its own generator.                                                  |
+| `builtin` | `lesson-plan`                                                                                                | The content engine drafts it, like an `mcp` type, and saves it as a plan version. |
+| `mcp`     | `exam-questions`, every type a plugin adds (such as `slide-deck`), and every type registered through the API | The content engine builds it part by part through MCP tools.                      |
 
 Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it. A teacher can also reject a pending version, or withdraw an approved one, with `POST /content/{id}/rejections` (`expected_version` and a `reason` of 3 to 500 characters). The status becomes `rejected` and the reason is kept in `review_reason`. A rejected item is not the lesson's class note, so the lesson can take a new one, and revising it returns it to pending. Withdrawing an approved class revision note withdraws the learners' notes made from it. A class test already sent to students is not withdrawn, and a lesson plan is revised, not rejected.
 
@@ -41,39 +41,43 @@ curl -X POST "$API/content/types" \
     "requirements": ["Show every step of the working."],
     "unit": "plan_step",
     "parts": [
-      {"name": "title", "description": "A heading for the learner", "type": "text"},
-      {"name": "examples", "description": "Worked examples, each solved step by step", "type": "items",
-       "fields": [
-         {"name": "problem", "description": "The problem", "type": "markdown"},
-         {"name": "solution", "description": "The working and answer", "type": "markdown"}
-       ]}
+      { "name": "title", "description": "A heading for the learner", "type": "text" },
+      {
+        "name": "examples",
+        "description": "Worked examples, each solved step by step",
+        "type": "items",
+        "fields": [
+          { "name": "problem", "description": "The problem", "type": "markdown" },
+          { "name": "solution", "description": "The working and answer", "type": "markdown" }
+        ]
+      }
     ]
   }
 }
 ```
 
-| Spec field | Meaning |
-| --- | --- |
-| `unit` | What one part covers: `lesson`, `curriculum_objective`, `lesson_objective` or `plan_step`. The content has one part for each unit of the lesson. |
-| `parts` | The fields of one part. |
-| `lesson_parts` | Optional. The fields of one more part, written once for the whole lesson before the other parts. |
-| `levels` | `["class_level"]`. Content drafted part by part is class level only. |
-| `adaptable` | Optional. What a learner's copy may change. A spec with `learner_level` must have it. |
-| `structure` | Optional. The app writes it from `parts` and `lesson_parts` when it is left out. |
-| `skills` | Optional. The skills the content is written with, each as `{"skill": slug, "revision": n}`. |
-| `mcp` | Optional. The external MCP servers the content is written with. See [External MCP servers](#external-mcp-servers). |
+| Spec field     | Meaning                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `unit`         | What one part covers: `lesson`, `curriculum_objective`, `lesson_objective` or `plan_step`. The content has one part for each unit of the lesson. |
+| `parts`        | The fields of one part.                                                                                                                          |
+| `lesson_parts` | Optional. The fields of one more part, written once for the whole lesson before the other parts.                                                 |
+| `levels`       | `["class_level"]`. Content drafted part by part is class level only.                                                                             |
+| `adaptable`    | Optional. What a learner's copy may change. A spec with `learner_level` must have it.                                                            |
+| `structure`    | Optional. The app writes it from `parts` and `lesson_parts` when it is left out.                                                                 |
+| `skills`       | Optional. The skills the content is written with, each as `{"skill": slug, "revision": n}`.                                                      |
+| `mcp`          | Optional. The external MCP servers the content is written with. See [External MCP servers](#external-mcp-servers).                               |
 
-| Field type | Holds |
-| --- | --- |
-| `text` | One line of text. `options` limits it to a list of values. |
-| `tikz` | One `tikzpicture` environment. The app draws it with TeX before the draft is saved, and reports a drawing that does not draw as an issue. |
-| `markdown` | Text with markdown and maths. The app refuses text with a `$` that is never closed, or with `\n`, `\t`, `\;`, `\,` or `\!` outside a formula, because each would reach a learner as those characters. |
-| `maths` | One line of mathematics in LaTeX between `$` signs, such as a line of a worked solution. The app refuses a line without a formula, and a line that is a sentence in `\text{}`. It checks the text as `markdown` does. |
-| `whole_number` | A number such as minutes. |
-| `yes_no` | `true` or `false`. |
-| `list` | A list of text. |
-| `group` | One object with `fields` of its own. |
-| `items` | A list of objects with `fields` of their own. With `kinds` instead, each item is one of several shapes, named by its `kind`. |
+| Field type     | Holds                                                                                                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`         | One line of text. `options` limits it to a list of values.                                                                                                                                                            |
+| `tikz`         | One `tikzpicture` environment. The app draws it with TeX before the draft is saved, and reports a drawing that does not draw as an issue.                                                                             |
+| `markdown`     | Text with markdown and maths. The app refuses text with a `$` that is never closed, or with `\n`, `\t`, `\;`, `\,` or `\!` outside a formula, because each would reach a learner as those characters.                 |
+| `maths`        | One line of mathematics in LaTeX between `$` signs, such as a line of a worked solution. The app refuses a line without a formula, and a line that is a sentence in `\text{}`. It checks the text as `markdown` does. |
+| `whole_number` | A number such as minutes.                                                                                                                                                                                             |
+| `yes_no`       | `true` or `false`.                                                                                                                                                                                                    |
+| `list`         | A list of text.                                                                                                                                                                                                       |
+| `group`        | One object with `fields` of its own.                                                                                                                                                                                  |
+| `items`        | A list of objects with `fields` of their own. With `kinds` instead, each item is one of several shapes, named by its `kind`.                                                                                          |
 
 A field is required unless it has `"required": false`. A `list` or `items` field holds one entry or more; `"min_items": 0` lets it be empty. Groups and items nest at most 4 deep.
 
@@ -107,12 +111,12 @@ A spec can list external MCP servers. The writer of that type gets their tools, 
 ]
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `server` | A lowercase name. `engine` and `answer` are taken. |
-| `url` | An `https` URL. Plain `http` is allowed only for `localhost`. A URL carries no user name or password. |
-| `tools` | The tools the writer may use. Every tool is listed, and the app refuses a spec that lists a tool the server does not have. |
-| `secret` | Optional. The name of the environment variable that holds the bearer token. The spec never holds the token. |
+| Field    | Meaning                                                                                                                    |
+| -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `server` | A lowercase name. `engine` and `answer` are taken.                                                                         |
+| `url`    | An `https` URL. Plain `http` is allowed only for `localhost`. A URL carries no user name or password.                      |
+| `tools`  | The tools the writer may use. Every tool is listed, and the app refuses a spec that lists a tool the server does not have. |
+| `secret` | Optional. The name of the environment variable that holds the bearer token. The spec never holds the token.                |
 
 - The writer sees each tool as `<server>__<tool>`, for example `maths__solve`.
 - The app connects to the server and holds its token. A harness in another process reaches the tools through the app's relay and never sees the token or the URL.
@@ -136,33 +140,33 @@ A revision reopens the content as a draft with its parts. The writer changes the
 
 The API serves MCP at `/mcp` over streamable HTTP; on a deployed instance the path is `/api/mcp`. Sign in with an access code, the same as in the app: the `x-teacher-code` header, or `Authorization: Bearer <code>`. A host that supplies its own model can use the tools alone: `integrations/codex/README.md` shows how to use them from Codex.
 
-| Tool | Does |
-| --- | --- |
+| Tool                                                                                              | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start_draft(type, plan_version_id or session_id, source?, content_id?, student_id?, generator?)` | Opens a draft. A type made from a plan version takes `plan_version_id`. A lesson plan takes the lesson period's `session_id`. `source` is a document to write from. With `content_id`, the draft opens that content to revise it. With `student_id`, the draft is for one learner and the result has `learner_uri`. With `generator`, the draft uses a generator that is not the default. Returns the brief, the units, the part schema for each kind of unit, and `lesson_uri`. |
-| `add_part(draft_id, unit_id, part)` | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved. |
-| `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. Returns the same as `add_part`. |
-| `list_content_types()` | Lists the types, what each is made from, and whether it is drafted with these tools. |
-| `find_lessons(query?)` | Finds the lessons of the caller's own classes by words such as a topic, a week or a class. Each has a `lesson_id`, which is the `session_id` of `start_draft`, and a `plan_id` when it has a plan. |
-| `read_lesson(draft_id)` | Returns what the draft's `lesson_uri` holds, for a client that reads only tools. |
-| `read_draft(draft_id, fields?)` | Returns the draft, the units still missing and the issues. Name `fields` to get only those. |
-| `locate_text(draft_id, text)` | Finds where text the teacher selected is in the draft. Returns the unit and the field path of each part field that holds the text, the line of the field it is on when the field has several lines, and the text around it. It reads the parts as plain data, so it works for every type. |
-| `submit_draft(draft_id)` | Saves the draft for the teacher's review. Returns what it is saved as. |
-| `show_draft(draft_id)` | Returns what the draft saves as so far. A host with MCP Apps shows it as a page. |
-| `show_content(content_id)` | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`) drawn for its type: a plan's steps, a class test's questions and key, a note's sections, a revision note's practice with its answers. |
-| `get_content_file_link(content_id)` | Returns a download link for the file of content whose plugin lists a file tool. |
+| `add_part(draft_id, unit_id, part)`                                                               | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved.                                                                                                                                                                                                                                                                                                                                |
+| `revise_part(draft_id, unit_id, part)`                                                            | Replaces the part for a unit. Returns the same as `add_part`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `list_content_types()`                                                                            | Lists the types, what each is made from, and whether it is drafted with these tools.                                                                                                                                                                                                                                                                                                                                                                                             |
+| `find_lessons(query?)`                                                                            | Finds the lessons of the caller's own classes by words such as a topic, a week or a class. Each has a `lesson_id`, which is the `session_id` of `start_draft`, and a `plan_id` when it has a plan.                                                                                                                                                                                                                                                                               |
+| `read_lesson(draft_id)`                                                                           | Returns what the draft's `lesson_uri` holds, for a client that reads only tools.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `read_draft(draft_id, fields?)`                                                                   | Returns the draft, the units still missing and the issues. Name `fields` to get only those.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `locate_text(draft_id, text)`                                                                     | Finds where text the teacher selected is in the draft. Returns the unit and the field path of each part field that holds the text, the line of the field it is on when the field has several lines, and the text around it. It reads the parts as plain data, so it works for every type.                                                                                                                                                                                        |
+| `submit_draft(draft_id)`                                                                          | Saves the draft for the teacher's review. Returns what it is saved as.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `show_draft(draft_id)`                                                                            | Returns what the draft saves as so far. A host with MCP Apps shows it as a page.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `show_content(content_id)`                                                                        | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`) drawn for its type: a plan's steps, a class test's questions and key, a note's sections, a revision note's practice with its answers.                                                                                                                                                                                                                                                  |
+| `get_content_file_link(content_id)`                                                               | Returns a download link for the file of content whose plugin lists a file tool.                                                                                                                                                                                                                                                                                                                                                                                                  |
 
-| Resource | Returns |
-| --- | --- |
-| `content-types://` | Every type, each with its spec. `?engine=mcp` lists the engine types only. |
-| `content-type://{type}` | One type, its current spec and its part schemas. |
-| `lesson://{plan_version_id}` | What a writer may read about a planned lesson. |
+| Resource                       | Returns                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `content-types://`             | Every type, each with its spec. `?engine=mcp` lists the engine types only.          |
+| `content-type://{type}`        | One type, its current spec and its part schemas.                                    |
+| `lesson://{plan_version_id}`   | What a writer may read about a planned lesson.                                      |
 | `lesson-period://{session_id}` | A lesson period that has no plan yet: its subject, topic and curriculum objectives. |
-| `content://{content_id}` | Content and its review status. |
-| `content://{content_id}/file` | The file of the content, such as a PowerPoint file. |
-| `learner://{draft_id}` | The learner's state for each objective of a learner draft. |
-| `plugin-skills://{type}` | The skill files of the plugin of a type. `?spec_revision=` picks a revision. |
-| `skills://` | Every skill with its name and when to use it. `?search=` narrows the list. |
-| `skill://{slug}` | One skill with its instructions and reference files. `?revision=` picks a revision. |
+| `content://{content_id}`       | Content and its review status.                                                      |
+| `content://{content_id}/file`  | The file of the content, such as a PowerPoint file.                                 |
+| `learner://{draft_id}`         | The learner's state for each objective of a learner draft.                          |
+| `plugin-skills://{type}`       | The skill files of the plugin of a type. `?spec_revision=` picks a revision.        |
+| `skills://`                    | Every skill with its name and when to use it. `?search=` narrows the list.          |
+| `skill://{slug}`               | One skill with its instructions and reference files. `?revision=` picks a revision. |
 
 A teacher works only on the lessons of their own classes. A draft belongs to whoever started it.
 
@@ -190,27 +194,27 @@ The agent that makes the content keeps its session. When the content exists, wha
 
 Content has any number of chats. The first is its own (slot 0): the creation chat, or the one the first comment opens. Each chat started after it has an agent of its own, with its own session, and sees the content as it is now. Anyone who may read the content may read any of its chats.
 
-| Call | Does |
-| --- | --- |
-| `GET /content/{id}/chats` | Lists the chats: `chat_id`, `slot`, `title`, who started it, and whether its agent is working. |
-| `POST /content/{id}/chats` | Starts a chat. The first chat on content takes slot 0. |
-| `POST /content/{id}/chats/{chat}/messages` | Sends a message. It is taken at once (`202`) and answered in the background. |
-| `POST /content/{id}/chats/{chat}/stop` | Stops what the chat's agent is doing and drops the messages waiting. Nothing is saved: the content stays as it was, and the agent keeps what it did, so the next message goes on from there. Says whether a turn was running and how many messages were dropped. A turn cannot be stopped while its version is being saved. |
-| `GET /content/{id}/chats/{chat}/events?after=N` | The chat as a server-sent stream: the events kept after sequence number `N`, then what happens next. |
+| Call                                            | Does                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{id}/chats`                       | Lists the chats: `chat_id`, `slot`, `title`, who started it, and whether its agent is working.                                                                                                                                                                                                                              |
+| `POST /content/{id}/chats`                      | Starts a chat. The first chat on content takes slot 0.                                                                                                                                                                                                                                                                      |
+| `POST /content/{id}/chats/{chat}/messages`      | Sends a message. It is taken at once (`202`) and answered in the background.                                                                                                                                                                                                                                                |
+| `POST /content/{id}/chats/{chat}/stop`          | Stops what the chat's agent is doing and drops the messages waiting. Nothing is saved: the content stays as it was, and the agent keeps what it did, so the next message goes on from there. Says whether a turn was running and how many messages were dropped. A turn cannot be stopped while its version is being saved. |
+| `GET /content/{id}/chats/{chat}/events?after=N` | The chat as a server-sent stream: the events kept after sequence number `N`, then what happens next.                                                                                                                                                                                                                        |
 
 Chats on one content take turns where the work is done, because each turn starts from the version the one before made.
 
 An event has a `kind` and `data`. The app keeps these, and gives each a sequence number (`id` in the frame), so a page that lost its connection asks for what came after the last one it saw:
 
-| Kind | Holds |
-| --- | --- |
-| `user_message` | The message, and where it pointed. |
-| `agent_text` | A piece of the agent's text, when it is finished. |
-| `tool` | A tool the agent used: its name, its status, and the unit it worked on. |
-| `turn_done` | The agent's summary, whether the content changed, and its version. |
-| `view` | The content to draw in the chat: the tool `show_content` and its input. A page that is an MCP App host draws it inline. |
-| `turn_failed` | Why the turn failed. |
-| `turn_stopped` | The teacher stopped the turn. |
+| Kind           | Holds                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `user_message` | The message, and where it pointed.                                                                                      |
+| `agent_text`   | A piece of the agent's text, when it is finished.                                                                       |
+| `tool`         | A tool the agent used: its name, its status, and the unit it worked on.                                                 |
+| `turn_done`    | The agent's summary, whether the content changed, and its version.                                                      |
+| `view`         | The content to draw in the chat: the tool `show_content` and its input. A page that is an MCP App host draws it inline. |
+| `turn_failed`  | Why the turn failed.                                                                                                    |
+| `turn_stopped` | The teacher stopped the turn.                                                                                           |
 
 A page that is watching also gets, without sequence numbers and never kept: `partial` (the agent's text so far), `working_on` (a tool just started) and `status` (the agent is busy or idle). A chat made before events were kept sends its turns as events on the first connection. The stream sends `: keep-alive` lines when quiet, and follows a chat worked on in another process by reading what was kept every second.
 
@@ -231,9 +235,9 @@ The code is in `apps/backend/src/app/domains/content_engine/` (`infrastructure/l
 
 The content engine writes a lesson plan in two ways. Both save a draft plan version for the teacher to review and approve.
 
-| From | Request | Recorded as |
-| --- | --- | --- |
-| The curriculum and the textbook | `POST /artefacts/lesson-plans/generate` with `session_id` | `generated` |
+| From                                                    | Request                                                     | Recorded as       |
+| ------------------------------------------------------- | ----------------------------------------------------------- | ----------------- |
+| The curriculum and the textbook                         | `POST /artefacts/lesson-plans/generate` with `session_id`   | `generated`       |
 | A teacher's document (`.txt`, `.md`, `.docx` or `.pdf`) | `POST /plan-imports` with `session_id` and `file` or `text` | `document_import` |
 
 ```bash
@@ -245,9 +249,9 @@ Each request queues a job and returns its `job_id`. The job's result names the n
 
 The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`, with no `source` when it writes from the curriculum. The lesson plan's spec (revision 7) gives it two kinds of part, and pins the skill `writing-lesson-plans`. The spec's brief is the one the study's plans were asked:
 
-| Unit | The part holds |
-| --- | --- |
-| `lesson` | The introduction and the evaluation steps, and the entry behaviour, materials, misconceptions, references and assessments. |
+| Unit                        | The part holds                                                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lesson`                    | The introduction and the evaluation steps, and the entry behaviour, materials, misconceptions, references and assessments.                                       |
 | Each `curriculum_objective` | The lesson objectives that teach it. Each has its core step and the questions that check it in the evaluation. An empty list means the lesson does not teach it. |
 
 The writer reads the lesson's resource, `lesson-period://{session_id}`. It holds the lesson's facts, the curriculum objectives, the curriculum's own notes for the lesson (`curriculum`), and every textbook record the lesson has, with the records each objective links to and their roles (`textbook`).
@@ -301,18 +305,18 @@ A lesson plan version records its generator in `run_metadata.generator`, and a p
 
 ## Code
 
-| Part | Path |
-| --- | --- |
-| Types, specs and generators | `apps/backend/src/app/domains/content/` (`domain/generators.py`, `infrastructure/generator_store.py`) |
-| The part schema | `packages/calm-core/src/calm/specification/parts.py`, `part_fields.py`, `part_check.py` |
-| Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
-| The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
-| Where a finished draft is saved | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |
-| A plan put together from its parts, and split back into them | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py` |
-| The lesson's sources for a writer | `apps/backend/src/app/domains/content_engine/infrastructure/plan_grounding.py` |
-| Drafting a plan as a job | `apps/backend/src/app/domains/content_engine/infrastructure/plan_generator.py`, `jobs.py` |
-| The skill the writer follows | `apps/backend/src/app/domains/content/skills/writing-lesson-plans/` |
-| Engine content in the app | `apps/frontend/src/features/content/components/EngineContentView.tsx` |
+| Part                                                         | Path                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Types, specs and generators                                  | `apps/backend/src/app/domains/content/` (`domain/generators.py`, `infrastructure/generator_store.py`)   |
+| The part schema                                              | `packages/calm-core/src/calm/specification/parts.py`, `part_fields.py`, `part_check.py`                 |
+| Drafts and the engine                                        | `apps/backend/src/app/domains/content_engine/`                                                          |
+| The MCP server                                               | `apps/backend/src/app/domains/content_engine/mcp/server.py`                                             |
+| Where a finished draft is saved                              | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |
+| A plan put together from its parts, and split back into them | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py`                      |
+| The lesson's sources for a writer                            | `apps/backend/src/app/domains/content_engine/infrastructure/plan_grounding.py`                          |
+| Drafting a plan as a job                                     | `apps/backend/src/app/domains/content_engine/infrastructure/plan_generator.py`, `jobs.py`               |
+| The skill the writer follows                                 | `apps/backend/src/app/domains/content/skills/writing-lesson-plans/`                                     |
+| Engine content in the app                                    | `apps/frontend/src/features/content/components/EngineContentView.tsx`                                   |
 
 ## A generator at learner level
 
