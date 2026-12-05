@@ -1,6 +1,6 @@
 import { sortedUnique } from "@/shared/lib/sortedText";
 
-import { OUTCOMES, outcomeCounts, overallMeans } from "./lessonResults";
+import { outcomeCounts, OUTCOMES, overallMeans } from "./lessonResults";
 import { ConditionMean, InstrumentCriterion, LessonResults, ObjectiveMean } from "./types";
 
 /** Short names for the instrument's criteria, for a chart's axis; the full name is the fallback. */
@@ -15,7 +15,7 @@ const SHORT: Record<string, string> = {
 
 export const shortName = (criterion: InstrumentCriterion) => SHORT[criterion.id] ?? criterion.name;
 
-export type Part1Row = { criterion: string } & Record<string, number | string>;
+export type Part1Row = Record<string, number | string> & { criterion: string };
 
 /** Each condition's mean to two decimal places, keyed by condition. */
 function meansByCondition(means: Iterable<ConditionMean>): Record<string, number> {
@@ -32,7 +32,7 @@ export function part1Rows(results: LessonResults, criteria: InstrumentCriterion[
   return [...rows, all];
 }
 
-export type Part2Row = { criterion: string; total: number } & Record<string, number | string>;
+export type Part2Row = Record<string, number | string> & { criterion: string; total: number };
 
 /** One row per criterion, each outcome's share of its comparisons, in percent. */
 export function part2Rows(results: LessonResults, criteria: InstrumentCriterion[]): Part2Row[] {
@@ -51,8 +51,8 @@ export function part2Rows(results: LessonResults, criteria: InstrumentCriterion[
 export type ObjectiveSeries = {
   key: string;
   lesson: string;
-  text: string;
   means: Record<string, number>;
+  text: string;
 };
 
 /** Each objective's means by condition, in lesson order. */
@@ -71,7 +71,7 @@ export function objectiveSeries(objectives: ObjectiveMean[]): ObjectiveSeries[] 
   return [...series.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
-export type ConditionRow = { condition: string; mean: number } & Record<string, number | string>;
+export type ConditionRow = Record<string, number | string> & { condition: string; mean: number };
 
 /** One row per condition: every objective's mean as a column, and the mean over objectives. */
 export function conditionRows(series: ObjectiveSeries[]): ConditionRow[] {

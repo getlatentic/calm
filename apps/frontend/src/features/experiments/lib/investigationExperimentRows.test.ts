@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
 import type { InvestigationExperimentRow } from "./experiments";
+
 import { investigationTable } from "./investigationExperimentRows";
 
 const row = (over: Partial<InvestigationExperimentRow>) =>

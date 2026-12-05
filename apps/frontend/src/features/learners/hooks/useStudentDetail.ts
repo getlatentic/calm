@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
 import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import { apiFetch } from "@/shared/api/client";
 
-import { coreSubjectsOf, keepCoreSubjects, subjectSummaryOf, toggleCorePick } from "../lib/learnerSubjects";
-import { learnerRecordQuery } from "../lib/learnerRecordQuery";
-import { emptyForm, mapProfileToForm, toApiPayload } from "../services/studentService";
 import type { ClassResponse, LearnerFormState, LearnerProfile, SubjectOfferingCatalog } from "../types";
 
-type SetFormError = (message: string | null) => void;
+import { learnerRecordQuery } from "../lib/learnerRecordQuery";
+import { coreSubjectsOf, keepCoreSubjects, subjectSummaryOf, toggleCorePick } from "../lib/learnerSubjects";
+import { emptyForm, mapProfileToForm, toApiPayload } from "../services/studentService";
+
+type SetFormError = (message: null | string) => void;
 
 function useLearnerForm(learnerQuery: UseQueryResult<LearnerProfile>) {
   const saved = useMemo(
@@ -83,7 +84,7 @@ function useCoreSubjectEdits(
 
 /** A learner's record and the form that edits it; ``onSaved`` runs once a change is stored. */
 export function useLearnerDetail(learnerId: string, onSaved?: () => void) {
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<null | string>(null);
   const learnerQuery = useQuery(learnerRecordQuery(learnerId));
   const form = useLearnerForm(learnerQuery);
   const choices = useWatchedChoices(form);

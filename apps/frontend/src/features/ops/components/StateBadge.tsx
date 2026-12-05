@@ -1,6 +1,6 @@
 import { Badge } from "@/shared/components/ui/badge";
 
-const VARIANT: Record<string, "success" | "destructive" | "default" | "secondary"> = {
+const VARIANT: Record<string, "default" | "destructive" | "secondary" | "success"> = {
   succeeded: "success",
   failed: "destructive",
   queued: "default",

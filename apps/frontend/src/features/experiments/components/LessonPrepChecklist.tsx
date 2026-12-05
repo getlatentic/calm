@@ -6,7 +6,7 @@ import { ExperimentSummary } from "../lib/experiments";
 import { numbered } from "../lib/journeyDeck";
 import { buildLessonPrepSteps, LessonPrepStatus, StudentNoteProgress } from "../services/lessonPrep";
 
-const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labelClass: string }> = {
+const STATUS_STYLE: Record<LessonPrepStatus, { label: string; labelClass: string; ring: string; }> = {
   done: { ring: "border-success bg-success/10 text-success", label: "Done", labelClass: "text-success" },
   current: { ring: "border-primary bg-accent text-primary", label: "Now", labelClass: "text-primary" },
   auto: { ring: "border-border bg-card text-muted-foreground", label: "Preparing…", labelClass: "text-muted-foreground" },
@@ -15,7 +15,7 @@ const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labe
 
 type Step = ReturnType<typeof buildLessonPrepSteps>[number];
 
-function StepNumber({ step, number }: { step: Step; number: number }) {
+function StepNumber({ step, number }: { number: number; step: Step; }) {
   const marker = step.status === "done" ? "✓" : number;
   return (
     <span
@@ -48,16 +48,16 @@ function StepDetail({ children }: { children: ReactNode }) {
 
 function OpenStepLink({ href }: { href: string }) {
   return (
-    <Link href={href} className="mt-1 inline-block text-xs font-semibold text-primary hover:underline">
+    <Link className="mt-1 inline-block text-xs font-semibold text-primary hover:underline" href={href}>
       Open this step →
     </Link>
   );
 }
 
-function StepRow({ step, number }: { step: Step; number: number }) {
+function StepRow({ step, number }: { number: number; step: Step; }) {
   return (
     <li className="flex gap-3">
-      <StepNumber step={step} number={number} />
+      <StepNumber number={number} step={step} />
       <StepBody>
         <StepHeading step={step} />
         <StepDetail>{step.detail}</StepDetail>
@@ -81,16 +81,16 @@ export function LessonPrepChecklist({
   studentNotes = { made: 0, awaiting: 0 },
   assessment = { ready: false, sent: false },
 }: {
+  assessment?: { ready: boolean; sent: boolean };
   experiment: ExperimentSummary;
   studentNotes?: StudentNoteProgress;
-  assessment?: { ready: boolean; sent: boolean };
 }) {
   const steps = buildLessonPrepSteps(experiment, studentNotes, assessment);
 
   return (
     <ol className="space-y-3">
       {numbered(steps).map(({ item, number }) => (
-        <StepRow key={item.title} step={item} number={number} />
+        <StepRow key={item.title} number={number} step={item} />
       ))}
     </ol>
   );

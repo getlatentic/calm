@@ -4,10 +4,11 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { useSetExperimentSandbox } from "../../hooks/useExperiments";
 import type { WorkflowSnapshot } from "../../lib/workflow";
 import type { Stream, StreamStatus } from "../experimentOverview";
-import { resolveNextAction, type NextActionView } from "../nextActionView";
+
+import { useSetExperimentSandbox } from "../../hooks/useExperiments";
+import { type NextActionView, resolveNextAction } from "../nextActionView";
 import { Panel } from "./Panel";
 import { MutedText, TextLink } from "./Text";
 
@@ -35,7 +36,7 @@ export function DetailSections({ children }: { children: ReactNode }) {
   return <div className="mt-6 space-y-8">{children}</div>;
 }
 
-type Signal = { key: string; value: string; title?: string };
+type Signal = { key: string; title?: string; value: string; };
 
 /** The signals, each marked with whether a dot follows it: every one but the last. */
 function withSeparators(signals: Signal[]) {
@@ -48,8 +49,8 @@ export function SetupSignals({
   signals,
   lastActivity,
 }: {
-  signals: Signal[];
   lastActivity: string | undefined;
+  signals: Signal[];
 }) {
   const separated = withSeparators(signals);
   const activityLabel = lastActivity ? `Last activity ${lastActivity}` : "No activity yet";
@@ -57,7 +58,7 @@ export function SetupSignals({
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-2 text-xs text-muted-foreground">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         {separated.map((signal) => (
-          <span key={signal.key} title={signal.title} className="text-foreground">
+          <span key={signal.key} className="text-foreground" title={signal.title}>
             {signal.value}
             {signal.hasSeparator && <span className="ml-4 text-muted-foreground">·</span>}
           </span>
@@ -71,8 +72,8 @@ export function SetupSignals({
 function StreamCard({ stream }: { stream: Stream }) {
   return (
     <Link
-      href={stream.href}
       className={`flex min-w-0 flex-col gap-2 border px-3 py-2 transition hover:bg-muted ${STREAM_STYLE[stream.status]}`}
+      href={stream.href}
     >
       <header className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-semibold uppercase tracking-[0.16em] text-primary">{stream.letter}</span>
@@ -100,7 +101,7 @@ export function StreamGrid({ streams }: { streams: Stream[] }) {
   );
 }
 
-type NextStepProps = { next: Extract<NextActionView, { kind: "pending" }>["next"]; base: string };
+type NextStepProps = { base: string; next: Extract<NextActionView, { kind: "pending" }>["next"]; };
 
 /** The suggested next action with a link to it, or a line saying there is none. */
 function NextStep({ next, base }: NextStepProps) {
@@ -110,7 +111,7 @@ function NextStep({ next, base }: NextStepProps) {
     <p className="text-sm text-foreground">
       <span className="font-semibold text-primary">Next:</span> {next.label}
       {href && (
-        <TextLink href={href} className="ml-2">
+        <TextLink className="ml-2" href={href}>
           open →
         </TextLink>
       )}
@@ -137,12 +138,10 @@ export function NextActionBanner({
   snapshot,
 }: {
   base: string;
-  snapshot: WorkflowSnapshot | undefined;
+  snapshot: undefined | WorkflowSnapshot;
 }) {
   const view = resolveNextAction(snapshot);
   switch (view.kind) {
-    case "hidden":
-      return null;
     case "allClear":
       return (
         <Panel className="flex flex-wrap items-baseline gap-2">
@@ -151,10 +150,12 @@ export function NextActionBanner({
           </p>
         </Panel>
       );
+    case "hidden":
+      return null;
     case "pending":
       return (
         <Panel className="flex flex-wrap items-baseline justify-between gap-3">
-          <NextStep next={view.next} base={base} />
+          <NextStep base={base} next={view.next} />
           <AttentionNote count={view.attentionCount} />
         </Panel>
       );
@@ -175,8 +176,8 @@ export function SandboxToggle({
   return (
     <label className="flex cursor-pointer items-start gap-2 text-sm">
       <Checkbox
-        className="mt-0.5"
         checked={isSandbox}
+        className="mt-0.5"
         disabled={mutation.isPending}
         onCheckedChange={(checked) => mutation.mutate(checked)}
       />
@@ -217,7 +218,7 @@ export function ExperimentNotFound() {
       <Panel>
         <h1 className="text-2xl font-semibold text-foreground">Experiment not found</h1>
         <MutedText className="mt-2">We could not load the requested experiment baseline.</MutedText>
-        <TextLink href="/research" className="mt-4 inline-flex">
+        <TextLink className="mt-4 inline-flex" href="/research">
           Back to studies
         </TextLink>
       </Panel>

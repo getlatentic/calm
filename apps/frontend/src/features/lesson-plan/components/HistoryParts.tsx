@@ -8,9 +8,9 @@ export function HistoryLine({
   facts,
   children,
 }: {
-  title: string;
-  facts: string;
   children: ReactNode;
+  facts: string;
+  title: string;
 }) {
   return (
     <RuledItem className="flex items-center gap-4 px-4 py-3">

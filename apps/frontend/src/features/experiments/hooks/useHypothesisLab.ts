@@ -1,11 +1,13 @@
+import type { GenerationPanelProps } from "../components/generation/types";
 import type {
   ExperimentConditionRun,
   ExperimentDetail,
   ExperimentExecution,
   Hypothesis,
 } from "../lib/experiments";
+
 import { failedConditionCodes } from "../lib/conditionRuns";
-import { type ConditionsView, type Lane, conditionsViewOf, executionsOf, laneOf } from "../lib/hypothesisLab";
+import { type ConditionsView, conditionsViewOf, executionsOf, type Lane, laneOf } from "../lib/hypothesisLab";
 import { useDownloadPackPdf } from "./useDownloadLessonPlanPdf";
 import {
   useExperiment,
@@ -16,32 +18,31 @@ import {
   useUpdateExperimentFocalLearners,
 } from "./useExperiments";
 import { useSyntheticProgress } from "./useSyntheticProgress";
-import type { GenerationPanelProps } from "../components/generation/types";
 
 export type HypothesisLab =
-  | { kind: "loading" }
-  | { kind: "missing" }
   | {
-      kind: "ready";
-      experiment: ExperimentDetail;
       baseHref: string;
-      lane: Lane;
       conditions: ConditionsView;
       executions: ExperimentExecution[];
-      latest: ExperimentExecution | null;
-      generation: GenerationPanelProps;
+      experiment: ExperimentDetail;
       focal: {
-        selectedLearnerIds: string[];
         isSaving: boolean;
         save: (learnerIds: string[]) => Promise<void>;
+        selectedLearnerIds: string[];
       };
-      retry: { retryingCode: string | null; retry: (code: string) => void };
-      packs: { exportingArtefactId: string | null; exportPack: (artefactId: string) => void };
-    };
+      generation: GenerationPanelProps;
+      kind: "ready";
+      lane: Lane;
+      latest: ExperimentExecution | null;
+      packs: { exportingArtefactId: null | string; exportPack: (artefactId: string) => void };
+      retry: { retry: (code: string) => void; retryingCode: null | string; };
+    }
+  | { kind: "loading" }
+  | { kind: "missing" };
 
 type ReadyLab = Extract<HypothesisLab, { kind: "ready" }>;
 
-type LabActions = Pick<ReadyLab, "retry" | "packs"> & {
+type LabActions = Pick<ReadyLab, "packs" | "retry"> & {
   focal: Omit<ReadyLab["focal"], "selectedLearnerIds">;
   generation: (conditionRuns: ExperimentConditionRun[], experiment: ExperimentDetail) => GenerationPanelProps;
 };

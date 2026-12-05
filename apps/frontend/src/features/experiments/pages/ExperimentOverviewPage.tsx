@@ -1,5 +1,5 @@
-import { assertNever } from "@/shared/lib/assertNever";
 import { Section } from "@/shared/components/ui/Section";
+import { assertNever } from "@/shared/lib/assertNever";
 import { formatRelativeTime } from "@/shared/utils/relativeTime";
 
 import { ConcludedRecordCard } from "../components/ConcludedRecordCard";
@@ -16,7 +16,7 @@ import {
   SetupSignals,
   StreamGrid,
 } from "./parts/OverviewParts";
-import { useExperimentOverview, type ExperimentOverview } from "./useExperimentOverview";
+import { type ExperimentOverview, useExperimentOverview } from "./useExperimentOverview";
 
 type ReadyOverview = Extract<ExperimentOverview, { kind: "ready" }>;
 
@@ -32,18 +32,18 @@ function ReadyExperimentOverview({ overview }: { overview: ReadyOverview }) {
     <OverviewLayout>
       {isLive && (
         <SetupSignals
-          signals={setupSignals(experiment)}
           lastActivity={formatRelativeTime(lastActivityIso(experiment))}
+          signals={setupSignals(experiment)}
         />
       )}
 
-      {isEnded && <ConcludedRecordCard experiment={experiment} base={base} />}
+      {isEnded && <ConcludedRecordCard base={base} experiment={experiment} />}
 
       {isLive && (
         <>
           <NextActionBanner base={base} snapshot={snapshot} />
           <StreamGrid streams={evaluationStreams(experiment, stats, base)} />
-          <WorkflowChecklist phases={phases} summary={summary} base={base} />
+          <WorkflowChecklist base={base} phases={phases} summary={summary} />
         </>
       )}
 

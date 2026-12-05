@@ -1,27 +1,28 @@
-import { apiFetch } from "@/shared/api/client";
 import { ContentBlock } from "@calm/react";
+
+import { apiFetch } from "@/shared/api/client";
 
 /** One objective the lesson plan set for the lesson. */
 export type ReviewLessonObjective = {
-  lesson_objective_id?: string | null;
-  objective_text?: string | null;
+  lesson_objective_id?: null | string;
+  objective_text?: null | string;
 };
 
 /** One authored teaching step (intro / core / evaluation) with its content blocks. */
 export type ReviewLessonStep = {
-  title?: string | null;
-  step_role?: string | null;
-  step_kind?: string | null;
-  lesson_objective_id?: string | null;
   blocks: ContentBlock[];
+  lesson_objective_id?: null | string;
+  step_kind?: null | string;
+  step_role?: null | string;
+  title?: null | string;
 };
 
 /** The authored lesson plan, as needed to compare against the generated revision note. */
 export type ReviewLessonPlan = {
-  topic?: string | null;
-  subtopic?: string | null;
   lesson_plan_objectives: ReviewLessonObjective[];
   steps: ReviewLessonStep[];
+  subtopic?: null | string;
+  topic?: null | string;
 };
 
 type LessonPlanResponse = { session_plan: ReviewLessonPlan };

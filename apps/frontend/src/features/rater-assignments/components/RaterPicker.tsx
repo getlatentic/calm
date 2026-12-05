@@ -2,11 +2,11 @@ import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { OptionSelect } from "@/shared/components/ui/option-select";
-
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { resolveRaterPickerMode } from "../lib/assignmentViews";
 import type { AssignedRater, RaterOption } from "../types";
+
+import { resolveRaterPickerMode } from "../lib/assignmentViews";
 import { Hint, PickerRow } from "./AssignmentParts";
 
 export const RATER_SELECT_CLASS = "w-auto min-w-48";
@@ -33,27 +33,27 @@ export function RaterSelect({
   disabled,
   onChange,
 }: {
-  options: RaterOption[];
-  value: string | null;
   disabled?: boolean;
   onChange: (raterId: string) => void;
+  options: RaterOption[];
+  value: null | string;
 }) {
   return (
     <OptionSelect
       {...RATER_SELECT}
       disabled={disabled}
-      onValueChange={onChange}
       options={raterOptions(options)}
       value={value}
+      onValueChange={onChange}
     />
   );
 }
 
 type RaterPickerProps = {
-  options: RaterOption[];
   disabled: boolean;
-  pending: boolean;
   onAssign: (raterId: string) => void;
+  options: RaterOption[];
+  pending: boolean;
 };
 
 /** A select plus an assign button. Selection stays local so submitting can clear it. */
@@ -70,9 +70,9 @@ function RaterSelectRow({ options, pending, onAssign }: Omit<RaterPickerProps, "
   return (
     <PickerRow>
       <RaterSelect
+        disabled={pending}
         options={options}
         value={selectedValue}
-        disabled={pending}
         onChange={setSelected}
       />
       <Button

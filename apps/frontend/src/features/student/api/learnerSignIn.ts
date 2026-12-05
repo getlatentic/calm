@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/client";
 
-export type LearnerSignedIn = { session_token: string; must_change: boolean };
+export type LearnerSignedIn = { must_change: boolean; session_token: string; };
 
 export const signInLearner = (username: string, password: string) =>
   apiFetch<LearnerSignedIn>("/auth/learner", {

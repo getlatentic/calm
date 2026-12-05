@@ -6,15 +6,16 @@ import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { WorkspacePlugins } from "./api";
+
 import { pluginRowFacts, type PluginRowFacts } from "./pluginsModel";
 import { useWorkspacePlugins } from "./useWorkspaces";
-import { resolvePluginsView } from "./workspaceViews";
 import { BoxedList, ItemDetail, ItemName, ListRow, RowText, Stack, StatusLabel } from "./WorkspaceParts";
+import { resolvePluginsView } from "./workspaceViews";
 
 type Change = ReturnType<typeof useWorkspacePlugins>["change"];
 
 /** The owner's add or remove button, or a plain status for everyone else. */
-function PluginAction({ row, canChange, onToggle }: { row: PluginRowFacts; canChange: boolean; onToggle: () => void }) {
+function PluginAction({ row, canChange, onToggle }: { canChange: boolean; onToggle: () => void; row: PluginRowFacts; }) {
   if (!canChange) return <StatusLabel>{row.statusLabel}</StatusLabel>;
   const action = {
     size: "sm",
@@ -27,7 +28,7 @@ function PluginAction({ row, canChange, onToggle }: { row: PluginRowFacts; canCh
   return <Button {...action}>{row.actionLabel}</Button>;
 }
 
-function PluginRows({ list, change }: { list: WorkspacePlugins; change: Change }) {
+function PluginRows({ list, change }: { change: Change; list: WorkspacePlugins; }) {
   const changingFolder = change.isPending ? change.variables.folder : null;
 
   return (
@@ -42,8 +43,8 @@ function PluginRows({ list, change }: { list: WorkspacePlugins; change: Change }
                 <ItemDetail>{row.description}</ItemDetail>
               </RowText>
               <PluginAction
-                row={row}
                 canChange={list.can_change}
+                row={row}
                 onToggle={() => change.mutate({ folder: row.folder, add: row.addOnToggle })}
               />
             </ListRow>
@@ -51,7 +52,7 @@ function PluginRows({ list, change }: { list: WorkspacePlugins; change: Change }
         })}
       </BoxedList>
       {change.isError && (
-        <ErrorMessage size="xs" alert>
+        <ErrorMessage alert size="xs">
           {errorDetail(change.error, "The plugin could not be changed.")}
         </ErrorMessage>
       )}
@@ -60,17 +61,17 @@ function PluginRows({ list, change }: { list: WorkspacePlugins; change: Change }
 }
 
 /** The library plugins of a workspace; its owner adds and removes them for every class in it. */
-export function WorkspacePluginList({ workspaceId }: { workspaceId: string }): ReactElement | null {
+export function WorkspacePluginList({ workspaceId }: { workspaceId: string }): null | ReactElement {
   const { plugins, isError, change } = useWorkspacePlugins(workspaceId);
   const view = resolvePluginsView({ isError, plugins });
   switch (view.kind) {
+    case "empty":
+    case "loading":
+      return null;
     case "failed":
       return <ErrorMessage alert>The plugins did not load. Refresh to try again.</ErrorMessage>;
-    case "loading":
-    case "empty":
-      return null;
     case "plugins":
-      return <PluginRows list={view.list} change={change} />;
+      return <PluginRows change={change} list={view.list} />;
     default:
       return assertNever(view);
   }

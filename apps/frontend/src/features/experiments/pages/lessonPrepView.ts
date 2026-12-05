@@ -1,15 +1,16 @@
 import type { ExperimentSummary } from "../lib/experiments";
+
 import { lessonHeading, type LessonHeading } from "../lib/lessonHeading";
 
 export type LessonPrepView =
-  | { kind: "loading" }
   | {
-      kind: "ready";
+      /** The plan whose lesson note card is shown; null until the teacher has accepted the plan. */
+      contentPlanVersionId: null | string;
       experiment: ExperimentSummary;
       heading: LessonHeading;
-      /** The plan whose lesson note card is shown; null until the teacher has accepted the plan. */
-      contentPlanVersionId: string | null;
-    };
+      kind: "ready";
+    }
+  | { kind: "loading" };
 
 /** What the lesson preparation page shows: a placeholder, or the lesson's checklist and cards. */
 export function lessonPrepView(

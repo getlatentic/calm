@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, type QueryKey, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { Page } from "./page";
@@ -15,13 +15,13 @@ export function usePagedQuery<Result extends Page<unknown>>({
   refetchInterval,
   enabled = true,
 }: {
-  queryKey: QueryKey;
-  /** The filters the list is narrowed by; a change returns to page 1. */
-  filters: readonly unknown[];
-  fetchPage: (page: number) => Promise<Result>;
-  refetchInterval?: number;
   /** False holds the request until what it needs is known. */
   enabled?: boolean;
+  fetchPage: (page: number) => Promise<Result>;
+  /** The filters the list is narrowed by; a change returns to page 1. */
+  filters: readonly unknown[];
+  queryKey: QueryKey;
+  refetchInterval?: number;
 }) {
   const filterKey = JSON.stringify(filters);
   const [page, setPage] = useState(1);

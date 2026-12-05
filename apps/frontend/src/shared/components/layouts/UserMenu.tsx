@@ -1,6 +1,7 @@
 import { LogOutIcon } from "lucide-react";
 
 import type { AuthMe } from "@/shared/api/auth";
+
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -36,18 +37,18 @@ export function UserMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" aria-label={`Account menu — ${displayName}`} className="rounded-full" />}
+        render={<Button aria-label={`Account menu — ${displayName}`} className="rounded-full" size="icon" variant="ghost" />}
       >
         <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
           {initials}
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="end" className="min-w-56">
+      <DropdownMenuContent align="end" className="min-w-56" side="bottom">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
             <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
             {hasSubline && <span className="truncate text-xs text-muted-foreground">{subline}</span>}
-            <Badge variant="outline" className="mt-1">
+            <Badge className="mt-1" variant="outline">
               {actor.role}
             </Badge>
           </DropdownMenuLabel>

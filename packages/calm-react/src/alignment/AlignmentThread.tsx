@@ -7,9 +7,9 @@ import { ApprovedMark, ObjectiveChip, StackedLink, StageCard, StageItem, StageKi
 const OBJECTIVE = "Convert improper fractions to mixed fractions and vice versa";
 
 type Stage = {
-  kind: string;
-  item: string;
   approved: boolean;
+  item: string;
+  kind: string;
 }
 
 const STAGES: Stage[] = [

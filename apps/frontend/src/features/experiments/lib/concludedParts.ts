@@ -1,21 +1,21 @@
 import type { ConcludedRecord } from "./concludedRecord";
 
-export type Count = { value: number; unit: string };
+export type Count = { unit: string; value: number; };
 
-type RatingsTally = { scores: number; judgements: number } | undefined;
+type RatingsTally = undefined | { judgements: number; scores: number; };
 
 export type ConcludedParts = {
   classNotes: {
+    detail: string;
     notes: Count;
     ratings: Count | null;
-    detail: string;
     showResults: boolean;
   };
   learnerNotes: {
-    notes: Count;
-    ratings: Count | null;
     detail: string;
     hasLearners: boolean;
+    notes: Count;
+    ratings: Count | null;
     showResults: boolean;
   };
 };

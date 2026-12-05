@@ -1,12 +1,13 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 import { Textarea } from "@/shared/components/ui/textarea";
 
+import type { ExpertSources } from "../types";
+
 import { sourcesHint } from "../createMaterialView";
 import { EXPERT_SOURCES } from "../status";
-import type { ExpertSources } from "../types";
 
 function SourcesRow({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{children}</div>;
@@ -22,22 +23,22 @@ export function SourcesChoice({
   onChange,
   noteApproved,
 }: {
-  value: ExpertSources;
-  onChange: (sources: ExpertSources) => void;
   noteApproved: boolean;
+  onChange: (sources: ExpertSources) => void;
+  value: ExpertSources;
 }) {
   const labelId = useId();
   return (
     <SourcesRow>
-      <Label id={labelId} className="text-xs font-normal text-muted-foreground">
+      <Label className="text-xs font-normal text-muted-foreground" id={labelId}>
         Grounded in
       </Label>
       <OptionSelect
         aria-labelledby={labelId}
+        className="w-auto text-xs"
         options={EXPERT_SOURCES}
         value={value}
         onValueChange={(next) => onChange(next as ExpertSources)}
-        className="w-auto text-xs"
       />
       <SourcesHint>{sourcesHint(value, noteApproved)}</SourcesHint>
     </SourcesRow>
@@ -51,7 +52,7 @@ const INSTRUCTIONS_FIELD = {
 };
 
 /** A box for what the teacher wants from the agent, in her own words. */
-export function InstructionsBox({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+export function InstructionsBox({ value, onChange }: { onChange: (text: string) => void; value: string; }) {
   return (
     <Label className="block space-y-1 text-xs font-normal text-muted-foreground">
       Tell the agent what you want

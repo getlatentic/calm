@@ -21,9 +21,9 @@ export function Suggestions({ items, onPick }: { items: { id: string; label: str
       {items.map((item) => (
         <button
           key={item.id}
+          className="rounded-full border border-line-2 bg-surface px-3 py-1.5 text-[13px] text-ink transition-colors hover:border-accent focus-visible:ring-3 focus-visible:ring-accent/50 focus-visible:outline-none"
           type="button"
           onClick={() => onPick(item.id)}
-          className="rounded-full border border-line-2 bg-surface px-3 py-1.5 text-[13px] text-ink transition-colors hover:border-accent focus-visible:ring-3 focus-visible:ring-accent/50 focus-visible:outline-none"
         >
           {item.label}
         </button>

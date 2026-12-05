@@ -1,7 +1,7 @@
-import { ErrorText } from "@/shared/components/ui/Text";
 import { ChatComposer } from "@/shared/components/chat/ChatComposer";
+import { ErrorText } from "@/shared/components/ui/Text";
 
-import { useLessonComposer, type Attachments, type Sending } from "../hooks/useLessonComposer";
+import { type Attachments, type Sending, useLessonComposer } from "../hooks/useLessonComposer";
 import { AttachMenu } from "./AttachMenu";
 import { ChangingChip, ComposerLayout } from "./ComposerParts";
 
@@ -15,8 +15,8 @@ export function LessonComposer({ attachments, sending }: { attachments: Attachme
       {sending.refused && <ErrorText size="xs">The message was refused. Try again.</ErrorText>}
       <ChatComposer
         {...composer.boxProps}
+        leading={<AttachMenu attached={attached} materials={materials} onToggle={onToggle} />}
         testId="lesson-message"
-        leading={<AttachMenu materials={materials} attached={attached} onToggle={onToggle} />}
       />
     </ComposerLayout>
   );

@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 
-import { weekRows, type WeekRow } from "@/features/class-landing/lib/weeks";
+import { type WeekRow, weekRows } from "@/features/class-landing/lib/weeks";
 import { findContent } from "@/features/content/api/content";
 import { useContentTypes } from "@/features/content/hooks/useContent";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
@@ -10,22 +10,22 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { useLessonReviews } from "@/features/teaching-workspace/hooks/useLessonReviews";
 import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWorkspaceLessons";
 
-import { homeIdeas, weekNow, type Idea, type MaterialType } from "../lib/homeIdeas";
 import { approvedLessonsOf, approvedVersionsOf, draftedLessonsOf, workspaceFacts } from "../lib/classHomeFacts";
-import { waitingItems, type WaitingItem } from "../lib/waitingItems";
+import { homeIdeas, type Idea, type MaterialType, weekNow } from "../lib/homeIdeas";
+import { type WaitingItem, waitingItems } from "../lib/waitingItems";
 
 export type ClassHome = {
-  isLoading: boolean;
   classLabel: string;
-  term: string | null;
-  weeks: WeekRow[];
-  /** The week the teacher is teaching: the current one by date, or else the one they are up to. */
-  teachingWeek: WeekRow | null;
+  ideas: Idea[];
+  isLoading: boolean;
   materials: MaterialType[];
   /** Where the class's name, grade, subject and term are changed. */
-  settingsHref: string | null;
-  ideas: Idea[];
+  settingsHref: null | string;
+  /** The week the teacher is teaching: the current one by date, or else the one they are up to. */
+  teachingWeek: null | WeekRow;
+  term: null | string;
   waiting: WaitingItem[];
+  weeks: WeekRow[];
 };
 
 /** The material types already made for each of the given lessons, looked up by their approved plan version. */

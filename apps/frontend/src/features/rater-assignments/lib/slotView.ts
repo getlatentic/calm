@@ -1,9 +1,9 @@
 import type { AuditAssignmentSlot, H2AssignmentSlot } from "../types";
 
-export type AuditRole = "rater" | "adjudicator";
+export type AuditRole = "adjudicator" | "rater";
 
 /** What assigning a rater to the whole experiment did, in one line. */
-export type BundleResult = { h1_assigned: number; h2_assigned: number; audit_assigned: number };
+export type BundleResult = { audit_assigned: number; h1_assigned: number; h2_assigned: number; };
 
 export function bundleSummary(result: BundleResult): string {
   const lesson = result.h1_assigned ? "✓" : "—";
@@ -12,15 +12,15 @@ export function bundleSummary(result: BundleResult): string {
   return `Assigned — lesson ${lesson} · ${result.h2_assigned} focal case${plural}${audit}`;
 }
 
-export const ratersCount = (slot: { raters: unknown[]; capacity: number }) =>
+export const ratersCount = (slot: { capacity: number; raters: unknown[]; }) =>
   `${slot.raters.length} / ${slot.capacity} raters`;
 
-export const isAtCapacity = (slot: { raters: unknown[]; capacity: number }) => slot.raters.length >= slot.capacity;
+export const isAtCapacity = (slot: { capacity: number; raters: unknown[]; }) => slot.raters.length >= slot.capacity;
 
 /** The learner's name when the study knows it, otherwise their id. */
 export const learnerName = (slot: H2AssignmentSlot) => slot.student_full_name ?? slot.student_id;
 
-export const lessonHeading = (lessonTitle: string | null) => `H1 · ${lessonTitle ?? "Lesson"}`;
+export const lessonHeading = (lessonTitle: null | string) => `H1 · ${lessonTitle ?? "Lesson"}`;
 
 export const auditCount = (slot: AuditAssignmentSlot) =>
   `${slot.raters.length} / ${slot.capacity} raters · ${slot.adjudicators.length} / ${slot.adjudicator_capacity} adjudicator`;

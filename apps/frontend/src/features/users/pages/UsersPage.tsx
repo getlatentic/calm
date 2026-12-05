@@ -1,26 +1,27 @@
 import { useState } from "react";
 
-import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { tableView } from "@/shared/components/data-table/tableView";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
+import type { UserSummary } from "../types";
+
 import { ChangeRoleDialog } from "../components/ChangeRoleDialog";
-import { PageTop } from "../components/UserFormParts";
 import { userColumns } from "../components/userColumns";
+import { PageTop } from "../components/UserFormParts";
 import { ALL_ROLES, useUserList } from "../hooks/useUsers";
 import { experimentFilterValue, experimentFromOption, experimentOptions, showExperimentFilter } from "../services/userView";
-import type { UserSummary } from "../types";
 import { CreateUserForm } from "./CreateUserForm";
 
-const ROLE_FILTERS: readonly { value: string; label: string }[] = [
+const ROLE_FILTERS: readonly { label: string; value: string; }[] = [
   { value: ALL_ROLES, label: "All roles" },
   { value: "research_manager", label: "Researchers" },
   { value: "teacher", label: "Teachers" },
@@ -37,7 +38,7 @@ const ROLE_TOGGLE = {
   className: "flex-wrap",
 } as const;
 
-function RoleFilter({ value, onChange }: { value: string; onChange: (role: string) => void }) {
+function RoleFilter({ value, onChange }: { onChange: (role: string) => void; value: string; }) {
   const choose = (next: string[]) => onChange(next[0] ?? ALL_ROLES);
   return (
     <ToggleGroup {...ROLE_TOGGLE} value={[value]} onValueChange={choose}>
@@ -57,7 +58,7 @@ const EXPERIMENT_SELECT = {
 } as const;
 
 /** Narrows the student list to one experiment's participants. */
-function ExperimentFilter({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+function ExperimentFilter({ value, onChange }: { onChange: (next: string) => void; value: string; }) {
   const { data: experiments, isLoading } = useExperiments({});
   const options = experimentOptions(experiments ?? []);
   const choose = (next: string) => onChange(experimentFromOption(next));
@@ -65,9 +66,9 @@ function ExperimentFilter({ value, onChange }: { value: string; onChange: (next:
     <OptionSelect
       {...EXPERIMENT_SELECT}
       disabled={isLoading}
-      onValueChange={choose}
       options={options}
       value={experimentFilterValue(value)}
+      onValueChange={choose}
     />
   );
 }
@@ -76,7 +77,7 @@ function ExperimentFilter({ value, onChange }: { value: string; onChange: (next:
 export function UsersPage() {
   const { data: me } = useAuthMe();
   const [creating, setCreating] = useState(false);
-  const [changingRole, setChangingRole] = useState<UserSummary | null>(null);
+  const [changingRole, setChangingRole] = useState<null | UserSummary>(null);
   const users = useUserList();
   const teacherId = me?.teacher_id ?? null;
   const total = users.query.data?.total ?? 0;
@@ -94,11 +95,11 @@ export function UsersPage() {
       header={
         <PageTop>
           <PageHeader
-            title="Users"
-            lede="Every account. Change a staff member's role here; raters and students keep theirs."
             action={<Button onClick={toggleCreating}>{addLabel}</Button>}
+            lede="Every account. Change a staff member's role here; raters and students keep theirs."
+            title="Users"
           />
-          {creating && <CreateUserForm onSuccess={closeForm} onCancel={closeForm} />}
+          {creating && <CreateUserForm onCancel={closeForm} onSuccess={closeForm} />}
         </PageTop>
       }
       toolbar={
@@ -109,10 +110,10 @@ export function UsersPage() {
       }
     >
       <DataTable
-        label="Users"
         columns={userColumns(teacherId, setChangingRole)}
-        view={view}
         getRowId={(user) => user.id}
+        label="Users"
+        view={view}
       />
       <DataTablePager page={users.page} pageSize={PAGE_SIZE} total={total} onPage={users.setPage} />
       <ChangeRoleDialog user={changingRole} onClose={() => setChangingRole(null)} />

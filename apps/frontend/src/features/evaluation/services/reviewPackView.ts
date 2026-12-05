@@ -1,11 +1,11 @@
 import type { EvaluationReviewPackManifest, EvaluationReviewPackStep } from "../types";
 
 export type ReviewPackView = {
+  hasMisconceptions: boolean;
   heading: string;
   meta: string;
-  showNavigator: boolean;
   misconceptions: string[];
-  hasMisconceptions: boolean;
+  showNavigator: boolean;
 };
 
 export function reviewPackView(manifest: EvaluationReviewPackManifest, showStepNavigator: boolean): ReviewPackView {

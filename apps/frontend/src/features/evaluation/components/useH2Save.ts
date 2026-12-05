@@ -9,19 +9,19 @@ import { completion, H2Candidate } from "./h2Progress";
 import { useSavedRating } from "./useSavedRating";
 
 type UseH2SaveArgs = {
-  detail: H2PacketDetail;
-  candidates: H2Candidate[];
-  form: UseFormReturn<H2RubricFormValues>;
-  saved: ReturnType<typeof useSavedRating>;
   accumulated: H2CandidateDrafts;
+  candidates: H2Candidate[];
+  commitDrafts: (drafts: H2CandidateDrafts) => void;
   /** The accumulated drafts with the mounted section's live edits folded in. */
   currentDrafts: () => H2CandidateDrafts;
-  commitDrafts: (drafts: H2CandidateDrafts) => void;
+  detail: H2PacketDetail;
+  form: UseFormReturn<H2RubricFormValues>;
   nextPacketHref?: string;
   onSubmit: (payload: {
     candidate_section_scores: H2CandidateScoresSaveRequest[];
     notes?: EvaluationNoteFields | null;
   }) => Promise<void>;
+  saved: ReturnType<typeof useSavedRating>;
 };
 
 /** The form's submit handler: sends every section's scores, then records the save. */

@@ -1,11 +1,11 @@
-export type StudentNotes = { made: number; awaiting: number };
+export type StudentNotes = { awaiting: number; made: number; };
 export type AssessmentState = { ready: boolean; sent: boolean };
 
-type AssessmentRow = { plan_version_id: string; has_assessment: boolean; released: boolean };
+type AssessmentRow = { has_assessment: boolean; plan_version_id: string; released: boolean };
 
 /** How many of a lesson's student notes are made, and how many still wait on the teacher. */
 export function studentNotesFor(
-  planVersionId: string | null,
+  planVersionId: null | string,
   made: ReadonlyMap<string, number> | undefined,
   pending: readonly { plan_version_id: string }[],
 ): StudentNotes {
@@ -18,7 +18,7 @@ export function studentNotesFor(
 
 /** Whether a lesson's assessment is made and whether it has been sent to the class. */
 export function assessmentFor(
-  planVersionId: string | null,
+  planVersionId: null | string,
   rows: readonly AssessmentRow[],
 ): AssessmentState {
   const row = rows.find((candidate) => candidate.plan_version_id === planVersionId);

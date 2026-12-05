@@ -4,20 +4,20 @@ import type { ClassifiedSample } from "./gaze";
  * One slot of the readout: on the content, away from it, away because no face was in view, on a
  * neutral region, nothing to judge, or before tracking began.
  */
-export type GazeSlot = "on" | "away" | "noface" | "neutral" | "unknown" | "none";
+export type GazeSlot = "away" | "neutral" | "noface" | "none" | "on" | "unknown";
 
 /** How far back the readout reaches, and how many slots it shows. */
 export const TRAIL_SPAN_MS = 30_000;
 export const TRAIL_SLOTS = 30;
 
-type SlotCount = { on: number; away: number; noFace: number; neutral: number };
+type SlotCount = { away: number; neutral: number; noFace: number; on: number; };
 
 /** The window `gazeTrail` reads: its end, its length, how many slots it has, and when tracking began. */
 export type TrailWindow = {
   nowMs: number;
-  spanMs: number;
-  slots: number;
   sinceMs?: number;
+  slots: number;
+  spanMs: number;
 };
 
 function countedKeys(sample: ClassifiedSample): (keyof SlotCount)[] {
@@ -50,7 +50,7 @@ export function gazeTrail(samples: readonly ClassifiedSample[], { nowMs, spanMs,
   return counts.map((slot, index) => slotFor(slot, nowMs - spanMs + (index + 1) * size, sinceMs));
 }
 
-export function sameTrail(a: readonly GazeSlot[] | null, b: readonly GazeSlot[] | null): boolean {
+export function sameTrail(a: null | readonly GazeSlot[], b: null | readonly GazeSlot[]): boolean {
   if (a === null || b === null) return a === b;
   return a.length === b.length && a.every((slot, index) => slot === b[index]);
 }

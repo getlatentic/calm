@@ -5,19 +5,19 @@ export const FEATURE_NAMES = ["outside", "lostGaze", "faceAbsent", "headTurn", "
 export type FeatureVector = number[];
 
 export type Model = {
-  weights: number[];
   bias: number;
+  weights: number[];
 }
 
 /** What a learner with no history gets: close to the built-in rule, so a cold start is cautious. */
 export const PRIOR: Model = { weights: [3, 0.5, 2.5, 1.5, 0.5, 0.5, 0], bias: -2.5 };
 
 export type LabelledWindow = {
+  /** How much the label is trusted: a random probe is unbiased, one that followed a check-in is not. */
+  weight: number;
   x: FeatureVector;
   /** 1 when the learner reported thoughts unrelated to the task, 0 when they reported being on task. */
   y: 0 | 1;
-  /** How much the label is trusted: a random probe is unbiased, one that followed a check-in is not. */
-  weight: number;
 }
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
@@ -37,10 +37,10 @@ export function featureVector(f: GazeFeatures): FeatureVector {
     f.outsideProportion,
     1 - f.validProportion,
     faceAbsence(f),
-    face !== undefined ? clamp01(face.headTurn * 2) : 0,
-    face !== undefined ? clamp01(1 - face.eyeOpenness / OPEN_EYE) : 0,
-    face !== undefined ? clamp01(face.gazeSpreadPx / SPREAD_SCALE_PX) : 0,
-    face !== undefined ? clamp01(face.blinksPerMin / BLINK_SCALE_PER_MIN) : 0,
+    face === undefined ? 0 : clamp01(face.headTurn * 2),
+    face === undefined ? 0 : clamp01(1 - face.eyeOpenness / OPEN_EYE),
+    face === undefined ? 0 : clamp01(face.gazeSpreadPx / SPREAD_SCALE_PX),
+    face === undefined ? 0 : clamp01(face.blinksPerMin / BLINK_SCALE_PER_MIN),
   ];
 }
 

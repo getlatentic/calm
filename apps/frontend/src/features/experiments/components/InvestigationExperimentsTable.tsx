@@ -1,12 +1,12 @@
-import { Link } from "@/shared/router";
+import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
 import { LINK } from "@/shared/components/ui/link-style";
-import type { StudyRatingsTally } from "@/features/study-ratings/types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { Link } from "@/shared/router";
 
 import { InvestigationExperimentRow } from "../lib/experiments";
 import { investigationTable } from "../lib/investigationExperimentRows";
 import { Note } from "./ExperimentText";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type Columns = Omit<ReturnType<typeof investigationTable>, "rows">;
 
@@ -29,11 +29,11 @@ function ExperimentsHeader({ columns }: { columns: Columns }) {
   );
 }
 
-function ExperimentRow({ row, columns }: { row: ReturnType<typeof investigationTable>["rows"][number]; columns: Columns }) {
+function ExperimentRow({ row, columns }: { columns: Columns; row: ReturnType<typeof investigationTable>["rows"][number]; }) {
   return (
     <TableRow>
       <TableCell className="align-top font-medium whitespace-normal text-foreground">
-        <Link href={`/research/experiments/${row.experimentId}`} className={LINK}>
+        <Link className={LINK} href={`/research/experiments/${row.experimentId}`}>
           {row.title}
         </Link>
         {row.isSandbox && (
@@ -76,7 +76,7 @@ export function InvestigationExperimentsTable({
         <ExperimentsHeader columns={columns} />
         <TableBody>
           {rows.map((row) => (
-            <ExperimentRow key={row.experimentId} row={row} columns={columns} />
+            <ExperimentRow key={row.experimentId} columns={columns} row={row} />
           ))}
         </TableBody>
       </Table>

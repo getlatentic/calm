@@ -1,33 +1,35 @@
+import { ChevronRightIcon, EyeIcon, HandIcon, ShieldCheckIcon, SproutIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { ChevronRightIcon, EyeIcon, HandIcon, ShieldCheckIcon, SproutIcon } from "lucide-react";
+
+import type { CameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 
 import { Button } from "@/shared/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
-import type { CameraSetup } from "@/shared/hooks/attention/useCameraSetup";
+
+import type { SetupReady } from "./setupCopy";
 
 import { DialogIcon, PromiseItem, PromiseList, RecordedGazeChoice, SummaryLine } from "./AttentionParts";
 import { CameraStep } from "./CameraStep";
 import { ConsentCheckbox } from "./ConsentCheckbox";
-import type { SetupReady } from "./setupCopy";
 import { setupView } from "./setupView";
 
 export type SetupActions = {
-  onUseCamera: () => void;
-  onRecordedGaze: () => void;
   onCalibrate: () => void;
-  onSkipCamera: () => void;
-  onRetryCamera: () => void;
-  onStart: () => void;
   onCancel: () => void;
+  onRecordedGaze: () => void;
+  onRetryCamera: () => void;
+  onSkipCamera: () => void;
+  onStart: () => void;
+  onUseCamera: () => void;
 };
 
 type SetupDialogState = {
   open: boolean;
-  setup: CameraSetup;
   /** The camera is on and calibrated, recorded gaze is chosen, or the learner chose neither. */
-  ready: SetupReady | null;
+  ready: null | SetupReady;
+  setup: CameraSetup;
 };
 
 const PROMISES = [
@@ -42,13 +44,13 @@ function HowItWorks() {
     <Collapsible>
       <CollapsibleTrigger className="group inline-flex items-center gap-1 text-[13px] font-medium text-accent-deep hover:underline">
         How it works
-        <ChevronRightIcon className="size-3.5 transition-transform group-data-panel-open:rotate-90" aria-hidden />
+        <ChevronRightIcon aria-hidden className="size-3.5 transition-transform group-data-panel-open:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <PromiseList>
           {PROMISES.map(({ icon: Icon, text }) => (
             <PromiseItem key={text}>
-              <Icon className="mt-0.5 size-4 shrink-0 text-accent-deep" aria-hidden />
+              <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-deep" />
               {text}
             </PromiseItem>
           ))}
@@ -71,9 +73,9 @@ function SetupHeader() {
 }
 
 type SetupFooterProps = {
-  view: ReturnType<typeof setupView>;
   actions: SetupActions;
   onUseCamera: () => void;
+  view: ReturnType<typeof setupView>;
 };
 
 function SetupFooter({ view, actions, onUseCamera }: SetupFooterProps) {
@@ -87,7 +89,7 @@ function SetupFooter({ view, actions, onUseCamera }: SetupFooterProps) {
           <Button variant="outline" onClick={actions.onSkipCamera}>
             Continue without camera
           </Button>
-          <Button onClick={onUseCamera} data-testid="use-camera">
+          <Button data-testid="use-camera" onClick={onUseCamera}>
             Use my camera
           </Button>
         </>
@@ -133,7 +135,7 @@ export function AttentionSetupDialog({ open, setup, ready, actions }: SetupDialo
 
   return (
     <Dialog open={view.dialogOpen} onOpenChange={handleOpenChange}>
-      <DialogContent data-testid="attention-setup" className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" data-testid="attention-setup">
         <SetupHeader />
 
         {view.choosing && <HowItWorks />}
@@ -145,10 +147,10 @@ export function AttentionSetupDialog({ open, setup, ready, actions }: SetupDialo
         {view.isReady && <SummaryLine>{view.summary}</SummaryLine>}
 
         {view.choosing && (
-          <RecordedGazeChoice title="No camera? Watch recorded gaze." detail="A recording looks away so you can see a check-in." onChoose={actions.onRecordedGaze} />
+          <RecordedGazeChoice detail="A recording looks away so you can see a check-in." title="No camera? Watch recorded gaze." onChoose={actions.onRecordedGaze} />
         )}
 
-        <SetupFooter view={view} actions={actions} onUseCamera={useCamera} />
+        <SetupFooter actions={actions} view={view} onUseCamera={useCamera} />
       </DialogContent>
     </Dialog>
   );

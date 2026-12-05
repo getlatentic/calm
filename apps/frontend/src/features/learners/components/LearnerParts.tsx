@@ -11,9 +11,9 @@ export function LabelledSection({
   gap,
   children,
 }: {
-  label: string;
-  gap: 3 | 4;
   children: ReactNode;
+  gap: 3 | 4;
+  label: string;
 }) {
   return (
     <section aria-label={label} className={SECTION_GAP[gap]}>
@@ -28,7 +28,7 @@ export function SectionHeader({ children }: { children: ReactNode }) {
 
 const TITLE_WEIGHT = { bold: "text-sm font-semibold text-foreground", regular: "text-sm font-medium text-foreground" };
 
-export function SectionTitle({ children, bold }: { children: ReactNode; bold?: boolean }) {
+export function SectionTitle({ children, bold }: { bold?: boolean; children: ReactNode; }) {
   const className = TITLE_WEIGHT[bold ? "bold" : "regular"];
   return <h2 className={className}>{children}</h2>;
 }
@@ -41,7 +41,7 @@ export function RecordList({ children }: { children: ReactNode }) {
   );
 }
 
-export function RecordItem({ term, children }: { term: string; children: ReactNode }) {
+export function RecordItem({ term, children }: { children: ReactNode; term: string; }) {
   return (
     <div className="contents">
       <dt className="text-muted-foreground">{term}</dt>
@@ -78,7 +78,7 @@ export function CardsHeader({ children }: { children: ReactNode }) {
   return <header className="flex items-start justify-between gap-4 print:hidden">{children}</header>;
 }
 
-export function CardsTitle({ title, subtitle }: { title: string; subtitle: string }) {
+export function CardsTitle({ title, subtitle }: { subtitle: string; title: string; }) {
   return (
     <div className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
@@ -107,7 +107,7 @@ export function SignInFacts({ children }: { children: ReactNode }) {
   return <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">{children}</dl>;
 }
 
-export function SignInFact({ term, children }: { term: string; children: ReactNode }) {
+export function SignInFact({ term, children }: { children: ReactNode; term: string; }) {
   return (
     <>
       <dt className="text-muted-foreground">{term}</dt>
@@ -132,7 +132,7 @@ export function HelpAndChart({ children }: { children: ReactNode }) {
   return <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">{children}</div>;
 }
 
-export function ScoreBars({ label, children }: { label: string; children: ReactNode }) {
+export function ScoreBars({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <ol aria-label={label} className="flex h-36 items-end gap-3 border-b pb-1">
       {children}
@@ -156,7 +156,7 @@ export function WeekLabels({ children }: { children: ReactNode }) {
   );
 }
 
-export function WeekLabel({ title, children }: { title: string; children: ReactNode }) {
+export function WeekLabel({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <li className="flex-1 truncate text-center text-[11px] text-muted-foreground" title={title}>
       {children}

@@ -1,30 +1,30 @@
 import type { AnySessionEvent, SupportKind, ThoughtState } from "@calm/attention";
 
 /** How a check-in began: the gaze trigger, the learner's own report, or a scheduled thought check. */
-export type CheckinStart = "gaze" | "self" | "scheduled";
+export type CheckinStart = "gaze" | "scheduled" | "self";
 
 /** What the learner said when asked whether the support they chose helped. */
-export type Helped = "yes" | "somewhat" | "no";
+export type Helped = "no" | "somewhat" | "yes";
 
 /** How a check-in ended: declined, skipped, or with a support chosen (and later, maybe, rated). */
 export type CheckinOutcome =
+  | { actionId: null | string; helped: Helped | null; kind: "chose"; selectedEventId: string; support: SupportKind; }
   | { kind: "declined" }
-  | { kind: "skipped" }
-  | { kind: "chose"; support: SupportKind; actionId: string | null; selectedEventId: string; helped: Helped | null };
+  | { kind: "skipped" };
 
 /** One check-in, as the learner answered it. */
 export type CheckinRecord = {
-  id: string;
-  start: CheckinStart;
   /** When it began, from the start of the session. */
   atMs: number;
+  id: string;
   /** Where its first event sits in the log, to place it among other things that happened. */
   logIndex: number;
-  /** The section on screen when it began. */
-  sectionId: string | null;
-  thought: ThoughtState | null;
   noticed: boolean | null;
   outcome: CheckinOutcome;
+  /** The section on screen when it began. */
+  sectionId: null | string;
+  start: CheckinStart;
+  thought: null | ThoughtState;
 }
 
 /** A check-in still under way: what has been answered so far. */
@@ -48,7 +48,7 @@ function outcomeOf(event: AnySessionEvent): CheckinOutcome | null {
 class CheckinReader {
   readonly done: CheckinRecord[] = [];
 
-  open: OpenCheckin | null = null;
+  open: null | OpenCheckin = null;
 
   private readonly bySelected = new Map<string, number>();
 
@@ -67,13 +67,6 @@ class CheckinReader {
     this.open = { id: event.eventId, start, atMs: event.tsMs - this.startedAt, logIndex, sectionId: event.sectionId ?? null, thought: null, noticed: null };
   }
 
-  private rateChoice(event: AnySessionEvent): void {
-    if (event.kind !== "reflection" || event.payload.refersToEventId === null) return;
-    const index = this.bySelected.get(this.selectedOfEnacted.get(event.payload.refersToEventId) ?? "");
-    const record = index === undefined ? undefined : this.done[index];
-    if (record?.outcome.kind === "chose") record.outcome = { ...record.outcome, helped: event.payload.helped };
-  }
-
   private advance(event: AnySessionEvent): void {
     if (this.open === null) return;
     if (event.kind === "thought_reported") this.open.thought = event.payload.state;
@@ -84,13 +77,20 @@ class CheckinReader {
     this.done.push({ ...this.open, outcome });
     this.open = null;
   }
+
+  private rateChoice(event: AnySessionEvent): void {
+    if (event.kind !== "reflection" || event.payload.refersToEventId === null) return;
+    const index = this.bySelected.get(this.selectedOfEnacted.get(event.payload.refersToEventId) ?? "");
+    const record = index === undefined ? undefined : this.done[index];
+    if (record?.outcome.kind === "chose") record.outcome = { ...record.outcome, helped: event.payload.helped };
+  }
 }
 
 /**
  * Reads a session's event log into its check-ins: the finished ones, oldest first, and the one
  * still on screen, if any. A later "did it help?" answer is attached to the check-in it rates.
  */
-export function readCheckins(events: readonly AnySessionEvent[]): { done: CheckinRecord[]; open: OpenCheckin | null } {
+export function readCheckins(events: readonly AnySessionEvent[]): { done: CheckinRecord[]; open: null | OpenCheckin } {
   const reader = new CheckinReader(events.find((event) => event.kind === "session_started")?.tsMs ?? 0);
   events.forEach((event, logIndex) => reader.read(event, logIndex));
   return { done: reader.done, open: reader.open };

@@ -1,15 +1,16 @@
-import { runSucceeded } from "./conditionRuns";
 import type { ExperimentDetail } from "./experiments";
+
+import { runSucceeded } from "./conditionRuns";
 
 export type ConcludedRecord = {
   classNotes: number;
-  learnerNotes: number;
-  /** Learners who have a Part 2 note. */
-  learners: number;
   /** Conditions the class notes cover, in code order. */
   conditions: string[];
   /** Class-note draws taken. */
   draws: number;
+  learnerNotes: number;
+  /** Learners who have a Part 2 note. */
+  learners: number;
 };
 
 /** What a concluded experiment produced: its succeeded class notes (H1) and learner notes (H2). */

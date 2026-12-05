@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
-import { assertNever } from "@/shared/lib/assertNever";
+
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
+
+import type { SchoolSetupTab } from "../types";
 
 import { SchoolSetupContent } from "../components/SchoolSetupContent";
 import { PlainPage, SchoolNotFound } from "../components/SetupParts";
@@ -12,7 +15,6 @@ import {
   useUpdateResearchSchool,
 } from "../hooks/useSchoolSetup";
 import { resolveSchoolPage } from "../lib/schoolPageView";
-import type { SchoolSetupTab } from "../types";
 
 type ResearchSchoolSetupDetailPageProps = {
   schoolId: string;
@@ -52,11 +54,11 @@ export function ResearchSchoolSetupDetailPage({
     case "school":
       return (
         <SchoolSetupContent
+          actions={{ updateSchool, createWorkspace }}
+          catalog={catalogQuery.data}
           school={view.school}
           tab={section}
-          catalog={catalogQuery.data}
           workspaces={workspaces}
-          actions={{ updateSchool, createWorkspace }}
         />
       );
     default:

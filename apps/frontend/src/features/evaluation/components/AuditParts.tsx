@@ -16,8 +16,8 @@ export function AuditLayout({
   spacing,
   children,
 }: {
-  spacing: keyof typeof LAYOUT;
   children: ReactNode;
+  spacing: keyof typeof LAYOUT;
 }) {
   return (
     <main className={`mx-auto flex w-full max-w-5xl flex-col px-4 sm:px-6 ${LAYOUT[spacing]}`}>
@@ -31,9 +31,9 @@ export function AuditHeader({
   title,
   children,
 }: {
+  children: ReactNode;
   kicker: string;
   title: string;
-  children: ReactNode;
 }) {
   return (
     <header className="max-w-3xl space-y-3">
@@ -50,8 +50,8 @@ export function AuditCard({
   gap,
   children,
 }: {
-  gap: keyof typeof CARD_GAP;
   children: ReactNode;
+  gap: keyof typeof CARD_GAP;
 }) {
   return (
     <Card>
@@ -76,7 +76,7 @@ export function BackBar({ children }: { children: ReactNode }) {
   return <nav className="flex items-center justify-between">{children}</nav>;
 }
 
-export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+export function BackLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
     <Link className="text-sm font-semibold text-primary hover:underline" href={href}>
       {children}

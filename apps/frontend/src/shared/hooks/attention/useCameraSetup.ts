@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState } from "react";
 import type { GazeQuality, Session } from "@calm/attention";
 
-import { CameraError, WebGazerSensor, type CameraFailure } from "@/shared/lib/gaze/webgazerSensor";
+import { useEffect, useRef, useState } from "react";
+
+import { CameraError, type CameraFailure, WebGazerSensor } from "@/shared/lib/gaze/webgazerSensor";
 
 /** Where camera setup stands. */
 export type CameraSetup =
-  | { step: "off" }
-  | { step: "starting" }
-  | { step: "ready" }
+  | { cause: unknown; reason: CameraFailure; step: "failed"; }
   | { step: "calibrating" }
-  | { step: "failed"; reason: CameraFailure; cause: unknown };
+  | { step: "off" }
+  | { step: "ready" }
+  | { step: "starting" };
 
 /** How well a calibration went: the quality that decides whether gaze check-ins may run, and its error. */
 export type CalibrationResult = {
+  meanErrorPx: null | number;
   quality: GazeQuality;
-  meanErrorPx: number | null;
 }
 
 const POINTS = 9;
@@ -35,13 +36,13 @@ async function tryStart(sensor: WebGazerSensor): Promise<CameraSetup | null> {
 }
 
 type CameraSetupHandle = {
+  cancelCalibration(): void;
+  finishCalibration(result: CalibrationResult): void;
+  reset(): void;
+  sensor: null | WebGazerSensor;
   setup: CameraSetup;
-  sensor: WebGazerSensor | null;
   start(): Promise<void>;
   startCalibration(): void;
-  finishCalibration(result: CalibrationResult): void;
-  cancelCalibration(): void;
-  reset(): void;
 };
 
 /**
@@ -50,9 +51,9 @@ type CameraSetupHandle = {
  */
 export function useCameraSetup(session: Session): CameraSetupHandle {
   const [setup, setSetup] = useState<CameraSetup>({ step: "off" });
-  const [sensor, setSensor] = useState<WebGazerSensor | null>(null);
+  const [sensor, setSensor] = useState<null | WebGazerSensor>(null);
   const handedOver = useRef(false);
-  const current = useRef<WebGazerSensor | null>(null);
+  const current = useRef<null | WebGazerSensor>(null);
 
   useEffect(
     () => () => {

@@ -2,15 +2,16 @@ import { DEFAULT_TRIGGER } from "@calm/attention";
 
 import type { StudySession } from "@/features/self-study/api/selfStudy";
 
-import { GazePanel, type GazeActions } from "./GazePanel";
+import type { ReadingScreen } from "./readingScreenType";
+
+import { type GazeActions, GazePanel } from "./GazePanel";
 import { LessonSlides } from "./LessonSlides";
 import { LessonStart } from "./LessonStart";
 import { NotePane } from "./NotePane";
 import { PanelBox } from "./SessionPageParts";
-import type { ReadingScreen } from "./readingScreenType";
 
 /** The lesson note: what the lesson covers before it starts, then the gaze panel above its slides. */
-export function ReadingNote({ session, screen }: { session: StudySession; screen: ReadingScreen }) {
+export function ReadingNote({ session, screen }: { screen: ReadingScreen; session: StudySession; }) {
   const { reading, actions, paneRef, panelRef } = screen;
   const { helper, state, sessionData } = reading;
   const before = reading.started ? undefined : <LessonStart steps={session.steps} onStart={() => reading.setChoosing(true)} />;
@@ -27,18 +28,18 @@ export function ReadingNote({ session, screen }: { session: StudySession; screen
   return (
     <NotePane
       ref={paneRef}
-      session={session}
       before={before}
       panel={
         <PanelBox boxRef={panelRef}>
-          <GazePanel gaze={gaze} actions={gazeActions} />
+          <GazePanel actions={gazeActions} gaze={gaze} />
         </PanelBox>
       }
+      session={session}
     >
       <LessonSlides
         lesson={{ slides: reading.slides, sections: session.steps.length }}
-        slide={{ index: reading.slide, onIndexChange: reading.showSlide }}
         marks={{ lastRead: reading.lastRead, strategy: reading.strategy, onFinishStrategy: () => helper.finishStrategy() }}
+        slide={{ index: reading.slide, onIndexChange: reading.showSlide }}
       />
     </NotePane>
   );

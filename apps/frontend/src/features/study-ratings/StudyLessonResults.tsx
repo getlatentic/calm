@@ -1,23 +1,20 @@
-import { Section } from "@/shared/components/ui/Section";
-
-
+import { ErrorNote, Notice } from "@/features/evaluation/components/Notice";
 import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Section } from "@/shared/components/ui/Section";
+import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { conditionsOf, formatMean } from "./chartLayout";
+import { ChartPair } from "./ChartPair";
 import { overallMeans } from "./lessonResults";
 import { FavourableChart, SpreadChart } from "./ProportionCharts";
 import { FavourableShares, Part2Choices } from "./ProportionTables";
-import { Part1Chart, Part2Chart } from "./StudyResultsCharts";
-import { ErrorNote, Notice } from "@/features/evaluation/components/Notice";
-
-import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
-import { ConditionMean, InstrumentCriterion, LessonResults, StudyInstrument } from "./types";
-import { ChartPair } from "./ChartPair";
 import { resolveResultsView } from "./resultsView";
-import { assertNever } from "@/shared/lib/assertNever";
+import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
+import { Part1Chart, Part2Chart } from "./StudyResultsCharts";
+import { ConditionMean, InstrumentCriterion, LessonResults, StudyInstrument } from "./types";
 import { useStudyInstrument, useStudyLessonResults } from "./useStudyRatings";
-import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
-import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 function Mean({ mean, n }: { mean: number; n: number }) {
   return (
@@ -36,8 +33,8 @@ function MeanCells({
   conditions,
   cell,
 }: {
-  conditions: string[];
   cell: (condition: string) => ConditionMean | undefined;
+  conditions: string[];
 }) {
   return (
     <>
@@ -54,8 +51,8 @@ function Part1Means({
   results,
   criteria,
 }: {
-  results: LessonResults;
   criteria: InstrumentCriterion[];
+  results: LessonResults;
 }) {
   const conditions = conditionsOf(results.part_1);
   const overall = overallMeans(results.part_1);
@@ -65,31 +62,31 @@ function Part1Means({
     );
   return (
     <ScrollTable>
-      <ColumnHeads label="Criterion" columns={conditions} />
+      <ColumnHeads columns={conditions} label="Criterion" />
       <TableBody>
         {criteria.map((criterion) => (
           <TableRow key={criterion.id}>
             <RowName>{criterion.name}</RowName>
-            <MeanCells conditions={conditions} cell={(condition) => cell(criterion.id, condition)} />
+            <MeanCells cell={(condition) => cell(criterion.id, condition)} conditions={conditions} />
           </TableRow>
         ))}
         <TableRow>
           <RowName bold>All criteria</RowName>
-          <MeanCells conditions={conditions} cell={(condition) => overall.get(condition)} />
+          <MeanCells cell={(condition) => overall.get(condition)} conditions={conditions} />
         </TableRow>
       </TableBody>
     </ScrollTable>
   );
 }
 
-function Part2Results({ results, instrument }: { results: LessonResults; instrument: StudyInstrument }) {
+function Part2Results({ results, instrument }: { instrument: StudyInstrument; results: LessonResults; }) {
   if (results.part_2.length === 0) return <Notice>Not in the study&apos;s Part 2.</Notice>;
   return (
     <>
-      <FigureCard title="Which note raters preferred" filename="study-part2-preferences">
-        <Part2Chart results={results} criteria={instrument.part_2} />
+      <FigureCard filename="study-part2-preferences" title="Which note raters preferred">
+        <Part2Chart criteria={instrument.part_2} results={results} />
       </FigureCard>
-      <Part2Choices results={results} criteria={instrument.part_2} />
+      <Part2Choices criteria={instrument.part_2} results={results} />
     </>
   );
 }
@@ -98,34 +95,34 @@ function LessonResultSections({
   results,
   instrument,
 }: {
-  results: LessonResults;
   instrument: StudyInstrument;
+  results: LessonResults;
 }) {
   return (
     <>
       <Section
-        title="Class revision notes"
         aside="Every rater, draw and objective pooled"
+        title="Class revision notes"
       >
-        <FigureCard title="Mean score by criterion and condition" filename="study-part1-means">
-          <Part1Chart results={results} criteria={instrument.part_1} />
+        <FigureCard filename="study-part1-means" title="Mean score by criterion and condition">
+          <Part1Chart criteria={instrument.part_1} results={results} />
         </FigureCard>
-        <Part1Means results={results} criteria={instrument.part_1} />
+        <Part1Means criteria={instrument.part_1} results={results} />
         <ChartPair>
-          <FigureCard title="Share scored 4 or 5" filename="study-part1-favourable">
-            <FavourableChart results={results} criteria={instrument.part_1} />
+          <FigureCard filename="study-part1-favourable" title="Share scored 4 or 5">
+            <FavourableChart criteria={instrument.part_1} results={results} />
           </FigureCard>
-          <FigureCard title="How the scores spread" filename="study-part1-spread">
+          <FigureCard filename="study-part1-spread" title="How the scores spread">
             <SpreadChart results={results} />
           </FigureCard>
         </ChartPair>
-        <FavourableShares results={results} criteria={instrument.part_1} />
+        <FavourableShares criteria={instrument.part_1} results={results} />
       </Section>
       <Section
-        title="Learner revision notes"
         aside="Which of each learner's notes raters preferred"
+        title="Learner revision notes"
       >
-        <Part2Results results={results} instrument={instrument} />
+        <Part2Results instrument={instrument} results={results} />
       </Section>
     </>
   );
@@ -150,7 +147,7 @@ export function StudyLessonResults({ experimentId }: { experimentId: string }) {
     case "loading":
       return <TableSkeleton label="Loading the lesson's results" />;
     case "ready":
-      return <LessonResultSections results={view.results} instrument={view.instrument} />;
+      return <LessonResultSections instrument={view.instrument} results={view.results} />;
     default:
       return assertNever(view);
   }

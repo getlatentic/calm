@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
-import { Picker } from "@/shared/components/ui/Picker";
 import { Button } from "@/shared/components/ui/button";
+import { Picker } from "@/shared/components/ui/Picker";
 
 import { useJourneyIndex } from "../hooks/useJourneyIndex";
 import {
   type DeckNeighbour,
-  type DeckStep,
   deckNeighbours,
+  type DeckStep,
   deckSteps,
   slideKicker,
   stepPickerOptions,
@@ -16,30 +16,30 @@ import { Note } from "./ExperimentText";
 
 /** One slide in the journey deck. */
 export type JourneySlide = {
-  title: string;
-  subtitle?: string;
+  body: ReactNode;
   /** The part of the journey the step belongs to, headed once above its first step. */
   chapter?: string;
-  body: ReactNode;
+  subtitle?: string;
+  title: string;
   /** Optional per-step drill-down (e.g. "how this was generated") shown below the body. */
 };
 
-function ChapterHeading({ title, first }: { title: string; first: boolean }) {
+function ChapterHeading({ title, first }: { first: boolean; title: string; }) {
   const topPadding = first ? "" : "pt-4";
   return <p className={`pb-1 text-xs font-medium text-muted-foreground ${topPadding}`}>{title}</p>;
 }
 
-function StepList({ steps, onGo }: { steps: DeckStep[]; onGo: (index: number) => void }) {
+function StepList({ steps, onGo }: { onGo: (index: number) => void; steps: DeckStep[]; }) {
   return (
     <ol className="hidden text-sm lg:block">
       {steps.map((step, index) => (
         <li key={step.title}>
-          {step.chapterHeading && <ChapterHeading title={step.chapterHeading} first={step.isFirst} />}
+          {step.chapterHeading && <ChapterHeading first={step.isFirst} title={step.chapterHeading} />}
           <Button
-            variant="ghost"
             aria-current={step.ariaCurrent}
-            onClick={() => onGo(index)}
             className={step.className}
+            variant="ghost"
+            onClick={() => onGo(index)}
           >
             <span className="mr-2 tabular-nums text-muted-foreground/70">{step.number}</span>
             {step.title}
@@ -67,9 +67,9 @@ function SmallScreenStepPicker({
   current,
   onGo,
 }: {
-  options: { value: string; label: string }[];
   current: number;
   onGo: (index: number) => void;
+  options: { label: string; value: string; }[];
 }) {
   return (
     <div className="lg:hidden">
@@ -88,7 +88,7 @@ function SlidePanel({ children }: { children: ReactNode }) {
   return <section className="min-w-0 self-start border border-border bg-card">{children}</section>;
 }
 
-function SlideHeader({ slide, kicker }: { slide: JourneySlide; kicker: string }) {
+function SlideHeader({ slide, kicker }: { kicker: string; slide: JourneySlide; }) {
   return (
     <header className="border-b border-border px-6 py-4">
       <p className="text-xs text-muted-foreground">{kicker}</p>
@@ -107,25 +107,25 @@ function SlideNeighbours({
   next,
   onGo,
 }: {
-  previous: DeckNeighbour;
   next: DeckNeighbour;
   onGo: (index: number) => void;
+  previous: DeckNeighbour;
 }) {
   return (
     <footer className="flex items-center justify-between gap-3 border-t border-border px-6 py-3 text-sm">
       <Button
+        className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline disabled:invisible"
+        disabled={previous.disabled}
         variant="link"
         onClick={() => onGo(previous.index)}
-        disabled={previous.disabled}
-        className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline disabled:invisible"
       >
         ‹ {previous.label}
       </Button>
       <Button
+        className="h-auto px-0 text-foreground hover:text-primary hover:no-underline disabled:invisible"
+        disabled={next.disabled}
         variant="link"
         onClick={() => onGo(next.index)}
-        disabled={next.disabled}
-        className="h-auto px-0 text-foreground hover:text-primary hover:no-underline disabled:invisible"
       >
         {next.label} ›
       </Button>
@@ -144,11 +144,11 @@ export function JourneySlides({
   index: shown,
   onIndexChange,
 }: {
-  slides: JourneySlide[];
   controls?: ReactNode;
   /** The step to show, when a parent keeps it (in the URL, say); else the deck keeps its own. */
   index?: number;
   onIndexChange?: (index: number) => void;
+  slides: JourneySlide[];
 }) {
   const { current, go } = useJourneyIndex({
     count: slides.length,
@@ -165,13 +165,13 @@ export function JourneySlides({
     <DeckLayout>
       <DeckSidebar>
         {controls}
-        <SmallScreenStepPicker options={stepPickerOptions(slides)} current={current} onGo={go} />
+        <SmallScreenStepPicker current={current} options={stepPickerOptions(slides)} onGo={go} />
         <StepList steps={deckSteps(slides, current)} onGo={go} />
       </DeckSidebar>
       <SlidePanel>
-        <SlideHeader slide={slide} kicker={kicker} />
+        <SlideHeader kicker={kicker} slide={slide} />
         <SlideBody>{slide.body}</SlideBody>
-        <SlideNeighbours previous={neighbours.previous} next={neighbours.next} onGo={go} />
+        <SlideNeighbours next={neighbours.next} previous={neighbours.previous} onGo={go} />
       </SlidePanel>
     </DeckLayout>
   );

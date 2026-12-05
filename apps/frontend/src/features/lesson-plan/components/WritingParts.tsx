@@ -11,7 +11,7 @@ const Pending = ({ width }: { width: string }) => (
 /** Says the plan is still being written, and for how long. */
 export function WritingBadge() {
   return (
-    <Badge variant="outline" className="gap-2 text-foreground">
+    <Badge className="gap-2 text-foreground" variant="outline">
       <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-primary" />
       <Elapsed />
     </Badge>
@@ -46,9 +46,9 @@ export function WrittenStep({
   title,
   minutes,
 }: {
+  minutes: null | number | undefined;
   number: number;
   title: string;
-  minutes: number | null | undefined;
 }) {
   const hasMinutes = Boolean(minutes);
   return (

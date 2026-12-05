@@ -3,7 +3,7 @@ import type { WebGazer } from "webgazer";
 /** Where the build copies MediaPipe's face-mesh files, served from the app's own origin. */
 export const FACE_MESH_PATH = "/mediapipe/face_mesh";
 
-let loading: Promise<WebGazer> | null = null;
+let loading: null | Promise<WebGazer> = null;
 
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {

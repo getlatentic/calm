@@ -1,18 +1,19 @@
 import { assertNever } from "@/shared/lib/assertNever";
+
 import { IntroHeader } from "./parts/IntroHeader";
 import { LoadingPanel } from "./parts/LoadingPanel";
 import { Panel } from "./parts/Panel";
 import { PlanReviewLayout } from "./parts/PlanReviewParts";
 import { PlanReviewWorkspace } from "./parts/PlanReviewWorkspace";
 import { MutedText, NoticeTitle } from "./parts/Text";
-import { usePlanToReview, type PlanToReview } from "./usePlanToReview";
+import { type PlanToReview, usePlanToReview } from "./usePlanToReview";
 
 type ReadyPlan = Extract<PlanToReview, { kind: "ready" }>;
 
 /** The editing workspace once the draft's plan id is known; a placeholder until then. */
 function PlanWorkspaceOrLoading({ experimentId, plan }: { experimentId: string; plan: ReadyPlan }) {
   if (!plan.planId) return <LoadingPanel label="Loading draft plan" />;
-  return <PlanReviewWorkspace experimentId={experimentId} planId={plan.planId} isAccepted={plan.isAccepted} />;
+  return <PlanReviewWorkspace experimentId={experimentId} isAccepted={plan.isAccepted} planId={plan.planId} />;
 }
 
 function ReadyPlanReview({ experimentId, plan }: { experimentId: string; plan: ReadyPlan }) {
@@ -50,14 +51,6 @@ export function TeacherExperimentPlanReviewPage({ experimentId }: { experimentId
           <LoadingPanel label="Loading lesson" />
         </PlanReviewLayout>
       );
-    case "not-found":
-      return (
-        <PlanReviewLayout>
-          <Panel>
-            <MutedText>Lesson not found.</MutedText>
-          </Panel>
-        </PlanReviewLayout>
-      );
     case "no-draft":
       return (
         <PlanReviewLayout>
@@ -67,6 +60,14 @@ export function TeacherExperimentPlanReviewPage({ experimentId }: { experimentId
               This lesson doesn&apos;t have a draft plan yet — author it from your
               lessons list and you&apos;ll land here.
             </MutedText>
+          </Panel>
+        </PlanReviewLayout>
+      );
+    case "not-found":
+      return (
+        <PlanReviewLayout>
+          <Panel>
+            <MutedText>Lesson not found.</MutedText>
           </Panel>
         </PlanReviewLayout>
       );

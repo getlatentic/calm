@@ -4,21 +4,21 @@ declare module "webgazer" {
     y: number;
   }
   export type WebGazer = {
-    params: Record<string, unknown> & { faceMeshSolutionPath: string };
-    setGazeListener(listener: (data: GazePrediction | null, elapsedMs: number) => void): WebGazer;
-    saveDataAcrossSessions(value: boolean): WebGazer;
     applyKalmanFilter(value: boolean): WebGazer;
-    showVideoPreview(value: boolean): WebGazer;
-    showPredictionPoints(value: boolean): WebGazer;
-    showFaceOverlay(value: boolean): WebGazer;
-    showFaceFeedbackBox(value: boolean): WebGazer;
-    recordScreenPosition(x: number, y: number, eventType?: string): WebGazer;
     begin(onFail?: () => void): Promise<WebGazer>;
-    pause(): WebGazer;
-    resume(): Promise<WebGazer>;
     end(): WebGazer;
     /** The face tracker; its positions are the latest face-mesh landmarks as [x, y] pairs, or null without a face. */
-    getTracker(): { getPositions(): number[][] | null };
+    getTracker(): { getPositions(): null | number[][] };
+    params: Record<string, unknown> & { faceMeshSolutionPath: string };
+    pause(): WebGazer;
+    recordScreenPosition(x: number, y: number, eventType?: string): WebGazer;
+    resume(): Promise<WebGazer>;
+    saveDataAcrossSessions(value: boolean): WebGazer;
+    setGazeListener(listener: (data: GazePrediction | null, elapsedMs: number) => void): WebGazer;
+    showFaceFeedbackBox(value: boolean): WebGazer;
+    showFaceOverlay(value: boolean): WebGazer;
+    showPredictionPoints(value: boolean): WebGazer;
+    showVideoPreview(value: boolean): WebGazer;
   }
   const webgazer: WebGazer;
   export default webgazer;

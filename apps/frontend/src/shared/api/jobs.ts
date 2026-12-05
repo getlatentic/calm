@@ -2,15 +2,15 @@ import { apiFetch } from "@/shared/api/client";
 
 /** A background job as the caller who asked for it follows it. */
 export type JobStatus = {
+  attempts: number;
+  created_at: null | string;
+  error: null | string;
+  finished_at: null | string;
   job_id: string;
   kind: string;
-  subject: string | null;
-  state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-  attempts: number;
-  error: string | null;
-  result: Record<string, unknown> | null;
-  created_at: string | null;
-  finished_at: string | null;
+  result: null | Record<string, unknown>;
+  state: "cancelled" | "failed" | "queued" | "running" | "succeeded";
+  subject: null | string;
 };
 
 /** What a request that queues work answers with: the job to follow. */

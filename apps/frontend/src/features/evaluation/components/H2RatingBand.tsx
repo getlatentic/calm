@@ -27,7 +27,7 @@ function RevealPrompt({ onRateNow }: { onRateNow: () => void }) {
       <p className="text-sm leading-6 text-muted-foreground">
         Open the scoring controls when you are ready to judge this section.
       </p>
-      <Button onClick={onRateNow} size="sm" type="button">
+      <Button size="sm" type="button" onClick={onRateNow}>
         Rate this section
       </Button>
     </div>
@@ -42,10 +42,10 @@ function SkipWarning({ band }: { band: RatingBandModel }) {
         save.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button onClick={band.onRateNow} size="sm" type="button">
+        <Button size="sm" type="button" onClick={band.onRateNow}>
           Rate now
         </Button>
-        <Button onClick={band.onSkipForNow} size="sm" type="button" variant="outline">
+        <Button size="sm" type="button" variant="outline" onClick={band.onSkipForNow}>
           Skip for now
         </Button>
       </div>
@@ -59,14 +59,14 @@ function StepButtons({ band }: { band: RatingBandModel }) {
     <div className="flex flex-wrap items-center justify-end gap-2">
       <Button
         disabled={cannotGoPrevious}
-        onClick={band.onPrevious}
         size="sm"
         type="button"
         variant="outline"
+        onClick={band.onPrevious}
       >
         Previous
       </Button>
-      <Button onClick={band.onNext} size="sm" type="button">
+      <Button size="sm" type="button" onClick={band.onNext}>
         {band.nextLabel}
       </Button>
     </div>
@@ -97,9 +97,9 @@ export function RatingGroup({
   status,
   children,
 }: {
-  title: string;
-  status: string;
   children: ReactNode;
+  status: string;
+  title: string;
 }) {
   return (
     <div className="space-y-2 rounded-none border border-border bg-card p-3">

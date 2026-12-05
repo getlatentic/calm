@@ -1,12 +1,13 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Session } from "@calm/attention";
-import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { createAttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
-import { noteToManifest } from "@/shared/lib/attention/noteLesson";
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it } from "vitest";
+
 import { strategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
 import { readCheckins } from "@/shared/lib/attention/checkinRecords";
+import { createAttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
+import { noteToManifest } from "@/shared/lib/attention/noteLesson";
 
 import { CheckinStep } from "./CheckinStep";
 
@@ -21,7 +22,6 @@ const manifest = noteToManifest({
 });
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
 
 /** A session reading the note with no sensor, as a learner who asked for help would have. */
 function readingSession(): Session {
@@ -35,7 +35,7 @@ function readingSession(): Session {
 function draw(session: Session) {
   const {overlay} = session.getState();
   if (overlay === null) return null;
-  return render(<CheckinStep session={session} overlay={overlay} context={{ label: "Refocus 1", rows: [], where: null, sectionIds: ["a", "b"] }} />);
+  return render(<CheckinStep context={{ label: "Refocus 1", rows: [], where: null, sectionIds: ["a", "b"] }} overlay={overlay} session={session} />);
 }
 
 it("asking for help offers what the note holds, and tapping one applies it at once", () => {
@@ -63,7 +63,6 @@ it("the chosen example is marked in its section until the learner says they have
 
   session.finishStrategy();
   expect(session.getState().overlay?.kind).toBe("reflection");
-  cleanup();
   draw(session);
   fireEvent.click(screen.getByText("Yes"));
   expect(latest()?.outcome).toMatchObject({ kind: "chose", helped: "yes" });

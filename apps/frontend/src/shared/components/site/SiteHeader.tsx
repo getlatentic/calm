@@ -1,6 +1,6 @@
 import { Wordmark } from "@/shared/brand/Wordmark";
-import { Link } from "@/shared/router";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
 
 export function SiteHeader() {
   return (
@@ -9,18 +9,18 @@ export function SiteHeader() {
         aria-label="Primary"
         className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-6 px-4 sm:px-6"
       >
-        <Link href="/" className="no-underline">
+        <Link className="no-underline" href="/">
           <Wordmark />
         </Link>
-        <a href="/#how-it-works" className="ml-auto hidden text-sm font-medium text-muted-foreground no-underline hover:text-foreground sm:inline">
+        <a className="ml-auto hidden text-sm font-medium text-muted-foreground no-underline hover:text-foreground sm:inline" href="/#how-it-works">
           How it works
         </a>
-        <Link href="/study" className="ml-auto text-sm font-medium text-muted-foreground no-underline hover:text-foreground sm:ml-0">
+        <Link className="ml-auto text-sm font-medium text-muted-foreground no-underline hover:text-foreground sm:ml-0" href="/study">
           The study
         </Link>
         <Link
-          href="/sign-in"
           className={buttonVariants()}
+          href="/sign-in"
         >
           Sign in
         </Link>

@@ -4,10 +4,11 @@ import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { tableView } from "@/shared/components/data-table/tableView";
 
 import type { useWorkQueuePage } from "../hooks/useEvaluation";
+
 import { WORK_ITEM_COLUMNS } from "./workItemColumns";
 
 /** A rater's queue as a table, a page at a time, with the pager under it. */
-export function WorkQueueTable({ queue, empty }: { queue: ReturnType<typeof useWorkQueuePage>; empty: string }) {
+export function WorkQueueTable({ queue, empty }: { empty: string; queue: ReturnType<typeof useWorkQueuePage>; }) {
   const { query, page, setPage } = queue;
   const total = query.data?.total ?? 0;
   const view = tableView(
@@ -16,7 +17,7 @@ export function WorkQueueTable({ queue, empty }: { queue: ReturnType<typeof useW
   );
   return (
     <>
-      <DataTable label="Your queue" columns={WORK_ITEM_COLUMNS} view={view} getRowId={(item) => `${item.kind}:${item.item_id}`} />
+      <DataTable columns={WORK_ITEM_COLUMNS} getRowId={(item) => `${item.kind}:${item.item_id}`} label="Your queue" view={view} />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
   );

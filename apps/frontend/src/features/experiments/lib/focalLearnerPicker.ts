@@ -5,8 +5,8 @@ const UNCHECKED_CLASS = "border-border bg-card";
 
 export type CandidateView = {
   checked: boolean;
-  disabled: boolean;
   className: string;
+  disabled: boolean;
   evidenceLabel: string;
 };
 

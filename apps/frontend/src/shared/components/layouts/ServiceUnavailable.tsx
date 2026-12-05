@@ -28,7 +28,7 @@ function TechnicalDetails({ children }: { children: ReactNode }) {
   return (
     <Collapsible className="text-[11px] text-muted-foreground">
       <CollapsibleTrigger className="cursor-pointer text-left">Technical details</CollapsibleTrigger>
-      <CollapsibleContent render={<p />} className="mt-1 break-words font-mono text-muted-foreground">
+      <CollapsibleContent className="mt-1 break-words font-mono text-muted-foreground" render={<p />}>
         {children}
       </CollapsibleContent>
     </Collapsible>
@@ -42,10 +42,10 @@ export function ServiceUnavailable({
   retrying,
   onRetry,
 }: {
-  reason: keyof typeof COPY;
   detail: string;
-  retrying: boolean;
   onRetry: () => void;
+  reason: keyof typeof COPY;
+  retrying: boolean;
 }) {
   const retryLabel = retrying ? "Trying…" : "Try again";
   return (
@@ -57,10 +57,10 @@ export function ServiceUnavailable({
         <CardContent className="space-y-3 text-sm">
           <p className="text-muted-foreground">{COPY[reason].body}</p>
           <ActionRow>
-            <Button variant="link" onClick={onRetry} disabled={retrying} className="h-auto p-0 font-semibold text-primary underline hover:no-underline">
+            <Button className="h-auto p-0 font-semibold text-primary underline hover:no-underline" disabled={retrying} variant="link" onClick={onRetry}>
               {retryLabel}
             </Button>
-            <Link href="/sign-in" className="text-muted-foreground underline">
+            <Link className="text-muted-foreground underline" href="/sign-in">
               Sign in
             </Link>
           </ActionRow>

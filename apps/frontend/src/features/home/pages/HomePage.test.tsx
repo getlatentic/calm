@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import HomePage from "./HomePage";
 
@@ -11,11 +11,11 @@ vi.mock("@/shared/router", () => ({
     children,
     className,
   }: {
-    href: string;
     children: React.ReactNode;
     className?: string;
+    href: string;
   }) => (
-    <a href={href} className={className}>
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -31,7 +31,6 @@ vi.mock("@/shared/auth/googleSignIn", () => ({
   googleSignInUrl: vi.fn(),
 }));
 
-afterEach(cleanup);
 
 it("offers Google sign-in and the study", () => {
   render(<HomePage />);

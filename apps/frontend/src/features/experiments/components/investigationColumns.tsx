@@ -13,7 +13,7 @@ export const INVESTIGATION_COLUMNS: ColumnDef<InvestigationSummary>[] = [
     meta: { cellClassName: "font-medium whitespace-normal text-foreground" },
     cell: ({ row: { original: study } }) => (
       <>
-        <Link href={`/research/investigations/${study.investigation_id}`} className={LINK}>
+        <Link className={LINK} href={`/research/investigations/${study.investigation_id}`}>
           {study.title}
         </Link>
         <p className="font-mono text-xs font-normal text-muted-foreground">{study.investigation_code}</p>

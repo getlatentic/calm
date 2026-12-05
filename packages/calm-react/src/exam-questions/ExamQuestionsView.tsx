@@ -1,9 +1,8 @@
-import { Pager } from "../controls/Pager";
-import { humanNumber } from "../lib/humanNumber";
-import { EmptyNote } from "../layout/NoteParts";
-
-import { groupSummary, marksLabel, questionsByObjective, type ExamQuestion, type ObjectiveQuestions } from "./examQuestions";
 import type { EngineManifest } from "../content-types";
+
+import { Pager } from "../controls/Pager";
+import { EmptyNote } from "../layout/NoteParts";
+import { humanNumber } from "../lib/humanNumber";
 import { NoteText } from "../text/NoteText";
 import {
   AnswerDetails,
@@ -19,6 +18,7 @@ import {
   QuestionRow,
   QuestionText,
 } from "./ExamParts";
+import { type ExamQuestion, groupSummary, marksLabel, type ObjectiveQuestions, questionsByObjective } from "./examQuestions";
 
 function Answers({ question }: { question: ExamQuestion }) {
   const hasAnswer = question.answer !== "";
@@ -41,7 +41,7 @@ function Answers({ question }: { question: ExamQuestion }) {
   );
 }
 
-function Question({ question, position }: { question: ExamQuestion; position: number }) {
+function Question({ question, position }: { position: number; question: ExamQuestion; }) {
   const marks = marksLabel(question);
   const hasMarks = marks !== null;
   return (
@@ -67,7 +67,7 @@ function ObjectivePage({ group }: { group: ObjectiveQuestions }) {
       </ObjectiveHeader>
       <QuestionList>
         {group.questions.map((question, at) => (
-          <Question key={at} question={question} position={at} />
+          <Question key={at} position={at} question={question} />
         ))}
       </QuestionList>
     </ObjectiveCard>

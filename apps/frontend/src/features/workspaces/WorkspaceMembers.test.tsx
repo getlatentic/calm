@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Workspace } from "./api";
+
 import { WorkspaceMembers } from "./WorkspaceMembers";
 
 const api = vi.hoisted(() => ({
@@ -17,7 +19,6 @@ const api = vi.hoisted(() => ({
 vi.mock("./api", () => api);
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 

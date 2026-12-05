@@ -1,14 +1,15 @@
 import { useState } from "react";
 
+import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
+
+import { ContentItem } from "@/features/content/types";
 import { Button } from "@/shared/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Textarea } from "@/shared/components/ui/textarea";
-import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 
-import { rejectionDetail } from "../lib/reviewReason";
 import { useApproveContent, useRejectContent, useReviseContent } from "../hooks/useContent";
-import { ContentItem } from "@/features/content/types";
+import { rejectionDetail } from "../lib/reviewReason";
 
 /** Reject a pending version, or withdraw an approved one, with the reason the teacher gives. */
 export function Rejection({ item }: { item: ContentItem }) {
@@ -20,10 +21,10 @@ export function Rejection({ item }: { item: ContentItem }) {
   const note = withdrawsLearnerNotes ? "The learners' notes made from this one are withdrawn with it." : undefined;
   return (
     <ReasonAction
-      verb={verb}
-      isPending={reject.isPending}
       error={error}
+      isPending={reject.isPending}
       note={note}
+      verb={verb}
       onSubmit={(reason) => reject.mutate({ expectedVersion: item.version, reason })}
     />
   );
@@ -43,17 +44,17 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
       <CollapsibleContent className="mt-2 space-y-2">
         <Textarea
           id="content-feedback"
+          placeholder="Say what to change; everything else is kept as it is."
           rows={2}
           value={feedback}
           onChange={(event) => setFeedback(event.target.value)}
-          placeholder="Say what to change; everything else is kept as it is."
         />
         {revise.isError && <p className="text-xs text-destructive">The revision failed. Please try again.</p>}
         <Button
+          disabled={cannotSend}
+          isLoading={revise.isPending}
           size="sm"
           variant="secondary"
-          isLoading={revise.isPending}
-          disabled={cannotSend}
           onClick={send}
         >
           Send revision
@@ -78,7 +79,7 @@ function DecisionActions({ item, openAgent }: { item: ContentItem; openAgent: ()
       <Button size="sm" variant="secondary" onClick={openAgent}>
         Ask for changes
       </Button>
-      <Button size="sm" isLoading={approve.isPending} onClick={() => approve.mutate(item.version)}>
+      <Button isLoading={approve.isPending} size="sm" onClick={() => approve.mutate(item.version)}>
         {approveLabel}
       </Button>
     </>
@@ -86,7 +87,7 @@ function DecisionActions({ item, openAgent }: { item: ContentItem; openAgent: ()
 }
 
 /** What waits on the teacher for this version, if anything: to decide on it, or to revise a rejected one. */
-export function decisionOf(item: ContentItem, label: string, grounding: string | null): NeedsItem | null {
+export function decisionOf(item: ContentItem, label: string, grounding: null | string): NeedsItem | null {
   if (item.read_only) return null;
   if (item.review_status === "rejected") {
     return {

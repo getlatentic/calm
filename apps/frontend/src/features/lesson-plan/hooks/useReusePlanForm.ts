@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "@/shared/router";
 
 import type { PlanSource } from "../api/reusePlan";
+
 import { pendingChoiceOf, reuseErrorMessage, reuseIsReady } from "../lib/reuseChoice";
 import { useReuseExperimentPlan } from "./useReuseExperimentPlan";
 
@@ -10,14 +11,14 @@ import { useReuseExperimentPlan } from "./useReuseExperimentPlan";
 export function useReusePlanForm(experimentId: string) {
   const router = useRouter();
   const reuse = useReuseExperimentPlan(experimentId);
-  const [source, setSource] = useState<PlanSource | null>(null);
+  const [source, setSource] = useState<null | PlanSource>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const pending = pendingChoiceOf(reuse.data);
   const notReady = !reuseIsReady(source, pending, chosen);
   const failure = reuse.isError ? { message: reuseErrorMessage(reuse.error) } : null;
   const chooseCurriculum = (objective: string, curriculum: string) =>
     setChosen((now) => ({ ...now, [objective]: curriculum }));
-  const pickSource = (next: PlanSource | null) => {
+  const pickSource = (next: null | PlanSource) => {
     setSource(next);
     setChosen({});
     reuse.reset();

@@ -4,7 +4,7 @@ const NO_VALUE = "—";
 const EMPTY_STAT: GroupStat = { n: 0, mean: null, std: null };
 
 /** A number to a fixed number of digits, or a dash when it is missing. */
-export const fmt = (value: number | null | undefined, digits = 2): string => {
+export const fmt = (value: null | number | undefined, digits = 2): string => {
   if (value === null || value === undefined) return NO_VALUE;
   return value.toFixed(digits);
 };
@@ -21,4 +21,4 @@ export function conditionStat(conditions: Record<string, GroupStat | undefined>,
 }
 
 /** A mean as the server sent it, or a dash when there is none. */
-export const orDash = (value: number | null | undefined): number | string => value ?? NO_VALUE;
+export const orDash = (value: null | number | undefined): number | string => value ?? NO_VALUE;

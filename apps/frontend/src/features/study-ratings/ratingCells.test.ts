@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { judgementCell, raterColumns, raterSetView, scoreCell } from "./ratingCells";
 import type { ComparativeJudgement, CriterionScore, RatingDocument } from "./types";
+
+import { judgementCell, raterColumns, raterSetView, scoreCell } from "./ratingCells";
 
 describe("raterColumns", () => {
   it("names raters, falling back to the id", () => {

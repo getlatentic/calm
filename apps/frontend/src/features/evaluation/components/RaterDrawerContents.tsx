@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Link } from "@/shared/router";
 
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
+
+import type { EvaluationHypothesis } from "../types";
 
 import { revisionNoteLabel } from "../services/queuePosition";
-import type { EvaluationHypothesis } from "../types";
 import { BAR_CLASS, laneLabel } from "./raterShell";
 
 const WIDE_LINK_CLASS = `${BAR_CLASS} w-full hover:border-primary`;
@@ -20,14 +21,14 @@ export function RaterDrawerContents({
   fillHeight = false,
   children,
 }: {
-  hypothesis: EvaluationHypothesis;
-  packetCode: string;
-  packetPosition: number | null;
-  queueLength: number;
   backHref: string;
-  onLeave?: () => void;
-  fillHeight?: boolean;
   children: ReactNode;
+  fillHeight?: boolean;
+  hypothesis: EvaluationHypothesis;
+  onLeave?: () => void;
+  packetCode: string;
+  packetPosition: null | number;
+  queueLength: number;
 }) {
   const positionLabel = revisionNoteLabel(packetPosition, queueLength);
   const bodyClass = fillHeight ? "flex-1 py-5" : "py-5";

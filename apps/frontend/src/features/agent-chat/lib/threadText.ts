@@ -1,7 +1,7 @@
 import type { ChatPhase } from "./chatPhase";
 
 /** Why the approved plan comes first: the material is made from it, for this lesson when known. */
-export function needsPlanNote(noun: string, label: string, lessonTitle: string | null): string {
+export function needsPlanNote(noun: string, label: string, lessonTitle: null | string): string {
   const verb = label.endsWith("s") ? "use" : "uses";
   const forLesson = lessonTitle ? ` for ${lessonTitle}` : "";
   return `The ${noun} ${verb} the approved lesson plan${forLesson}.`;
@@ -18,6 +18,6 @@ export function planIntroLead(phase: ChatPhase): string {
 }
 
 /** What she asked when the chat did not keep her own words. */
-export function askedFallback(asked: string | null, standIn: string): string {
+export function askedFallback(asked: null | string, standIn: string): string {
   return asked ?? standIn;
 }

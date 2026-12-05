@@ -1,14 +1,14 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { LearnerProfile } from "../types";
 import { LearnerDetailPage } from "./StudentDetailPage";
@@ -32,7 +32,7 @@ vi.mock(
 );
 vi.mock("@/shared/router", () => ({
   useRouter: () => ROUTER,
-  Link: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => (
+  Link: ({ href, children, ...rest }: { children?: ReactNode; href: string; }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -48,16 +48,15 @@ vi.mock("@/shared/api/client", () => {
   return { apiFetch: vi.fn(async (path: string) => respond(path)) };
 });
 
-afterEach(cleanup);
 
 it("shows the record on the Details tab, edits it, and a cancelled edit reopens with the saved values", async () => {
-  const { container } = render(
+  render(
     <QueryClientProvider client={new QueryClient()}>
       <LearnerDetailPage learnerId="stu-7" tab="details" />
     </QueryClientProvider>,
   );
-  const field = (name: string) =>
-    container.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  const labels = { full_name: "Full name", time_budget_minutes: /Time budget/ };
+  const field = (name: keyof typeof labels) => screen.getByLabelText<HTMLInputElement>(labels[name]);
   const edit = async () =>
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
 

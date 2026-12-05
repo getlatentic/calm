@@ -7,16 +7,16 @@ export const MAX_BYTES = 1_000_000;
 const SKIPPED = /(^|\/)(\.[^/]+|node_modules)(\/|$)/;
 
 type PickedFile = {
-  webkitRelativePath: string;
   name: string;
   size: number;
   text: () => Promise<string>;
+  webkitRelativePath: string;
 };
 
 /** The path of a picked file inside its folder: the folder's own name is left off. */
 export function pathInFolder(picked: {
-  webkitRelativePath: string;
   name: string;
+  webkitRelativePath: string;
 }): string {
   const parts = (picked.webkitRelativePath || picked.name).split("/");
   return (parts.length > 1 ? parts.slice(1) : parts).join("/");

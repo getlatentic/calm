@@ -1,12 +1,11 @@
-import { Link } from "@/shared/router";
-
-import { buttonVariants } from "@/shared/components/ui/button";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
+import { Link } from "@/shared/router";
 
 import { PackManifestPreview } from "../components/PackManifestPreview";
 import { NotFoundPage, PreviewHeader, PreviewPage } from "../components/PreviewParts";
 import { usePackReview } from "../hooks/usePackReview";
-import { assertNever } from "@/shared/lib/assertNever";
 import { resolveLessonPreviewView } from "./lessonPreviewView";
 
 const BACK_HREF = "/app/lesson-preview";
@@ -27,13 +26,13 @@ export default function LessonPreviewPage({
 
   switch (view.kind) {
     case "loading":
-      return <ContentSkeleton label="Loading lesson preview" className="p-8" />;
+      return <ContentSkeleton className="p-8" label="Loading lesson preview" />;
     case "notFound":
       return (
         <NotFoundPage title="Lesson preview not found">
           <Link
-            href={BACK_HREF}
             className={buttonVariants({ variant: "ghost", className: "mt-4 inline-block" })}
+            href={BACK_HREF}
           >
             Back to lesson preview
           </Link>
@@ -43,12 +42,12 @@ export default function LessonPreviewPage({
       return (
         <PreviewPage>
           <PreviewHeader
-            label="Phase 2 · Lesson preview"
             action={
-              <Link href={BACK_HREF} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <Link className={buttonVariants({ variant: "ghost", size: "sm" })} href={BACK_HREF}>
                 Back to lessons
               </Link>
             }
+            label="Phase 2 · Lesson preview"
           />
           <PackManifestPreview manifest={view.pack.manifest} />
         </PreviewPage>

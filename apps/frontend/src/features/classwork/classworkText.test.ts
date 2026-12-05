@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { ClassworkCoverage, ManualClassworkContext } from "./api/manualClasswork";
+
 import { coverageHeading, gapsText, lessonHeading, lessonSubline, objectiveLabel, objectivesToTagText } from "./classworkText";
 
 it("heads the report with its item and objective counts, singular and plural", () => {

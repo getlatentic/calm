@@ -1,7 +1,7 @@
+import { type AnySessionEvent, LearnerModel } from "@calm/attention";
 import { describe, expect, it } from "vitest";
-import { LearnerModel, type AnySessionEvent } from "@calm/attention";
 
-import { forgetLearner, loadProfile, LocalEventStore, saveProfile, type KeyValueStore } from "./attentionStorage";
+import { forgetLearner, type KeyValueStore, loadProfile, LocalEventStore, saveProfile } from "./attentionStorage";
 
 function memory(): KeyValueStore & { keys(): string[] } {
   const data = new Map<string, string>();

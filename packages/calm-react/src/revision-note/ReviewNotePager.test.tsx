@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import { ReviewNoteSection } from "./review-note";
-
 import { ReviewNotePager } from "./ReviewNotePager";
 
-afterEach(cleanup);
 
 const section = (
   id: string,

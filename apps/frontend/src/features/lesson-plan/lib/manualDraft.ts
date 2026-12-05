@@ -12,7 +12,7 @@ export const withStepChange = (steps: readonly Step[], index: number, change: Pa
 export const withActivityText = (activities: readonly Activity[] | undefined, index: number, what: string): Activity[] =>
   (activities ?? []).map((activity, i) => (i === index ? { ...activity, what } : activity));
 
-export type StepRow = { step: Step; index: number; number: number; isEdited: boolean };
+export type StepRow = { index: number; isEdited: boolean; number: number; step: Step; };
 
 /** The steps in order, each with its place, its number for the teacher, and whether it was edited. */
 export const stepRowsOf = (steps: readonly Step[], edited: ReadonlySet<string>): StepRow[] =>

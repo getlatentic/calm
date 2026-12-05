@@ -1,6 +1,7 @@
 import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 
 import type { AuthMe } from "@/shared/api/auth";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,12 +43,12 @@ export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onS
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<SidebarMenuButton size="lg" aria-label={`Account menu — ${name}`} className="data-popup-open:bg-sidebar-accent" />}
+            render={<SidebarMenuButton aria-label={`Account menu — ${name}`} className="data-popup-open:bg-sidebar-accent" size="lg" />}
           >
             {identity}
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent side={menuSide} align="end" sideOffset={4} className="min-w-56">
+          <DropdownMenuContent align="end" className="min-w-56" side={menuSide} sideOffset={4}>
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex items-center gap-2 font-normal text-foreground">{identity}</DropdownMenuLabel>
             </DropdownMenuGroup>

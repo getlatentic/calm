@@ -1,18 +1,17 @@
-import { Section } from "@/shared/components/ui/Section";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-
 import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
 import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
-
-import { CleaningList, CleaningRow, MutedNote, ScriptLayout, StepStack } from "./StepParts";
-import { TranscriptText } from "./TranscriptText";
-import { resolveCleanedStep } from "./cleanedStepView";
-import { type Transcript, cleaningsOf, roleOf } from "./studyData";
-import { ofKind } from "./transcriptLookup";
-import { type LessonRecord, useLessonObjectives } from "./useLessonRecord";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Section } from "@/shared/components/ui/Section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { assertNever } from "@/shared/lib/assertNever";
+
+import { resolveCleanedStep } from "./cleanedStepView";
+import { CleaningList, CleaningRow, MutedNote, ScriptLayout, StepStack } from "./StepParts";
+import { cleaningsOf, roleOf, type Transcript } from "./studyData";
+import { ofKind } from "./transcriptLookup";
+import { TranscriptText } from "./TranscriptText";
+import { type LessonRecord, useLessonObjectives } from "./useLessonRecord";
 
 const Waiting = () => <TableSkeleton label="Loading" />;
 
@@ -26,13 +25,13 @@ const field = (transcript: Transcript, name: string): string => {
 function TeacherPagesSection({ teacher }: { teacher: Transcript | undefined }) {
   if (!teacher) {
     return (
-      <Section title="The teacher's pages" aside={null}>
+      <Section aside={null} title="The teacher's pages">
         <Missing />
       </Section>
     );
   }
   return (
-    <Section title="The teacher's pages" aside={`${teacher.pages.length} pages`}>
+    <Section aside={`${teacher.pages.length} pages`} title="The teacher's pages">
       <Table>
         <TableHeader>
           <TableRow>
@@ -56,7 +55,7 @@ function TeacherPagesSection({ teacher }: { teacher: Transcript | undefined }) {
 function LearnerScriptsSection({ scripts }: { scripts: Transcript[] }) {
   if (scripts.length === 0) return null;
   return (
-    <Section title="The learners' class work" aside={`${scripts.length} scripts`}>
+    <Section aside={`${scripts.length} scripts`} title="The learners' class work">
       <Table>
         <TableHeader>
           <TableRow>
@@ -123,10 +122,6 @@ function CleaningLog({ log }: { log: Transcript | undefined }) {
 export function CleanedStep({ transcripts }: { transcripts: Transcript[] | undefined }) {
   const view = resolveCleanedStep(transcripts);
   switch (view.kind) {
-    case "waiting":
-      return <Waiting />;
-    case "missing":
-      return <Missing />;
     case "cleaned":
       return (
         <StepStack gap={8}>
@@ -134,13 +129,17 @@ export function CleanedStep({ transcripts }: { transcripts: Transcript[] | undef
             {cleaningsOf(view.cleaned.header).map((cleaning, i) => (
               <CleaningRow key={i} what={cleaning.what}>
                 <TranscriptText text={cleaning.change} />
-                <TranscriptText text={cleaning.why} muted />
+                <TranscriptText muted text={cleaning.why} />
               </CleaningRow>
             ))}
           </CleaningList>
           <CleaningLog log={view.log} />
         </StepStack>
       );
+    case "missing":
+      return <Missing />;
+    case "waiting":
+      return <Waiting />;
     default:
       return assertNever(view);
   }
@@ -152,9 +151,9 @@ export function ScriptStep({
   transcripts,
   learnerId,
 }: {
+  learnerId: string;
   record: LessonRecord;
   transcripts: Transcript[] | undefined;
-  learnerId: string;
 }) {
   const planVersionId = record.experiment?.plan_version_id ?? null;
   const classwork = useLearnerClasswork(planVersionId, learnerId).data;

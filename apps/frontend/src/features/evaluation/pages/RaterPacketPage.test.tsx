@@ -1,9 +1,11 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import type { EvaluationPacketQueueItem, H1PacketDetail, H2PacketDetail } from "../types";
+
 import { RaterPacketPage } from "./RaterPacketPage";
 
 const hooks = vi.hoisted(() => ({
@@ -23,8 +25,8 @@ vi.mock("../hooks/useEvaluation", () => ({
   useDownloadH2Worksheet: hooks.h2,
 }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, className, children, onClick }: { href: string; className?: string; children: ReactNode; onClick?: () => void }) => (
-    <a href={href} className={className} onClick={onClick}>{children}</a>
+  Link: ({ href, className, children, onClick }: { children: ReactNode; className?: string; href: string; onClick?: () => void }) => (
+    <a className={className} href={href} onClick={onClick}>{children}</a>
   ),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
@@ -85,7 +87,6 @@ const start = () => fireEvent.click(screen.getByRole("button", { name: "Start re
 const toggle = (name: string) => screen.getAllByRole("button", { name })[0];
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 it("says the workspace is restoring before the session is known", () => {
   arrange({ hydrated: false, session: null as never });
@@ -155,11 +156,12 @@ it("names the packet's place in the drawer, which opens from the rail and closes
 
 it("leaves the closed drawer out of the tab order", () => {
   arrange();
-  const { container } = page("H1");
-  const drawer = container.querySelector("aside > div:last-child");
-  expect(drawer?.hasAttribute("inert")).toBe(true);
+  page("H1");
+  const insideInertDrawer = () =>
+    screen.getAllByText("Revision note 2 of 3").some((element) => element.matches("[inert] *"));
+  expect(insideInertDrawer()).toBe(true);
   fireEvent.click(toggle("Open revision-note details"));
-  expect(drawer?.hasAttribute("inert")).toBe(false);
+  expect(insideInertDrawer()).toBe(false);
 });
 
 it("opens a candidate's full pack in a dialog from the H2 drawer and closes it", async () => {
@@ -169,7 +171,8 @@ it("opens a candidate's full pack in a dialog from the H2 drawer and closes it",
   fireEvent.click(toggle("Open revision-note details"));
   fireEvent.click(screen.getAllByText("Reference aids")[0]);
 
-  fireEvent.click((await screen.findAllByRole("button", { name: "View full Candidate A pack" }))[0]);
+  const viewButtons = await screen.findAllByRole("button", { name: "View full Candidate A pack" });
+  fireEvent.click(viewButtons[0]);
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText("Full Candidate A pack")).toBeTruthy();
 

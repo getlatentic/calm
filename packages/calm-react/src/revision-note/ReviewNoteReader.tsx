@@ -8,7 +8,6 @@ import { ProgressDot, ProgressDots, ProgressText, ReaderControls, ReaderLayout, 
 import { dotState } from "./progressDots";
 import { bandInsightFor, sectionProgressText } from "./readerText";
 import { ReviewNoteSection } from "./review-note";
-
 import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
 
 function ForwardButton({ last, onDone, onNext }: { last: boolean; onDone?: () => void; onNext: () => void }) {
@@ -21,7 +20,7 @@ function ForwardButton({ last, onDone, onNext }: { last: boolean; onDone?: () =>
     );
   }
   return (
-    <StepButton variant="forward" onClick={onDone} disabled={doneUnavailable}>
+    <StepButton disabled={doneUnavailable} variant="forward" onClick={onDone}>
       Done
     </StepButton>
   );
@@ -47,13 +46,13 @@ export function ReviewNoteReader({
   section: controlled,
   onSectionChange,
 }: {
-  sections: ReviewNoteSection[];
-  showBand?: boolean;
   onDone?: () => void;
+  onSectionChange?: (index: number) => void;
   renderBandInsight?: (band: string) => ReactNode;
   /** The section shown, when the page keeps it. */
   section?: number;
-  onSectionChange?: (index: number) => void;
+  sections: ReviewNoteSection[];
+  showBand?: boolean;
 }) {
   const total = sections.length;
   const { index, goTo } = useKeptIndex({ count: total, controlled, onChange: onSectionChange });
@@ -76,14 +75,14 @@ export function ReviewNoteReader({
       </ReaderProgress>
 
       <ReviewNoteSectionCard
-        section={current}
-        index={index}
-        showBand={showBand}
         bandInsight={bandInsight}
+        index={index}
+        section={current}
+        showBand={showBand}
       />
 
       <ReaderControls>
-        <StepButton variant="back" onClick={() => goTo(previousIndex(index))} disabled={atFirst}>
+        <StepButton disabled={atFirst} variant="back" onClick={() => goTo(previousIndex(index))}>
           Previous
         </StepButton>
         <ForwardButton last={atLast} onDone={onDone} onNext={() => goTo(nextIndex(index, total))} />

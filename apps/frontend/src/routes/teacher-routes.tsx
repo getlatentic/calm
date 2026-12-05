@@ -1,46 +1,47 @@
 import type { RouteObject } from "react-router";
+
 import { Navigate, useParams } from "react-router";
 
+import { MaterialChatPage } from "@/features/agent-chat/pages/MaterialChatPage";
+import { PlanChatPage } from "@/features/agent-chat/pages/PlanChatPage";
+import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
+import { LessonLearnerEvidencePage } from "@/features/class-evidence/pages/LessonLearnerEvidencePage";
+import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
+import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { ClassSetupPage } from "@/features/class-setup/ClassSetupPage";
 import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
+import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
 import DiagnosticReviewPage from "@/features/diagnostic-review/pages/DiagnosticReviewPage";
-import OnBehalfEntryPage from "@/features/responses/pages/OnBehalfEntryPage";
+import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
 import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/TeacherExperimentPlanReviewPage";
 import { TeacherExperimentPlansPage } from "@/features/experiments/pages/TeacherExperimentPlansPage";
-import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
 import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
 import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
-import { LearnerDetailPage, LEARNER_TABS, type LearnerTab } from "@/features/learners/pages/StudentDetailPage";
+import { LEARNER_TABS, LearnerDetailPage, type LearnerTab } from "@/features/learners/pages/StudentDetailPage";
+import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { LessonChatPage } from "@/features/lesson-chat/pages/LessonChatPage";
+import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
+import { ReuseLessonNotePage } from "@/features/lesson-home/pages/ReuseLessonNotePage";
+import { makePlanPath, writePlanPath } from "@/features/lesson-plan/lib/planPaths";
+import { ImportPlanPage } from "@/features/lesson-plan/pages/ImportPlanPage";
+import { MakePlanPage } from "@/features/lesson-plan/pages/MakePlanPage";
+import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
+import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
+import { ReuseLessonPlanPage } from "@/features/lesson-plan/pages/ReuseLessonPlanPage";
+import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
+import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
+import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
+import OnBehalfEntryPage from "@/features/responses/pages/OnBehalfEntryPage";
 import { AccountPage } from "@/features/settings/AccountPage";
 import { PreferencesPage } from "@/features/settings/PreferencesPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
-import { WorkspaceSettingsPage, WORKSPACE_TABS, type WorkspaceTab } from "@/features/workspaces/WorkspaceSettingsPage";
-import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
-import { PlanChatPage } from "@/features/agent-chat/pages/PlanChatPage";
-import { MaterialChatPage } from "@/features/agent-chat/pages/MaterialChatPage";
-import { LessonChatPage } from "@/features/lesson-chat/pages/LessonChatPage";
-import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
-import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
-import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
-import { LessonLearnerEvidencePage } from "@/features/class-evidence/pages/LessonLearnerEvidencePage";
-import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
-import { ImportPlanPage } from "@/features/lesson-plan/pages/ImportPlanPage";
-import { MakePlanPage } from "@/features/lesson-plan/pages/MakePlanPage";
-import { makePlanPath, writePlanPath } from "@/features/lesson-plan/lib/planPaths";
-import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
-import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
-import { ReuseLessonPlanPage } from "@/features/lesson-plan/pages/ReuseLessonPlanPage";
-import { ReuseLessonNotePage } from "@/features/lesson-home/pages/ReuseLessonNotePage";
-import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
-import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
-import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
-import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
 import TeacherTodoPage from "@/features/teaching-workspace/pages/TeacherTodoPage";
+import { WORKSPACE_TABS, WorkspaceSettingsPage, type WorkspaceTab } from "@/features/workspaces/WorkspaceSettingsPage";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { LessonPlanEntryRedirect, LessonPlanPathRedirect, NavigateWithSearch } from "./redirects";
 import { TeacherLessonPreviewListRoute } from "./TeacherLessonPreviewListRoute";
 import { TeacherSyllabusRoute } from "./TeacherSyllabusRoute";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function ExperimentPlanRoute({ review }: { review?: boolean }) {
   const { experimentId = "" } = useParams();
@@ -55,7 +56,7 @@ function WorkspaceSettingsRoute() {
   const { workspaceId = "", tab = "members" } = useParams();
   const known = WORKSPACE_TABS.some((each) => each.tab === tab);
   const openTab = (known ? tab : "members") as WorkspaceTab;
-  return <WorkspaceSettingsPage workspaceId={workspaceId} tab={openTab} />;
+  return <WorkspaceSettingsPage tab={openTab} workspaceId={workspaceId} />;
 }
 
 function LearnerDetailRoute() {
@@ -109,7 +110,7 @@ function MaterialChatRoute() {
 function LessonChatsRoute() {
   const { lessonPeriodId = "", chatId } = useParams();
   const openChatId = chatId ?? null;
-  return <LessonChatPage lessonId={lessonPeriodId} chatId={openChatId} />;
+  return <LessonChatPage chatId={openChatId} lessonId={lessonPeriodId} />;
 }
 
 function MakePlanRoute() {
@@ -132,7 +133,7 @@ function ExperimentManualPlanRoute() {
   const experiment = useExperimentSummary(experimentId);
   const lessonId = experiment.data?.lesson_period_id ?? "";
   if (!lessonId) {
-    return <ContentSkeleton label="Loading lesson" className="p-6" />;
+    return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
   return (
     <ManualPlanEntryPage
@@ -152,7 +153,7 @@ function ExperimentManualClassworkRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <ContentSkeleton label="Loading lesson" className="p-6" />;
+    return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
   return (
     <ManualClassworkEntryPage
@@ -167,7 +168,7 @@ function ExperimentOnBehalfResponsesRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <ContentSkeleton label="Loading lesson" className="p-6" />;
+    return <ContentSkeleton className="p-6" label="Loading lesson" />;
   }
   return (
     <OnBehalfEntryPage
@@ -237,7 +238,7 @@ export const teacherRoutes: RouteObject[] = [
     path: "settings",
     element: <SettingsLayout />,
     children: [
-      { index: true, element: <Navigate to="account" replace /> },
+      { index: true, element: <Navigate replace to="account" /> },
       { path: "account", element: <AccountPage /> },
       { path: "preferences", element: <PreferencesPage /> },
       { path: "workspaces/:workspaceId", element: <WorkspaceSettingsRoute /> },
@@ -245,7 +246,7 @@ export const teacherRoutes: RouteObject[] = [
     ],
   },
   { path: "learners", element: <LearnerListPage /> },
-  { path: "learners/new", element: <Navigate to="/app/learners" replace /> },
+  { path: "learners/new", element: <Navigate replace to="/app/learners" /> },
   { path: "learners/sign-in-cards", element: <SignInCardsPage /> },
   { path: "learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "learners/:learnerId/:tab", element: <LearnerDetailRoute /> },

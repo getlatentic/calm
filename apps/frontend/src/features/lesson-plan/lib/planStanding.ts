@@ -1,6 +1,6 @@
-export type PlanStanding = "open" | "approved" | "rejected" | "withdrawn";
+export type PlanStanding = "approved" | "open" | "rejected" | "withdrawn";
 
-export type PlanMenuAction = "withdraw" | "rewrite";
+export type PlanMenuAction = "rewrite" | "withdraw";
 
 /** Any status that is not approved, rejected or withdrawn is a plan still waiting on its teacher. */
 export function standingOf(versionStatus: string | undefined): PlanStanding {
@@ -15,17 +15,17 @@ export function standingOf(versionStatus: string | undefined): PlanStanding {
 }
 
 /** The date part of an ISO time, led by a space so it can follow a word; empty when there is none. */
-export function dayOf(iso?: string | null): string {
+export function dayOf(iso?: null | string): string {
   return iso ? ` ${iso.slice(0, 10)}` : "";
 }
 
-export function approvedNotice(approvedAt?: string | null): string {
+export function approvedNotice(approvedAt?: null | string): string {
   return `Approved${dayOf(approvedAt)}. The class materials are unlocked.`;
 }
 
 export function closedNotice(
   standing: "rejected" | "withdrawn",
-  closedAt?: string | null,
+  closedAt?: null | string,
 ): string {
   const when = dayOf(closedAt);
   return standing === "withdrawn"

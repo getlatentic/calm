@@ -17,7 +17,7 @@ export function SettingsLayout() {
 
   return (
     <SettingsPageLayout>
-      <PageHeader title="Settings" lede="Your account, how CALM works for you, and the workspaces you belong to." />
+      <PageHeader lede="Your account, how CALM works for you, and the workspaces you belong to." title="Settings" />
       <Separator />
       <SettingsBody>
         <SettingsNav>

@@ -1,28 +1,28 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
+
 import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
 
 /** One thing the teacher can make now: the lesson it is for, what it makes, and the sentence she would say. */
 export type Idea = {
-  key: string;
-  /** The week and the lesson, as the scheme of work names them. */
-  title: string;
   /** What it makes, as an action. */
   detail: string;
-  /** Her words in the lesson's chat, when she picks it. */
-  said: string;
   href: string;
-  /** What it makes: "plan", or a material type. */
-  making: string;
+  key: string;
   /** The lesson it is for. */
   lessonId: string;
+  /** What it makes: "plan", or a material type. */
+  making: string;
+  /** Her words in the lesson's chat, when she picks it. */
+  said: string;
   /** The idea is about this week's teaching. */
   thisWeek: boolean;
+  /** The week and the lesson, as the scheme of work names them. */
+  title: string;
 };
 
-export type MaterialType = { type: string; label: string };
+export type MaterialType = { label: string; type: string; };
 
 export type IdeaInputs = {
-  weeks: WeekRow[];
   /** The lessons whose plan is approved: materials are made from an approved plan. */
   approved: Set<string>;
   /** The lessons with a plan drafted and waiting for the teacher: that is a review, not an idea. */
@@ -31,6 +31,7 @@ export type IdeaInputs = {
   made: Map<string, Set<string>>;
   /** The class's material types, made from a plan, in the order the class shows them. */
   materials: MaterialType[];
+  weeks: WeekRow[];
 };
 
 const LIMIT = 4;
@@ -41,7 +42,7 @@ const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 export function weekNow(
   weeks: WeekRow[],
   inputs: Pick<IdeaInputs, "approved" | "drafted">,
-): WeekRow | undefined {
+): undefined | WeekRow {
   return (
     weeks.find((week) => week.current) ??
     weeks.find((week) =>

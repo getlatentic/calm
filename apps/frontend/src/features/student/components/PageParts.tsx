@@ -28,7 +28,7 @@ export function LeadText({ children }: { children: ReactNode }) {
 
 export function ErrorAlert({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="text-sm text-destructive">
+    <p className="text-sm text-destructive" role="alert">
       {children}
     </p>
   );
@@ -38,9 +38,9 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   return <p className="text-sm text-destructive">{children}</p>;
 }
 
-export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+export function BackLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
-    <Link href={href} className="text-sm text-primary hover:underline">
+    <Link className="text-sm text-primary hover:underline" href={href}>
       {children}
     </Link>
   );

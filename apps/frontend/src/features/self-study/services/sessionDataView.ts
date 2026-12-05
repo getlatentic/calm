@@ -1,13 +1,13 @@
 import type { AnySessionEvent, LessonManifest } from "@calm/attention";
 
-import { clock, sessionStory, type CheckinStory, type StoryLine, type StoryStep } from "./sessionStory";
+import { type CheckinStory, clock, sessionStory, type StoryLine, type StoryStep } from "./sessionStory";
 
-export type NumberedStory = { story: CheckinStory; number: number };
+export type NumberedStory = { number: number; story: CheckinStory; };
 
 export type SessionDataView = {
-  origin: number;
-  caveat: { title: string; body: string };
+  caveat: { body: string; title: string; };
   noCheckinsYet: boolean;
+  origin: number;
   stories: NumberedStory[];
 };
 
@@ -15,7 +15,7 @@ export type LineTone = "estimate" | "fact";
 
 export type StepLineView = { text: string; time: string; tone: LineTone };
 
-export type NumberedStep = { step: StoryStep; number: number };
+export type NumberedStep = { number: number; step: StoryStep; };
 
 export type EventRow = { id: string; text: string };
 

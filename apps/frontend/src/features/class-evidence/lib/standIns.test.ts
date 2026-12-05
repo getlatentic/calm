@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { StudyLearnerResult } from "../api/studyResults";
+
 import { learnerLabel, learnerOptions, standInRequests, studyLearnerLabel, studyOptions, suggestStandIns } from "./standIns";
 
 const study = (id: string, band: StudyLearnerResult["band"]) =>

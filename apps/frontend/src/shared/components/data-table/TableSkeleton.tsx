@@ -13,14 +13,14 @@ export function TableSkeleton({
   columns = headers?.length ?? 4,
   rows = 5,
 }: {
-  label: string;
-  headers?: string[];
   columns?: number;
+  headers?: string[];
+  label: string;
   rows?: number;
 }) {
   const hasHeaders = Boolean(headers);
   return (
-    <div role="status" aria-label={label}>
+    <div aria-label={label} role="status">
       <Table aria-hidden="true">
         {hasHeaders && (
           <TableHeader>

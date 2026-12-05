@@ -1,9 +1,7 @@
-import { useRouter } from "@/shared/router";
-
-import { Button } from "@/shared/components/ui/button";
-
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
+import { Button } from "@/shared/components/ui/button";
+import { useRouter } from "@/shared/router";
 
 /** Why a class note could not be made, when the teacher can act on the reason. */
 const REFUSALS: Record<string, string> = {
@@ -35,9 +33,9 @@ export function ReviewBasePackButton({
   return (
     <span className="inline-flex items-center gap-2">
       <Button
+        isLoading={note.isPending}
         size="sm"
         variant="ghost"
-        isLoading={note.isPending}
         onClick={openNote}
       >
         {buttonLabel}

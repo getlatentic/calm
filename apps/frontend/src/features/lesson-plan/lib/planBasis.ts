@@ -1,17 +1,17 @@
 type BasisSource = {
-  entry_behaviour?: string[] | null;
-  instructional_materials?: string[] | null;
-  references?: string[] | null;
+  entry_behaviour?: null | string[];
+  instructional_materials?: null | string[];
+  references?: null | string[];
 };
 
 export type PlanBasisFacts = {
   entry: string[];
-  materials: string[];
-  references: string[];
   hasEntry: boolean;
   hasMaterials: boolean;
   hasReferences: boolean;
   isEmpty: boolean;
+  materials: string[];
+  references: string[];
   /** One line naming the parts present, shown while the basis is closed. */
   summary: string;
 };

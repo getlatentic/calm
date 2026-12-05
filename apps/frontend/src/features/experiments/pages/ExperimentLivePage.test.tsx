@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import ExperimentLivePage from "./ExperimentLivePage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -17,7 +17,6 @@ beforeEach(() => {
   state.log = { entries: [], connected: false };
   state.experiment = { data: { lifecycle_status: "running" } };
 });
-afterEach(cleanup);
 
 const draw = () => snapshotMarkup(render(<ExperimentLivePage experimentId="EXP-1" />).container);
 

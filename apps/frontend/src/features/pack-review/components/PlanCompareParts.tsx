@@ -18,7 +18,7 @@ export function PlanHeading({ title }: { title: string }) {
   );
 }
 
-export function ObjectivesCard({ objectives }: { objectives: (string | null | undefined)[] }) {
+export function ObjectivesCard({ objectives }: { objectives: (null | string | undefined)[] }) {
   return (
     <section className="rounded-2xl border border-border bg-white p-5">
       <Eyebrow size="small" tone="primary">
@@ -38,9 +38,9 @@ export function StepCard({
   title,
   children,
 }: {
+  children?: ReactNode;
   kind: string;
   title: string;
-  children?: ReactNode;
 }) {
   return (
     <article className="rounded-2xl border border-border bg-white p-5">

@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { ContentItem } from "../types";
-import { useContent } from "./useContent";
 
 import { getVersionBody, versionBodyKey } from "../api/versionBody";
+import { useContent } from "./useContent";
 
 /**
  * A material as its type's page reads it, at one version (the newest when none is given). The newest version is the item itself;
@@ -12,8 +12,8 @@ import { getVersionBody, versionBodyKey } from "../api/versionBody";
  */
 export function useContentAt(
   contentId: string,
-  version: number | null,
-): { item: ContentItem | null; isLoading: boolean } {
+  version: null | number,
+): { isLoading: boolean; item: ContentItem | null; } {
   const current = useContent(contentId);
   const older =
     version !== null &&

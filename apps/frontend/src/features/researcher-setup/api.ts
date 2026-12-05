@@ -1,13 +1,13 @@
 import { apiFetch } from "@/shared/api/client";
-import { PAGE_SIZE, type Page } from "@/shared/api/page";
+import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
 import {
   CreateResearchLearnerRequest,
-  SchoolDetails,
   CreateSchoolWorkspaceRequest,
   ResearchLearnerList,
   ResearchSchool,
   SchoolClass,
+  SchoolDetails,
   SchoolSetupCatalog,
   SchoolSetupWorkspace,
   TeacherOption,
@@ -61,9 +61,9 @@ export const createSchoolSetupWorkspace = async (
 
 /** Onboards a teacher so they can be assigned a workspace. */
 export const createTeacher = async (payload: {
-  full_name: string;
-  email: string;
   code: string;
+  email: string;
+  full_name: string;
 }) =>
   apiFetch<TeacherOption>("/school/teachers", {
     method: "POST",

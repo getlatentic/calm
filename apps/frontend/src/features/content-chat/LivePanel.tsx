@@ -34,7 +34,7 @@ export function PanelHeader({ children }: { children: ReactNode }) {
   return <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">{children}</header>;
 }
 
-export function PanelTitle({ stopped, children }: { stopped: boolean; children: ReactNode }) {
+export function PanelTitle({ stopped, children }: { children: ReactNode; stopped: boolean; }) {
   return (
     <div className="flex items-center gap-2.5">
       <StatusDot stopped={stopped} />
@@ -51,7 +51,7 @@ export function WorkEmpty() {
   return <p className="text-sm text-muted-foreground">Starting the agent…</p>;
 }
 
-export function PanelFooter({ stopped, children }: { stopped: boolean; children: ReactNode }) {
+export function PanelFooter({ stopped, children }: { children: ReactNode; stopped: boolean; }) {
   const className = `border-t border-border px-4 py-2 text-xs ${FOOTER_COLOUR[stateOf(stopped)]}`;
   return <footer className={className}>{children}</footer>;
 }

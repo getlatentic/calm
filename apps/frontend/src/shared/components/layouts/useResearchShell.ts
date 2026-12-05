@@ -1,4 +1,5 @@
 import type { ShellSession } from "@/features/teaching-workspace/components/TeacherShell";
+
 import { signOut as endSession } from "@/shared/auth/signOut";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { usePathname, useRouter } from "@/shared/router";

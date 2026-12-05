@@ -20,7 +20,7 @@ export function SettingsNav({ children }: { children: ReactNode }) {
   );
 }
 
-export function NavGroup({ heading, children }: { heading?: string; children: ReactNode }) {
+export function NavGroup({ heading, children }: { children: ReactNode; heading?: string; }) {
   return (
     <div className="flex gap-1 lg:flex-col">
       {heading && <p className="hidden px-3 pt-4 pb-1 text-xs font-medium text-muted-foreground lg:block">{heading}</p>}
@@ -29,18 +29,18 @@ export function NavGroup({ heading, children }: { heading?: string; children: Re
   );
 }
 
-export function NavLink({ href, open, children }: { href: string; open: boolean; children: ReactNode }) {
+export function NavLink({ href, open, children }: { children: ReactNode; href: string; open: boolean; }) {
   const current = open ? "page" : undefined;
   const state = open ? "bg-muted hover:bg-muted" : "hover:bg-transparent hover:underline";
   return (
     <Link
-      href={href}
       aria-current={current}
       className={cn(
         buttonVariants({ variant: "ghost" }),
         "justify-start",
         state,
       )}
+      href={href}
     >
       {children}
     </Link>
@@ -76,9 +76,9 @@ export function MaterialText({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-0.5">{children}</div>;
 }
 
-export function MaterialName({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+export function MaterialName({ htmlFor, children }: { children: ReactNode; htmlFor: string; }) {
   return (
-    <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
+    <label className="text-sm font-medium text-foreground" htmlFor={htmlFor}>
       {children}
     </label>
   );

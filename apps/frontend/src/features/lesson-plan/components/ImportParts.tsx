@@ -15,19 +15,19 @@ export function PasteField({
   onChange,
   disabled,
 }: {
-  value: string;
-  onChange: (text: string) => void;
   disabled: boolean;
+  onChange: (text: string) => void;
+  value: string;
 }) {
   return (
-    <Stack gap={2} as="label">
+    <Stack as="label" gap={2}>
       <Overline level="span">Paste the plan</Overline>
       <Textarea
         className="min-h-36 p-3"
+        disabled={disabled}
         placeholder="Paste the teacher's plan here"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
       />
     </Stack>
   );
@@ -37,21 +37,21 @@ export function FileField({
   onPick,
   disabled,
 }: {
-  onPick: (event: ChangeEvent<HTMLInputElement>) => void;
   disabled: boolean;
+  onPick: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
-    <Stack gap={2} as="label">
+    <Stack as="label" gap={2}>
       <Overline level="span">Or upload a file</Overline>
       <input
-        type="file"
         accept={READABLE_DOCUMENTS}
         aria-label="The plan's file"
         className="text-sm text-muted-foreground"
         disabled={disabled}
+        type="file"
         onChange={onPick}
       />
-      <MutedText as="span" size="xs" className="text-muted-foreground/70">
+      <MutedText as="span" className="text-muted-foreground/70" size="xs">
         {READABLE_DOCUMENTS.replaceAll(",", "  ")}
       </MutedText>
     </Stack>
@@ -59,7 +59,7 @@ export function FileField({
 }
 
 /** What the import button says, whether it works or waits, and why the last import failed. */
-export type ImportState = { label: string; isPending: boolean; disabled: boolean; errorMessage: string | null };
+export type ImportState = { disabled: boolean; errorMessage: null | string; isPending: boolean; label: string; };
 
 /** The import button, a way out when there is one, and why an import failed. */
 export function ImportActions({
@@ -67,23 +67,23 @@ export function ImportActions({
   onImport,
   cancelHref,
 }: {
-  state: ImportState;
-  onImport: () => void;
   cancelHref?: string;
+  onImport: () => void;
+  state: ImportState;
 }) {
   const { label, isPending, disabled, errorMessage } = state;
   return (
     <ButtonRow spacing="wrapping">
-      <Button isLoading={isPending} disabled={disabled} onClick={onImport}>
+      <Button disabled={disabled} isLoading={isPending} onClick={onImport}>
         {label}
       </Button>
       {cancelHref && (
-        <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
+        <Link className={buttonVariants({ variant: "ghost" })} href={cancelHref}>
           Cancel
         </Link>
       )}
       {errorMessage && (
-        <ErrorText as="span" size="xs" role="alert">
+        <ErrorText as="span" role="alert" size="xs">
           {errorMessage}
         </ErrorText>
       )}

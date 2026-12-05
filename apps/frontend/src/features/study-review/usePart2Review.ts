@@ -1,38 +1,39 @@
 import type { ComparePackManifest, LessonNoteManifest } from "@calm/react";
 
-import { useLessonNote } from "@/features/content/hooks/useLessonNote";
 import type { ObjectiveStateRow } from "@/features/experiments/lib/learnerState";
-import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import type { LearnerClasswork } from "@/features/study-classwork/types";
+import type { InstrumentCriterion, StudyInstrument, StudyRatings } from "@/features/study-ratings/types";
+
+import { useLessonNote } from "@/features/content/hooks/useLessonNote";
+import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
 import { raterNames } from "@/features/study-ratings/RatingParts";
-import type { InstrumentCriterion, StudyInstrument, StudyRatings } from "@/features/study-ratings/types";
 import { useStudyInstrument, useStudyRatings } from "@/features/study-ratings/useStudyRatings";
 
-import { LessonObjective, comparedObjectives, lessonObjectives } from "./objectives";
+import { comparedObjectives, LessonObjective, lessonObjectives } from "./objectives";
 import { usePackManifest } from "./usePackManifest";
 
 export type Part2View =
-  | { kind: "loading" }
-  | { kind: "failed" }
   | {
-      kind: "ready";
+      classwork: LearnerClasswork;
       compared: LessonObjective[];
-      others: LessonObjective[];
-      total: number;
-      states: Map<string, ObjectiveStateRow>;
       criteria: InstrumentCriterion[];
       instrument: StudyInstrument;
-      ratings: StudyRatings;
+      kind: "ready";
       names: Map<string, string>;
-      classwork: LearnerClasswork;
+      note: LessonNoteManifest | undefined;
+      others: LessonObjective[];
       p0: ComparePackManifest;
       p1: ComparePackManifest;
-      note: LessonNoteManifest | undefined;
-    };
+      ratings: StudyRatings;
+      states: Map<string, ObjectiveStateRow>;
+      total: number;
+    }
+  | { kind: "failed" }
+  | { kind: "loading" };
 
 /** Which lesson, learner and pair of notes a Part 2 review is of. */
-export type Part2Ids = { planVersionId: string; learnerId: string; p0Id: string; p1Id: string };
+export type Part2Ids = { learnerId: string; p0Id: string; p1Id: string; planVersionId: string; };
 
 /**
  * What a Part 2 review shows: loading, failed, or the lesson's objectives split into those the

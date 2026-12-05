@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
-import { installPlugin, listGenerators, listPlugins, removePlugin, updatePlugin } from "../api";
 import type { PluginFiles } from "../types";
+
+import { installPlugin, listGenerators, listPlugins, removePlugin, updatePlugin } from "../api";
 
 const PLUGINS = ["plugins"] as const;
 /** The Generators list; a plugin change or a new default changes it. */

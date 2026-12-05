@@ -27,17 +27,17 @@ export function ResearchLandingPage() {
     <ListPage
       header={
         <PageHeader
-          title="Studies"
-          lede={lede}
           action={
-            <Link href="/research/investigations/new" className={buttonVariants()}>
+            <Link className={buttonVariants()} href="/research/investigations/new">
               New study
             </Link>
           }
+          lede={lede}
+          title="Studies"
         />
       }
     >
-      <DataTable label="Studies" columns={INVESTIGATION_COLUMNS} view={view} getRowId={(study) => study.investigation_id} />
+      <DataTable columns={INVESTIGATION_COLUMNS} getRowId={(study) => study.investigation_id} label="Studies" view={view} />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </ListPage>
   );

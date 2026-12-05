@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
+import type { Stage } from "@/features/student/lib/lessonStages";
+
+import { stageRows, type StageRowView } from "@/features/student/lib/lessonRows";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Link } from "@/shared/router";
-import { stageRows, type StageRowView } from "@/features/student/lib/lessonRows";
-import type { Stage } from "@/features/student/lib/lessonStages";
 
 function StageOrder({ children }: { children: ReactNode }) {
   return <ol className="space-y-3">{children}</ol>;
@@ -21,7 +22,7 @@ function StageRow({ row }: { row: StageRowView }) {
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{row.detail}</p>
         {row.action && (
-          <Link href={row.action.href} className={buttonVariants({ size: "sm", className: "mt-2 inline-block" })}>
+          <Link className={buttonVariants({ size: "sm", className: "mt-2 inline-block" })} href={row.action.href}>
             {row.action.label}
           </Link>
         )}

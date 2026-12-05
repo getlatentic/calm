@@ -29,7 +29,7 @@ export function FinalCall() {
     <FinalSection>
       <FinalRow>
         <FinalHeading>Plan your next lesson with CALM.</FinalHeading>
-        <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full md:w-auto" />
+        <GoogleButton busy={google.busy} className="w-full md:w-auto" onClick={google.signIn} />
       </FinalRow>
     </FinalSection>
   );

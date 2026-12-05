@@ -2,7 +2,7 @@ import type { TriggerConfig } from "./config";
 import type { FaceFeatures, GazeFeatures, GazeQuality } from "./events";
 import type { ClassifiedSample } from "./gaze";
 
-type WindowConfig = Pick<TriggerConfig, "offContentDwellMs" | "minValidProportion" | "expectedSampleIntervalMs">;
+type WindowConfig = Pick<TriggerConfig, "expectedSampleIntervalMs" | "minValidProportion" | "offContentDwellMs">;
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const mean = (values: readonly number[]): number => (values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length);
@@ -62,5 +62,5 @@ export function featuresOf(samples: readonly ClassifiedSample[], nowMs: number, 
   if (inWindow.length === 0) quality = "missing";
   else if (validProportion < config.minValidProportion) quality = "poor";
   const face = faceFeatures(inWindow, expected, windowMs);
-  return { windowMs, sampleCount: inWindow.length, validProportion, outsideProportion, quality, ...(face !== null ? { face } : {}) };
+  return { windowMs, sampleCount: inWindow.length, validProportion, outsideProportion, quality, ...(face === null ? {} : { face }) };
 }

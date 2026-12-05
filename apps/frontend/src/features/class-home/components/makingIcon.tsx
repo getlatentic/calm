@@ -1,5 +1,6 @@
-import { ClipboardListIcon, FileTextIcon, ListChecksIcon, NotebookTextIcon, PresentationIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+
+import { ClipboardListIcon, FileTextIcon, ListChecksIcon, NotebookTextIcon, PresentationIcon } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
   plan: ClipboardListIcon,

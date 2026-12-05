@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentStoryLessonPlan } from "./experiments";
-import { type PlanStep, lessonPlanView, stepBlocks } from "./storyLessonPlan";
+
+import { lessonPlanView, type PlanStep, stepBlocks } from "./storyLessonPlan";
 
 const plan = (over: Record<string, unknown>) => over as unknown as ExperimentStoryLessonPlan;
 

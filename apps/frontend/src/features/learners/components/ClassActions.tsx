@@ -11,7 +11,7 @@ export function ClassActions() {
   const router = useRouter();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More class actions" />}>
+      <DropdownMenuTrigger render={<Button aria-label="More class actions" size="icon" variant="outline" />}>
         <MoreHorizontalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">

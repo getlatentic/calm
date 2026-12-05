@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
 
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
+import { Chevron } from "@/shared/components/ui/Chevron";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/shared/components/ui/collapsible";
-import { Chevron } from "@/shared/components/ui/Chevron";
 import { Overline } from "@/shared/components/ui/Overline";
 
-import { planBasisOf } from "../lib/planBasis";
 import type { SessionPlanData } from "./SessionPlanView";
 
-function BasisRow({ label, children }: { label: string; children: ReactNode }) {
+import { planBasisOf } from "../lib/planBasis";
+
+function BasisRow({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[180px_1fr] sm:gap-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -44,8 +45,8 @@ export function PlanBasis({
         <Chevron className="transition-transform group-data-open:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent
-        render={<dl />}
         className="flex flex-col gap-2 border-t border-border px-4 py-3"
+        render={<dl />}
       >
         {basis.hasEntry && (
           <BasisRow label="Students already know">{entryText}</BasisRow>

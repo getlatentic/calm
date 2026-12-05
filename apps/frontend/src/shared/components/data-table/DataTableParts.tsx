@@ -25,10 +25,10 @@ const MESSAGE_TONE = {
 } as const;
 
 /** One row across the table that says why there are no rows. */
-export function MessageRow({ tone, columnCount, children }: { tone: keyof typeof MESSAGE_TONE; columnCount: number; children: ReactNode }) {
+export function MessageRow({ tone, columnCount, children }: { children: ReactNode; columnCount: number; tone: keyof typeof MESSAGE_TONE; }) {
   return (
     <TableRow>
-      <TableCell colSpan={columnCount} className={cn("h-24 text-center text-sm", MESSAGE_TONE[tone])}>
+      <TableCell className={cn("h-24 text-center text-sm", MESSAGE_TONE[tone])} colSpan={columnCount}>
         {children}
       </TableCell>
     </TableRow>

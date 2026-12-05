@@ -1,20 +1,20 @@
 import type { ReactElement } from "react";
-import { Link } from "@/shared/router";
-import { assertNever } from "@/shared/lib/assertNever";
 
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { assertNever } from "@/shared/lib/assertNever";
+import { Link } from "@/shared/router";
 
 import { lessonHref, lessonResultText, noteHref, revisionNoteView } from "../lib/learnerResults";
 import { LearnerLesson } from "../types";
 import { Notice } from "./LearnerParts";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 
-function LessonLink({ title, periodId }: { title: string; periodId: string }) {
+function LessonLink({ title, periodId }: { periodId: string; title: string; }) {
   return (
     <Link
-      href={lessonHref(periodId)}
       className="underline underline-offset-2 hover:text-primary"
+      href={lessonHref(periodId)}
     >
       {title}
     </Link>
@@ -25,18 +25,18 @@ function LessonLink({ title, periodId }: { title: string; periodId: string }) {
 function RevisionNote({ lesson }: { lesson: LearnerLesson }): ReactElement {
   const view = revisionNoteView(lesson);
   switch (view.kind) {
+    case "approved":
+      return <span>✓ Approved</span>;
+    case "none":
+      return <span>No note yet</span>;
     case "to_review":
       return (
-        <Link href={noteHref(view.noteId)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href={noteHref(view.noteId)}>
           Review
         </Link>
       );
-    case "approved":
-      return <span>✓ Approved</span>;
     case "waiting_for_test":
       return <span>○ Waits for the class test</span>;
-    case "none":
-      return <span>No note yet</span>;
     default:
       return assertNever(view);
   }
@@ -47,7 +47,7 @@ function LessonRow({ lesson }: { lesson: LearnerLesson }) {
   return (
     <TableRow>
       <TableCell className="whitespace-normal text-foreground">
-        <LessonLink title={lesson.lesson_title} periodId={lesson.lesson_period_id} />
+        <LessonLink periodId={lesson.lesson_period_id} title={lesson.lesson_title} />
       </TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground">{result.score}</TableCell>
       <TableCell className="text-muted-foreground">{result.band}</TableCell>

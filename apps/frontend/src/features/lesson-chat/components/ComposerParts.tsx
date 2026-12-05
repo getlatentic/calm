@@ -1,5 +1,6 @@
-import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { XIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 
@@ -16,11 +17,11 @@ export function ChangingChip({ label, onClear }: { label: string; onClear: () =>
     >
       {label}
       <Button
-        variant="ghost"
-        size="icon-xs"
         aria-label="Stop attaching"
-        onClick={onClear}
         className="size-5 rounded-full"
+        size="icon-xs"
+        variant="ghost"
+        onClick={onClear}
       >
         <XIcon aria-hidden="true" />
       </Button>

@@ -3,7 +3,7 @@ import { useId } from "react";
 import { cn } from "@/shared/lib/utils";
 
 import { Label } from "./label";
-import { OptionSelect, type Option } from "./option-select";
+import { type Option, OptionSelect } from "./option-select";
 
 const LAYOUT = {
   stacked: "flex flex-col gap-1.5 text-sm",
@@ -24,24 +24,24 @@ export function Picker({
   stacked = false,
 }: {
   label: string;
-  options: readonly Option[];
-  value: string | undefined;
   onChange: (value: string) => void;
+  options: readonly Option[];
   stacked?: boolean;
+  value: string | undefined;
 }) {
   const id = useId();
   const layout = stacked ? "stacked" : "inline";
   return (
     <div className={LAYOUT[layout]}>
-      <Label htmlFor={id} className="font-normal text-muted-foreground">
+      <Label className="font-normal text-muted-foreground" htmlFor={id}>
         {label}
       </Label>
       <OptionSelect
+        className={cn(SELECT_WIDTH[layout])}
         id={id}
         options={options}
         value={value}
         onValueChange={onChange}
-        className={cn(SELECT_WIDTH[layout])}
       />
     </div>
   );

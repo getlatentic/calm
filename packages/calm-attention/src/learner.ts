@@ -1,6 +1,7 @@
 import type { GazeFeatures, SupportKind, ThoughtState } from "./events";
+
 import { featureVector, fitLogistic, type Model } from "./logistic";
-import { MAX_EXAMPLES, MAX_ONSETS, SENSITIVITY_LIMIT, emptyProfile, type LearnerProfile, type Preferences } from "./profile";
+import { emptyProfile, type LearnerProfile, MAX_EXAMPLES, MAX_ONSETS, type Preferences, SENSITIVITY_LIMIT } from "./profile";
 
 /** How much each kind of answer is trusted as a label of what the window was like. */
 export const LABEL_WEIGHT = { random: 1, detector_triggered: 0.5, self_caught: 0.5 } as const;
@@ -17,7 +18,11 @@ export type ProfileChange = { preferences: Partial<Preferences> };
  * tells the owner, who stores it; nothing here reads a clock or the network.
  */
 export class LearnerModel {
+  get profile(): LearnerProfile {
+    return this.current;
+  }
   private current: LearnerProfile;
+
   private fitted: Model | null = null;
 
   constructor(
@@ -27,28 +32,27 @@ export class LearnerModel {
     this.current = profile;
   }
 
-  get profile(): LearnerProfile {
-    return this.current;
+  applyChange(change: ProfileChange): void {
+    const preferences = { ...this.current.preferences, ...change.preferences };
+    preferences.sensitivity = Math.min(SENSITIVITY_LIMIT, Math.max(-SENSITIVITY_LIMIT, preferences.sensitivity));
+    this.update({ preferences });
+  }
+
+  endSession(driftOnsetMs: null | number): void {
+    const onsets = driftOnsetMs === null ? this.current.driftOnsetsMs : [...this.current.driftOnsetsMs, driftOnsetMs].slice(-MAX_ONSETS);
+    this.update({ sessions: this.current.sessions + 1, driftOnsetsMs: onsets });
+  }
+
+  /** How often a support helped when tried, smoothed so one try does not read as certainty. */
+  helpedRate(kind: SupportKind): number {
+    const s = this.current.supports[kind];
+    return ((s?.helped ?? 0) + 1) / ((s?.tried ?? 0) + 2);
   }
 
   /** The decision model for this learner: the prior, moved by their labelled windows. */
   model(): Model {
     this.fitted ??= fitLogistic(this.current.examples);
     return this.fitted;
-  }
-
-  private update(next: Partial<LearnerProfile>, refit = false): void {
-    this.current = { ...this.current, ...next };
-    if (refit) this.fitted = null;
-    this.onChange(this.current);
-  }
-
-  /** A probe or a report said what the learner was thinking while this window was observed. */
-  observeThought(features: GazeFeatures, thought: ThoughtState, origin: LabelOrigin): boolean {
-    if (thought === "unsure") return false;
-    const example = { x: featureVector(features), y: thought === "task_unrelated" ? (1 as const) : (0 as const), weight: LABEL_WEIGHT[origin] };
-    this.update({ examples: [...this.current.examples, example].slice(-MAX_EXAMPLES) }, true);
-    return true;
   }
 
   observeCheckin(): void {
@@ -71,15 +75,12 @@ export class LearnerModel {
     this.update({ supports: { ...this.current.supports, [kind]: { tried: before.tried + 1, helped: before.helped + helped } } });
   }
 
-  endSession(driftOnsetMs: number | null): void {
-    const onsets = driftOnsetMs === null ? this.current.driftOnsetsMs : [...this.current.driftOnsetsMs, driftOnsetMs].slice(-MAX_ONSETS);
-    this.update({ sessions: this.current.sessions + 1, driftOnsetsMs: onsets });
-  }
-
-  /** How often a support helped when tried, smoothed so one try does not read as certainty. */
-  helpedRate(kind: SupportKind): number {
-    const s = this.current.supports[kind];
-    return ((s?.helped ?? 0) + 1) / ((s?.tried ?? 0) + 2);
+  /** A probe or a report said what the learner was thinking while this window was observed. */
+  observeThought(features: GazeFeatures, thought: ThoughtState, origin: LabelOrigin): boolean {
+    if (thought === "unsure") return false;
+    const example = { x: featureVector(features), y: thought === "task_unrelated" ? (1 as const) : (0 as const), weight: LABEL_WEIGHT[origin] };
+    this.update({ examples: [...this.current.examples, example].slice(-MAX_EXAMPLES) }, true);
+    return true;
   }
 
   /** Support kinds to recommend first: the learner's chosen one, then what has helped them most. */
@@ -91,15 +92,15 @@ export class LearnerModel {
     return preferred === null ? learned : [preferred, ...learned.filter((k) => k !== preferred)];
   }
 
-  applyChange(change: ProfileChange): void {
-    const preferences = { ...this.current.preferences, ...change.preferences };
-    preferences.sensitivity = Math.min(SENSITIVITY_LIMIT, Math.max(-SENSITIVITY_LIMIT, preferences.sensitivity));
-    this.update({ preferences });
-  }
-
   reset(): void {
     this.current = emptyProfile();
     this.fitted = null;
+    this.onChange(this.current);
+  }
+
+  private update(next: Partial<LearnerProfile>, refit = false): void {
+    this.current = { ...this.current, ...next };
+    if (refit) this.fitted = null;
     this.onChange(this.current);
   }
 }

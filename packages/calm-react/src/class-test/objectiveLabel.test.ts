@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { humaniseMisconceptionCode } from "./misconception";
-
 import { objectiveLabel } from "./objectiveLabel";
 
 const OBJECTIVES = [

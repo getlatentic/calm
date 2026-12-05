@@ -8,16 +8,16 @@ export function BubbleToolbar({
   style,
   children,
 }: {
-  style: CSSProperties;
   children: ReactNode;
+  style: CSSProperties;
 }) {
   return (
     <div
       data-selection-bubble
-      role="toolbar"
       aria-label="What to do with the selected text"
-      style={style}
       className="z-30"
+      role="toolbar"
+      style={style}
     >
       {children}
     </div>
@@ -27,7 +27,7 @@ export function BubbleToolbar({
 /** The box where the teacher says what should change. */
 export function AskBox({ children }: { children: ReactNode }) {
   return (
-    <Stack gap={2} className="w-80 border border-input bg-card p-3">
+    <Stack className="w-80 border border-input bg-card p-3" gap={2}>
       {children}
     </Stack>
   );
@@ -36,7 +36,7 @@ export function AskBox({ children }: { children: ReactNode }) {
 /** The two things that can be done with the selection. */
 export function ChoiceBar({ children }: { children: ReactNode }) {
   return (
-    <Row gap={4} className="bg-foreground px-3 py-2 text-xs text-card">
+    <Row className="bg-foreground px-3 py-2 text-xs text-card" gap={4}>
       {children}
     </Row>
   );
@@ -47,15 +47,15 @@ export function ChoiceButton({
   onClick,
   children,
 }: {
-  strong?: boolean;
-  onClick: () => void;
   children: ReactNode;
+  onClick: () => void;
+  strong?: boolean;
 }) {
   const weight = strong ? "font-semibold" : "font-normal";
   return (
     <Button
-      variant="link"
       className={`h-auto p-0 text-xs text-card ${weight}`}
+      variant="link"
       onClick={onClick}
     >
       {children}

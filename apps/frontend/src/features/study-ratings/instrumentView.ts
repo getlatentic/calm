@@ -7,8 +7,8 @@ export function scaleSummary(instrument: StudyInstrument, comparative: boolean):
 }
 
 export type ScaleGuideView =
-  | { kind: "descriptors"; descriptors: string[] }
-  | { kind: "better"; better: string }
+  | { better: string; kind: "better"; }
+  | { descriptors: string[]; kind: "descriptors"; }
   | { kind: "none" };
 
 /** What explains a criterion's scale: its descriptors, or what "better" means when raters compare. */

@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 import { gsap, MOTION, useGSAP } from "@/shared/lib/motion/gsap";
 

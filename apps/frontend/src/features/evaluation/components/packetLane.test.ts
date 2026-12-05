@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { RaterPacket } from "../hooks/useRaterPacket";
+
 import { packetLane } from "./packetLane";
 
 describe("packetLane", () => {

@@ -4,7 +4,7 @@ import { ExperimentExecution } from "../lib/experiments";
 import { resultsSummary } from "../lib/resultsSummary";
 import { Chip } from "./Chip";
 import { Stack } from "./ExperimentLayout";
-import { EmptyNotice, Emphasis } from "./ExperimentText";
+import { Emphasis, EmptyNotice } from "./ExperimentText";
 import { Stat, TileGrid } from "./StatTile";
 
 function LatestExecution({ execution }: { execution: ExperimentExecution }) {

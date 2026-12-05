@@ -1,52 +1,52 @@
-import { useRef } from "react";
 import { LessonStepStructured } from "@calm/react";
+import { useRef } from "react";
+
 import { Stack } from "@/shared/components/ui/Layout";
 
 import { useTypesetMath } from "../hooks/useTypesetMath";
-
-import { PlanContent } from "./PlanParts";
-import { PlanContext, PlanObjectives } from "./PlanOverview";
 import { PlanFacts } from "./PlanFacts";
+import { PlanContext, PlanObjectives } from "./PlanOverview";
+import { PlanContent } from "./PlanParts";
 import { PlanStepCard } from "./PlanStepCard";
 
 /** Metadata fields displayed in the session plan header. */
 type SessionPlanMetadata = {
-  subject?: string;
   grade?: string;
-  term?: string;
-  week?: number;
-  topic?: string;
+  subject?: string;
   subtopic?: string;
+  term?: string;
+  topic?: string;
   track?: string;
+  week?: number;
 }
 
 /** The structured session plan content from the API. */
 export type SessionPlanData = {
-  steps: LessonStepStructured[];
   curriculum_objectives?:
+    | null
     | {
         curriculum_objective_id: string;
-        objective_text: string;
         objective_order: number;
-      }[]
-    | null;
+        objective_text: string;
+      }[];
+  entry_behaviour?: null | string[];
+  instructional_materials?: null | string[];
   lesson_plan_objectives?:
+    | null
     | {
-        lesson_objective_id: string;
-        objective_text: string;
-        objective_order: number;
         curriculum_objective_id: string;
         curriculum_objective_text: string;
-        kc_type: "concept" | "procedure" | "representation";
         kc_focus: string;
-        source_form?: string | null;
-        target_form?: string | null;
-      }[]
-    | null;
-  theme?: string | null;
-  entry_behaviour?: string[] | null;
-  instructional_materials?: string[] | null;
-  references?: string[] | null;
+        kc_type: "concept" | "procedure" | "representation";
+        lesson_objective_id: string;
+        objective_order: number;
+        objective_text: string;
+        source_form?: null | string;
+        target_form?: null | string;
+      }[];
+  references?: null | string[];
+  steps: LessonStepStructured[];
+  theme?: null | string;
 }
 
 /**
@@ -57,8 +57,8 @@ export function SessionPlanView({
   sessionPlan,
   metadata,
 }: {
-  sessionPlan: SessionPlanData;
   metadata?: SessionPlanMetadata;
+  sessionPlan: SessionPlanData;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const {steps} = sessionPlan;
@@ -66,19 +66,19 @@ export function SessionPlanView({
   useTypesetMath(containerRef, sessionPlan);
 
   return (
-    <PlanContent contentRef={containerRef} scrolls>
+    <PlanContent scrolls contentRef={containerRef}>
       {metadata && <PlanFacts metadata={metadata} />}
 
       <PlanObjectives sessionPlan={sessionPlan} />
       <PlanContext sessionPlan={sessionPlan} />
 
-      <Stack gap={3} as="section" label="Steps">
+      <Stack as="section" gap={3} label="Steps">
         <h3 className="text-base font-semibold text-foreground">
           Steps{" "}
           <span className="font-normal text-muted-foreground/70">· {steps.length}</span>
         </h3>
         {steps.map((step, index) => (
-          <PlanStepCard key={step.step_id} step={step} index={index} />
+          <PlanStepCard key={step.step_id} index={index} step={step} />
         ))}
       </Stack>
     </PlanContent>

@@ -17,9 +17,11 @@ export const STANDING_LABEL: Record<ClassBand, string> = {
   extend: "Strength",
 };
 
-/** How each band is marked: red for a gap, grey on track, outlined when ready for more.
- *  Green stays for approved. */
-export const BAND_BADGE: Record<ClassBand, "destructive" | "secondary" | "outline"> = {
+/**
+ * How each band is marked: red for a gap, grey on track, outlined when ready for more.
+ *  Green stays for approved.
+ */
+export const BAND_BADGE: Record<ClassBand, "destructive" | "outline" | "secondary"> = {
   remediate: "destructive",
   reinforce: "secondary",
   extend: "outline",

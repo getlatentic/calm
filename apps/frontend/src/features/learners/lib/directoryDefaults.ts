@@ -2,21 +2,21 @@ import type { ResearchLearnerExperimentContext, ResearchWorkspaceOption } from "
 
 /** What the admin picked in each filter; null until they pick. */
 export type DirectoryChoices = {
-  school: string | null;
-  workspace: string | null;
-  class: string | null;
-  grade: string | null;
+  class: null | string;
+  grade: null | string;
+  school: null | string;
+  workspace: null | string;
 };
 
 export const NO_CHOICES: DirectoryChoices = { school: null, workspace: null, class: null, grade: null };
 
-export type DirectoryFilters = { schoolId: string; workspaceId: string; classId: string; grade: string };
+export type DirectoryFilters = { classId: string; grade: string; schoolId: string; workspaceId: string; };
 
 type DirectorySource = {
   choices: DirectoryChoices;
   context: ResearchLearnerExperimentContext | undefined;
+  workspaceParam: null | string | undefined;
   workspaces: readonly ResearchWorkspaceOption[];
-  workspaceParam: string | null | undefined;
 };
 
 const schoolFor = ({ choices, context }: DirectorySource): string => choices.school ?? context?.school_id ?? "";

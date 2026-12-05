@@ -1,15 +1,14 @@
 import { ReactNode } from "react";
 
+import { blockKey } from "../blocks/blockKey";
+import { ContentBlockRenderer } from "../blocks/ContentBlockRenderer";
 import { Tag } from "../controls/Tag";
 import { SectionLabel } from "../layout/NoteParts";
+import { humanNumber } from "../lib/humanNumber";
 import { BandInsight, BlockStack, CardHeader, CardHeading, CardTitle, NoBlocksNote, SectionCardLayout } from "./NoteCardParts";
 import { ReviewNoteSection } from "./review-note";
 
-import { blockKey } from "../blocks/blockKey";
-import { ContentBlockRenderer } from "../blocks/ContentBlockRenderer";
-import { humanNumber } from "../lib/humanNumber";
-
-function SectionBlocks({ section, capped }: { section: ReviewNoteSection; capped: boolean }) {
+function SectionBlocks({ section, capped }: { capped: boolean; section: ReviewNoteSection; }) {
   const hasBlocks = section.blocks.length > 0;
   if (!hasBlocks) return <NoBlocksNote>No content blocks in this section.</NoBlocksNote>;
   return (
@@ -40,12 +39,12 @@ export function ReviewNoteSectionCard({
   bandInsight,
   capped = false,
 }: {
-  section: ReviewNoteSection;
-  index: number;
-  showBand?: boolean;
   bandInsight?: ReactNode;
   /** Cap the section's height so a long one scrolls inside its card. */
   capped?: boolean;
+  index: number;
+  section: ReviewNoteSection;
+  showBand?: boolean;
 }) {
   const title = section.title ?? "Untitled section";
   const hasBand = Boolean(showBand && section.personalisation_band);
@@ -62,7 +61,7 @@ export function ReviewNoteSectionCard({
 
       {hasInsight && <BandInsight>{bandInsight}</BandInsight>}
 
-      <SectionBlocks section={section} capped={capped} />
+      <SectionBlocks capped={capped} section={section} />
     </SectionCardLayout>
   );
 }

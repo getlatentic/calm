@@ -1,24 +1,24 @@
+import { Level } from "@calm/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ExpertSources } from "@/features/content/types";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { runJob } from "@/shared/api/jobs";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
-import { Level } from "@calm/react";
-import { ExpertSources } from "@/features/content/types";
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import {
-  GENERATE_CONTENT,
   approveContent,
-  rejectContent,
-  reviseContent,
   contentGenerationSubject,
   findContent,
+  GENERATE_CONTENT,
   generateContent,
   getContent,
   getSpec,
   listApprovals,
   listContentTypes,
   listRevisions,
+  rejectContent,
+  reviseContent,
   setDefaultGenerator,
 } from "../api/content";
 
@@ -26,7 +26,7 @@ const keys = {
   types: ["contentTypes"] as const,
   spec: (type: string, revision: number) =>
     ["contentSpec", type, revision] as const,
-  lesson: (planVersionId: string | null) =>
+  lesson: (planVersionId: null | string) =>
     ["content", "lesson", planVersionId] as const,
   one: (contentId: string) => ["content", "one", contentId] as const,
   revisions: (contentId: string) =>
@@ -36,7 +36,7 @@ const keys = {
 };
 
 /** The content types; given a class's workspace, only those its classes can make. */
-export function useContentTypes(workspaceId?: string | null) {
+export function useContentTypes(workspaceId?: null | string) {
   return useQuery({
     queryKey: [...keys.types, workspaceId ?? "every"],
     queryFn: () => listContentTypes(workspaceId),
@@ -54,9 +54,9 @@ export function useSetDefaultGenerator() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (choice: {
-      type: string;
-      level: Level;
       generator: string;
+      level: Level;
+      type: string;
     }) => setDefaultGenerator(choice.type, choice.level, choice.generator),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.types });
@@ -75,7 +75,7 @@ export function useSpec(type: string, revision: number | undefined) {
   });
 }
 
-export function useLessonContent(planVersionId: string | null) {
+export function useLessonContent(planVersionId: null | string) {
   return useQuery({
     queryKey: keys.lesson(planVersionId),
     queryFn: () => findContent(planVersionId as string),
@@ -112,7 +112,7 @@ export function useContentApprovals(contentId: string) {
  * page picks up the job still making it. Asking again while it runs follows the same job.
  */
 export function useGenerateContent(
-  planVersionId: string | null,
+  planVersionId: null | string,
   type: string,
 ) {
   const queryClient = useQueryClient();
@@ -130,7 +130,7 @@ export function useGenerateContent(
     mutationFn: ({
       sources,
       instructions,
-    }: { sources?: ExpertSources; instructions?: string } = {}) =>
+    }: { instructions?: string; sources?: ExpertSources; } = {}) =>
       runJob<{ content_id: string }>(async () => {
         const accepted = await generateContent(
           planVersionId as string,

@@ -1,32 +1,33 @@
 import type { LessonManifest } from "@calm/attention";
 
-import type { CheckinRecord } from "@/shared/lib/attention/checkinRecords";
 import type { StrategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
+import type { CheckinRecord } from "@/shared/lib/attention/checkinRecords";
+
 import { assertNever } from "@/shared/lib/assertNever";
 
 import { chatTimeline, type TimelineEntry } from "../services/chatTimeline";
 import { TimelineItem } from "./ChatLines";
 import { CheckinOutcome } from "./checkin/CheckinOutcome";
-import { NoteExchange, type Exchange } from "./NoteQuestions";
+import { type Exchange, NoteExchange } from "./NoteQuestions";
 
 type Props = {
   history: {
-    exchanges: readonly Exchange[];
     checkins: readonly CheckinRecord[];
+    exchanges: readonly Exchange[];
     manifest: LessonManifest;
-    /** The support under way in the note, which belongs to the latest check-in. */
-    strategy: StrategyInNote | null;
     reflecting: boolean;
+    /** The support under way in the note, which belongs to the latest check-in. */
+    strategy: null | StrategyInNote;
   };
   onSeeHow: () => void;
 }
 
 function TimelineRow({ entry, onSeeHow }: { entry: TimelineEntry; onSeeHow: () => void }) {
   switch (entry.kind) {
+    case "checkin":
+      return <CheckinOutcome number={entry.number} record={entry.record} underway={entry.underway} where={entry.where} onSeeHow={onSeeHow} />;
     case "question":
       return <NoteExchange exchange={entry.exchange} />;
-    case "checkin":
-      return <CheckinOutcome record={entry.record} number={entry.number} where={entry.where} underway={entry.underway} onSeeHow={onSeeHow} />;
     default:
       return assertNever(entry);
   }

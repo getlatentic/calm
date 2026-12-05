@@ -9,7 +9,7 @@ const GRID = {
   threeFromSmall: "grid grid-cols-1 sm:grid-cols-3 gap-4",
 } as const;
 
-export function FormCard({ header, children }: { header: ReactNode; children: ReactNode }) {
+export function FormCard({ header, children }: { children: ReactNode; header: ReactNode; }) {
   return (
     <Card className="flex h-full flex-col">
       <CardHeader className="shrink-0">{header}</CardHeader>
@@ -22,7 +22,7 @@ export function FormSections({ children }: { children: ReactNode }) {
   return <div className="space-y-6">{children}</div>;
 }
 
-export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+export function FormSection({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <section className="bg-muted/50 p-4 rounded-lg">
       <h3 className="text-sm font-semibold mb-3 text-muted-foreground">{title}</h3>
@@ -31,7 +31,7 @@ export function FormSection({ title, children }: { title: string; children: Reac
   );
 }
 
-export function FieldGrid({ layout, children }: { layout: keyof typeof GRID; children: ReactNode }) {
+export function FieldGrid({ layout, children }: { children: ReactNode; layout: keyof typeof GRID; }) {
   return <div className={GRID[layout]}>{children}</div>;
 }
 
@@ -50,7 +50,7 @@ export function SubjectChoices({ children }: { children: ReactNode }) {
 export function SubjectMix({ summary }: { summary: string[] }) {
   const text = summary.length ? summary.join(" · ") : "No subjects selected";
   return (
-    <Card size="sm" className="mt-4">
+    <Card className="mt-4" size="sm">
       <CardContent>
         <span>Subject mix</span>
         <strong>{text}</strong>

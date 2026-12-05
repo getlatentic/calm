@@ -1,15 +1,16 @@
-import { failureLine } from "./failure";
 import type { ExpertSources } from "./types";
+
+import { failureLine } from "./failure";
 
 export const REFUSED = "Couldn't create it. Try again.";
 
 /** Why creating stopped: the reason the server gave, or that the request was refused; none while nothing went wrong. */
-export function failureOf(serverFailure: string | null, refused: boolean): string | null {
+export function failureOf(serverFailure: null | string, refused: boolean): null | string {
   return serverFailure ?? (refused ? REFUSED : null);
 }
 
 /** Creating has stopped short: it is not running and it has a reason. */
-export const isStopped = (pending: boolean, failure: string | null): boolean => !pending && failure !== null;
+export const isStopped = (pending: boolean, failure: null | string): boolean => !pending && failure !== null;
 
 export function createButtonLabel(pending: boolean, stopped: boolean): string {
   if (pending) return "Creating…";
@@ -31,7 +32,7 @@ export function sourcesHint(value: ExpertSources, noteApproved: boolean): string
 
 /** What the row shows below its options: the agent's work, why it stopped, or nothing. */
 export type MaterialWork =
-  | { kind: "live"; stopped: boolean; title: string; footer: string }
+  | { footer: string; kind: "live"; stopped: boolean; title: string; }
   | { kind: "failure"; line: string }
   | { kind: "none" };
 
@@ -42,11 +43,11 @@ export function materialWork({
   progressCount,
   label,
 }: {
-  takesInstructions: boolean;
-  pending: boolean;
-  failure: string | null;
-  progressCount: number;
+  failure: null | string;
   label: string;
+  pending: boolean;
+  progressCount: number;
+  takesInstructions: boolean;
 }): MaterialWork {
   const stopped = isStopped(pending, failure);
   if (takesInstructions && (pending || (stopped && progressCount > 0))) {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExistingClassworkItem } from "./api/manualClasswork";
+
 import {
   buildManualClassworkPayload,
+  type ClassworkDraft,
   draftFromExistingItems,
   emptyClassworkItem,
   manualClassworkIssues,
-  type ClassworkDraft,
 } from "./manualClassworkDraft";
 
 const OBJECTIVE_IDS = new Set(["lop01", "lop02"]);

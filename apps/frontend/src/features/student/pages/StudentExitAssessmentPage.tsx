@@ -1,24 +1,22 @@
-import { Link, useSearchParams } from "@/shared/router";
-
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-
-import { AssessmentEyebrow, AssessmentHeader, AssessmentMain, AssessmentSection, Panel, PanelNote, PanelText, PanelTitle, PrimaryNote, SignedOutMain, SurveyStack } from "@/features/student/components/ExitAssessmentParts";
-import { LeadText, MutedText, Title } from "@/features/student/components/PageParts";
 import { ExitAssessmentLessonPicker } from "@/features/student/components/ExitAssessmentLessonPicker";
 import { ExitAssessmentObjectiveCard } from "@/features/student/components/ExitAssessmentObjectiveCard";
+import { AssessmentEyebrow, AssessmentHeader, AssessmentMain, AssessmentSection, Panel, PanelNote, PanelText, PanelTitle, PrimaryNote, SignedOutMain, SurveyStack } from "@/features/student/components/ExitAssessmentParts";
 import { ExitAssessmentQuestionList } from "@/features/student/components/ExitAssessmentQuestionList";
-import { ExitAssessmentSessionCard } from "@/features/student/components/ExitAssessmentSessionCard";
 import { ExitAssessmentSubmittedPanel } from "@/features/student/components/ExitAssessmentResult";
+import { ExitAssessmentSessionCard } from "@/features/student/components/ExitAssessmentSessionCard";
+import { LeadText, MutedText, Title } from "@/features/student/components/PageParts";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessmentScreen } from "@/features/student/hooks/useExitAssessmentScreen";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Link, useSearchParams } from "@/shared/router";
 
 function ExitAssessmentSignedOut() {
   return (
     <SignedOutMain>
       <Title>Exit assessment</Title>
       <LeadText>Please sign in to continue.</LeadText>
-      <Link href="/learn" className={buttonVariants()}>Go to sign in</Link>
+      <Link className={buttonVariants()} href="/learn">Go to sign in</Link>
     </SignedOutMain>
   );
 }
@@ -30,11 +28,11 @@ function QuestionsScreen({ exam }: { exam: Exam }) {
   return (
     <>
       <ExitAssessmentQuestionList
-        objectives={exam.objectives}
-        itemOffsets={exam.itemOffsets}
         form={exam.form}
+        itemOffsets={exam.itemOffsets}
+        objectives={exam.objectives}
       />
-      <Button onClick={() => exam.submit()} disabled={exam.isSubmitting}>
+      <Button disabled={exam.isSubmitting} onClick={() => exam.submit()}>
         {exam.view.submitLabel}
       </Button>
     </>
@@ -55,16 +53,16 @@ function SurveyScreen({ exam }: { exam: Exam }) {
       {exam.numbered.map(({ objective, index, number }) => (
         <ExitAssessmentObjectiveCard
           key={objective.lesson_objective_id}
+          form={exam.form}
           objective={objective}
           objectiveNumber={number}
           surveyIndex={index}
-          form={exam.form}
         />
       ))}
       <ExitAssessmentSessionCard form={exam.form} />
       <Button
-        onClick={() => exam.submitSurvey()}
         disabled={exam.view.surveyDisabled}
+        onClick={() => exam.submitSurvey()}
       >
         {exam.view.surveyLabel}
       </Button>
@@ -99,9 +97,9 @@ function AssessScreens({ exam }: { exam: Exam }) {
 
       {exam.view.showDone && (
         <ExitAssessmentSubmittedPanel
-          objectives={exam.objectives}
-          answeredByObjective={exam.answeredByObjective}
           alreadySubmitted={exam.alreadySubmitted}
+          answeredByObjective={exam.answeredByObjective}
+          objectives={exam.objectives}
         />
       )}
       {exam.view.showError && <PrimaryNote>Something went wrong. Please try again.</PrimaryNote>}
@@ -135,8 +133,8 @@ export default function StudentExitAssessmentPage() {
 
       {exam.view.showLessonPicker && (
         <ExitAssessmentLessonPicker
-          lessons={exam.lessons}
           isLoading={exam.lessonsQuery.isLoading}
+          lessons={exam.lessons}
           onSelect={exam.selectLesson}
         />
       )}

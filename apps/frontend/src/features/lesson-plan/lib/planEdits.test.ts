@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EditableSessionPlan } from "../api/manualEdit";
+
 import { changeCount, editedStepIds } from "./planEdits";
 
 const plan = (

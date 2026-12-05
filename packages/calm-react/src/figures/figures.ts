@@ -8,7 +8,7 @@
 const FIGURE =
   /(?:\\begin\{center\}\s*)?(\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\})(?:\s*\\end\{center\})?/g;
 
-export type TextPart = { kind: "text"; text: string } | { kind: "figure"; source: string };
+export type TextPart = { kind: "figure"; source: string } | { kind: "text"; text: string };
 
 /** The text in order, each drawing lifted out as a figure of its own. */
 export function splitFigures(text: string): TextPart[] {
@@ -29,6 +29,6 @@ export async function figureId(source: string): Promise<string> {
 }
 
 /** Whether an image that failed to load should be loaded again from the URL the material names. */
-export function needsOriginal({ local, src, shown }: { local: string; src: string; shown: string }): boolean {
+export function needsOriginal({ local, src, shown }: { local: string; shown: string; src: string; }): boolean {
   return local !== src && shown !== src;
 }

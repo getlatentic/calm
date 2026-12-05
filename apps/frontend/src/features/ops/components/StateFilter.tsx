@@ -10,21 +10,21 @@ export function StateFilter({
   onChange,
 }: {
   label: string;
+  onChange: (state: string) => void;
   states: readonly string[];
   value: string;
-  onChange: (state: string) => void;
 }) {
   const choose = (next: string[]) => onChange(next[0] ?? "all");
   return (
     <ToggleGroup
       {...GROUP_LOOK}
       aria-label={label}
+      className="flex-wrap"
       value={[value]}
       onValueChange={choose}
-      className="flex-wrap"
     >
       {states.map((state) => (
-        <ToggleGroupItem key={state} value={state} className="capitalize">
+        <ToggleGroupItem key={state} className="capitalize" value={state}>
           {state}
         </ToggleGroupItem>
       ))}

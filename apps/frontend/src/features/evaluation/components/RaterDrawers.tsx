@@ -12,16 +12,16 @@ export function DesktopDrawer({
   contents,
   children,
 }: {
-  isOpen: boolean;
-  contents: Omit<DrawerContentsProps, "children" | "fillHeight" | "onLeave">;
   children: ReactNode;
+  contents: Omit<DrawerContentsProps, "children" | "fillHeight" | "onLeave">;
+  isOpen: boolean;
 }) {
   const isInert = !isOpen;
   const size = isOpen ? "w-[320px] opacity-100" : "w-0 opacity-0";
   return (
     <div
-      inert={isInert}
       className={`overflow-hidden border-r border-border bg-card backdrop-blur transition-[width,opacity] duration-200 ${size}`}
+      inert={isInert}
     >
       <div className="flex h-full w-[320px] flex-col overflow-y-auto px-5 py-5">
         <RaterDrawerContents {...contents} fillHeight>
@@ -38,17 +38,17 @@ export function MobileDrawer({
   onClose,
   children,
 }: {
+  children: ReactNode;
   contents: Omit<DrawerContentsProps, "children" | "fillHeight" | "onLeave">;
   onClose: () => void;
-  children: ReactNode;
 }) {
   return (
     <div className="fixed inset-0 z-30 bg-black/30 min-[1200px]:hidden">
       <Button
         aria-label="Close revision-note details"
         className="absolute inset-0 h-auto rounded-none hover:bg-transparent"
-        onClick={onClose}
         variant="ghost"
+        onClick={onClose}
       />
       <div className="relative h-full w-[320px] overflow-y-auto border-r border-border bg-white px-5 py-5">
         <RaterDrawerContents {...contents} onLeave={onClose}>

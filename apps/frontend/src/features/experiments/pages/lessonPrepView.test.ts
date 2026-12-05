@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentSummary } from "../lib/experiments";
+
 import { lessonPrepView } from "./lessonPrepView";
 
 const experiment = (extra: object) =>

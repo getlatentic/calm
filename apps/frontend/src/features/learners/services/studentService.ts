@@ -19,7 +19,8 @@ export const emptyForm = (
 });
 
 export const toApiPayload = (payload: LearnerFormState) => ({
-  student_id: payload.student_id || null, // Allow backend to generate if empty
+  // An empty ID is sent as null so the backend generates one.
+  student_id: payload.student_id || null,
   code: payload.code,
   full_name: payload.full_name,
   grade: payload.grade,

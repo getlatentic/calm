@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
 
@@ -24,7 +24,6 @@ vi.mock("@/shared/components/ui/AttachmentField", () => ({
   AttachmentField: ({ label }: { label: string }) => <div>{label}</div>,
 }));
 
-afterEach(cleanup);
 
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");
 const items = [{ item_id: "i1", stem: "2+2?", options: { A: "3", B: "4" } }];
@@ -37,9 +36,9 @@ const questions = [
 function form(withItems: boolean, qs = questions) {
   return render(
     <ResponseEntryForm
-      studentName="Ada"
-      lesson={{ items: withItems ? items : [], objectives }}
       classwork={{ questions: qs, onChange: () => {} }}
+      lesson={{ items: withItems ? items : [], objectives }}
+      studentName="Ada"
       submission={{ busy: false, onSubmit: () => {} }}
     />,
   );
@@ -55,38 +54,36 @@ it("entry form modes", () => {
   out.push(strip(view.container.innerHTML));
   fireEvent.click(screen.getByRole("button", { name: "Score only" }));
   out.push(strip(view.container.innerHTML));
-  cleanup();
+  view.unmount();
   view = form(false, []);
   fireEvent.click(screen.getByRole("button", { name: "Marked work" }));
   out.push(strip(view.container.innerHTML));
   expect(out).toMatchSnapshot();
 });
 
-const shot = () =>
-  strip(
-    render(
-      <MemoryRouter>
-        <OnBehalfEntryPage experimentId="e1" planVersionId="p1" />
-      </MemoryRouter>,
-    ).container.innerHTML,
+const shot = () => {
+  const view = render(
+    <MemoryRouter>
+      <OnBehalfEntryPage experimentId="e1" planVersionId="p1" />
+    </MemoryRouter>,
   );
+  const html = strip(view.container.innerHTML);
+  view.unmount();
+  return html;
+};
 
 it("on-behalf page states", async () => {
   const out: string[] = [];
   state.context = { data: undefined, isLoading: true, isError: false };
   state.roster = { data: undefined, isLoading: false };
   out.push(shot());
-  cleanup();
   state.context = { data: undefined, isLoading: false, isError: true };
   out.push(shot());
-  cleanup();
   state.context = { data: { items: [], objectives, submitted_student_ids: [] }, isLoading: false, isError: false };
   state.roster = { data: { items: [{ student_id: "s1", full_name: "Ada" }, { student_id: "s2", full_name: "Bo" }] }, isLoading: false };
   out.push(shot());
-  cleanup();
   state.context = { data: { items, objectives, submitted_student_ids: ["s1", "s2"] }, isLoading: false, isError: false };
   out.push(shot());
-  cleanup();
   state.context = { data: { items, objectives, submitted_student_ids: ["s2"] }, isLoading: false, isError: false };
   state.enter = { ...state.enter, isError: true, error: new Error("nope") };
   const view = render(

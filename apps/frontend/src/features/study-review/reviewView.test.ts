@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LessonObjective } from "./objectives";
+
 import { classworkSummary, comparedSummary, objectiveSections, stateAside, taughtView } from "./reviewView";
 
 const objective = {

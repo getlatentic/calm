@@ -6,6 +6,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import type { NewInvestigationForm } from "../useNewInvestigationForm";
+
 import { Panel } from "./Panel";
 import { ErrorText } from "./Text";
 
@@ -17,10 +18,10 @@ export function StudyPage({ children }: { children: ReactNode }) {
 /** The fields of a new study and the button that creates it. */
 export function StudyForm({ form }: { form: NewInvestigationForm }) {
   return (
-    <form onSubmit={form.submit} className="mt-6 space-y-6">
+    <form className="mt-6 space-y-6" onSubmit={form.submit}>
       <Panel className="space-y-4">
         <Field className="gap-1">
-          <FieldLabel htmlFor="study-title" className="font-semibold text-foreground">
+          <FieldLabel className="font-semibold text-foreground" htmlFor="study-title">
             Study name
           </FieldLabel>
           <Input
@@ -32,12 +33,12 @@ export function StudyForm({ form }: { form: NewInvestigationForm }) {
         </Field>
 
         <Field className="gap-1">
-          <FieldLabel htmlFor="study-description" className="font-semibold text-foreground">
+          <FieldLabel className="font-semibold text-foreground" htmlFor="study-description">
             Description <span className="font-normal text-muted-foreground">(optional)</span>
           </FieldLabel>
           <Textarea
-            id="study-description"
             className="min-h-24 resize-y"
+            id="study-description"
             placeholder="The hypothesis this study tests, and what it pools across."
             {...form.register("description")}
           />
@@ -46,7 +47,7 @@ export function StudyForm({ form }: { form: NewInvestigationForm }) {
 
       <div className="flex items-center justify-end gap-3">
         {form.createFailed && <ErrorText>Couldn&apos;t create the study.</ErrorText>}
-        <Button type="submit" isLoading={form.creating}>
+        <Button isLoading={form.creating} type="submit">
           Create study
         </Button>
       </div>

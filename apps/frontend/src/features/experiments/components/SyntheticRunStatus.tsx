@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { SyntheticProgressState } from "../hooks/useSyntheticProgress";
 import { assertNever } from "../lib/assertNever";
-import { resolveRunStatus, type FlowSummary, type FlowTone } from "../lib/syntheticFlows";
+import { type FlowSummary, type FlowTone, resolveRunStatus } from "../lib/syntheticFlows";
 
 const BAR_COLOR: Record<FlowTone, string> = {
   error: "bg-destructive",
@@ -30,7 +30,7 @@ function StatusPanel({ children }: { children: ReactNode }) {
   );
 }
 
-function FeaturedFlow({ flow, dotColor }: { flow: FlowSummary; dotColor: string }) {
+function FeaturedFlow({ flow, dotColor }: { dotColor: string; flow: FlowSummary; }) {
   return (
     <div className="flex items-center gap-2">
       <span className={`h-2.5 w-2.5 rounded-none ${dotColor}`} />
@@ -59,7 +59,7 @@ function FlowHeader({ children }: { children: ReactNode }) {
   return <header className="flex items-center justify-between">{children}</header>;
 }
 
-function ProgressBar({ percent, color }: { percent: number; color: string }) {
+function ProgressBar({ percent, color }: { color: string; percent: number; }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-none bg-border">
       <div
@@ -76,7 +76,7 @@ const MESSAGE_COLOR: Record<FlowTone, string> = {
   active: "text-muted-foreground",
 };
 
-function FlowMessage({ tone, children }: { tone: FlowTone; children: ReactNode }) {
+function FlowMessage({ tone, children }: { children: ReactNode; tone: FlowTone; }) {
   return (
     <p className={`text-[11px] ${MESSAGE_COLOR[tone]}`}>
       {children}
@@ -94,19 +94,19 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
   const view = resolveRunStatus(progress);
 
   switch (view.kind) {
-    case "noRun":
-      return <NoRunYet />;
     case "flows":
       return (
         <StatusPanel>
           <FlowHeader>
-            <FeaturedFlow flow={view.featured} dotColor={DOT_COLOR[view.tone]} />
+            <FeaturedFlow dotColor={DOT_COLOR[view.tone]} flow={view.featured} />
             <OtherFlows flows={view.others} />
           </FlowHeader>
-          <ProgressBar percent={view.percent} color={BAR_COLOR[view.tone]} />
+          <ProgressBar color={BAR_COLOR[view.tone]} percent={view.percent} />
           {view.message && <FlowMessage tone={view.tone}>{view.message}</FlowMessage>}
         </StatusPanel>
       );
+    case "noRun":
+      return <NoRunYet />;
     default:
       return assertNever(view);
   }

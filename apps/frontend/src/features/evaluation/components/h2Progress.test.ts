@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { H2PacketDetail } from "../types";
 import {
   candidate,
   COMPLETE_DRAFT,
@@ -20,7 +21,6 @@ import {
   sectionRowTitle,
   stepAt,
 } from "./h2Progress";
-import { H2PacketDetail } from "../types";
 
 const A = candidate("A", 0);
 const B = candidate("B", 1);

@@ -1,6 +1,6 @@
 import type { InvestigationDetail } from "./experiments";
 
-type StudyTab = { slug: string; label: string };
+type StudyTab = { label: string; slug: string; };
 
 const TABS: StudyTab[] = [
   { slug: "", label: "Overview" },
@@ -10,18 +10,18 @@ const TABS: StudyTab[] = [
 const ENDED_TABS: StudyTab[] = [...TABS, { slug: "/walkthrough", label: "Walkthrough" }];
 
 export type InvestigationShellView =
-  | { kind: "loading" }
-  | { kind: "notFound" }
   | {
-      kind: "ready";
-      investigation: InvestigationDetail;
-      ended: boolean;
-      /** The description is not shown once the study ended. */
-      description: string | null;
       /** A study can be ended only while it runs. */
       canEnd: boolean;
+      /** The description is not shown once the study ended. */
+      description: null | string;
+      ended: boolean;
+      investigation: InvestigationDetail;
+      kind: "ready";
       tabs: StudyTab[];
-    };
+    }
+  | { kind: "loading" }
+  | { kind: "notFound" };
 
 /** The study's tabs with the active one marked; Overview is active only on the study's own path. */
 export function studyTabs(tabs: readonly StudyTab[], base: string, pathname: string) {
@@ -34,9 +34,9 @@ export function studyTabs(tabs: readonly StudyTab[], base: string, pathname: str
 
 /** Which of the study page's three states to draw. */
 export function resolveInvestigationShell(query: {
-  isLoading: boolean;
-  isError: boolean;
   data: InvestigationDetail | undefined;
+  isError: boolean;
+  isLoading: boolean;
 }): InvestigationShellView {
   if (query.isLoading) return { kind: "loading" };
   if (query.isError || !query.data) return { kind: "notFound" };

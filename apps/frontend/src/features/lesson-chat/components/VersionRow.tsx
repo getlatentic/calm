@@ -6,16 +6,16 @@ import type { VersionRow as VersionRowData } from "../lib/versionRows";
 
 /** One version of a material and what is true of it where it is listed. */
 export type VersionItem = {
-  row: VersionRowData;
-  chatName: string | null;
-  isCurrent: boolean;
+  chatName: null | string;
   isApproving: boolean;
-  onOpen: () => void;
-  onChange: () => void;
+  isCurrent: boolean;
   onApprove: () => void;
+  onChange: () => void;
+  onOpen: () => void;
+  row: VersionRowData;
 };
 
-const when = (at: string | null): string | null =>
+const when = (at: null | string): null | string =>
   at ? new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : null;
 
 function VersionButtons({ item }: { item: VersionItem }) {
@@ -25,7 +25,7 @@ function VersionButtons({ item }: { item: VersionItem }) {
   return (
     <>
       {isDraft && (
-        <Button size="xs" isLoading={isApproving} onClick={onApprove} data-testid={`approve-v${row.number}`}>
+        <Button data-testid={`approve-v${row.number}`} isLoading={isApproving} size="xs" onClick={onApprove}>
           Approve
         </Button>
       )}
@@ -46,7 +46,7 @@ function VersionNotes({ row }: { row: VersionRowData }) {
     <>
       {row.summary && <BodyText className="w-full">{row.summary}</BodyText>}
       {row.leavesOut && (
-        <MutedText size="xs" className="w-full">
+        <MutedText className="w-full" size="xs">
           {row.leavesOut}
         </MutedText>
       )}
@@ -64,9 +64,9 @@ export function VersionRow({ item }: { item: VersionItem }) {
   const detail = [row.from, chatName, when(row.createdAt)].filter(Boolean).join(" · ");
   return (
     <li
+      aria-current={ariaCurrent}
       className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0"
       data-version={row.number}
-      aria-current={ariaCurrent}
     >
       <span className={`font-semibold ${numberTone}`}>v{row.number}</span>
       {isApproved && <Badge variant="success">Approved</Badge>}

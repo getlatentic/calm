@@ -1,17 +1,18 @@
 import type { DiagnosticItem, PlanObjective } from "./class-test-types";
+
 import { humaniseMisconceptionCode } from "./misconception";
 import { objectiveLabel } from "./objectiveLabel";
 
 export type ObjectiveGroup = {
+  entries: { index: number; item: DiagnosticItem; }[];
   objectiveId: string;
-  entries: { item: DiagnosticItem; index: number }[];
 }
 
 /** How the class test is laid out: nothing yet, every item in a list, or an objective at a time. */
 export type ClassTestView =
+  | { groups: ObjectiveGroup[]; kind: "paged"; }
   | { kind: "empty" }
-  | { kind: "list" }
-  | { kind: "paged"; groups: ObjectiveGroup[] };
+  | { kind: "list" };
 
 export function groupByObjective(items: readonly DiagnosticItem[]): ObjectiveGroup[] {
   const groups = new Map<string, ObjectiveGroup>();
@@ -47,8 +48,8 @@ export function itemTitle({
   objectives,
   showObjective,
 }: {
-  item: DiagnosticItem;
   index: number;
+  item: DiagnosticItem;
   objectives: PlanObjective[];
   showObjective: boolean;
 }): string {
@@ -58,11 +59,11 @@ export function itemTitle({
 
 /** One answer option as it is drawn: whether it is the key, and the misconception its distractor tests. */
 export type OptionView = {
-  key: string;
-  text: string;
   correct: boolean;
   hasMisconception: boolean;
+  key: string;
   misconception: string;
+  text: string;
 };
 
 export function optionViews(item: DiagnosticItem): OptionView[] {

@@ -1,11 +1,12 @@
 import type { ReactElement } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
 import { PlanDocument } from "@/features/lesson-plan/components/PlanDocument";
 import { PlanWriting } from "@/features/lesson-plan/components/PlanWriting";
 import { planPath } from "@/features/lesson-plan/lib/planPaths";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import type { usePlanChat } from "../hooks/usePlanChat";
+
 import { planPaneView } from "../lib/chatViews";
 import { EmptyPane, MadePaneLayout } from "./ChatCards";
 import { MadeHeader } from "./ChatParts";
@@ -22,17 +23,17 @@ export function PlanPane({ chat }: { chat: ReturnType<typeof usePlanChat> }): Re
     onApprove: () => chat.approve(versionId),
   });
   switch (view.kind) {
-    case "writing":
-      return <PlanWriting title={title} outline={chat.outline} />;
+    case "empty":
+      return <EmptyPane description={view.description} title={view.title} />;
     case "made":
       return (
         <MadePaneLayout>
-          <MadeHeader title={title} approval={approval(view.plan.version_id)} openHref={planPath(view.plan.plan_id)} />
+          <MadeHeader approval={approval(view.plan.version_id)} openHref={planPath(view.plan.plan_id)} title={title} />
           <PlanDocument sessionPlan={view.plan.session_plan} />
         </MadePaneLayout>
       );
-    case "empty":
-      return <EmptyPane title={view.title} description={view.description} />;
+    case "writing":
+      return <PlanWriting outline={chat.outline} title={title} />;
     default:
       return assertNever(view);
   }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import SignInPage from "./SignInPage";
@@ -10,7 +10,7 @@ const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
   useSearchParams: () => search.params,
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+  Link: ({ href, children }: { children: React.ReactNode; href: string; }) => (
     <a href={href}>{children}</a>
   ),
 }));
@@ -32,7 +32,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  cleanup();
   vi.unstubAllGlobals();
 });
 
@@ -66,12 +65,12 @@ it("says nothing when the visitor turned Google sign-in down", () => {
 
 it("goes on to the page the visitor asked for, and only a page of this site", () => {
   search.params = new URLSearchParams("next=%2Fapp%2Fclasses");
-  render(<SignInPage />);
+  const view = render(<SignInPage />);
   fireEvent.click(screen.getByTestId("google-sign-in"));
   expect(assign).toHaveBeenCalledWith(
     "https://api.example/api/auth/oidc/google/start?origin=https%3A%2F%2Fcalm.example&next=%2Fapp%2Fclasses",
   );
-  cleanup();
+  view.unmount();
 
   search.params = new URLSearchParams("next=https%3A%2F%2Fevil.example");
   render(<SignInPage />);

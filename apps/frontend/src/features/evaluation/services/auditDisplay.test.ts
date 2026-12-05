@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { SourceAuditItemDetail, SourceAuditQueueItem } from "../types";
+
 import {
   citedSourceSuffix,
   figureAlt,
@@ -8,7 +10,6 @@ import {
   queueItemSourceRef,
   sourceExcerptText,
 } from "./auditDisplay";
-import type { SourceAuditItemDetail, SourceAuditQueueItem } from "../types";
 
 const detail = (patch: Partial<SourceAuditItemDetail>) => patch as SourceAuditItemDetail;
 const queueItem = (patch: Partial<SourceAuditQueueItem>) => patch as SourceAuditQueueItem;

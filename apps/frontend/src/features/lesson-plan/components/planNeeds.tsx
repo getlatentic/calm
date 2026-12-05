@@ -1,27 +1,29 @@
+import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
+
 import { Button } from "@/shared/components/ui/button";
-import { assertNever } from "@/shared/lib/assertNever";
 import { Stack } from "@/shared/components/ui/Layout";
 import { Status } from "@/shared/components/ui/StatusMark";
 import { BodyText, MutedText } from "@/shared/components/ui/Text";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
-import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
-import { makePlanPath, writePlanPath } from "../lib/planPaths";
+
 import { planChecks } from "../lib/planChecks";
+import { makePlanPath, writePlanPath } from "../lib/planPaths";
 import { dayOf, type PlanStanding } from "../lib/planStanding";
 
 export type PlanClosing = {
-  run: (reason: string) => void;
+  error: null | string;
   isPending: boolean;
-  error: string | null;
+  run: (reason: string) => void;
 };
 
 type Deciding = {
   approve: () => void;
-  isApproving: boolean;
   closing: PlanClosing;
   go: (href: string) => void;
+  isApproving: boolean;
 };
 
 /** The agent's checks, then the way to decide. Approving also queues the class test. */
@@ -40,7 +42,7 @@ function decisionOf(
             {check.text}
           </Status>
         ))}
-        <MutedText size="xs" className="text-muted-foreground/70">
+        <MutedText className="text-muted-foreground/70" size="xs">
           Select text in a step to ask the agent to change it.
         </MutedText>
       </Stack>
@@ -48,16 +50,16 @@ function decisionOf(
     actions: ({ openAgent }) => (
       <>
         <ReasonAction
-          verb="Reject"
-          note="Rejecting discards this draft. It stays in the lesson's history with your reason."
-          isPending={closing.isPending}
           error={closing.error}
+          isPending={closing.isPending}
+          note="Rejecting discards this draft. It stays in the lesson's history with your reason."
+          verb="Reject"
           onSubmit={closing.run}
         />
         <Button size="sm" variant="secondary" onClick={openAgent}>
           Ask for changes
         </Button>
-        <Button size="sm" isLoading={isApproving} onClick={approve}>
+        <Button isLoading={isApproving} size="sm" onClick={approve}>
           Approve
         </Button>
       </>

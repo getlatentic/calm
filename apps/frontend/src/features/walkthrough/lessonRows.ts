@@ -3,13 +3,13 @@ import type { LessonDesign } from "./studyData";
 const NONE = "—";
 
 export type LessonRow = {
-  id: string;
-  topic: string | undefined;
-  objectives: number;
   classNotes: number;
-  part1Sets: number;
+  id: string;
   learners: number | string;
+  objectives: number;
+  part1Sets: number;
   part2Sets: number | string;
+  topic: string | undefined;
 };
 
 /** One table row per lesson; a zero count of learners or Part 2 forms reads as a dash. */

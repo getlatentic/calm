@@ -2,15 +2,15 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-type Level = "h2" | "h3" | "h4" | "span" | "p";
+type Level = "h2" | "h3" | "h4" | "p" | "span";
 
 /** A small uppercase heading above a block of content. */
 export function Overline({
   level = "h2",
   children,
 }: {
-  level?: Level;
   children: ReactNode;
+  level?: Level;
 }) {
   const Heading = level;
   return (
@@ -28,11 +28,11 @@ export function OverlineSection({
   className,
   children,
 }: {
-  title: ReactNode;
-  level?: Level;
-  label?: string;
-  className?: string;
   children: ReactNode;
+  className?: string;
+  label?: string;
+  level?: Level;
+  title: ReactNode;
 }) {
   return (
     <section aria-label={label} className={cn("flex flex-col gap-2", className)}>

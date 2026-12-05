@@ -30,19 +30,19 @@ export function TeacherSyllabusRoute() {
   return (
     <SyllabusLayout>
       <SyllabusHeader
-        title="Syllabus Management"
         lede="Manage your course curriculum, weeks, and lesson sessions."
+        title="Syllabus Management"
       />
 
       <SyllabusMain>
-        <CurriculumPanel title={title} term={currentWorkspace?.term}>
+        <CurriculumPanel term={currentWorkspace?.term} title={title}>
           <SyllabusBrowser {...browser} />
         </CurriculumPanel>
       </SyllabusMain>
 
-      <EditWeekModal isOpen={week.isOpen} onClose={edit.close} weekId={week.weekId} currentTopic={week.currentTopic} />
+      <EditWeekModal currentTopic={week.currentTopic} isOpen={week.isOpen} weekId={week.weekId} onClose={edit.close} />
 
-      <EditDayModal isOpen={day.isOpen} onClose={edit.close} mode={day.mode} weekId={day.weekId} day={day.day} />
+      <EditDayModal day={day.day} isOpen={day.isOpen} mode={day.mode} weekId={day.weekId} onClose={edit.close} />
     </SyllabusLayout>
   );
 }

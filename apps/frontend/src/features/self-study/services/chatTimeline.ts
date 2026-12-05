@@ -2,25 +2,26 @@ import type { LessonManifest } from "@calm/attention";
 
 import type { CheckinRecord } from "@/shared/lib/attention/checkinRecords";
 
-import { sectionName } from "../components/checkin/copy";
-import type { StrategyInNote } from "../hooks/useReadingCompanion";
 import type { Exchange } from "../components/NoteQuestions";
+import type { StrategyInNote } from "../hooks/useReadingCompanion";
+
+import { sectionName } from "../components/checkin/copy";
 
 /** One line of the chat, with what its row needs to be drawn. */
 export type TimelineEntry =
-  | { kind: "question"; key: string; at: number; exchange: Exchange }
-  | { kind: "checkin"; key: string; at: number; record: CheckinRecord; number: number; where: string | null; underway: boolean };
+  | { at: number; exchange: Exchange; key: string; kind: "question"; }
+  | { at: number; key: string; kind: "checkin"; number: number; record: CheckinRecord; underway: boolean; where: null | string; };
 
 /**
  * The questions about the note and the finished check-ins, in the order they happened.
  * A question asked when the log held n events came after events 0..n-1 and before event n.
  */
 export function chatTimeline(input: {
-  exchanges: readonly Exchange[];
   checkins: readonly CheckinRecord[];
+  exchanges: readonly Exchange[];
   manifest: LessonManifest;
-  strategy: StrategyInNote | null;
   reflecting: boolean;
+  strategy: null | StrategyInNote;
 }): TimelineEntry[] {
   const { exchanges, checkins, manifest, strategy, reflecting } = input;
   const sectionIds = manifest.sections.map((section) => section.id);

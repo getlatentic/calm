@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { HomeAnswer } from "./homeAnswer";
+
 import { homeNotices, openingLesson, showsTopics, topicsStatus } from "./homePage";
 
 it("tells a rate limit from any other failure", () => {

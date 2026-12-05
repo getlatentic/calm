@@ -1,5 +1,5 @@
 /** Why the camera could not start. */
-export type CameraFailure = "denied" | "no_camera" | "failed" | "timeout";
+export type CameraFailure = "denied" | "failed" | "no_camera" | "timeout";
 
 /** The camera could not be started; `reason` says why in terms a learner can act on. */
 export class CameraError extends Error {

@@ -2,8 +2,8 @@ import { Button } from "@/shared/components/ui/button";
 import { ButtonRow } from "@/shared/components/ui/ButtonRow";
 import { BackLink, NarrowPage, PageTitle } from "@/shared/components/ui/NarrowPage";
 
-import { ReuseFeedback } from "../components/ReuseFeedback";
 import { PlanSourcePicker } from "../components/PlanSourcePicker";
+import { ReuseFeedback } from "../components/ReuseFeedback";
 import { ThisLesson } from "../components/ThisLesson";
 import { useReuseLessonPlanPage } from "../hooks/useReuseLessonPlanPage";
 
@@ -25,19 +25,19 @@ export function ReuseLessonPlanPage({
       </BackLink>
       <PageTitle
         size="sm"
-        title="Use an existing plan"
         subtitle="Choose a plan that already exists. It keeps its steps and the wording of its objectives. You read it through and accept it as you would any plan."
+        title="Use an existing plan"
       />
       <ThisLesson lessonPeriodId={lessonPeriodId} />
       <PlanSourcePicker exceptLessonId={lessonPeriodId} onChange={form.pickSource} />
       <ReuseFeedback
-        pending={form.pending}
         chosen={form.chosen}
-        onChoose={form.chooseCurriculum}
         failure={form.failure}
+        pending={form.pending}
+        onChoose={form.chooseCurriculum}
       />
       <ButtonRow>
-        <Button isLoading={form.isSubmitting} disabled={form.notReady} onClick={form.submit}>
+        <Button disabled={form.notReady} isLoading={form.isSubmitting} onClick={form.submit}>
           Use this plan
         </Button>
       </ButtonRow>

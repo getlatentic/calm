@@ -1,7 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-
+import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { XIcon } from "lucide-react";
 
 import { Button } from "../button";
@@ -36,12 +35,12 @@ export function InlineMathView({ node, updateAttributes, deleteNode, selected }:
   return (
     <NodeViewWrapper
       as="span"
-      contentEditable={false}
       className={wrapperClass}
+      contentEditable={false}
     >
       <MathField
         inline
-        autoFocus={isEmpty}
+        focusOnMount={isEmpty}
         initialLatex={latex}
         onChange={(value) => updateAttributes({ latex: value })}
       />

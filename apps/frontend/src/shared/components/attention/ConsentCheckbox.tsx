@@ -1,4 +1,4 @@
-import { Controller, type Control } from "react-hook-form";
+import { type Control, Controller } from "react-hook-form";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
@@ -27,9 +27,9 @@ export function ConsentCheckbox({ control, missing }: { control: Control<{ adult
           >
             <Checkbox
               ref={field.ref}
+              aria-describedby={describedBy}
               checked={field.value}
               onCheckedChange={(value) => field.onChange(isTicked(value))}
-              aria-describedby={describedBy}
             />
             <span>I am 18 or older and I agree to use my camera for this.</span>
           </Label>

@@ -11,13 +11,13 @@ export function ErrorMessage({
   size = "sm",
   alert = false,
 }: {
+  alert?: boolean;
   children: ReactNode;
   size?: "sm" | "xs";
-  alert?: boolean;
 }) {
   const role = alert ? "alert" : undefined;
   return (
-    <p role={role} className={TEXT_SIZE[size]}>
+    <p className={TEXT_SIZE[size]} role={role}>
       {children}
     </p>
   );

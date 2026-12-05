@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import type { OnBehalfRequest } from "../api/onBehalf";
 import type { WorkedQuestion } from "../lib/markedWork";
+
 import {
   useClassRoster,
   useEnterOnBehalfResponses,
@@ -18,7 +19,7 @@ export function useOnBehalfEntry(experimentId: string, planVersionId: string) {
 
   const [submittedLocal, setSubmittedLocal] = useState<Set<string>>(new Set());
   const [selectedStudentId, setSelectedStudentId] = useState("");
-  const [savedFor, setSavedFor] = useState<string | null>(null);
+  const [savedFor, setSavedFor] = useState<null | string>(null);
   const [questions, setQuestions] = useState<WorkedQuestion[]>([]);
 
   const submitted = useMemo(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentSummary } from "./experiments";
+
 import { lessonHeading } from "./lessonHeading";
 
 const lesson = (fields: Partial<ExperimentSummary>): ExperimentSummary =>

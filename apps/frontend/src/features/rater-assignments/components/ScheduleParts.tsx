@@ -12,7 +12,7 @@ export function TableScroll({ children }: { children: ReactNode }) {
 
 export function RowHeading({ children }: { children: ReactNode }) {
   return (
-    <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
+    <TableHead className="align-top font-medium whitespace-normal text-foreground" scope="row">
       {children}
     </TableHead>
   );

@@ -1,9 +1,9 @@
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { PreviewNotice } from "../components/preview/PreviewNotice";
 import { ReadyPackPreview } from "../components/preview/ReadyPackPreview";
-import { usePackPreview, type PackPreview } from "../hooks/usePackPreview";
+import { type PackPreview, usePackPreview } from "../hooks/usePackPreview";
 import { MutedText, NoticeTitle, TextLink } from "./parts/Text";
 
 type Notice = Exclude<PackPreview, { kind: "ready" }>;
@@ -16,27 +16,20 @@ function LoadingNotice({ label }: { label: string }) {
   );
 }
 
-type PackNoticeProps = { notice: Notice; code: string; conditionCode: string; experimentId: string };
+type PackNoticeProps = { code: string; conditionCode: string; experimentId: string; notice: Notice; };
 
 function PackNotice({ notice, code, conditionCode, experimentId }: PackNoticeProps) {
   switch (notice.kind) {
-    case "unknownCode":
-      return (
-        <PreviewNotice stacked>
-          <NoticeTitle>Unknown condition</NoticeTitle>
-          <MutedText>
-            <code>{conditionCode}</code> is not one of the H1 conditions (C0, C1, C2, C3).
-          </MutedText>
-        </PreviewNotice>
-      );
-    case "loadingExperiment":
-      return <LoadingNotice label="Loading experiment" />;
     case "experimentMissing":
       return (
         <PreviewNotice>
           <MutedText>Experiment not found.</MutedText>
         </PreviewNotice>
       );
+    case "loadingExperiment":
+      return <LoadingNotice label="Loading experiment" />;
+    case "loadingPack":
+      return <LoadingNotice label={`Loading ${code} pack`} />;
     case "notGenerated":
       return (
         <PreviewNotice stacked>
@@ -51,13 +44,20 @@ function PackNotice({ notice, code, conditionCode, experimentId }: PackNoticePro
           </TextLink>
         </PreviewNotice>
       );
-    case "loadingPack":
-      return <LoadingNotice label={`Loading ${code} pack`} />;
     case "packFailed":
       return (
         <PreviewNotice stacked>
           <NoticeTitle>Couldn&apos;t load {code} pack</NoticeTitle>
           <MutedText>Artefact: {notice.artefactId}</MutedText>
+        </PreviewNotice>
+      );
+    case "unknownCode":
+      return (
+        <PreviewNotice stacked>
+          <NoticeTitle>Unknown condition</NoticeTitle>
+          <MutedText>
+            <code>{conditionCode}</code> is not one of the H1 conditions (C0, C1, C2, C3).
+          </MutedText>
         </PreviewNotice>
       );
     default:
@@ -75,8 +75,8 @@ export function ConditionPackPreviewPage({
   experimentId,
   conditionCode,
 }: {
-  experimentId: string;
   conditionCode: string;
+  experimentId: string;
 }) {
   const preview = usePackPreview(experimentId, conditionCode);
   const code = conditionCode.toUpperCase();
@@ -84,10 +84,10 @@ export function ConditionPackPreviewPage({
   if (preview.kind === "ready") return <ReadyPackPreview code={code} preview={preview} />;
   return (
     <PackNotice
-      notice={preview}
       code={code}
       conditionCode={conditionCode}
       experimentId={experimentId}
+      notice={preview}
     />
   );
 }

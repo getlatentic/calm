@@ -1,88 +1,95 @@
 export type ContentBlockType =
   | "explanation"
+  | "practice"
   | "visual"
-  | "worked_example"
-  | "practice";
+  | "worked_example";
 
 /** One action in a lesson-plan sequence, mirroring the backend `StepActivity`. */
 export type StepActivity = {
-  who: "teacher" | "student";
-  what: string;
   /** A student activity only: whether it gives the students work of their own to do. */
   sets_work?: boolean;
+  what: string;
+  who: "student" | "teacher";
 }
 
 export type BaseContentBlock = {
+  // Generated UUID for keying
+  id: string;
   type: ContentBlockType;
-  id: string; // generated UUID for keying
 }
 
-export type ExplanationBlock = {
+export type ExplanationBlock = BaseContentBlock & {
+  // Markdown supported
+  content: string;
   type: "explanation";
-  content: string; // Markdown supported
-} & BaseContentBlock
+}
 
-export type VisualBlock = {
-  type: "visual";
-  variant: "image" | "diagram_clock" | "diagram_number_line" | "diagram_tikz";
+export type VisualBlock = BaseContentBlock & {
   caption?: string;
+  // For dynamic diagrams (e.g., { hour: 13, divisor: 12 })
+  data?: Record<string, unknown>;
+  source_anchor_id?: string;
+  source_html_path?: string;
+  source_record_id?: string;
   /** A drawing the teacher made herself, as its TikZ source. */
   source_tikz?: string;
-  data?: Record<string, unknown>; // For dynamic diagrams (e.g., { hour: 13, divisor: 12 })
-  url?: string; // For static images
-  source_record_id?: string;
-  source_html_path?: string;
-  source_anchor_id?: string;
-} & BaseContentBlock
+  type: "visual";
+  // For static images
+  url?: string;
+  variant: "diagram_clock" | "diagram_number_line" | "diagram_tikz" | "image";
+}
 
-export type WorkedExampleBlock = {
-  type: "worked_example";
+export type WorkedExampleBlock = BaseContentBlock & {
+  final_answer: string;
   problem: string;
   steps: {
+    // Markdown
+    content: string;
     label: string;
-    content: string; // Markdown
   }[];
-  final_answer: string;
-} & BaseContentBlock
+  type: "worked_example";
+}
 
-export type PracticeBlock = {
-  type: "practice";
-  question: string;
+export type PracticeBlock = BaseContentBlock & {
   answer: string;
   hints?: string[];
-  lesson_objective_id?: string | null;
-} & BaseContentBlock
+  lesson_objective_id?: null | string;
+  question: string;
+  type: "practice";
+}
 
 export type ContentBlock =
   | ExplanationBlock
+  | PracticeBlock
   | VisualBlock
-  | WorkedExampleBlock
-  | PracticeBlock;
+  | WorkedExampleBlock;
 
 export type LessonStepStructured = {
-  step_id: string;
-  type: string;
-  step_kind?: "intro" | "core" | "evaluation";
-  /** The step's kind as the lesson-plan endpoint sends it. */
-  step_role?: "intro" | "core" | "evaluation";
-  instructional_type?:
-    | "explain"
-    | "example"
-    | "practice"
-    | "check"
-    | "explain_only"
-    | "explain_practice"
-    | "explain_example_practice"
-    | null;
-  kc_type?: "concept" | "procedure" | "representation" | null;
-  lesson_objective_id?: string | null;
-  title: string;
-  duration_minutes?: number;
-  estimated_minutes?: number;
-  /** Teacher-facing narrative/summary for the step (Markdown + LaTeX). Steps without
-   * content blocks (e.g. intro/conclusion) carry their material here. */
-  content?: string;
-  blocks?: ContentBlock[];
   /** What happens in this step, in the order it runs. */
   activities?: StepActivity[];
+  blocks?: ContentBlock[];
+  /**
+   * Teacher-facing narrative/summary for the step (Markdown + LaTeX). Steps without
+   * content blocks (e.g. intro/conclusion) carry their material here.
+   */
+  content?: string;
+  duration_minutes?: number;
+  estimated_minutes?: number;
+  instructional_type?:
+    | "check"
+    | "example"
+    | "explain"
+    | "explain_example_practice"
+    | "explain_only"
+    | "explain_practice"
+    | "practice"
+    | null;
+  kc_type?: "concept" | "procedure" | "representation" | null;
+  lesson_objective_id?: null | string;
+  step_id: string;
+  step_kind?: "core" | "evaluation" | "intro";
+  /** The step's kind as the lesson-plan endpoint sends it. */
+  step_role?: "core" | "evaluation" | "intro";
+  title: string;
+  type: string;
 }

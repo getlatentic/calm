@@ -1,13 +1,14 @@
 import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
 
-import { useApproveContent } from "@/features/content/hooks/useContent";
 import { ContentAtVersion } from "@/features/content/components/ContentAtVersion";
+import { useApproveContent } from "@/features/content/hooks/useContent";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { OverlineSection } from "@/shared/components/ui/Overline";
 import { Link } from "@/shared/router";
 
-import { useVersions } from "../hooks/useLessonMaterials";
 import type { OpenMaterial } from "../lib/materialsPaneView";
+
+import { useVersions } from "../hooks/useLessonMaterials";
 import { openVersionState } from "../lib/openVersionState";
 import { ApprovalBadge } from "./ApprovalBadge";
 import { DetailHeader, DetailLayout } from "./DetailParts";
@@ -17,10 +18,10 @@ function ApproveOpenVersion({ contentId, version }: { contentId: string; version
   const approval = useApproveContent(contentId);
   return (
     <Button
-      size="sm"
-      isLoading={approval.isPending}
-      onClick={() => approval.mutate(version)}
       data-testid="approve-open"
+      isLoading={approval.isPending}
+      size="sm"
+      onClick={() => approval.mutate(version)}
     >
       Approve v{version}
     </Button>
@@ -40,11 +41,11 @@ export function MaterialDetail({
   onChange,
 }: {
   at: OpenMaterial;
-  chatNameOf: (chatId: string) => string | null;
-  onVersion: (version: number) => void;
+  chatNameOf: (chatId: string) => null | string;
   onBack: () => void;
   /** Attach a version to the next message. */
   onChange: (version: number) => void;
+  onVersion: (version: number) => void;
 }) {
   const { material, version } = at;
   const versions = useVersions(material.contentId, true);
@@ -52,27 +53,27 @@ export function MaterialDetail({
 
   return (
     <DetailLayout materialId={material.contentId}>
-      <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 self-start text-muted-foreground">
+      <Button className="-ml-2 self-start text-muted-foreground" size="sm" variant="ghost" onClick={onBack}>
         <ArrowLeftIcon aria-hidden="true" /> Materials
       </Button>
-      <DetailHeader title={material.label} position={`Version ${version} of ${count}`}>
+      <DetailHeader position={`Version ${version} of ${count}`} title={material.label}>
         <ApprovalBadge approved={isApproved} />
         <Link
-          href={`/app/content/${encodeURIComponent(material.contentId)}`}
           className={buttonVariants({ variant: "ghost", size: "sm" })}
+          href={`/app/content/${encodeURIComponent(material.contentId)}`}
         >
           <ExternalLinkIcon aria-hidden="true" /> Full page
         </Link>
         {canApprove && <ApproveOpenVersion contentId={material.contentId} version={version} />}
       </DetailHeader>
       <ContentAtVersion contentId={material.contentId} version={version} />
-      <OverlineSection label="Changed in" title="Changed in" level="h3" className="gap-1">
+      <OverlineSection className="gap-1" label="Changed in" level="h3" title="Changed in">
         <VersionList
+          chatNameOf={chatNameOf}
           contentId={material.contentId}
           current={version}
-          chatNameOf={chatNameOf}
-          onOpen={onVersion}
           onChange={onChange}
+          onOpen={onVersion}
         />
       </OverlineSection>
     </DetailLayout>

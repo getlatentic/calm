@@ -1,4 +1,5 @@
 import type { AssignedRater } from "../types";
+
 import { Hint } from "./AssignmentParts";
 
 const PILL_CLASS =

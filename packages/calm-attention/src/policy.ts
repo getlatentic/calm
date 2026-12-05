@@ -1,38 +1,39 @@
-import { findAction, type ActionKind, type ApprovedCatalog } from "./catalog";
 import type { ItemEvidence } from "./evidence";
 import type { View } from "./view";
 
+import { type ActionKind, type ApprovedCatalog, findAction } from "./catalog";
+
 export type RecommendationKind =
-  | "remediate"
-  | "reinforce"
+  | "acknowledge_refocus"
   | "extend"
   | "offer_alternative_practice"
+  | "offer_noticing_support"
   | "offer_reflection"
   | "offer_section_recap"
-  | "offer_noticing_support"
-  | "acknowledge_refocus";
+  | "reinforce"
+  | "remediate";
 
 export type Recommendation = {
-  kind: RecommendationKind;
   /** An approved action to offer; absent only for an acknowledgement, which is not material. */
   actionId?: string;
-  sectionId?: string;
+  /** The events the reason rests on. */
+  evidence: string[];
+  kind: RecommendationKind;
   objectiveId?: string;
   /** Why, for the audit trail. Not learner-facing copy. */
   reason: string;
-  /** The events the reason rests on. */
-  evidence: string[];
+  sectionId?: string;
 }
 
 export type Decision = {
-  mode: View["mode"];
-  recommendations: Recommendation[];
   /** Every recommendation is optional: the learner can always carry on. */
   continueAlwaysAvailable: true;
+  mode: View["mode"];
+  recommendations: Recommendation[];
 }
 
 /** CALM mastery bands: below 50% remediate, 50% to below 75% reinforce, 75% and above extend. */
-export function masteryBand(accuracy: number): "remediate" | "reinforce" | "extend" {
+export function masteryBand(accuracy: number): "extend" | "reinforce" | "remediate" {
   if (accuracy < 0.5) return "remediate";
   if (accuracy < 0.75) return "reinforce";
   return "extend";
@@ -57,7 +58,7 @@ function masteryRecommendations(view: View, catalog: ApprovedCatalog): Recommend
         kind: band,
         actionId: action.id,
         objectiveId: objective.objectiveId,
-        ...(action.sectionId !== undefined ? { sectionId: action.sectionId } : {}),
+        ...(action.sectionId === undefined ? {} : { sectionId: action.sectionId }),
         reason: `${objective.correct} of ${objective.attempted} correct on this objective`,
         evidence: [],
       },
@@ -70,8 +71,8 @@ function unresolvedErrors(view: Exclude<View, { mode: "S0" }>): ItemEvidence[] {
   const latest = new Map<string, ItemEvidence>();
   view.items.forEach((item) => {
     if (item.sectionId === undefined) return;
-    if (!item.correct) latest.set(item.sectionId, item);
-    else latest.delete(item.sectionId);
+    if (item.correct) {latest.delete(item.sectionId);}
+    else {latest.set(item.sectionId, item);}
   });
   return [...latest.values()].filter(
     (item) => !view.strategies.enacted.some((s) => s.sectionId === item.sectionId && s.tsMs > item.tsMs),
@@ -83,14 +84,14 @@ type DuringTaskView = Exclude<View, { mode: "S0" }>;
 function alternativePracticeRecommendations(view: DuringTaskView, catalog: ApprovedCatalog): Recommendation[] {
   return unresolvedErrors(view).flatMap((item) => {
     const action =
-      findAction(catalog, { kind: ["practice", "hint"], ...(item.sectionId !== undefined ? { sectionId: item.sectionId } : {}) }) ??
-      findAction(catalog, { kind: ["recap", "reread"], ...(item.sectionId !== undefined ? { sectionId: item.sectionId } : {}) });
+      findAction(catalog, { kind: ["practice", "hint"], ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }) }) ??
+      findAction(catalog, { kind: ["recap", "reread"], ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }) });
     if (action === undefined) return [];
     return [
       {
         kind: "offer_alternative_practice" as const,
         actionId: action.id,
-        ...(item.sectionId !== undefined ? { sectionId: item.sectionId } : {}),
+        ...(item.sectionId === undefined ? {} : { sectionId: item.sectionId }),
         objectiveId: item.objectiveId,
         reason: "a wrong answer in this section, with no strategy enacted since",
         evidence: [item.eventId],
@@ -110,7 +111,7 @@ function reflectionRecommendations(view: DuringTaskView): Recommendation[] {
     return [
       {
         kind: "offer_reflection" as const,
-        ...(act.sectionId !== undefined ? { sectionId: act.sectionId } : {}),
+        ...(act.sectionId === undefined ? {} : { sectionId: act.sectionId }),
         reason: "a strategy was enacted and the learner has since moved on",
         evidence: [act.eventId, ...after.map((e) => e.eventId)],
       },
@@ -173,7 +174,7 @@ function refocusRecommendations(view: AttentionView): Recommendation[] {
     .filter((caught) => caught.followedByEnactedStrategy)
     .map((caught) => ({
       kind: "acknowledge_refocus" as const,
-      ...(caught.sectionId !== undefined ? { sectionId: caught.sectionId } : {}),
+      ...(caught.sectionId === undefined ? {} : { sectionId: caught.sectionId }),
       reason: "the learner caught a drift and carried out the support they chose",
       evidence: [caught.eventId],
     }));

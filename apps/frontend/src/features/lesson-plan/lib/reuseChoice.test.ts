@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlanSource } from "../api/reusePlan";
+
 import { pendingChoiceOf, reuseErrorMessage, reuseIsReady } from "./reuseChoice";
 
 const source = { kind: "file" } as unknown as PlanSource;

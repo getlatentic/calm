@@ -1,4 +1,4 @@
-import { clsx, type ClassValue } from "clsx";
+import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /** The colours the theme in ``styles/globals.css`` names (its ``--color-*``), so a later ``border-input`` replaces an earlier ``border-transparent``. */

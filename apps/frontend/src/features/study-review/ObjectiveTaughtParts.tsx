@@ -16,7 +16,7 @@ export function TaughtStep({ children }: { children: ReactNode }) {
   return <div className="space-y-2">{children}</div>;
 }
 
-export function StepSummary({ title, content }: { title: string; content?: string }) {
+export function StepSummary({ title, content }: { content?: string; title: string; }) {
   return (
     <p className="text-foreground">
       <span className="font-medium">{title}.</span> {content}

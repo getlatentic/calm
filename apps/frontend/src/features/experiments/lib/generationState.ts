@@ -1,20 +1,21 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { ExperimentExecution, ExperimentReadiness, Hypothesis } from "./experiments";
+
 import { runSucceeded } from "./conditionRuns";
 
 /** Where a started generation stands; exactly one of these holds. */
 export type ExecutionView =
-  | { kind: "running" }
-  | { kind: "partial"; failedConditions: string[] }
+  | { failedConditions: string[]; kind: "partial"; }
   | { kind: "failed" }
-  | { kind: "succeeded" }
-  | { kind: "other"; status: string };
+  | { kind: "other"; status: string }
+  | { kind: "running" }
+  | { kind: "succeeded" };
 
 /** A hypothesis that has no execution yet, or one that has. */
-export type GenerationView = { kind: "none" } | ExecutionView;
+export type GenerationView = ExecutionView | { kind: "none" };
 
-export type Tone = "ok" | "bad" | "neutral";
+export type Tone = "bad" | "neutral" | "ok";
 
 const IN_FLIGHT_STATUS = /queue|run|pending|created/i;
 
@@ -32,7 +33,7 @@ export function conditionLabelOf(hypothesis: Hypothesis): string {
 }
 
 /** Why generation can't run yet; null when it can. */
-export function blockedReason(hypothesis: Hypothesis, readiness: ExperimentReadiness): string | null {
+export function blockedReason(hypothesis: Hypothesis, readiness: ExperimentReadiness): null | string {
   if (hypothesis === "H1") {
     return readiness.h1_ready ? null : "Approve the lesson baseline first.";
   }
@@ -72,18 +73,18 @@ export function describeGeneration(
 ): { label: string; tone: Tone } {
   const conditions = conditionLabelOf(hypothesis);
   switch (view.kind) {
-    case "none":
-      return { label: teacherOwns(hypothesis) ? "Awaiting the teacher" : "Not generated yet", tone: "neutral" };
-    case "succeeded":
-      return { label: `${conditions} generated`, tone: "ok" };
-    case "running":
-      return { label: `Generating ${conditions}…`, tone: "neutral" };
-    case "partial":
-      return { label: `${view.failedConditions.join(", ")} failed`, tone: "bad" };
     case "failed":
       return { label: "Generation failed", tone: "bad" };
+    case "none":
+      return { label: teacherOwns(hypothesis) ? "Awaiting the teacher" : "Not generated yet", tone: "neutral" };
     case "other":
       return { label: view.status, tone: "neutral" };
+    case "partial":
+      return { label: `${view.failedConditions.join(", ")} failed`, tone: "bad" };
+    case "running":
+      return { label: `Generating ${conditions}…`, tone: "neutral" };
+    case "succeeded":
+      return { label: `${conditions} generated`, tone: "ok" };
     default:
       return assertNever(view);
   }

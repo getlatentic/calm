@@ -1,18 +1,18 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 
+import { SiteFooter } from "@/shared/components/site/SiteFooter";
+import { SiteHeader } from "@/shared/components/site/SiteHeader";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { useRouter } from "@/shared/router";
 
+import { FinalCall } from "../components/landing/FinalCall";
 import { Hero } from "../components/landing/Hero";
-import { SiteFooter } from "@/shared/components/site/SiteFooter";
-import { SiteHeader } from "@/shared/components/site/SiteHeader";
 import { HowItWorks } from "../components/landing/HowItWorks";
 import { LearnerBands } from "../components/landing/LearnerBands";
 import { StudyTeaser } from "../components/landing/StudyTeaser";
-import { FinalCall } from "../components/landing/FinalCall";
 import { useLandingMotion } from "../motion/useLandingMotion";
 
-function PageBackground({ pageRef, children }: { pageRef: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+function PageBackground({ pageRef, children }: { children: ReactNode; pageRef: RefObject<HTMLDivElement | null>; }) {
   return (
     <div ref={pageRef} className="min-h-screen bg-background">
       {children}

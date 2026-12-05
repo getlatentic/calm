@@ -15,6 +15,8 @@ describe("errorDetail", () => {
 
   it("keeps a plain message and falls back when there is none", () => {
     expect(errorDetail(new Error("Request failed: 500"), "x")).toBe("Request failed: 500");
-    expect(errorDetail(new Error(""), "Could not import.")).toBe("Could not import.");
+    const blank = new Error("placeholder");
+    blank.message = "";
+    expect(errorDetail(blank, "Could not import.")).toBe("Could not import.");
   });
 });

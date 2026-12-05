@@ -16,7 +16,7 @@ export const DIFFICULTIES = [
   { value: "hard", label: "Hard" },
 ];
 
-export function objectiveOptions(objectives: ManualClassworkObjective[]): { value: string; label: string }[] {
+export function objectiveOptions(objectives: ManualClassworkObjective[]): { label: string; value: string; }[] {
   return [
     { value: NONE, label: "— tag to a lesson objective —" },
     ...objectives.map((objective) => ({
@@ -26,7 +26,7 @@ export function objectiveOptions(objectives: ManualClassworkObjective[]): { valu
   ];
 }
 
-export function knowledgeComponentOptions(knowledgeComponents: KnowledgeComponentOption[]): { value: string; label: string }[] {
+export function knowledgeComponentOptions(knowledgeComponents: KnowledgeComponentOption[]): { label: string; value: string; }[] {
   return [
     { value: NONE, label: "— none —" },
     ...knowledgeComponents.map((kc) => ({ value: kc.id, label: `${kc.kc_code} — ${kc.description}` })),

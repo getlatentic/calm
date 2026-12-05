@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LearnerLesson, LearnerObjectiveResult, LearnerTest } from "../types";
 import type { LearnerOverview } from "./learnerOverview";
+
 import { GAPS_SHOWN, needsHelpView, overviewStats } from "./learnerOverviewView";
 
 const test = (correct: number): LearnerTest => ({

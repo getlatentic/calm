@@ -1,8 +1,10 @@
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { useConfirmation } from "@/shared/hooks/useConfirmation";
+
 import type { LessonPeriod, SchemeOfWork } from "../hooks/useSchemeOfWork";
 import type { SyllabusView } from "../hooks/useSyllabus";
 import type { EditableDay } from "../lib/daySubmission";
+
 import { rowState, sessionPick, type SessionPick } from "../lib/syllabusView";
 import { SessionRow } from "./SessionRow";
 import { AddSessionButton, WeekCard } from "./WeekCard";
@@ -12,17 +14,17 @@ type Weeks = Extract<SyllabusView, { kind: "weeks" }>;
 /** What the syllabus can do while a teacher edits it. Each action is present only when the page offers it. */
 export type SyllabusEditing = {
   isEditable: boolean;
-  onEditWeek?: (weekId: string, title: string) => void;
   onAddDay?: (weekId: string, weekNumber: number) => void;
-  onEditDay?: (day: EditableDay) => void;
   onDeleteDay?: (dayId: string) => void;
+  onEditDay?: (day: EditableDay) => void;
+  onEditWeek?: (weekId: string, title: string) => void;
 };
 
 /** What a week's rows need from the page: which lesson is selected, what opening one does, and the editing buttons. */
 export type SyllabusInteraction = {
-  selectedSessionId?: string;
-  onSessionSelect: (session: SessionPick) => void;
   editing: SyllabusEditing;
+  onSessionSelect: (session: SessionPick) => void;
+  selectedSessionId?: string;
 };
 
 const DELETE_QUESTION = "Are you sure you want to delete this session?";
@@ -33,10 +35,10 @@ function SyllabusSession({
   day,
   interaction,
 }: {
-  syllabus: Weeks;
-  week: SchemeOfWork;
   day: LessonPeriod;
   interaction: SyllabusInteraction;
+  syllabus: Weeks;
+  week: SchemeOfWork;
 }) {
   const { selectedSessionId, onSessionSelect, editing } = interaction;
   const { isEditable, onEditDay, onDeleteDay } = editing;
@@ -59,13 +61,13 @@ function SyllabusSession({
   const onDelete = isEditable ? deleteDay : undefined;
   return (
     <>
-      <SessionRow day={day} state={state} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />
+      <SessionRow day={day} state={state} onDelete={onDelete} onEdit={onEdit} onOpen={onOpen} />
       <ConfirmDialog
+        confirmLabel="Delete it"
+        keepLabel="Keep it"
         question={question}
         onConfirm={deletion.confirm}
         onDismiss={deletion.dismiss}
-        keepLabel="Keep it"
-        confirmLabel="Delete it"
       />
     </>
   );
@@ -77,9 +79,9 @@ export function SyllabusWeek({
   week,
   interaction,
 }: {
+  interaction: SyllabusInteraction;
   syllabus: Weeks;
   week: SchemeOfWork;
-  interaction: SyllabusInteraction;
 }) {
   const { selectedSessionId, editing } = interaction;
   const { isEditable, onEditWeek, onAddDay } = editing;
@@ -89,15 +91,15 @@ export function SyllabusWeek({
   const addDay = isEditable && onAddDay ? () => onAddDay(week.id, week.week_number) : undefined;
   return (
     <WeekCard
-      week={week}
-      isOpen={syllabus.isOpen(week.week_number)}
       isHighlighted={isHighlighted}
-      onToggle={toggle}
+      isOpen={syllabus.isOpen(week.week_number)}
+      week={week}
       onEdit={editWeek}
+      onToggle={toggle}
     >
       <ul className="space-y-1">
         {week.lesson_periods.map((day) => (
-          <SyllabusSession key={day.id} syllabus={syllabus} week={week} day={day} interaction={interaction} />
+          <SyllabusSession key={day.id} day={day} interaction={interaction} syllabus={syllabus} week={week} />
         ))}
       </ul>
       {addDay && <AddSessionButton weekNumber={week.week_number} onAdd={addDay} />}

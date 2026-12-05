@@ -1,16 +1,17 @@
 
 
-import { ObjectiveStateRow, learnerStateTableRows } from "../lib/learnerState";
-import { Note, SmallNote } from "./ExperimentText";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+
+import { learnerStateTableRows, ObjectiveStateRow } from "../lib/learnerState";
+import { Note, SmallNote } from "./ExperimentText";
 
 /** How one learner stood on each objective: the band it put them in, and why. */
 export function LearnerStateTable({
   states,
   objectives,
 }: {
-  states: ObjectiveStateRow[];
   objectives: { id: string; text: string }[];
+  states: ObjectiveStateRow[];
 }) {
   if (states.length === 0) return <Note>No learner state kept.</Note>;
   const rows = learnerStateTableRows(states, objectives);

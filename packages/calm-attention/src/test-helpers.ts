@@ -5,11 +5,11 @@ export const OBJECTIVE = "obj-compare-fractions";
 export const SESSION = "session-test";
 
 type Options = {
-  tsMs?: number;
-  sectionId?: string;
-  origin?: ProbeOrigin;
-  objectiveId?: string;
   eventId?: string;
+  objectiveId?: string;
+  origin?: ProbeOrigin;
+  sectionId?: string;
+  tsMs?: number;
 }
 
 let counter = 0;
@@ -24,8 +24,8 @@ export function ev<K extends EventKind>(kind: K, payload: EventPayloads[K], opti
     objectiveId: options.objectiveId ?? OBJECTIVE,
     kind,
     payload,
-    ...(options.sectionId !== undefined ? { sectionId: options.sectionId } : {}),
-    ...(options.origin !== undefined ? { origin: options.origin } : {}),
+    ...(options.sectionId === undefined ? {} : { sectionId: options.sectionId }),
+    ...(options.origin === undefined ? {} : { origin: options.origin }),
   };
   return event as AnySessionEvent;
 }

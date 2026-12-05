@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ClassTestText } from "./ClassTestText";
-
 import { withFractionsAsMath } from "./fractionMarkup";
 
 describe("withFractionsAsMath", () => {

@@ -1,15 +1,16 @@
-import { findAction, type ApprovedAction, type ApprovedCatalog } from "./catalog";
 import type { SupportKind } from "./events";
 import type { LessonManifest } from "./lesson";
 import type { Decision, Recommendation } from "./policy";
 
+import { type ApprovedAction, type ApprovedCatalog, findAction } from "./catalog";
+
 export type SupportOption = {
-  support: SupportKind;
-  actionId: string | null;
-  sectionId: string | null;
-  title: string;
+  actionId: null | string;
   detail: string;
   recommended: boolean;
+  sectionId: null | string;
+  support: SupportKind;
+  title: string;
 }
 
 const SUPPORT_FOR_RECOMMENDATION: Partial<Record<Recommendation["kind"], SupportKind>> = {
@@ -26,7 +27,7 @@ function recommendedKind(decision: Decision | null, sectionId: string): SupportK
   return first ?? "reread_section";
 }
 
-const continueOption = (sectionId: string | null): SupportOption => ({
+const continueOption = (sectionId: null | string): SupportOption => ({
   support: "continue",
   actionId: null,
   sectionId,
@@ -55,10 +56,10 @@ function actionOptions(catalog: ApprovedCatalog, sectionId: string, decision: De
 
 /** Where the learner is and what is known about them when the options are built. */
 export type SupportFocus = {
-  sectionId: string;
   decision: Decision | null;
   /** Support kinds this learner has done well with, best first: the first one on offer is recommended. */
   ranking?: readonly SupportKind[];
+  sectionId: string;
 };
 
 /**

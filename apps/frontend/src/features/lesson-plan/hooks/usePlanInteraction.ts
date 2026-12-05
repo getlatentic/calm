@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import type { ChatHighlight } from "@/features/content-chat/chatApi";
+
 import {
   COMMENT_EVENT,
   type ViewComment,
@@ -16,7 +17,7 @@ export function usePlanInteraction(contentId: string) {
   const [withdrawing, setWithdrawing] = useState(false);
   const [revising, setRevising] = useState(false);
   // The step the teacher pointed at, while the agent changes it.
-  const [pointedStep, setPointedStep] = useState<string | null>(null);
+  const [pointedStep, setPointedStep] = useState<null | string>(null);
 
   const agentWorking = useCallback((working: boolean) => {
     setRevising(working);

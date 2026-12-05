@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { h1IntroView, h1WorkspaceHeading } from "./h1PacketView";
 import type { H1PacketDetail } from "../types";
+
+import { h1IntroView, h1WorkspaceHeading } from "./h1PacketView";
 
 const detail = (patch: Partial<H1PacketDetail>, sheet: Partial<H1PacketDetail["reference_sheet"]> = {}) =>
   ({ reference_sheet: sheet, ...patch }) as H1PacketDetail;

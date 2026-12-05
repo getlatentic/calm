@@ -24,7 +24,7 @@ export function AuditMarkdown({
       className="prose prose-sm max-w-none leading-6"
       style={{ color: `color-mix(in srgb, ${color} 100%, transparent)` }}
     >
-      <RichText text={text} tables />
+      <RichText tables text={text} />
     </div>
   );
 }

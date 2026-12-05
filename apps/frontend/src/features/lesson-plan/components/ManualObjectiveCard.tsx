@@ -2,13 +2,14 @@ import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import type { CurriculumObjectiveOption, ObjectiveDraft } from "../manualDraft";
+
 import { Field, FieldName, LabelledField } from "./ManualFields";
 import { CurriculumField, KnowledgeFields, PracticeFields } from "./ManualObjectiveFields";
 import { ObjectiveBox, ObjectiveHeading } from "./ObjectiveParts";
 import { WorkedExampleEditor } from "./WorkedExampleEditor";
 
 /** The objective being edited and its place in the plan's list. */
-export type ObjectiveEntry = { objective: ObjectiveDraft; index: number };
+export type ObjectiveEntry = { index: number; objective: ObjectiveDraft; };
 
 /**
  * Edit one lesson objective and its instructional content. A concept objective
@@ -22,8 +23,8 @@ export function ManualObjectiveCard({
   onChange,
   onRemove,
 }: {
-  entry: ObjectiveEntry;
   curriculumOptions: CurriculumObjectiveOption[];
+  entry: ObjectiveEntry;
   onChange: (next: ObjectiveDraft) => void;
   onRemove: () => void;
 }) {
@@ -36,7 +37,7 @@ export function ManualObjectiveCard({
   return (
     <ObjectiveBox>
       <ObjectiveHeading number={displayNumber} onRemove={onRemove} />
-      <CurriculumField objective={objective} patch={patch} curriculumOptions={curriculumOptions} />
+      <CurriculumField curriculumOptions={curriculumOptions} objective={objective} patch={patch} />
 
       <LabelledField>
         <FieldName>Objective — what the learner will be able to do</FieldName>
@@ -52,10 +53,10 @@ export function ManualObjectiveCard({
       <Field>
         <FieldName>Explanation</FieldName>
         <RichContentEditor
+          placeholder="Explain the idea. Use $…$ for maths, e.g. $3 \times 10 = 30$."
+          rows={3}
           value={objective.explanation}
           onChange={(text) => patch({ explanation: text })}
-          rows={3}
-          placeholder="Explain the idea. Use $…$ for maths, e.g. $3 \times 10 = 30$."
         />
       </Field>
 

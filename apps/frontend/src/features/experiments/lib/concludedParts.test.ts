@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { concludedParts } from "./concludedParts";
 import type { ConcludedRecord } from "./concludedRecord";
+
+import { concludedParts } from "./concludedParts";
 
 const record: ConcludedRecord = { classNotes: 3, learnerNotes: 4, learners: 2, conditions: ["C0", "C1"], draws: 2 };
 const tally = { scores: 9, judgements: 5 };

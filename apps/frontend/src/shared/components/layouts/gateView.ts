@@ -2,18 +2,18 @@ import { signInPath } from "@/shared/auth/googleSignIn";
 
 /** What the gate does for the person looking at it. */
 export type GateView =
+  | { detail: string; kind: "unreachable"; reason: "http" | "network"; }
   | { kind: "loading" }
   | { kind: "open" }
-  | { kind: "sign-in"; to: string }
-  | { kind: "unreachable"; reason: "network" | "http"; detail: string };
+  | { kind: "sign-in"; to: string };
 
 export type GateInput = {
-  isLoading: boolean;
-  isError: boolean;
   error: unknown;
-  signedIn: boolean;
+  isError: boolean;
+  isLoading: boolean;
   /** Path and query of the page asked for, so sign-in can come back to it. */
   location: string;
+  signedIn: boolean;
 }
 
 /**

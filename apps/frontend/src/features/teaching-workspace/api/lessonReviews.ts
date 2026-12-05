@@ -3,11 +3,11 @@ import { apiFetch } from "@/shared/api/client";
 /** What waits for the teacher in one lesson. */
 export type LessonReview = {
   lesson_period_id: string;
-  plans_to_approve: number;
   materials_to_review: number;
   notes_to_review: number;
   /** `plan`, or the type of the material that has waited longest. */
   oldest_kind: string;
+  plans_to_approve: number;
   waiting_since: string;
 };
 

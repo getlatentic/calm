@@ -1,42 +1,43 @@
 import type { ExperimentDetail } from "./experiments";
+
 import {
-  END_STUDY_ALLOWED_SLUGS,
   activeTabSlug,
+  END_STUDY_ALLOWED_SLUGS,
   lifecycleIndex,
   previewRouteLabel,
-  tabsFor,
   type Tab,
+  tabsFor,
 } from "./experimentTabs";
 
 const STAGE_ENDED = 4;
 const STAGE_RUNNING = 1;
 
-export type ShellTab = { href: string; label: string; hint: string; active: boolean; gapBefore: boolean };
+export type ShellTab = { active: boolean; gapBefore: boolean; hint: string; href: string; label: string; };
 
 export type ExperimentShellModel = {
   base: string;
-  isEnded: boolean;
-  running: boolean;
-  isSandbox: boolean;
   experimentCode: string;
-  /** The ended experiment has no test to run or watch. */
-  showRunLink: boolean;
-  runHref: string;
-  runLabel: string;
-  /** A synthetic dry run has produced proxy ratings; orthogonal to the lifecycle. */
-  rehearsed: boolean;
-  /** The classroom context (grade · subject), the study's scope. */
-  workspaceLabel: string;
+  isEnded: boolean;
+  isSandbox: boolean;
   /** Never the raw plan_version_id, which reads as a leaked internal id. */
   lessonTitle: string;
-  tabs: ShellTab[];
+  /** A synthetic dry run has produced proxy ratings; orthogonal to the lifecycle. */
+  rehearsed: boolean;
+  runHref: string;
+  runLabel: string;
+  running: boolean;
   showEndStudyControl: boolean;
+  /** The ended experiment has no test to run or watch. */
+  showRunLink: boolean;
+  tabs: ShellTab[];
   trailingLabel: string | undefined;
+  /** The classroom context (grade · subject), the study's scope. */
+  workspaceLabel: string;
 };
 
 type TabSpec = Tab;
 
-const shellTabs = (tabs: TabSpec[], base: string, activeSlug: string | null): ShellTab[] =>
+const shellTabs = (tabs: TabSpec[], base: string, activeSlug: null | string): ShellTab[] =>
   tabs.map((tab, index) => ({
     href: base + tab.slug,
     label: tab.label,
@@ -82,7 +83,7 @@ export function experimentShellModel(
   // sub-route (`/lesson-plan`, `/c0`) activates no tab and names itself in the breadcrumb.
   const tabs = tabsFor(isEnded);
   const activeSlug = activeTabSlug(tabs, base, pathname);
-  const activeTab = activeSlug !== null ? tabs.find((tab) => tab.slug === activeSlug) : undefined;
+  const activeTab = activeSlug === null ? undefined : tabs.find((tab) => tab.slug === activeSlug);
   const previewLabel = activeSlug === null ? previewRouteLabel(base, pathname) : undefined;
 
   return {

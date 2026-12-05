@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "react";
 
 import { isPlainEnter } from "../lib/keys";
 import { askedRequestOf, bubblePositionOf } from "../lib/selectionBubble";
@@ -9,9 +9,9 @@ export function useSelectionBubble({
   onAsk,
   onDismiss,
 }: {
-  rect: DOMRect;
   onAsk: (request: string) => void;
   onDismiss: () => void;
+  rect: DOMRect;
 }) {
   const [asking, setAsking] = useState(false);
   const [request, setRequest] = useState("");

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
+
+import type { EngineManifest } from "../content-types";
 
 import { questionsByObjective } from "./examQuestions";
-import type { EngineManifest } from "../content-types";
 import { ExamQuestionsView } from "./ExamQuestionsView";
 
-afterEach(cleanup);
 
 const manifest = {
   content_type: "exam-questions",

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { ManualPlanContext } from "../api/manualCreate";
+
 import {
   lessonFacts,
   manualEntryLoadOf,

@@ -12,7 +12,7 @@ export function NoticeTitle({ children }: { children: ReactNode }) {
   return <h1 className="mb-2 text-lg font-semibold text-foreground">{children}</h1>;
 }
 
-export function NoticeLink({ href, children }: { href: string; children: ReactNode }) {
+export function NoticeLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
     <a className="font-semibold text-primary underline" href={href}>
       {children}

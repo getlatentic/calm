@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import { PlanDiffView } from "./PlanDiffView";
 
-afterEach(cleanup);
 
 it("says when two versions do not differ", () => {
   render(<PlanDiffView diff={{ overall: [], steps: [] }} />);

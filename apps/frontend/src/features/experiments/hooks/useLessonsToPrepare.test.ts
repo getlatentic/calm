@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentSummary } from "../lib/experiments";
+
 import { isOpen } from "./useLessonsToPrepare";
 
 const lesson = (lifecycle_status?: string) => ({ lifecycle_status }) as ExperimentSummary;

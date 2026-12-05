@@ -5,13 +5,12 @@ import type {
   StepActivity,
 } from "../blocks/lesson-schema";
 
-import { Pager } from "../controls/Pager";
-
-import { SectionItem, SectionLabel, SectionList } from "../layout/NoteParts";
-import { Activity, NoteColumn, PagedNote, StepActivities, StepBody, StepCard, SwitchBar, SwitchButton, SwitchGroup } from "./LessonNoteParts";
 import { LessonNoteManifest } from "../content-types";
+import { Pager } from "../controls/Pager";
+import { SectionItem, SectionLabel, SectionList } from "../layout/NoteParts";
 import { NoteText } from "../text/NoteText";
-import { layoutOptions, noteSectionViews, type NoteLayout, type NoteSectionView } from "./noteSections";
+import { Activity, NoteColumn, PagedNote, StepActivities, StepBody, StepCard, SwitchBar, SwitchButton, SwitchGroup } from "./LessonNoteParts";
+import { layoutOptions, type NoteLayout, type NoteSectionView, noteSectionViews } from "./noteSections";
 
 const WHO: Record<StepActivity["who"], string> = {
   teacher: "Teacher",
@@ -69,9 +68,9 @@ export function LessonNoteView({
   paged = false,
 }: {
   manifest: LessonNoteManifest;
-  steps?: LessonStepStructured[];
   /** One step at a time, filling the height it is given, for the teacher's review page. */
   paged?: boolean;
+  steps?: LessonStepStructured[];
 }) {
   const [layout, setLayout] = useState<NoteLayout>("prepared");
   const views = noteSectionViews({ sections: manifest.sections, steps, layout });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -82,7 +82,6 @@ vi.mock("@/features/pack-review/hooks/usePendingPacks", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   state.setWorkspace.mockClear();
   state.dates = {};
   state.reviews = [];

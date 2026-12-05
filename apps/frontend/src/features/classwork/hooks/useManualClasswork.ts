@@ -1,12 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
+  type ClassworkItemPayload,
   createExperimentManualClasswork,
   deriveMisconceptions,
+  type DeriveMisconceptionsItem,
   fetchClassworkContext,
   fetchClassworkCoverage,
-  type ClassworkItemPayload,
-  type DeriveMisconceptionsItem,
 } from "../api/manualClasswork";
 
 /** The objectives + knowledge components + already-entered items the form needs. */
@@ -35,7 +35,7 @@ export function useCreateExperimentManualClasswork() {
 
 export function useDeriveMisconceptions() {
   return useMutation({
-    mutationFn: (input: { planVersionId: string; items: DeriveMisconceptionsItem[] }) =>
+    mutationFn: (input: { items: DeriveMisconceptionsItem[]; planVersionId: string; }) =>
       deriveMisconceptions(input.planVersionId, input.items),
   });
 }

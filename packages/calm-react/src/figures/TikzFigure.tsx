@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 
 import { assertNever } from "../lib/assertNever";
 import { figureId } from "./figures";
@@ -15,11 +15,11 @@ export function TikzFigure({
   source,
   caption,
 }: {
+  caption?: null | string;
   source: string;
-  caption?: string | null;
 }): ReactElement {
   const { tikz } = useFigureSources();
-  const [drawn, setDrawn] = useState<{ source: string; id: string } | null>(null);
+  const [drawn, setDrawn] = useState<null | { id: string; source: string; }>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -35,14 +35,14 @@ export function TikzFigure({
 
   const view = tikzView({ failed, tikz, drawnId: drawn?.source === source ? drawn.id : null, caption });
   switch (view.kind) {
-    case "fallback":
-      return <FigureFallback>{view.text}</FigureFallback>;
     case "drawing":
       return (
         <FigureBox>
-          <DrawnFigure src={view.src} alt={view.alt} onError={() => setFailed(true)} />
+          <DrawnFigure alt={view.alt} src={view.src} onError={() => setFailed(true)} />
         </FigureBox>
       );
+    case "fallback":
+      return <FigureFallback>{view.text}</FigureFallback>;
     case "loading":
       return (
         <FigureBox>

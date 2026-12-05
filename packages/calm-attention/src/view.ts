@@ -1,6 +1,7 @@
-import type { Evidence, ItemEvidence, ObjectiveEvidence, StrategyEvidence, AttentionEvidence } from "./evidence";
-import { assertNever } from "./assert-never";
 import type { Mode } from "./events";
+import type { AttentionEvidence, Evidence, ItemEvidence, ObjectiveEvidence, StrategyEvidence } from "./evidence";
+
+import { assertNever } from "./assert-never";
 
 export type { Mode };
 
@@ -12,19 +13,19 @@ export type ViewS0 = {
 
 /** S1: S0 plus during-task evidence: practice, confidence and strategy. No attention fields. */
 export type ViewS1 = {
+  items: ItemEvidence[];
   mode: "S1";
   objectives: ObjectiveEvidence[];
-  items: ItemEvidence[];
   strategies: StrategyEvidence;
 }
 
 /** S2: S1 plus thought reports, meta-awareness and gaze check-in context. */
 export type ViewS2 = {
+  attention: AttentionEvidence;
+  items: ItemEvidence[];
   mode: "S2";
   objectives: ObjectiveEvidence[];
-  items: ItemEvidence[];
   strategies: StrategyEvidence;
-  attention: AttentionEvidence;
 }
 
 export type View = ViewS0 | ViewS1 | ViewS2;

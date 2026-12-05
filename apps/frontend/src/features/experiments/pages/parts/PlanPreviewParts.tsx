@@ -15,9 +15,9 @@ export function PlanPreviewHeader({
   exporting,
   onExport,
 }: {
-  versionId: string;
   exporting: boolean;
   onExport: () => void;
+  versionId: string;
 }) {
   const exportLabel = pdfExportLabel(exporting);
   return (
@@ -26,10 +26,10 @@ export function PlanPreviewHeader({
         Lesson plan
       </h2>
       <Button
-        variant="link"
-        disabled={exporting}
-        onClick={onExport}
         className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+        disabled={exporting}
+        variant="link"
+        onClick={onExport}
       >
         {exportLabel}
       </Button>

@@ -50,8 +50,8 @@ function ChecklistItem({ row }: { row: ChecklistRow }) {
     <li>
       <Button
         className="h-auto w-full justify-between whitespace-normal rounded-none border-border bg-white px-4 py-3 text-left font-normal hover:border-primary hover:bg-white"
-        onClick={row.open}
         variant="ghost"
+        onClick={row.open}
       >
         <span className="block space-y-1">
           <span className="block text-sm font-semibold text-foreground">{row.title}</span>
@@ -83,8 +83,8 @@ function SaveSidebar({
   isSaving,
   onSave,
 }: {
-  model: FinalStepModel;
   isSaving: boolean;
+  model: FinalStepModel;
   onSave: () => void;
 }) {
   const showMissing = !model.isComplete;
@@ -116,8 +116,8 @@ export function H2FinalStep({
   isSaving,
   onSave,
 }: {
-  model: FinalStepModel;
   isSaving: boolean;
+  model: FinalStepModel;
   onSave: () => void;
 }) {
   return (

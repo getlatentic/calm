@@ -2,8 +2,8 @@ import type { GazeQuality, SessionState } from "@calm/attention";
 
 /** What the setup dialog has settled on: the camera is on and calibrated, recorded gaze is chosen, or neither. */
 export type SetupReady = {
-  sensor: SessionState["sensor"]["kind"];
   quality: GazeQuality;
+  sensor: SessionState["sensor"]["kind"];
 }
 
 const QUALITY_COPY: Record<GazeQuality, string> = {

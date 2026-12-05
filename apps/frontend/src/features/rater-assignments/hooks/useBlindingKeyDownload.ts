@@ -17,7 +17,7 @@ function downloadCsv(csv: string, filename: string) {
 /** Fetches the blinding key and saves it as a CSV; reports progress and a failure message. */
 export function useBlindingKeyDownload(experimentId: string) {
   const [isDownloading, setIsDownloading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<null | string>(null);
 
   const download = async () => {
     setIsDownloading(true);

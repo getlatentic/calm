@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
+
 import { CircleCheckIcon } from "lucide-react";
 
-import { ApprovedNotePreview } from "./ApprovedNotePreview";
 import { Card, CardContent } from "@/shared/components/ui/card";
+
+import { ApprovedNotePreview } from "./ApprovedNotePreview";
 
 const MATERIALS = ["Lesson plan", "Lesson note", "Class test"];
 
-function StackLayout({ className, children }: { className: string; children: ReactNode }) {
+function StackLayout({ className, children }: { children: ReactNode; className: string; }) {
   return (
     <div aria-hidden="true" className={`relative w-full max-w-[440px] pb-48 ${className}`}>
       {children}

@@ -2,12 +2,13 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/shared/compone
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 import type { JobState, OpsHealth } from "../api";
+
 import { readQueueHealth, stoppedRunnersNote } from "../services/queueHealth";
 import { StateCard, StateCards, StoppedNote, SummaryLayout, VerdictTitle } from "./QueueParts";
 
 const STATES: JobState[] = ["queued", "running", "failed", "succeeded", "cancelled"];
 
-const since = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+const since = (iso: null | string) => (iso ? new Date(iso).toLocaleString() : "—");
 
 function RunnersTable({ runners }: { runners: OpsHealth["runners"] }) {
   return (
@@ -44,7 +45,7 @@ export function QueueSummary({ health }: { health: OpsHealth }) {
     <SummaryLayout>
       <StateCards>
         {STATES.map((state) => (
-          <StateCard key={state} state={state} count={health.counts[state]} />
+          <StateCard key={state} count={health.counts[state]} state={state} />
         ))}
       </StateCards>
       <Card>

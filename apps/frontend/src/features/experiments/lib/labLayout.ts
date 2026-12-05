@@ -8,27 +8,27 @@ import type {
 import type { ConditionsView, Lane } from "./hypothesisLab";
 
 export type LabLayout = {
-  showIntro: boolean;
-  showFocalPicker: boolean;
-  showLearnerTable: boolean;
   candidates: NonNullable<ExperimentDetail["focal_learner_candidates"]>;
   focalCases: ExperimentFocalCase[];
-  runs: ExperimentConditionRun[];
-  packets: NonNullable<ExperimentExecution["packets"]>;
-  showPackets: boolean;
-  packetsTitle: string;
-  packetsAside: string;
-  showPreviousAttempts: boolean;
   olderAttempts: ExperimentExecution[];
+  packets: NonNullable<ExperimentExecution["packets"]>;
+  packetsAside: string;
+  packetsTitle: string;
+  runs: ExperimentConditionRun[];
+  showFocalPicker: boolean;
+  showIntro: boolean;
+  showLearnerTable: boolean;
+  showPackets: boolean;
+  showPreviousAttempts: boolean;
 };
 
 type LabLayoutInput = {
-  hypothesis: Hypothesis;
-  lane: Lane;
   conditions: ConditionsView;
   executions: ExperimentExecution[];
-  latest: ExperimentExecution | null;
   experiment: ExperimentDetail;
+  hypothesis: Hypothesis;
+  lane: Lane;
+  latest: ExperimentExecution | null;
 };
 
 const learnerSections = (

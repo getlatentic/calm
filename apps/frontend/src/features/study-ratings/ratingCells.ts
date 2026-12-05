@@ -1,7 +1,8 @@
-import { judgementLabel } from "./ratingGrid";
 import type { ComparativeJudgement, CriterionScore, RatingDocument } from "./types";
 
-export type RatingCell = { verdict: string; title: string | undefined; comment: string | null };
+import { judgementLabel } from "./ratingGrid";
+
+export type RatingCell = { comment: null | string; title: string | undefined; verdict: string; };
 
 const NO_ANSWER = "—";
 
@@ -25,17 +26,17 @@ export function judgementCell(judgement: ComparativeJudgement | undefined): Rati
   };
 }
 
-const SHORT: Record<RatingDocument["state"], string | null> = {
+const SHORT: Record<RatingDocument["state"], null | string> = {
   complete: null,
   partial: "partly answered",
   untouched: "returned unanswered",
 };
 
 export type RaterSetView = {
-  name: string;
+  closingComment: null | string;
   detail: string;
-  shortfall: string | null;
-  closingComment: string | null;
+  name: string;
+  shortfall: null | string;
 };
 
 const PAIRING: Record<"A" | "B", string> = { A: "A: P1 · B: P0", B: "A: P0 · B: P1" };

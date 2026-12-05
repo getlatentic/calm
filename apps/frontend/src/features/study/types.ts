@@ -2,6 +2,6 @@
 export type StudyStory = {
   experiment_id: string;
   lesson_title: string;
-  term: string | null;
-  week: number | null;
+  term: null | string;
+  week: null | number;
 }

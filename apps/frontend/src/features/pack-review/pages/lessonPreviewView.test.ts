@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PackArtefact } from "../types";
+
 import { resolveLessonPreviewView } from "./lessonPreviewView";
 
 const pack = { artefact_id: "a1" } as PackArtefact;

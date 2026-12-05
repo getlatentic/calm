@@ -1,12 +1,13 @@
-import { useProgress } from "@/features/content-chat/useProgressLines";
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
+
+import { useProgress } from "@/features/content-chat/useProgressLines";
 
 /** What of the plan is written so far. */
 export type PlanOutline = {
   objectives: string[];
-  steps: { title: string; minutes: number | null }[];
-  written: number;
+  steps: { minutes: null | number; title: string; }[];
   total: number;
+  written: number;
 };
 
 /**
@@ -15,10 +16,10 @@ export type PlanOutline = {
  * against the next.
  */
 export function useDraftingProgress(
-  sessionId: string | null | undefined,
+  sessionId: null | string | undefined,
   running: boolean,
-): { lines: ProgressLine[]; outline: PlanOutline | null } {
-  const { lines, extra } = useProgress<{ outline: PlanOutline | null }>(
+): { lines: ProgressLine[]; outline: null | PlanOutline } {
+  const { lines, extra } = useProgress<{ outline: null | PlanOutline }>(
     sessionId ? "/artefacts/lesson-plans/drafting-progress" : null,
     { session_id: sessionId ?? "" },
     running,

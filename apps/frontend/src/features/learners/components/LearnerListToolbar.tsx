@@ -2,8 +2,9 @@ import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { LearnerFilter } from "../lib/classLearnersQuery";
-import { ORDER_LABEL, type LearnerOrder } from "../lib/learnerOrder";
 import type { Standing } from "../types";
+
+import { type LearnerOrder, ORDER_LABEL } from "../lib/learnerOrder";
 import { LearnerFilters } from "./LearnerFilters";
 
 const SORT_OPTIONS = (Object.keys(ORDER_LABEL) as LearnerOrder[]).map((key) => ({
@@ -27,14 +28,14 @@ const SORT_SELECT = {
 
 type ListToolbarProps = {
   filter: {
-    value: LearnerFilter;
-    onChange: (next: LearnerFilter) => void;
     classSize: number;
     counts: Record<Standing, number> | undefined;
     notesToReview: number;
+    onChange: (next: LearnerFilter) => void;
+    value: LearnerFilter;
   };
-  search: { value: string; onChange: (next: string) => void };
-  sort: { value: LearnerOrder; onChange: (next: LearnerOrder) => void };
+  search: { onChange: (next: string) => void; value: string; };
+  sort: { onChange: (next: LearnerOrder) => void; value: LearnerOrder; };
 };
 
 /** The class list's filter, search box and sort choice. */

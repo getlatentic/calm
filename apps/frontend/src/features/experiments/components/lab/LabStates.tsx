@@ -1,5 +1,5 @@
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Link } from "@/shared/router";
 
 import type { Hypothesis } from "../../lib/experiments";

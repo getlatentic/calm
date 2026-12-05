@@ -1,6 +1,6 @@
 import { IntroHeader } from "./parts/IntroHeader";
-import { MutedText } from "./parts/Text";
 import { StudyForm, StudyPage } from "./parts/StudyForm";
+import { MutedText } from "./parts/Text";
 import { useNewInvestigationForm } from "./useNewInvestigationForm";
 
 /** Create a study: a name + optional description. Experiments are added afterwards. */

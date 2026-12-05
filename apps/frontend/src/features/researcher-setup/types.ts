@@ -2,18 +2,18 @@ import type { Page } from "@/shared/api/page";
 
 /** Researcher-facing school record. */
 export type ResearchSchool = {
+  class_count: number;
+  created_at?: null | string;
+  current_term?: null | string;
+  default_academic_year?: null | string;
   id: string;
   name: string;
   school_code: string;
-  default_academic_year?: string | null;
-  current_term?: string | null;
-  class_count: number;
   workspace_count: number;
-  created_at?: string | null;
 };
 
 /** URL-backed tabs for selected-school setup. */
-export type SchoolSetupTab = "details" | "classes" | "learners";
+export type SchoolSetupTab = "classes" | "details" | "learners";
 
 /** Grade option for setup forms. */
 export type GradeLevelOption = {
@@ -23,56 +23,56 @@ export type GradeLevelOption = {
 
 /** Subject option for setup forms. */
 export type SubjectOption = {
+  code: string;
   id: string;
   name: string;
-  code: string;
 };
 
 /** Teacher option for setup forms. */
 export type TeacherOption = {
-  id: string;
-  full_name?: string | null;
   email: string;
+  full_name?: null | string;
+  id: string;
 };
 
 /** Shared setup catalog payload. */
 export type SchoolSetupCatalog = {
+  academic_years: string[];
   grade_levels: GradeLevelOption[];
   subjects: SubjectOption[];
-  teachers: TeacherOption[];
-  academic_years: string[];
   suggested_terms: string[];
+  teachers: TeacherOption[];
 };
 
 /** Researcher-facing workspace setup record. */
 export type SchoolSetupWorkspace = {
-  workspace_id: string;
-  term_class_subject_id: string;
-  school_id: string;
-  school_name: string;
-  school_code: string;
+  academic_year: string;
   class_id: string;
   class_name: string;
+  created_at?: null | string;
   grade_level: string;
-  subject_name: string;
-  subject_code: string;
-  term: string;
-  academic_year: string;
-  teacher_id: string;
-  teacher_name?: string | null;
-  workspace_name: string;
   is_primary: boolean;
-  created_at?: string | null;
+  school_code: string;
+  school_id: string;
+  school_name: string;
+  subject_code: string;
+  subject_name: string;
+  teacher_id: string;
+  teacher_name?: null | string;
+  term: string;
+  term_class_subject_id: string;
+  workspace_id: string;
+  workspace_name: string;
 };
 
 /** Class record returned by the school API. */
 export type SchoolClass = {
+  grade?: null | string;
   id: string;
   name: string;
-  grade?: string | null;
-  school_id?: string | null;
-  school_name?: string | null;
-  school_code?: string | null;
+  school_code?: null | string;
+  school_id?: null | string;
+  school_name?: null | string;
 };
 
 /** Creating or renaming a school takes only its name; the server makes and keeps its code. */
@@ -80,42 +80,42 @@ export type SchoolDetails = { name: string };
 
 /** Workspace creation payload. */
 export type CreateSchoolWorkspaceRequest = {
-  school_id: string;
+  academic_year: string;
   class_name: string;
   grade_level_name: string;
-  subject_code: string;
-  term: string;
-  academic_year: string;
-  teacher_id: string;
   is_primary?: boolean;
+  school_id: string;
+  subject_code: string;
+  teacher_id: string;
+  term: string;
 };
 
 /** Basic learner creation payload used during onboarding. */
 export type CreateResearchLearnerRequest = {
+  class_id: string;
   code: string;
   full_name: string;
-  class_id: string;
   grade: string;
   track: string;
 };
 
 /** Lightweight learner row used in the researcher setup learner tab. */
 export type ResearchLearner = {
-  student_id: string;
-  code?: string | null;
+  class_id?: null | string;
+  class_name?: null | string;
+  code?: null | string;
+  created_at?: null | string;
   full_name: string;
   grade: string;
+  student_id: string;
   track: string;
-  class_id?: string | null;
-  class_name?: string | null;
-  created_at?: string | null;
 };
 
 /** Paginated learner response used by the researcher setup learner tab. */
 export type ResearchLearnerList = Page<ResearchLearner>;
 
 /** Normalizes the active selected-school tab from the URL query string. */
-export const resolveSchoolSetupTab = (value: string | null | undefined): SchoolSetupTab => {
+export const resolveSchoolSetupTab = (value: null | string | undefined): SchoolSetupTab => {
   if (value === "classes" || value === "learners") {
     return value;
   }

@@ -1,5 +1,5 @@
-import { createContext, useContext, type ReactNode } from "react";
 import { SproutIcon } from "lucide-react";
+import { createContext, type ReactNode, useContext } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -17,19 +17,19 @@ const PLACEMENT_CLASS: Record<PromptPlacement, string> = {
 };
 
 type DockCardHeading = {
-  testId: string;
-  title: string;
+  description?: string;
   /** Names the region for assistive technology when the title alone is a question. */
   label?: string;
-  description?: string;
+  testId: string;
+  title: string;
 };
 
 type DockCardBody = {
-  children?: ReactNode;
   actions?: ReactNode;
+  children?: ReactNode;
 };
 
-type DockCardProps = DockCardHeading & DockCardBody;
+type DockCardProps = DockCardBody & DockCardHeading;
 
 /**
  * Where the agent speaks to the learner while they read: in a corner dock, or inline in a chat
@@ -44,14 +44,13 @@ export function DockCard({ testId, title, label, description, children, actions 
   const hasActions = actions !== undefined;
   return (
     <section
-      role="region"
       aria-label={regionLabel}
       aria-live="polite"
-      data-testid={testId}
       className={cn(
         "flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 animate-in fade-in duration-300 motion-reduce:animate-none",
         placementClass,
       )}
+      data-testid={testId}
     >
       <DockHeader>
         <DockIcon>

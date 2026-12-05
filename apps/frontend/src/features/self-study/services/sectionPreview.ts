@@ -30,7 +30,7 @@ function plainText(markdown: string): string {
  * The first sentence of a section's explanation, without maths, to say what the section is about
  * before the lesson starts. A section that opens with an example or a diagram has no preview.
  */
-export function sectionPreview(section: ReviewNoteSection): string | null {
+export function sectionPreview(section: ReviewNoteSection): null | string {
   const explanation = section.blocks.find((block) => block.type === "explanation");
   if (explanation?.type !== "explanation") return null;
   const sentences = sentencesOf(plainText(explanation.content));

@@ -1,19 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { SidebarProvider } from "@/shared/components/ui/sidebar";
 
 import { SidebarNav } from "./SidebarNav";
 
-afterEach(cleanup);
 
 function renderNav(groups: Parameters<typeof SidebarNav>[0]["groups"]) {
   return render(
     <MemoryRouter>
       <SidebarProvider>
-        <SidebarNav label="Class" groups={groups} />
+        <SidebarNav groups={groups} label="Class" />
       </SidebarProvider>
     </MemoryRouter>,
   );

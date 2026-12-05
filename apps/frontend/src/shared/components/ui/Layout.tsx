@@ -29,12 +29,12 @@ export function Stack({
   className,
   children,
 }: {
+  as?: "div" | "label" | "section";
+  children: ReactNode;
+  className?: string;
   gap?: Gap;
-  as?: "div" | "section" | "label";
   /** Names the section for a screen reader; not for `as="div"`. */
   label?: string;
-  className?: string;
-  children: ReactNode;
 }) {
   return (
     <Tag aria-label={label} className={cn("flex flex-col", GAP[gap], className)}>
@@ -52,12 +52,12 @@ export function Row({
   className,
   children,
 }: {
-  gap?: Gap;
+  align?: "baseline" | "center" | "start" | "stretch";
   between?: boolean;
-  wrap?: boolean;
-  align?: "center" | "start" | "baseline" | "stretch";
-  className?: string;
   children: ReactNode;
+  className?: string;
+  gap?: Gap;
+  wrap?: boolean;
 }) {
   return (
     <div

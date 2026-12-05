@@ -6,9 +6,9 @@ export function PageTop({ children }: { children: ReactNode }) {
   return <div className="flex shrink-0 flex-col gap-4">{children}</div>;
 }
 
-export function UserFormLayout({ onSubmit, children }: { onSubmit: (event: React.FormEvent) => void; children: ReactNode }) {
+export function UserFormLayout({ onSubmit, children }: { children: ReactNode; onSubmit: (event: React.FormEvent) => void; }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-4 border border-border bg-card p-5">
+    <form className="space-y-4 border border-border bg-card p-5" onSubmit={onSubmit}>
       {children}
     </form>
   );
@@ -24,10 +24,10 @@ export function FormField({
   children,
   help,
 }: {
-  id: string;
-  label: string;
   children: ReactNode;
   help?: ReactNode;
+  id: string;
+  label: string;
 }) {
   const showHelp = Boolean(help);
   return (

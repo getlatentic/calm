@@ -1,6 +1,7 @@
+import type { LearnerObjectiveResult } from "@/features/learners/types";
+
 import { STANDING_LABEL } from "@/features/learners/lib/bands";
 import { scoreText } from "@/features/learners/lib/learnerResults";
-import type { LearnerObjectiveResult } from "@/features/learners/types";
 
 import { Row, RowDetail, RowLabel, RowList, RowStatus, RowText } from "./EvidenceParts";
 

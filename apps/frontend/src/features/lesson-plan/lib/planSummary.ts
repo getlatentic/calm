@@ -1,15 +1,15 @@
 import type { LessonStepStructured } from "@calm/react";
 
 export type TimelineSegment = {
-  stepId: string;
+  minutes: null | number;
   number: number;
-  title: string;
-  minutes: number | null;
   /** The step's share of the lesson, in percent, for the width of its segment. */
   share: number;
+  stepId: string;
+  title: string;
 };
 
-const minutesOf = (step: LessonStepStructured): number | null =>
+const minutesOf = (step: LessonStepStructured): null | number =>
   step.duration_minutes ?? step.estimated_minutes ?? null;
 
 export const totalMinutes = (steps: LessonStepStructured[]): number =>
@@ -31,14 +31,14 @@ export function timelineOf(steps: LessonStepStructured[]): TimelineSegment[] {
 /** "SS1 · Mathematics · First Term, week 1 · 4 steps · 50 minutes". */
 export function planSubtitle(plan: {
   grade?: string;
+  steps: LessonStepStructured[];
   subject?: string;
   term?: string;
-  week?: number | null;
-  steps: LessonStepStructured[];
+  week?: null | number;
 }): string {
   const termAndWeek = [
     plan.term,
-    plan.week != null ? `week ${plan.week}` : null,
+    plan.week == null ? null : `week ${plan.week}`,
   ]
     .filter(Boolean)
     .join(", ");

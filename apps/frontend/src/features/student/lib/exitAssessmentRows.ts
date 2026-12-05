@@ -1,19 +1,19 @@
 import type { ExitAssessmentObjective, LessonVersionSummary } from "@/features/student/api/exitAssessment";
 
 export type QuestionView = {
-  itemId: string;
   /** Where the answer sits in the form's flat answer list. */
   fieldIndex: number;
+  itemId: string;
   number: number;
-  stem: string;
   options: [string, string][];
+  stem: string;
 };
 
 export type SubmittedView = {
-  title: string;
   note: string;
-  tallyHidden: boolean;
   tallies: { id: string; text: string }[];
+  tallyHidden: boolean;
+  title: string;
 };
 
 type Tally = { answered: number; total: number };

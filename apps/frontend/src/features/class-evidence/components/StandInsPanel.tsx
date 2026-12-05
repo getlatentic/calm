@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
@@ -6,6 +6,7 @@ import { OptionSelect } from "@/shared/components/ui/option-select";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { StudyLearnerResult } from "../api/studyResults";
+
 import { useStandIns } from "../hooks/useStudyResults";
 import { resolveStandInsView } from "../lib/evidenceViews";
 import { importErrorText } from "../lib/importErrors";
@@ -19,7 +20,7 @@ import {
 } from "../lib/standIns";
 import { Body, Pair, PairList, Panel, SmallMutedText, UnderlinedLink } from "./EvidenceParts";
 
-type ClassLearner = { student_id: string; full_name: string; answered: boolean };
+type ClassLearner = { answered: boolean; full_name: string; student_id: string; };
 
 type Choice = { student?: string; study?: string };
 
@@ -66,24 +67,24 @@ function StandInsForm({
           <Pair key={at}>
             <OptionSelect
               aria-label={learnerLabel(at)}
+              className={SELECT}
               options={learnerChoices}
               value={row.student}
               onValueChange={(value) => choose(at, { student: value })}
-              className={SELECT}
             />
             <SmallMutedText>takes the marks of</SmallMutedText>
             <OptionSelect
               aria-label={studyLearnerLabel(at)}
+              className={SELECT}
               options={studyChoices}
               value={row.study}
               onValueChange={(value) => choose(at, { study: value })}
-              className={SELECT}
             />
           </Pair>
         ))}
       </PairList>
       <div>
-        <Button size="sm" disabled={standIns.isPending} onClick={submit}>
+        <Button disabled={standIns.isPending} size="sm" onClick={submit}>
           {makeLabel}
         </Button>
       </div>
@@ -101,14 +102,16 @@ export function StandInsPanel({
   classLearners,
   studyLearners,
 }: {
-  lessonPeriodId: string;
   classLearners: ClassLearner[];
+  lessonPeriodId: string;
   studyLearners: StudyLearnerResult[];
-}): ReactElement | null {
+}): null | ReactElement {
   const pairing = useStandInPairing(lessonPeriodId, classLearners, studyLearners);
   const view = resolveStandInsView({ rowCount: pairing.rows.length, made: pairing.standIns.isSuccess ? pairing.standIns.data.made : undefined });
 
   switch (view.kind) {
+    case "form":
+      return <StandInsForm pairing={pairing} studyLearners={studyLearners} />;
     case "hidden":
       return null;
     case "made":
@@ -118,8 +121,6 @@ export function StandInsPanel({
           <UnderlinedLink href="/app/pack-reviews">Review them</UnderlinedLink>
         </Body>
       );
-    case "form":
-      return <StandInsForm pairing={pairing} studyLearners={studyLearners} />;
     default:
       return assertNever(view);
   }

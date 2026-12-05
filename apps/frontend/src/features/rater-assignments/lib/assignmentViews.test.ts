@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { RaterSchedule, RatedSet } from "@/features/study-ratings/types";
+import type { RatedSet, RaterSchedule } from "@/features/study-ratings/types";
 
 import type { ExperimentAssignments, H2AssignmentSlot } from "../types";
+
 import {
   listJoiner,
   resolveAssignmentsPageView,

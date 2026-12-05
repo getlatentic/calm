@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import NewInvestigationPage from "./NewInvestigationPage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -16,7 +16,6 @@ beforeEach(() => {
   state.isError = false;
   state.isPending = false;
 });
-afterEach(cleanup);
 
 it("draws the empty form", () => {
   const { container } = render(<NewInvestigationPage />);
@@ -26,7 +25,7 @@ it("draws the empty form", () => {
 it("draws a failed create and a missing name", async () => {
   state.isError = true;
   const view = render(<NewInvestigationPage />);
-  fireEvent.click(view.getByText("Create study"));
-  await waitFor(() => view.getByText("Name the study."));
+  fireEvent.click(screen.getByText("Create study"));
+  await screen.findByText("Name the study.");
   expect(snapshotMarkup(view.container)).toMatchSnapshot();
 });

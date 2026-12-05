@@ -4,7 +4,7 @@ import type { Origin } from "./types";
 export type LessonNoteView<Summary, Manifest> =
   | { kind: "loading" }
   | { kind: "missing" }
-  | { kind: "ready"; summary: Summary; manifest: Manifest };
+  | { kind: "ready"; manifest: Manifest; summary: Summary; };
 
 export function lessonNoteView<Summary, Manifest>(
   summary: Summary | undefined,
@@ -23,7 +23,7 @@ const FROM: Record<Origin, string> = {
 };
 
 /** The line under the note's label: what it holds, where it came from, and whether it is approved. */
-export function noteSummaryLine(origin: Origin | null | undefined, approved: boolean): string {
+export function noteSummaryLine(origin: null | Origin | undefined, approved: boolean): string {
   const from = origin ? `, ${FROM[origin]}` : "";
   return `The subject content each step teaches${from}${approved ? "" : " (not yet approved)"}.`;
 }

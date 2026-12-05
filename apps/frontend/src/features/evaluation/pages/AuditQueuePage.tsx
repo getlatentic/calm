@@ -1,18 +1,18 @@
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { AuditCard, AuditHeader, AuditLayout, CardStack } from "../components/AuditParts";
-import { Notice } from "../components/Notice";
 import { AuditQueueGroup } from "../components/AuditQueueGroup";
+import { Notice } from "../components/Notice";
 import { useAuditQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 import { SourceAuditQueueItem } from "../types";
 
 type QueueView =
-  | { kind: "loading" }
-  | { kind: "signed-out" }
+  | { completed: SourceAuditQueueItem[]; kind: "items"; toScore: SourceAuditQueueItem[]; total: number }
   | { kind: "empty" }
-  | { kind: "items"; toScore: SourceAuditQueueItem[]; completed: SourceAuditQueueItem[]; total: number };
+  | { kind: "loading" }
+  | { kind: "signed-out" };
 
 function queueView(
   isHydrated: boolean,
@@ -32,10 +32,6 @@ function queueView(
 
 function QueueBody({ view }: { view: QueueView }) {
   switch (view.kind) {
-    case "loading":
-      return <ContentSkeleton label="Loading your queue" />;
-    case "signed-out":
-      return <Notice>Sign in with your rater account to view this queue.</Notice>;
     case "empty":
       return (
         <AuditCard gap="large">
@@ -58,6 +54,10 @@ function QueueBody({ view }: { view: QueueView }) {
           </CardStack>
         </AuditCard>
       );
+    case "loading":
+      return <ContentSkeleton label="Loading your queue" />;
+    case "signed-out":
+      return <Notice>Sign in with your rater account to view this queue.</Notice>;
     default:
       return assertNever(view);
   }

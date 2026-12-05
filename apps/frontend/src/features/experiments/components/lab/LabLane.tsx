@@ -1,7 +1,8 @@
-import { assertNever } from "../../lib/assertNever";
 import type { Hypothesis } from "../../lib/experiments";
 import type { Lane } from "../../lib/hypothesisLab";
 import type { GenerationPanelProps } from "../generation/types";
+
+import { assertNever } from "../../lib/assertNever";
 import { ExperimentGenerationPanel } from "../ExperimentGenerationPanel";
 import { ExperimentPlanGate } from "../ExperimentPlanGate";
 
@@ -11,11 +12,11 @@ const LANE_INTRO: Record<Hypothesis, string> = {
 };
 
 type LabLaneProps = {
-  lane: Lane;
+  baselineApprovedBy: null | string | undefined;
   experimentId: string;
-  planVersionId: string | null;
-  baselineApprovedBy: string | null | undefined;
   generation: GenerationPanelProps;
+  lane: Lane;
+  planVersionId: null | string;
 };
 
 /** The lab's main slot: a concluded note, the plan the teacher must freeze first, or generation. */
@@ -29,16 +30,16 @@ export function LabLane({
   switch (lane.kind) {
     case "concluded":
       return lane.note ? <p className="text-sm text-muted-foreground">{lane.note}</p> : null;
+    case "panel":
+      return <ExperimentGenerationPanel {...generation} />;
     case "planGate":
       return (
         <ExperimentPlanGate
+          baselineApprovedBy={baselineApprovedBy}
           experimentId={experimentId}
           planVersionId={planVersionId}
-          baselineApprovedBy={baselineApprovedBy}
         />
       );
-    case "panel":
-      return <ExperimentGenerationPanel {...generation} />;
     default:
       return assertNever(lane);
   }

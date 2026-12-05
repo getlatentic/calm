@@ -80,9 +80,9 @@ function PaneHeader({
   size = "regular",
   children,
 }: {
-  title: string;
-  size?: keyof typeof PANE_TEXT;
   children: ReactNode;
+  size?: keyof typeof PANE_TEXT;
+  title: string;
 }) {
   return (
     <div className="border-b border-border px-4 py-3">
@@ -97,9 +97,9 @@ export function NotePane({
   description,
   children,
 }: {
-  title: string;
-  description: string;
   children: ReactNode;
+  description: string;
+  title: string;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border border-border bg-muted">
@@ -114,13 +114,13 @@ export function RatingPane({
   description,
   children,
 }: {
-  title: string;
-  description: string;
   children: ReactNode;
+  description: string;
+  title: string;
 }) {
   return (
     <div className="flex min-h-0 shrink-0 flex-col overflow-hidden rounded-none border border-border bg-muted min-[1200px]:w-[18rem]">
-      <PaneHeader title={title} size="compact">
+      <PaneHeader size="compact" title={title}>
         {description}
       </PaneHeader>
       {children}

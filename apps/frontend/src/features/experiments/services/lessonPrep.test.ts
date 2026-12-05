@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentReadiness, ExperimentSummary } from "../lib/experiments";
+
 import { buildLessonPrepSteps } from "./lessonPrep";
 
 const lesson = (readiness: Partial<ExperimentReadiness>): ExperimentSummary =>

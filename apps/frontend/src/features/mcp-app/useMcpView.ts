@@ -1,37 +1,40 @@
 import type { CallToolResult, Client } from "@modelcontextprotocol/client";
+
 import { useEffect, useState } from "react";
 
 import { connectMcp } from "./mcpClient";
-import { MCP_APP_MIME, ViewCsp, cspOf, viewUriOf } from "./uiResource";
+import { cspOf, MCP_APP_MIME, ViewCsp, viewUriOf } from "./uiResource";
 
 /** A tool's `ui://` page, with the result it draws and the connection that served them. */
 export type LoadedView = {
   client: Client;
-  /** The tool whose result the page draws, called again to draw what is on the server now. */
-  tool: string;
-  html: string;
   csp: ViewCsp;
+  html: string;
   input: Record<string, unknown>;
   result: CallToolResult;
+  /** The tool whose result the page draws, called again to draw what is on the server now. */
+  tool: string;
 };
 
 export type McpViewState =
+  | { message: string; status: "error"; }
   | { status: "loading" }
-  | { status: "ready"; view: LoadedView }
   /** The server has no view for the tool: nothing went wrong. */
   | { status: "none" }
-  | { status: "error"; message: string };
+  | { status: "ready"; view: LoadedView };
 
 export async function loadView(tool: string, input: Record<string, unknown>): Promise<McpViewState> {
   const client = await connectMcp();
   try {
-    const found = (await client.listTools()).tools.find((candidate) => candidate.name === tool);
+    const { tools } = await client.listTools();
+    const found = tools.find((candidate) => candidate.name === tool);
     const uri = found ? viewUriOf(found) : null;
     if (!uri) {
       await client.close();
       return { status: "none" };
     }
-    const page = (await client.readResource({ uri })).contents[0];
+    const { contents } = await client.readResource({ uri });
+    const page = contents[0];
     if (!page || !("text" in page) || page.mimeType !== MCP_APP_MIME) {
       await client.close();
       return { status: "none" };

@@ -2,13 +2,13 @@ import { apiFetch } from "@/shared/api/client";
 
 /** A material the app has, and whether it is on for the signed-in teacher. */
 export type Material = {
-  type: string;
-  label: string;
-  /** What it makes, in a few words. */
-  description: string;
   /** Built in: always on. */
   core: boolean;
+  /** What it makes, in a few words. */
+  description: string;
   enabled: boolean;
+  label: string;
+  type: string;
 };
 
 export type Preferences = {

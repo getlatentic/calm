@@ -5,6 +5,7 @@ import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { PlanSourceChoice } from "../hooks/usePlanSourceChoice";
+
 import { lessonIdOfSelect, lessonSelectsOf, workspaceIdOfSelect } from "../lib/lessonSelects";
 import { HiddenFileInput, SourceFieldset } from "./SourcePickerParts";
 
@@ -20,25 +21,25 @@ function LessonSelects({ choice }: { choice: PlanSourceChoice }) {
     lessonId: choice.lessonId,
   });
   return (
-    <Row gap={3} wrap align="stretch">
+    <Row wrap align="stretch" gap={3}>
       <OptionSelect
         {...CLASS_SELECT}
+        options={selects.workspaceOptions}
         value={selects.workspaceValue}
         onValueChange={(value) => choice.chooseWorkspace(workspaceIdOfSelect(value))}
-        options={selects.workspaceOptions}
       />
       <OptionSelect
         {...LESSON_SELECT}
         disabled={selects.lessonsDisabled}
+        options={selects.lessonOptions}
         value={selects.lessonValue}
         onValueChange={(value) => choice.chooseLesson(lessonIdOfSelect(value))}
-        options={selects.lessonOptions}
       />
     </Row>
   );
 }
 
-function LessonFields({ choice, allowFile }: { choice: PlanSourceChoice; allowFile: boolean }) {
+function LessonFields({ choice, allowFile }: { allowFile: boolean; choice: PlanSourceChoice; }) {
   const loadFailedNote = allowFile ? " Use a plan file instead." : "";
   if (choice.workspaces.isError) {
     return (
@@ -63,13 +64,13 @@ function FileFields({ file }: { file: PlanSourceChoice["file"] }) {
   return (
     <SourceFieldset legend="A plan file">
       <HiddenFileInput
+        accept=".json,application/json"
         inputRef={file.input}
         label="Plan file"
-        accept=".json,application/json"
         onPick={file.pick}
       />
-      <Row gap={3} wrap>
-        <Button variant="secondary" size="sm" onClick={() => file.input.current?.click()}>
+      <Row wrap gap={3}>
+        <Button size="sm" variant="secondary" onClick={() => file.input.current?.click()}>
           {pickLabel}
         </Button>
         <MutedText as="span">{nameLabel}</MutedText>
@@ -80,12 +81,12 @@ function FileFields({ file }: { file: PlanSourceChoice["file"] }) {
 }
 
 /** The fields for the source chosen: a lesson's plan, or a plan file. */
-export function PlanSourceFields({ choice, allowFile }: { choice: PlanSourceChoice; allowFile: boolean }) {
+export function PlanSourceFields({ choice, allowFile }: { allowFile: boolean; choice: PlanSourceChoice; }) {
   switch (choice.mode) {
-    case "lesson":
-      return <LessonFields choice={choice} allowFile={allowFile} />;
     case "file":
       return <FileFields file={choice.file} />;
+    case "lesson":
+      return <LessonFields allowFile={allowFile} choice={choice} />;
     default:
       return assertNever(choice.mode);
   }

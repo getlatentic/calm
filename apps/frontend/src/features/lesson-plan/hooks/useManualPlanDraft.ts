@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { EditableSessionPlan } from "../api/manualEdit";
 import type { Objective, Step } from "../components/editorTypes";
+
 import { changeLine, stepRowsOf, withActivityText, withObjectiveText, withStepChange } from "../lib/manualDraft";
 import { changeCount, editedStepIds } from "../lib/planEdits";
 

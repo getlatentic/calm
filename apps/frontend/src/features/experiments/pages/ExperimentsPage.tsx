@@ -4,14 +4,15 @@ import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 
-import { ExperimentFiltersDialog, ExperimentsToolbar, NewExperimentLink } from "../components/ExperimentsListParts";
-import { useExperimentsList } from "../hooks/useExperimentsList";
 import type { Hypothesis } from "../lib/experiments";
 
+import { ExperimentFiltersDialog, ExperimentsToolbar, NewExperimentLink } from "../components/ExperimentsListParts";
+import { useExperimentsList } from "../hooks/useExperimentsList";
+
 type ExperimentsPageProps = {
-  title?: string;
-  hypothesis?: Hypothesis;
   actionPathPrefix?: string;
+  hypothesis?: Hypothesis;
+  title?: string;
 };
 
 /** Every experiment, a page at a time, searchable and filterable; a hypothesis lane locks its hypothesis. */
@@ -28,10 +29,10 @@ export function ExperimentsPage({ title = "Experiments", hypothesis, actionPathP
   };
   return (
     <ListPage
-      header={<PageHeader title={list.heading} lede={list.lede} action={<NewExperimentLink />} />}
-      toolbar={<ExperimentsToolbar searchText={list.searchText} onSearch={list.search} filtersLabel={list.filtersLabel} onOpenFilters={list.openFilters} />}
+      header={<PageHeader action={<NewExperimentLink />} lede={list.lede} title={list.heading} />}
+      toolbar={<ExperimentsToolbar filtersLabel={list.filtersLabel} searchText={list.searchText} onOpenFilters={list.openFilters} onSearch={list.search} />}
     >
-      <DataTable label="Experiments" columns={list.columns} view={list.view} getRowId={(experiment) => experiment.experiment_id} />
+      <DataTable columns={list.columns} getRowId={(experiment) => experiment.experiment_id} label="Experiments" view={list.view} />
       <DataTablePager page={list.page} pageSize={PAGE_SIZE} total={list.total} onPage={list.setPage} />
       <ExperimentFiltersDialog {...dialog} />
     </ListPage>

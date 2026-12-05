@@ -6,13 +6,13 @@ import { MisconceptionList, PackHeader, SectionJumpList, StepList } from "./Revi
 import { ReviewPackStepCard } from "./ReviewPackStepCard";
 
 type ReviewPackPreviewProps = {
+  anchorPrefix?: string;
   /** The pack's heading above its steps; left out when the page already names it. */
   label?: string;
   /** Any pack-shaped object carrying a manifest (full packs or blinded candidates). */
   pack: { manifest: EvaluationReviewPackManifest };
-  tone?: "base" | "candidate";
   showStepNavigator?: boolean;
-  anchorPrefix?: string;
+  tone?: "base" | "candidate";
 };
 
 /** Renders a full review pack in a read-only layout suitable for rating. */
@@ -30,8 +30,8 @@ export function ReviewPackPreview({
   return (
     <Card>
       <CardContent className="space-y-6">
-        <PackHeader label={label} heading={view.heading} meta={view.meta} />
-        {view.showNavigator && <SectionJumpList steps={manifest.steps} anchorOf={anchorOf} />}
+        <PackHeader heading={view.heading} label={label} meta={view.meta} />
+        {view.showNavigator && <SectionJumpList anchorOf={anchorOf} steps={manifest.steps} />}
         {view.hasMisconceptions && <MisconceptionList items={view.misconceptions} />}
         <StepList>
           {manifest.steps.map((step, index) => (

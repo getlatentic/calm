@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { appendFileSync } from "node:fs";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, expect, it, vi } from "vitest";
+
 import { SidebarProvider } from "@/shared/components/ui/sidebar";
 
 import { TeacherSidebar } from "./TeacherSidebar";
@@ -84,7 +85,6 @@ beforeEach(() => {
   state.waiting = {};
   state.setWorkspace.mockClear();
 });
-afterEach(cleanup);
 
 const CHAT = { title: "Fractions chat", lesson_period_id: "P1", about: [{ type: "lesson-plan" }] };
 
@@ -101,10 +101,11 @@ const tree = (path: string) => (
   </MemoryRouter>
 );
 
+const SIDEBAR_WRAPPER_CONTENT = /^<div[^>]*data-slot="sidebar-wrapper"[^>]*>([\s\S]*)<\/div><output[^>]*>[^<]*<\/output>$/;
+
 /** The sidebar's markup, written to MARKUP_OUT when set so a refactor can be diffed against it. */
 function markup(name: string, container: HTMLElement): string {
-  const wrapper = container.querySelector("[data-slot=sidebar-wrapper]");
-  const html = (wrapper?.innerHTML ?? "").replace(/id="[^"]*"/g, 'id=""').replace(/aria-controls="[^"]*"/g, "");
+  const html = (SIDEBAR_WRAPPER_CONTENT.exec(container.innerHTML)?.[1] ?? "").replace(/id="[^"]*"/g, 'id=""').replace(/aria-controls="[^"]*"/g, "");
   if (process.env.MARKUP_OUT) appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${html}\n`);
   return html;
 }

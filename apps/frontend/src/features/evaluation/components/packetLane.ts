@@ -3,11 +3,11 @@ import type { EvaluationHypothesis } from "../types";
 
 /** Where a packet sits in its lane and how to leave it: what the shell, rail and drawer show. */
 export type PacketLane = {
+  backHref: string;
   hypothesis: EvaluationHypothesis;
   packetCode: string;
-  packetPosition: number | null;
+  packetPosition: null | number;
   queueLength: number;
-  backHref: string;
 };
 
 export function packetLane(packet: RaterPacket): PacketLane {

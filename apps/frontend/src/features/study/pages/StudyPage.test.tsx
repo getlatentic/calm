@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import StudyPage from "./StudyPage";
 
@@ -11,11 +11,11 @@ vi.mock("@/shared/router", () => ({
     children,
     className,
   }: {
-    href: string;
     children: React.ReactNode;
     className?: string;
+    href: string;
   }) => (
-    <a href={href} className={className}>
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -31,7 +31,6 @@ vi.mock("../api", () => ({
   ],
 }));
 
-afterEach(cleanup);
 
 function renderPage() {
   const client = new QueryClient({

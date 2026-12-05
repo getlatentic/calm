@@ -2,6 +2,14 @@ import type { ReactElement } from "react";
 
 import type { JourneySlide } from "@/features/experiments/components/JourneySlides";
 
+import type { WalkthroughExample } from "./useWalkthroughExample";
+
+import {
+  CleanedStep,
+  PagesStep,
+  ScriptStep,
+  TranscribedStep,
+} from "./dataSteps";
 import {
   ComparedStep,
   GroundingStep,
@@ -10,15 +18,8 @@ import {
   RatedNoteStep,
   RatersStep,
 } from "./lessonSteps";
-import {
-  CleanedStep,
-  PagesStep,
-  ScriptStep,
-  TranscribedStep,
-} from "./dataSteps";
-import { DesignStep, ProvenanceStep, ResultsStep } from "./studySteps";
 import { MutedNote } from "./StepParts";
-import type { WalkthroughExample } from "./useWalkthroughExample";
+import { DesignStep, ProvenanceStep, ResultsStep } from "./studySteps";
 
 const NotInPart2 = () => (
   <MutedNote>
@@ -68,13 +69,13 @@ function part1Slides({ record, draw }: WalkthroughExample): JourneySlide[] {
       chapter: "Part 1 · H1",
       title: "Grounding",
       subtitle: `A less grounded note beside C3, draw ${draw}`,
-      body: lessonStep(<GroundingStep record={record} draw={draw} />),
+      body: lessonStep(<GroundingStep draw={draw} record={record} />),
     },
     {
       chapter: "Part 1 · H1",
       title: "A class note, rated",
       subtitle: `C3, draw ${draw}, objective by objective`,
-      body: lessonStep(<RatedNoteStep record={record} draw={draw} />),
+      body: lessonStep(<RatedNoteStep draw={draw} record={record} />),
     },
   ];
 }
@@ -90,9 +91,9 @@ function part2Slides(example: WalkthroughExample): JourneySlide[] {
       subtitle: "Their script as written, and as marked by objective",
       body: learnerStep(
         <ScriptStep
+          learnerId={learnerId}
           record={record}
           transcripts={transcripts}
-          learnerId={learnerId}
         />,
       ),
     },
@@ -101,7 +102,7 @@ function part2Slides(example: WalkthroughExample): JourneySlide[] {
       title: "The learner's bands",
       subtitle: "Their band on each objective, read from the marked work",
       body: learnerStep(
-        <LearnerStep record={record} learnerId={learnerId} />,
+        <LearnerStep learnerId={learnerId} record={record} />,
       ),
     },
     {
@@ -109,7 +110,7 @@ function part2Slides(example: WalkthroughExample): JourneySlide[] {
       title: "P0 beside P1, rated",
       subtitle: "The two notes as the raters compared them",
       body: learnerStep(
-        <ComparedStep record={record} learnerId={learnerId} />,
+        <ComparedStep learnerId={learnerId} record={record} />,
       ),
     },
   ];
@@ -141,8 +142,8 @@ function findingsSlides({
       body: (
         <ProvenanceStep
           investigation={investigation}
-          tallies={tallies}
           record={record}
+          tallies={tallies}
         />
       ),
     },
@@ -156,7 +157,7 @@ export function walkthroughSlides(example: WalkthroughExample): JourneySlide[] {
     chapter: "The study",
     title: "Design",
     subtitle: "Its scope, its two parts, and each lesson's share",
-    body: <DesignStep investigation={investigation} design={design} />,
+    body: <DesignStep design={design} investigation={investigation} />,
   };
   return [
     designSlide,

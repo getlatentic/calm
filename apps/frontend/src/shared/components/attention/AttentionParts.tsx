@@ -1,5 +1,6 @@
-import { PlayCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { PlayCircleIcon } from "lucide-react";
 
 const ICON_TONE = {
   success: "bg-success-tint text-success-ink",
@@ -11,9 +12,9 @@ const PANEL_ICON_TONE = {
   idle: "bg-accent-soft text-accent-deep",
 } as const;
 
-export function DialogIcon({ tone, children }: { tone: keyof typeof ICON_TONE; children: ReactNode }) {
+export function DialogIcon({ tone, children }: { children: ReactNode; tone: keyof typeof ICON_TONE; }) {
   return (
-    <span className={`grid size-10 place-items-center rounded-full ${ICON_TONE[tone]}`} aria-hidden>
+    <span aria-hidden className={`grid size-10 place-items-center rounded-full ${ICON_TONE[tone]}`}>
       {children}
     </span>
   );
@@ -23,7 +24,7 @@ export function StatGrid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-3 gap-2">{children}</div>;
 }
 
-export function Stat({ value, label }: { value: number; label: string }) {
+export function Stat({ value, label }: { label: string; value: number; }) {
   return (
     <div className="rounded-lg bg-sunken px-3 py-2">
       <p className="text-xl leading-none font-semibold text-ink">{value}</p>
@@ -36,7 +37,7 @@ export function SummaryLine({ children }: { children: ReactNode }) {
   return <p className="text-sm text-ink-2">{children}</p>;
 }
 
-export function SuggestionList({ heading, children }: { heading: ReactNode; children: ReactNode }) {
+export function SuggestionList({ heading, children }: { children: ReactNode; heading: ReactNode; }) {
   return (
     <section aria-label="Suggestions for next time" className="grid gap-2">
       <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink">{heading}</h3>
@@ -45,7 +46,7 @@ export function SuggestionList({ heading, children }: { heading: ReactNode; chil
   );
 }
 
-export function SuggestionCard({ id, title, detail, children }: { id: string; title: string; detail: string; children: ReactNode }) {
+export function SuggestionCard({ id, title, detail, children }: { children: ReactNode; detail: string; id: string; title: string; }) {
   return (
     <div className="grid gap-2 rounded-lg border border-line bg-accent-soft/40 p-3" data-testid={`suggestion-${id}`}>
       <div>
@@ -71,29 +72,29 @@ export function ConsentField({ children }: { children: ReactNode }) {
 
 export function ConsentHint({ children }: { children: ReactNode }) {
   return (
-    <p id="adult-hint" role="alert" className="px-1 text-[13px] font-semibold text-warning-ink">
+    <p className="px-1 text-[13px] font-semibold text-warning-ink" id="adult-hint" role="alert">
       {children}
     </p>
   );
 }
 
-function RecordedGazeButton({ onChoose, children }: { onChoose: () => void; children: ReactNode }) {
+function RecordedGazeButton({ onChoose, children }: { children: ReactNode; onChoose: () => void; }) {
   return (
     <button
-      type="button"
-      onClick={onChoose}
       className="flex items-start gap-2.5 rounded-lg border border-dashed border-line-2 p-3 text-left text-sm hover:bg-sunken"
       data-testid="recorded-gaze"
+      type="button"
+      onClick={onChoose}
     >
       {children}
     </button>
   );
 }
 
-export function RecordedGazeChoice({ title, detail, onChoose }: { title: string; detail: string; onChoose: () => void }) {
+export function RecordedGazeChoice({ title, detail, onChoose }: { detail: string; onChoose: () => void; title: string; }) {
   return (
     <RecordedGazeButton onChoose={onChoose}>
-      <PlayCircleIcon className="mt-0.5 size-4 shrink-0 text-accent-deep" aria-hidden />
+      <PlayCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-deep" />
       <span>
         <span className="font-medium text-ink">{title}</span>
         <span className="block text-ink-2">{detail}</span>
@@ -108,7 +109,7 @@ export function DockHeader({ children }: { children: ReactNode }) {
 
 export function DockIcon({ children }: { children: ReactNode }) {
   return (
-    <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-deep" aria-hidden>
+    <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-deep">
       {children}
     </span>
   );
@@ -124,7 +125,7 @@ export function DockActions({ children }: { children: ReactNode }) {
 
 export function PanelLayout({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Learning support" data-testid="attention-panel" className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3.5 py-2.5">
+    <section aria-label="Learning support" className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3.5 py-2.5" data-testid="attention-panel">
       {children}
     </section>
   );
@@ -137,7 +138,7 @@ export function PanelSummary({ children }: { children: ReactNode }) {
 export function PanelIcon({ active, children }: { active: boolean; children: ReactNode }) {
   const tone = active ? PANEL_ICON_TONE.active : PANEL_ICON_TONE.idle;
   return (
-    <span className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`} aria-hidden>
+    <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}>
       {children}
     </span>
   );
@@ -163,7 +164,7 @@ export function PanelActions({ children }: { children: ReactNode }) {
   return <div className="flex shrink-0 gap-1.5">{children}</div>;
 }
 
-export function ChoiceOption({ label, detail }: { label: string; detail: string | undefined }) {
+export function ChoiceOption({ label, detail }: { detail: string | undefined; label: string; }) {
   const hasDetail = detail !== undefined;
   return (
     <span className="flex flex-col">

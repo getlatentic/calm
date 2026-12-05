@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WorkspacePlugin } from "./api";
+
 import { pluginName, pluginRowFacts } from "./pluginsModel";
 
 const plugin = (over: Partial<WorkspacePlugin>): WorkspacePlugin =>

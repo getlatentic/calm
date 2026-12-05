@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import { Link, usePathname } from "@/shared/router";
 
 import { buttonVariants } from "@/shared/components/ui/button";
 import { TabBar } from "@/shared/components/ui/TabBar";
+import { Link, usePathname } from "@/shared/router";
 
-import { EndStudyControl } from "./EndStudyControl";
-import { ExperimentBreadcrumb } from "./ExperimentBreadcrumb";
-import { RehearsedBadge, SandboxBadge } from "./ExperimentBadges";
-import { useExperiment } from "../hooks/useExperiments";
 import { useEndExperiment } from "../hooks/useExperimentResults";
+import { useExperiment } from "../hooks/useExperiments";
 import { experimentShellModel } from "../lib/experimentShellModel";
+import { EndStudyControl } from "./EndStudyControl";
+import { RehearsedBadge, SandboxBadge } from "./ExperimentBadges";
+import { ExperimentBreadcrumb } from "./ExperimentBreadcrumb";
 
 function ShellLayout({ children }: { children: ReactNode }) {
   return <div className="space-y-3">{children}</div>;
@@ -49,8 +49,8 @@ export function ExperimentShell({
   experimentId,
   children,
 }: {
-  experimentId: string;
   children: ReactNode;
+  experimentId: string;
 }) {
   const pathname = usePathname();
   const experimentQuery = useExperiment(experimentId);
@@ -64,11 +64,11 @@ export function ExperimentShell({
       <ShellHeader>
         <ShellTitle>
           <ExperimentBreadcrumb
-            workspaceLabel={shell.workspaceLabel}
-            investigationId={experiment?.investigation_id}
-            investigationCode={experiment?.investigation_code}
             experimentCode={shell.experimentCode}
+            investigationCode={experiment?.investigation_code}
+            investigationId={experiment?.investigation_id}
             trailingLabel={shell.trailingLabel}
+            workspaceLabel={shell.workspaceLabel}
           />
           <LessonTitle title={shell.lessonTitle} />
         </ShellTitle>
@@ -76,16 +76,16 @@ export function ExperimentShell({
           {shell.isSandbox && <SandboxBadge />}
           {shell.rehearsed && <RehearsedBadge />}
           {shell.showRunLink && (
-            <Link href={shell.runHref} className={buttonVariants({ size: "sm" })}>
+            <Link className={buttonVariants({ size: "sm" })} href={shell.runHref}>
               {shell.runLabel}
             </Link>
           )}
           {shell.showEndStudyControl && (
             <EndStudyControl
-              isEnded={shell.isEnded}
               endedBy={experiment?.ended_by}
-              onEnd={() => endStudy.mutate()}
+              isEnded={shell.isEnded}
               isEnding={endStudy.isPending}
+              onEnd={() => endStudy.mutate()}
             />
           )}
         </ShellActions>

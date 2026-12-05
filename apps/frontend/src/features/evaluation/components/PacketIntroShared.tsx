@@ -22,34 +22,34 @@ import {
 } from "./PacketIntroParts";
 
 type PacketIntroProgress = {
-  packetPosition: number | null;
-  queueLength: number;
   completedCount: number;
+  packetPosition: null | number;
+  queueLength: number;
   remainingCount: number;
 };
 
 /** The words of the orientation screen. */
 export type PacketIntroCopy = {
-  laneLabel: string;
-  headline: string;
-  description: string;
-  criteria: string[];
   continueLabel: string;
+  criteria: string[];
+  description: string;
+  headline: string;
+  laneLabel: string;
 };
 
 /** What fills the three columns, and the optional full-width section below them (e.g. the H2 per-objective state card). */
 export type PacketIntroColumns = {
+  extra?: ReactNode;
   middle: ReactNode;
   objectives: ReactNode;
-  extra?: ReactNode;
 };
 
 /** Who is reviewing, how far along, and the actions at the foot of the screen. */
 export type PacketIntroSession = {
-  sessionName: string;
-  progress: PacketIntroProgress;
   onContinue: () => void;
+  progress: PacketIntroProgress;
   secondaryAction?: ReactNode;
+  sessionName: string;
 };
 
 function IntroStatus({ laneLabel, progress }: { laneLabel: string; progress: PacketIntroProgress }) {
@@ -73,8 +73,8 @@ export function PacketIntroFrame({
   columns,
   session,
 }: {
-  copy: PacketIntroCopy;
   columns: PacketIntroColumns;
+  copy: PacketIntroCopy;
   session: PacketIntroSession;
 }) {
   return (
@@ -99,7 +99,7 @@ export function PacketIntroFrame({
 
       <IntroActions>
         {session.secondaryAction}
-        <Button onClick={session.onContinue} type="button">
+        <Button type="button" onClick={session.onContinue}>
           {copy.continueLabel}
         </Button>
       </IntroActions>

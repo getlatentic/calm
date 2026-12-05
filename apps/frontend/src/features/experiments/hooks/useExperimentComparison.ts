@@ -1,6 +1,7 @@
+import type { ComparePackManifest } from "@calm/react";
+
 import { useQuery } from "@tanstack/react-query";
 
-import type { ComparePackManifest } from "@calm/react";
 import { getExperiment, getExperimentNote } from "../lib/api";
 import { artefactIdsOf, h1Packs, h2Bands } from "../lib/comparisonPacks";
 import { ExperimentComparison } from "../lib/experiments";
@@ -25,7 +26,7 @@ async function readManifests(experimentId: string, artefactIds: string[]): Promi
  * resolved to its rendered study-pack manifest. Reads the latest H1 + H2 executions
  * and fetches every referenced pack so the view renders real content, not logs.
  */
-export function useExperimentComparison(experimentId: string | null) {
+export function useExperimentComparison(experimentId: null | string) {
   return useQuery({
     queryKey: ["experimentComparison", experimentId ?? "empty"],
     enabled: Boolean(experimentId),
@@ -39,7 +40,7 @@ export function useExperimentComparison(experimentId: string | null) {
       const h2Runs = h2?.condition_runs ?? [];
 
       const manifests = await readManifests(id, artefactIdsOf([...h1Runs, ...h2Runs]));
-      const manifestOf = (artefactId: string | null | undefined) =>
+      const manifestOf = (artefactId: null | string | undefined) =>
         (artefactId && manifests.get(artefactId)) || null;
 
       return {

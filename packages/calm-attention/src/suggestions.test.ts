@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { emptyProfile, type LearnerProfile } from "./profile";
 import { suggest } from "./suggestions";
 

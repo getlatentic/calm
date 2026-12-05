@@ -1,6 +1,6 @@
 import type { SubjectOfferingCatalog } from "../types";
 
-type Catalog = Pick<SubjectOfferingCatalog, "fields_of_study" | "core_compulsory_subjects"> | undefined;
+type Catalog = Pick<SubjectOfferingCatalog, "core_compulsory_subjects" | "fields_of_study"> | undefined;
 
 /** How many field core subjects a learner takes. */
 export const CORE_SUBJECT_COUNT = 3;
@@ -18,7 +18,7 @@ export function subjectSummaryOf(catalog: Catalog, core: readonly string[], trad
   return [...compulsory, ...core, ...(trade ? [trade] : [])];
 }
 
-export type CorePick = { kind: "removed" | "added"; subjects: string[] } | { kind: "full" };
+export type CorePick = { kind: "added" | "removed"; subjects: string[] } | { kind: "full" };
 
 /** The core picks after the learner toggles one subject: it leaves when picked, joins when there is room, else the picks are full. */
 export function toggleCorePick(current: readonly string[], subject: string): CorePick {

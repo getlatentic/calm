@@ -10,7 +10,7 @@ export function LoadingView() {
   );
 }
 
-export function FallbackView({ marker, explained, children }: { marker: "none" | "failed"; explained: boolean; children: ReactNode }) {
+export function FallbackView({ marker, explained, children }: { children: ReactNode; explained: boolean; marker: "failed" | "none"; }) {
   return (
     <div data-mcp-view={marker}>
       {explained && (
@@ -27,7 +27,7 @@ export function FrameBox({ children }: { children: ReactNode }) {
 
 export function FrameLoading() {
   return (
-    <div className="absolute inset-x-0 top-0" data-mcp-view-loading>
+    <div data-mcp-view-loading className="absolute inset-x-0 top-0">
       <ContentSkeleton label="Loading" />
     </div>
   );
@@ -38,10 +38,10 @@ export function ViewFrame({ frameRef, height, shown }: { frameRef: Ref<HTMLIFram
   return (
     <iframe
       ref={frameRef}
-      title="Content"
-      sandbox="allow-scripts"
       data-mcp-view={marker}
+      sandbox="allow-scripts"
       style={{ height, width: "100%", border: 0, display: "block" }}
+      title="Content"
     />
   );
 }

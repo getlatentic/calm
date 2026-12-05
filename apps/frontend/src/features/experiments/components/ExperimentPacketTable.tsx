@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Link } from "@/shared/router";
 
 import { EvaluationPacket } from "../lib/experiments";
 import { type PacketRow, packetRow } from "../lib/packetRow";
 import { Note } from "./ExperimentText";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const PILL = "inline-flex rounded-none px-2.5 py-0.5 text-[11px]";
 
@@ -44,27 +44,27 @@ function PacketName({ row }: { row: PacketRow }) {
   );
 }
 
-function PackLink({ href }: { href: string | null }) {
+function PackLink({ href }: { href: null | string }) {
   if (!href) return <span className="text-xs text-muted-foreground">—</span>;
   return (
-    <Link href={href} className="text-xs font-semibold text-primary hover:underline">
+    <Link className="text-xs font-semibold text-primary hover:underline" href={href}>
       Open pack →
     </Link>
   );
 }
 
 type ExperimentPacketTableProps = {
-  packets: EvaluationPacket[];
   /** Base href for per-condition pack preview links (e.g. `/research/experiments/{id}`). */
   experimentBaseHref?: string;
+  packets: EvaluationPacket[];
 };
 
-function ConditionCell({ code }: { code: string | null }) {
+function ConditionCell({ code }: { code: null | string }) {
   if (!code) return <Dash />;
   return <ConditionLabel>{code}</ConditionLabel>;
 }
 
-function FocalCaseCell({ focalCaseType }: { focalCaseType: string | null }) {
+function FocalCaseCell({ focalCaseType }: { focalCaseType: null | string }) {
   if (!focalCaseType) return <Dash />;
   return <FocalCaseLabel>{focalCaseType}</FocalCaseLabel>;
 }

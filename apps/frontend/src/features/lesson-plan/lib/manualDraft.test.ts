@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Objective, Step } from "../components/editorTypes";
+
 import { changeLine, stepRowsOf, withActivityText, withObjectiveText, withStepChange } from "./manualDraft";
 
 const objectives: Objective[] = [

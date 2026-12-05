@@ -8,8 +8,9 @@ import type {
   DiagnosticObjectiveQuestions,
   DiagnosticQuestions,
 } from "../../lib/experiments";
-import { Eyebrow, MutedText } from "./Text";
+
 import { Panel } from "./Panel";
+import { Eyebrow, MutedText } from "./Text";
 
 /** The page around a read-only exit assessment. */
 export function AssessmentLayout({ children }: { children: ReactNode }) {
@@ -17,17 +18,17 @@ export function AssessmentLayout({ children }: { children: ReactNode }) {
 }
 
 /** The subject, topic and subtopic the assessment is for, or null when none is known. */
-export function assessmentPlace(diagnostic: DiagnosticQuestions): string | null {
+export function assessmentPlace(diagnostic: DiagnosticQuestions): null | string {
   if (!diagnostic.subject && !diagnostic.topic) return null;
   return [diagnostic.subject, diagnostic.topic, diagnostic.subtopic].filter(Boolean).join(" · ");
 }
 
 /** What the page is, why it has no answers, and where in the curriculum it sits. */
-export function AssessmentHeader({ place }: { place: string | null }) {
+export function AssessmentHeader({ place }: { place: null | string }) {
   return (
     <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-2">
       <div>
-        <Eyebrow tone="muted" size="normal">
+        <Eyebrow size="normal" tone="muted">
           Exit assessment · read only
         </Eyebrow>
         <MutedText>
@@ -72,8 +73,8 @@ function ObjectiveCard({
   objective,
   number,
 }: {
-  objective: DiagnosticObjectiveQuestions;
   number: number;
+  objective: DiagnosticObjectiveQuestions;
 }) {
   const objectiveText = objective.objective_text ?? objective.lesson_objective_id;
   return (
@@ -100,7 +101,7 @@ export function ObjectiveList({ objectives }: { objectives: DiagnosticObjectiveQ
   return (
     <div className="space-y-3">
       {numbered(objectives).map(({ item, number }) => (
-        <ObjectiveCard key={item.lesson_objective_id} objective={item} number={number} />
+        <ObjectiveCard key={item.lesson_objective_id} number={number} objective={item} />
       ))}
     </div>
   );

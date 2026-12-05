@@ -2,15 +2,15 @@ import type { LandingCard } from "../components/RoleParts";
 
 /** The assignment counts a rater's home needs; the audit lines say who adjudicates. */
 export type RaterQueue = {
+  audit: readonly { is_adjudicator?: boolean | null }[];
   h1: readonly unknown[];
   h2: readonly unknown[];
-  audit: readonly { is_adjudicator?: boolean | null }[];
 }
 
 export type RaterHomeView =
+  | { cards: LandingCard[]; kind: "queues"; }
   | { kind: "loading" }
-  | { kind: "noAssignments" }
-  | { kind: "queues"; cards: LandingCard[] };
+  | { kind: "noAssignments" };
 
 // Rater-facing task wording only — no hypothesis ids, condition codes (C0–C3 /
 // P0–P1), or base/personalised roles: those would unblind the study design.

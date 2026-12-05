@@ -9,7 +9,7 @@ export function misconceptionSuffix(learner: StudyLearnerResult): string {
 }
 
 /** The evaluation lessons to take marks from, each with how many learners it has. */
-export function sourceOptions(sources: StudySource[]): { value: string; label: string }[] {
+export function sourceOptions(sources: StudySource[]): { label: string; value: string; }[] {
   return sources.map((source) => ({
     value: source.plan_version_id,
     label: `${source.lesson_title} · ${learnerCount(source.learners)}`,

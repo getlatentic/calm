@@ -10,7 +10,7 @@ const THOUGHTS = [
 ] as const;
 
 /** The neutral question about what the learner was just thinking. A random check and a check-in ask it the same way. */
-export function ThoughtProbeCard({ origin, onSubmit, onSkip }: { origin: ProbeOrigin; onSubmit: (state: ThoughtState) => void; onSkip: () => void }) {
+export function ThoughtProbeCard({ origin, onSubmit, onSkip }: { onSkip: () => void; onSubmit: (state: ThoughtState) => void; origin: ProbeOrigin; }) {
   const question = {
     testId: "thought-probe",
     title: "What were you just thinking about?",
@@ -18,7 +18,7 @@ export function ThoughtProbeCard({ origin, onSubmit, onSkip }: { origin: ProbeOr
     choices: THOUGHTS,
     submitLabel: "Submit",
   };
-  return <ChoiceCard question={question} onSubmit={onSubmit} onSkip={onSkip} />;
+  return <ChoiceCard question={question} onSkip={onSkip} onSubmit={onSubmit} />;
 }
 
 const AWARENESS = [
@@ -36,6 +36,6 @@ const AWARENESS_QUESTION = {
 
 /** Asks whether the learner had noticed their thoughts drifting before they were asked. */
 export function AwarenessCard({ onSubmit }: { onSubmit: (priorAwareness: boolean) => void }) {
-  const submit = (value: "yes" | "no") => onSubmit(value === "yes");
+  const submit = (value: "no" | "yes") => onSubmit(value === "yes");
   return <ChoiceCard question={AWARENESS_QUESTION} onSubmit={submit} />;
 }

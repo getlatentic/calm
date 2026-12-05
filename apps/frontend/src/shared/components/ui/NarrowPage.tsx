@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
 import { cn } from "@/shared/lib/utils";
+import { Link } from "@/shared/router";
 
 import { MutedText } from "./Text";
 
@@ -23,8 +23,8 @@ export function NarrowPage({
   spacing = "normal",
   children,
 }: {
-  spacing?: keyof typeof SPACING;
   children: ReactNode;
+  spacing?: keyof typeof SPACING;
 }) {
   return (
     <main className={cn("mx-auto flex w-full max-w-2xl flex-col", SPACING[spacing])}>
@@ -39,9 +39,9 @@ export function PageTitle({
   subtitle,
   size = "xs",
 }: {
-  title: ReactNode;
+  size?: "sm" | "xs";
   subtitle?: ReactNode;
-  size?: "xs" | "sm";
+  title: ReactNode;
 }) {
   const hasSubtitle = Boolean(subtitle);
   return (
@@ -59,14 +59,14 @@ export function BackLink({
   tone = "muted",
   children,
 }: {
-  href: string;
-  size?: "xs" | "sm";
-  tone?: "muted" | "primary";
   children: ReactNode;
+  href: string;
+  size?: "sm" | "xs";
+  tone?: "muted" | "primary";
 }) {
   const className = cn(BACK_LINK_SIZE[size], BACK_LINK_TONE[tone]);
   return (
-    <Link href={href} className={className}>
+    <Link className={className} href={href}>
       {children}
     </Link>
   );

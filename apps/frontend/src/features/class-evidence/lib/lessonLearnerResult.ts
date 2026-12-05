@@ -4,9 +4,9 @@ import type { LearnerLesson, LearnerObjectiveResult, LearnerResults, LearnerTest
 const bare = (id: string): string => id.replaceAll("-", "");
 
 export type LessonLearnerResult = {
-  test: LearnerTest | null;
-  objectives: LearnerObjectiveResult[];
   lesson: LearnerLesson | null;
+  objectives: LearnerObjectiveResult[];
+  test: LearnerTest | null;
 };
 
 /** What one learner's results say about one lesson: its test, its objectives and its revision note. */
@@ -41,6 +41,6 @@ export function lessonPageFacts(found: LessonLearnerResult | null) {
 }
 
 /** The lesson under the learner's name: its title, and its week when the lesson is known. */
-export function lessonSubtitle(lesson: { title: string; week: number } | null | undefined): string {
+export function lessonSubtitle(lesson: null | undefined | { title: string; week: number }): string {
   return lesson ? `${lesson.title} · week ${lesson.week}` : "";
 }

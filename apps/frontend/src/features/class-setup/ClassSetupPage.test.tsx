@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
 
@@ -48,7 +49,6 @@ beforeEach(() => {
   api.getCurricula.mockResolvedValue([MATHS, SCIENCE]);
   teaching.classes = [];
 });
-afterEach(cleanup);
 
 it("sets up the class in the owned workspace and opens it on the term taught now", async () => {
   api.addClass.mockResolvedValue({ teaching_workspace_id: "tw-1" });
@@ -84,7 +84,9 @@ it("says why a class was not set up", async () => {
   fireEvent.change(await screen.findByLabelText("Class name"), { target: { value: "JSS1 Gold" } });
   fireEvent.click(screen.getByRole("button", { name: "Set up class" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("this workspace already has a class JSS1 Gold");
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe("this workspace already has a class JSS1 Gold");
   expect(router.replace).not.toHaveBeenCalled();
 });
 
@@ -103,8 +105,9 @@ it("adds a subject to an existing class from the curricula of its grade it is no
 
   await pickOption(await screen.findByRole("combobox", { name: "Class" }), "JSS1 Gold");
   fireEvent.click(screen.getByRole("combobox", { name: "Curriculum" }));
-  const offered = (await screen.findAllByRole("option")).map((option) => option.textContent);
-  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  const options = await screen.findAllByRole("option");
+  const offered = options.map((option) => option.textContent);
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
 
   expect(offered).toEqual(["JSS1 Basic Science"]);
   expect(screen.queryByLabelText("Class name")).toBeNull();

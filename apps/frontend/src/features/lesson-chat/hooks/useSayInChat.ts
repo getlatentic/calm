@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { requestOf, type Attached } from "../lib/attachments";
+import { type Attached, requestOf } from "../lib/attachments";
 import { useSendLessonMessage } from "./useLessonChats";
 
 type Queue = { addQueued: (text: string) => void; dropQueued: (text: string) => void };

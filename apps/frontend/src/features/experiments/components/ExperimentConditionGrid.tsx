@@ -1,53 +1,52 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
-
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-
-import { ExperimentConditionRun } from "../lib/experiments";
-import { conditionGridRows, type ConditionGridRow } from "../lib/conditionGridRows";
-import { conditionRowActions } from "../lib/conditionRowActions";
-import { conditionErrorSummary } from "../services/executionError";
-import { Badge } from "@/shared/components/ui/badge";
-import { Note } from "./ExperimentText";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { Link } from "@/shared/router";
+
+import { type ConditionGridRow, conditionGridRows } from "../lib/conditionGridRows";
+import { conditionRowActions } from "../lib/conditionRowActions";
+import { ExperimentConditionRun } from "../lib/experiments";
+import { conditionErrorSummary } from "../services/executionError";
+import { Note } from "./ExperimentText";
 
 /** Retrying one FAILED condition (research-admin only; omit it to hide retry, e.g. teacher view). */
 export type ConditionRetry = {
-  /** The condition currently retrying (its button shows a spinner/disabled). */
-  retryingCode: string | null;
   retry: (conditionCode: string) => void;
+  /** The condition currently retrying (its button shows a spinner/disabled). */
+  retryingCode: null | string;
 };
 
 /** Exporting one pack's PDF (omit it to hide per-pack export). */
 export type ConditionPacks = {
   /** The artefact currently exporting (its button shows a spinner/disabled). */
-  exportingArtefactId: string | null;
+  exportingArtefactId: null | string;
   exportPack: (artefactId: string) => void;
 };
 
 export type ConditionGridContext = {
-  /** Used to build per-pack preview drill-in links (e.g. `/research/experiments/{id}/c0`). */
-  experimentBaseHref: string;
-  /** The study draw these runs belong to; its preview links open that draw. */
-  draw?: number;
   /** Whether the teacher has approved C4's pack, which ends its gate. */
   c4Approved?: boolean;
+  /** The study draw these runs belong to; its preview links open that draw. */
+  draw?: number;
+  /** Used to build per-pack preview drill-in links (e.g. `/research/experiments/{id}/c0`). */
+  experimentBaseHref: string;
 };
 
 type ExperimentConditionGridProps = {
-  runs: ExperimentConditionRun[];
   context: ConditionGridContext;
-  retry?: ConditionRetry;
   packs?: ConditionPacks;
+  retry?: ConditionRetry;
+  runs: ExperimentConditionRun[];
 };
 
-type RowActionsProps = Pick<ExperimentConditionGridProps, "retry" | "packs">;
+type RowActionsProps = Pick<ExperimentConditionGridProps, "packs" | "retry">;
 
 /** Short id (`AT-xxxxxx…xxxx`); full id on hover via `title`. */
-function shortId(id: string | null | undefined): string {
+function shortId(id: null | string | undefined): string {
   if (!id) return "—";
   if (id.length <= 13) return id;
   return `${id.slice(0, 7)}…${id.slice(-4)}`;
@@ -85,26 +84,26 @@ function RetryButton({
   onRetry,
 }: {
   code: string;
-  retrying: boolean;
   onRetry: (conditionCode: string) => void;
+  retrying: boolean;
 }) {
   const label = retrying ? "Retrying…" : `Retry ${code}`;
   return (
     <Button
-      variant="link"
-      size="sm"
-      onClick={() => onRetry(code)}
-      disabled={retrying}
       className="h-auto px-0 text-xs font-semibold text-destructive underline hover:no-underline"
+      disabled={retrying}
+      size="sm"
+      variant="link"
+      onClick={() => onRetry(code)}
     >
       {label}
     </Button>
   );
 }
 
-function PreviewLink({ href, code }: { href: string; code: string }) {
+function PreviewLink({ href, code }: { code: string; href: string; }) {
   return (
-    <Link href={href} className="text-xs font-semibold text-primary hover:underline">
+    <Link className="text-xs font-semibold text-primary hover:underline" href={href}>
       Preview {code} →
     </Link>
   );
@@ -120,11 +119,11 @@ function ExportButton({
   const label = exporting ? "Exporting…" : "Export PDF";
   return (
     <Button
-      variant="link"
-      size="sm"
-      onClick={onExport}
-      disabled={exporting}
       className="h-auto px-0 text-xs font-normal text-muted-foreground underline hover:text-foreground"
+      disabled={exporting}
+      size="sm"
+      variant="link"
+      onClick={onExport}
     >
       {label}
     </Button>
@@ -157,7 +156,7 @@ function RowActions({ row, retry, packs }: RowActionsProps & { row: ConditionGri
   return (
     <RunActions>
       {actions.retry && <RetryButton code={code} retrying={retrying} onRetry={actions.retry} />}
-      {actions.previewHref && <PreviewLink href={actions.previewHref} code={code} />}
+      {actions.previewHref && <PreviewLink code={code} href={actions.previewHref} />}
       {actions.showReviewNote && (
         <span className="text-[11px] italic text-muted-foreground">Review on Results</span>
       )}
@@ -180,7 +179,7 @@ function ConditionRow({ row, retry, packs }: RowActionsProps & { row: ConditionG
         {shortId(artefactId)}
       </TableCell>
       <TableCell className="text-right">
-        <RowActions row={row} retry={retry} packs={packs} />
+        <RowActions packs={packs} retry={retry} row={row} />
       </TableCell>
     </TableRow>
   );
@@ -208,7 +207,7 @@ export function ExperimentConditionGrid({ runs, context, retry, packs }: Experim
   return (
     <ConditionTable>
       {rows.map((row) => (
-        <ConditionRow key={row.run.condition_run_id} row={row} retry={retry} packs={packs} />
+        <ConditionRow key={row.run.condition_run_id} packs={packs} retry={retry} row={row} />
       ))}
     </ConditionTable>
   );

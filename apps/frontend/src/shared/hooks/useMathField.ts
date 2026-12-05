@@ -28,11 +28,11 @@ function ensureInlineStyles() {
 export function useMathField({
   initialLatex,
   onChange,
-  autoFocus,
+  focusOnMount,
 }: {
+  focusOnMount: boolean;
   initialLatex: string;
   onChange: (latex: string) => void;
-  autoFocus: boolean;
 }) {
   const ref = useRef<MathfieldEl | null>(null);
   const onChangeRef = useRef(onChange);
@@ -71,14 +71,14 @@ export function useMathField({
     const stop = (event: Event) => event.stopPropagation();
     el.addEventListener("keydown", stop);
     el.addEventListener("keyup", stop);
-    if (autoFocus) el.focus();
+    if (focusOnMount) el.focus();
     return () => {
       el.removeEventListener("input", handler);
       el.removeEventListener("keydown", stop);
       el.removeEventListener("keyup", stop);
     };
     // Seed once on ready; uncontrolled thereafter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once when the field is ready
   }, [ready]);
 
   return { ref, ready };

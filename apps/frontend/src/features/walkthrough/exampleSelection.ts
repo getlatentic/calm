@@ -1,5 +1,5 @@
-type LessonLike = { experiment_code: string; plan_version_id?: string | null };
-type TallyLike = { plan_version_id?: string | null; judgements: number };
+type LessonLike = { experiment_code: string; plan_version_id?: null | string };
+type TallyLike = { judgements: number; plan_version_id?: null | string; };
 
 export function sortLessons<T extends LessonLike>(lessons: readonly T[] | undefined): T[] {
   return [...(lessons ?? [])].sort((a, b) => a.experiment_code.localeCompare(b.experiment_code));
@@ -12,7 +12,7 @@ export function planVersionIds(lessons: readonly LessonLike[]): string[] {
 /** The lesson asked for by code, else the first one rated in Part 2, else the first. */
 export function pickLesson<T extends LessonLike>(
   lessons: readonly T[],
-  code: string | null,
+  code: null | string,
   tallies: readonly TallyLike[],
 ): T | undefined {
   const inPart2 = (lesson: T) =>
@@ -26,7 +26,7 @@ export function pickLesson<T extends LessonLike>(
 
 export function pickLearner<T extends { learner_id: string }>(
   learners: readonly T[],
-  learnerId: string | null,
+  learnerId: null | string,
 ): T | undefined {
   return learners.find((each) => each.learner_id === learnerId) ?? learners[0];
 }

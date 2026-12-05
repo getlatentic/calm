@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+
 import { Navigate, Outlet, useParams } from "react-router";
 
 import { AdminHomePage } from "@/features/admin/AdminHomePage";
@@ -6,13 +7,13 @@ import { AppHome } from "@/features/home/pages/AppHome";
 import HomePage from "@/features/home/pages/HomePage";
 import SignInDonePage from "@/features/home/pages/SignInDonePage";
 import SignInPage from "@/features/home/pages/SignInPage";
-import LearnerSignInPage from "@/features/student/pages/LearnerSignInPage";
-import InvitePage from "@/features/workspaces/InvitePage";
-import StudyPage from "@/features/study/pages/StudyPage";
-import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import { SelfStudyHomePage } from "@/features/self-study/pages/SelfStudyHomePage";
 import { SelfStudySessionPage } from "@/features/self-study/pages/SelfStudySessionPage";
 import { TRY_HOME } from "@/features/self-study/paths";
+import LearnerSignInPage from "@/features/student/pages/LearnerSignInPage";
+import StudyPage from "@/features/study/pages/StudyPage";
+import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
+import InvitePage from "@/features/workspaces/InvitePage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -24,9 +25,9 @@ import {
   NotFoundRoute,
 } from "./redirects";
 import { adminRoutes, learnRoutes, researchRoutes } from "./research-routes";
-import { teacherRoutes } from "./teacher-routes";
 import { RootLayout } from "./RootLayout";
 import { RouteErrorPage } from "./RouteErrorPage";
+import { teacherRoutes } from "./teacher-routes";
 
 function StudyStoryRoute() {
   const { experimentId = "" } = useParams();
@@ -75,12 +76,12 @@ export const routes: RouteObject[] = [
       },
       { path: "/lesson-plan/:planId", element: <LegacyLessonPlanRedirect /> },
       // Legacy URL space — server `redirect()` pages under Next.
-      { path: "/experiments", element: <Navigate to="/research" replace /> },
-      { path: "/experiments/new", element: <Navigate to="/research/experiments/new" replace /> },
-      { path: "/experiments/setup", element: <Navigate to="/admin/schools" replace /> },
+      { path: "/experiments", element: <Navigate replace to="/research" /> },
+      { path: "/experiments/new", element: <Navigate replace to="/research/experiments/new" /> },
+      { path: "/experiments/setup", element: <Navigate replace to="/admin/schools" /> },
       { path: "/experiments/setup/:schoolId", element: <LegacySchoolSetupRedirect /> },
       { path: "/experiments/:experimentId", element: <LegacyExperimentRedirect /> },
-      { path: "/learners", element: <Navigate to="/admin/learners" replace /> },
+      { path: "/learners", element: <Navigate replace to="/admin/learners" /> },
       { path: "/pack-runner", element: <NavigateWithSearch to="/experiments" /> },
       {
         path: "/app",

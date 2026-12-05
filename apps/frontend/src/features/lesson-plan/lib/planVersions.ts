@@ -21,7 +21,7 @@ const SOURCES: Record<string, string> = {
 };
 
 /** How a version came to be, as a teacher reads it. */
-export function sourceLabel(sourceType: string | null | undefined): string {
+export function sourceLabel(sourceType: null | string | undefined): string {
   if (!sourceType) return "";
   return (
     SOURCES[sourceType] ??

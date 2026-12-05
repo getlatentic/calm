@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { ClassLearner } from "@/features/learners/types";
 
@@ -26,7 +26,6 @@ vi.mock("@/features/lesson-home/hooks/useLessonHome", () => ({
   useLessonHome: () => ({ lesson: { title: "Mixed fractions", week: 2 }, rows: { plan: {}, materials: [], learners: [] } }),
 }));
 
-afterEach(cleanup);
 
 const open = () =>
   render(

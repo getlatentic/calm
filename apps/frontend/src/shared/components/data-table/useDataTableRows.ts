@@ -1,8 +1,9 @@
-import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
+import { type ColumnDef, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 
 import type { TableView } from "./tableView";
+
 import { virtualPadding } from "./virtualPadding";
 
 const ROW_ESTIMATE_PX = 52;
@@ -14,13 +15,14 @@ export function useDataTableRows<Row>({
   getRowId,
 }: {
   columns: ColumnDef<Row>[];
-  view: TableView<Row>;
   getRowId: (row: Row) => string;
+  view: TableView<Row>;
 }) {
-  "use no memo"; // TanStack Table and Virtual return mutable objects the compiler must not cache.
+  // TanStack Table and Virtual return mutable objects the compiler must not cache.
+  "use no memo";
   const scroller = useRef<HTMLDivElement>(null);
   // The directive above already keeps the compiler off this hook, which is what the rule asks for.
-  // eslint-disable-next-line react-hooks/incompatible-library
+  // eslint-disable-next-line react-hooks/incompatible-library -- the "use no memo" directive keeps the compiler off this hook
   const table = useReactTable({
     data: view.state === "rows" ? view.rows : [],
     columns,

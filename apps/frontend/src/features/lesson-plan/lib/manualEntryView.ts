@@ -1,14 +1,14 @@
 import type { ManualPlanContext } from "../api/manualCreate";
 
 export type ManualEntryLoad =
-  | { kind: "loading" }
   | { kind: "failed" }
+  | { kind: "loading" }
   | { kind: "ready"; lesson: ManualPlanContext };
 
 export function manualEntryLoadOf(context: {
-  isLoading: boolean;
-  isError: boolean;
   data: ManualPlanContext | undefined;
+  isError: boolean;
+  isLoading: boolean;
 }): ManualEntryLoad {
   if (context.isLoading) return { kind: "loading" };
   if (context.isError || !context.data) return { kind: "failed" };
@@ -28,7 +28,7 @@ export function objectivesToMapNote(count: number): string {
 /** What the bar under the form says: how much is left, or that the plan can be made. */
 export function readiness(
   issues: string[],
-): { ready: true } | { ready: false; left: number; detail: string } {
+): { detail: string; left: number; ready: false; } | { ready: true } {
   return issues.length === 0
     ? { ready: true }
     : { ready: false, left: issues.length, detail: issues.join(". ") };

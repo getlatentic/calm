@@ -1,10 +1,10 @@
 import type { ExperimentExecution } from "./experiments";
 
 export type ResultsSummary = {
-  runCount: number;
   focalCaseCount: number;
-  packetCount: number;
   hasRuns: boolean;
+  packetCount: number;
+  runCount: number;
   /** How many condition runs are in each generation status. */
   statusCounts: Record<string, number>;
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OnBehalfObjective } from "../api/onBehalf";
+
 import {
   NO_STUDENT,
   objectiveLabel,
@@ -43,7 +44,9 @@ describe("rosterLine", () => {
 describe("saveErrorMessage", () => {
   it("uses the error's message, else a default", () => {
     expect(saveErrorMessage(new Error("nope"))).toBe("nope");
-    expect(saveErrorMessage(new Error(""))).toBe("Could not save — please try again.");
+    const blank = new Error("placeholder");
+    blank.message = "";
+    expect(saveErrorMessage(blank)).toBe("Could not save — please try again.");
     expect(saveErrorMessage(null)).toBe("Could not save — please try again.");
   });
 });

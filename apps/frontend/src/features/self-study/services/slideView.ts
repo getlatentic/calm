@@ -4,21 +4,21 @@ import type { LessonSlide } from "./lessonSlides";
 
 /** What a check-in has marked in the note: the section last read, and the strategy sent to it. */
 export type SlideMarks = {
-  lastRead: string | null;
-  strategy: StrategyInNote | null;
+  lastRead: null | string;
+  strategy: null | StrategyInNote;
 }
 
 export type SlideView = {
-  slide: LessonSlide;
-  progress: string;
-  dotKeys: readonly string[];
-  isLastRead: boolean;
-  strategy: StrategyInNote | null;
   backDisabled: boolean;
+  dotKeys: readonly string[];
   forwardDisabled: boolean;
+  isLastRead: boolean;
+  nextIndex: number;
   nextLabel: string;
   previousIndex: number;
-  nextIndex: number;
+  progress: string;
+  slide: LessonSlide;
+  strategy: null | StrategyInNote;
 };
 
 export function nextLabel(current: LessonSlide, next: LessonSlide | undefined): string {
@@ -33,7 +33,7 @@ function progressLabel(slide: LessonSlide, sections: number): string {
 }
 
 /** What the open slide shows and which way the learner can move; null when the index points at no slide. */
-export function slideView(slides: readonly LessonSlide[], index: number, sections: number, marks: SlideMarks): SlideView | null {
+export function slideView(slides: readonly LessonSlide[], index: number, sections: number, marks: SlideMarks): null | SlideView {
   const { lastRead, strategy } = marks;
   const slide = slides.at(index);
   if (slide === undefined) return null;

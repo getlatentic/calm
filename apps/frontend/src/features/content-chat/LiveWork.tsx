@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+
+import type { ProgressLine } from "./useProgressLines";
 
 import { ChatTranscript } from "./ChatTranscript";
 import { PanelBody, PanelClock, PanelFooter, PanelHeader, PanelLayout, PanelTitle, StatusDot, StatusHeading, ThreadPanel, WorkEmpty } from "./LivePanel";
 import { empty, reduce, type Transcript } from "./transcript";
-import type { ProgressLine } from "./useProgressLines";
 
 /** Seconds as minutes and seconds, such as 2:05. */
 export const clock = (seconds: number): string =>
@@ -43,7 +44,7 @@ function useLiveTranscript(events: readonly ProgressLine[], stopped: boolean) {
 export function WorkLog({ events }: { events: readonly ProgressLine[] }) {
   const transcript = useLiveTranscript(events, false);
   if (events.length === 0) return null;
-  return <ChatTranscript transcript={transcript} queued={[]} />;
+  return <ChatTranscript queued={[]} transcript={transcript} />;
 }
 
 function ThreadStatus({ stopped }: { stopped: boolean }) {
@@ -60,12 +61,12 @@ function TranscriptOrEmpty({
   transcript,
   empty: placeholder,
 }: {
+  empty: ReactNode;
   events: readonly ProgressLine[];
   transcript: Transcript;
-  empty: ReactNode;
 }) {
   if (events.length === 0) return <>{placeholder}</>;
-  return <ChatTranscript transcript={transcript} queued={[]} />;
+  return <ChatTranscript queued={[]} transcript={transcript} />;
 }
 
 /**
@@ -86,7 +87,7 @@ export function LiveThread({
         <StatusDot stopped={stopped} />
         <ThreadStatus stopped={stopped} />
       </StatusHeading>
-      <TranscriptOrEmpty events={events} transcript={transcript} empty={null} />
+      <TranscriptOrEmpty empty={null} events={events} transcript={transcript} />
     </ThreadPanel>
   );
 }
@@ -103,9 +104,9 @@ export function LiveWork({
   stopped = false,
 }: {
   events: readonly ProgressLine[];
-  title: string;
   footer: string;
   stopped?: boolean;
+  title: string;
 }) {
   const transcript = useLiveTranscript(events, stopped);
   const showClock = !stopped;
@@ -120,7 +121,7 @@ export function LiveWork({
         )}
       </PanelHeader>
       <PanelBody>
-        <TranscriptOrEmpty events={events} transcript={transcript} empty={<WorkEmpty />} />
+        <TranscriptOrEmpty empty={<WorkEmpty />} events={events} transcript={transcript} />
       </PanelBody>
       <PanelFooter stopped={stopped}>{footer}</PanelFooter>
     </PanelLayout>

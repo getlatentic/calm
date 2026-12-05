@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -10,8 +10,8 @@ const state = vi.hoisted(() => ({
   replace: vi.fn(),
   draft: {
     job: null as null | {
+      result: null | Record<string, unknown>;
       state: string;
-      result: Record<string, unknown> | null;
     },
     running: false,
   },
@@ -36,7 +36,6 @@ vi.mock("@/shared/router", async (original) => ({
 }));
 
 afterEach(() => {
-  cleanup();
   state.push.mockReset();
   state.replace.mockReset();
   state.draft = { job: null, running: false };

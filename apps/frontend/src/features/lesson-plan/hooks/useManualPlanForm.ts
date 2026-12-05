@@ -2,13 +2,13 @@ import { useState } from "react";
 
 import { useRouter } from "@/shared/router";
 
+import { experimentPlanPath, planPath } from "../lib/planPaths";
 import {
   buildManualSessionPlanContent,
   emptyManualPlanDraft,
   manualDraftIssues,
   type ManualPlanDraft,
 } from "../manualDraft";
-import { experimentPlanPath, planPath } from "../lib/planPaths";
 import {
   useCreateExperimentManualPlan,
   useCreateManualPlan,
@@ -18,12 +18,12 @@ import {
 type SessionPlanContent = ReturnType<typeof buildManualSessionPlanContent>;
 
 /** Creating the plan from what was typed, for the lesson or for an experiment, and going to it. */
-function usePlanCreation({ sessionId, experimentId }: { sessionId: string; experimentId?: string }) {
+function usePlanCreation({ sessionId, experimentId }: { experimentId?: string; sessionId: string; }) {
   const router = useRouter();
   const createPlan = useCreateManualPlan();
   const createExperimentPlan = useCreateExperimentManualPlan();
   const creation = experimentId ? createExperimentPlan : createPlan;
-  const create = (sessionPlan: SessionPlanContent, originalDocumentAttachmentId: string | null) => {
+  const create = (sessionPlan: SessionPlanContent, originalDocumentAttachmentId: null | string) => {
     if (experimentId) {
       createExperimentPlan.mutate(
         { experimentId, sessionPlan, originalDocumentAttachmentId },
@@ -49,11 +49,11 @@ export function useManualPlanForm({
   sessionId,
   experimentId,
 }: {
-  sessionId: string;
   experimentId?: string;
+  sessionId: string;
 }) {
   const [draft, setDraft] = useState<ManualPlanDraft>(emptyManualPlanDraft);
-  const [originalDocId, setOriginalDocId] = useState<string | null>(null);
+  const [originalDocId, setOriginalDocId] = useState<null | string>(null);
   const context = useManualPlanContext(sessionId);
   const { create, ...creation } = usePlanCreation({ sessionId, experimentId });
   const options = context.data?.curriculum_objectives ?? [];

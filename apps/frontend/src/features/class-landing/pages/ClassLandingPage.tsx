@@ -1,12 +1,12 @@
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { assertNever } from "@/shared/lib/assertNever";
 
-import { LandingHeader } from "./LandingHeader";
 import { StartCard, WaitingCard } from "./LandingCards";
+import { LandingHeader } from "./LandingHeader";
 import { LandingPanel } from "./LandingPanel";
 import { LandingToolbar } from "./LandingToolbar";
-import { useClassLanding, type ClassLandingView } from "./useClassLanding";
+import { type ClassLandingView, useClassLanding } from "./useClassLanding";
 import { WeekList } from "./WeekList";
 
 type ReadyLanding = Extract<ClassLandingView, { kind: "ready" }>;
@@ -19,12 +19,12 @@ function ReadyClass({ landing }: { landing: ReadyLanding }) {
     <WorkspacePage panel={<LandingPanel notesToReview={landing.packsToReview} />}>
       <div className="flex flex-col gap-5">
         <LandingHeader heading={landing.heading} subtitle={landing.subtitle} />
-        <LandingToolbar termPicker={termPicker} weekJump={weekJump} nothingPlanned={landing.nothingPlanned} />
+        <LandingToolbar nothingPlanned={landing.nothingPlanned} termPicker={termPicker} weekJump={weekJump} />
         {landing.waitingMost && <WaitingCard waiting={landing.waitingMost} />}
         {landing.toStart && <StartCard lesson={landing.toStart} />}
         {landing.schemeFailed && <p className="text-sm text-destructive">Couldn&apos;t load the weeks.</p>}
         {landing.schemeLoading && <ContentSkeleton label="Loading the weeks" />}
-        {hasWeeks && <WeekList weeks={landing.weeks} isOpen={landing.isOpen} onToggle={landing.toggle} />}
+        {hasWeeks && <WeekList isOpen={landing.isOpen} weeks={landing.weeks} onToggle={landing.toggle} />}
       </div>
     </WorkspacePage>
   );

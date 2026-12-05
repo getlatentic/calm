@@ -1,4 +1,4 @@
-import { parseProfile, type AnySessionEvent, type EventStore, type LearnerProfile } from "@calm/attention";
+import { type AnySessionEvent, type EventStore, type LearnerProfile, parseProfile } from "@calm/attention";
 
 const PROFILE_PREFIX = "calm:attention:profile:";
 const SESSION_PREFIX = "calm:attention:session:";
@@ -7,7 +7,7 @@ const MAX_SESSIONS = 3;
 const FLUSH_MS = 1_000;
 
 /** The slice of Storage this uses, so a test can supply its own. */
-export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type KeyValueStore = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 
 function read(store: KeyValueStore, key: string): unknown {
   try {
@@ -54,7 +54,7 @@ export function forgetLearner(learnerKey: string, store: KeyValueStore = localSt
  */
 export class LocalEventStore implements EventStore {
   private readonly buffers = new Map<string, AnySessionEvent[]>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private timer: null | ReturnType<typeof setTimeout> = null;
 
   constructor(private readonly store: KeyValueStore = localStorage) {}
 

@@ -1,9 +1,8 @@
+import { lessonChatAsking } from "@/features/agent-chat/lib/chatPaths";
+import { makeRequest } from "@/features/lesson-chat/lib/notMade";
 import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { useFollowJob } from "@/shared/hooks/useFollowJob";
 import { useRouter } from "@/shared/router";
-
-import { lessonChatAsking } from "@/features/agent-chat/lib/chatPaths";
-import { makeRequest } from "@/features/lesson-chat/lib/notMade";
 
 import { planPath } from "../lib/planPaths";
 import { useDraftingProgress } from "./useDraftingProgress";

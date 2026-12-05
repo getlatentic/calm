@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 const TABS = ["Plan", "Note", "Slides", "Class test"].map((name) => ({
   name,
@@ -13,9 +13,9 @@ const TAB_CLASS = {
   other: "text-muted-foreground",
 } as const;
 
-function PreviewBox({ className, children }: { className: string; children: ReactNode }) {
+function PreviewBox({ className, children }: { children: ReactNode; className: string; }) {
   return (
-    <div aria-hidden="true" data-hero-card className={`w-full max-w-[500px] ${className}`}>
+    <div data-hero-card aria-hidden="true" className={`w-full max-w-[500px] ${className}`}>
       {children}
     </div>
   );
@@ -33,7 +33,7 @@ function TabRow({ children }: { children: ReactNode }) {
   return <div className="flex gap-1 border-b border-border bg-background px-4 pt-3">{children}</div>;
 }
 
-function Tab({ current, children }: { current: boolean; children: ReactNode }) {
+function Tab({ current, children }: { children: ReactNode; current: boolean; }) {
   const stateClass = current ? TAB_CLASS.current : TAB_CLASS.other;
   return (
     <span className={`rounded-t-lg px-3 py-2 text-sm font-semibold ${stateClass}`}>

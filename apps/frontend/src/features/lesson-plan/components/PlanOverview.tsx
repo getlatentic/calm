@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
-import { planBasisOf } from "../lib/planBasis";
 import type { SessionPlanData } from "./SessionPlanView";
+
+import { planBasisOf } from "../lib/planBasis";
 
 function ListHeading({ children }: { children: ReactNode }) {
   return (
@@ -42,9 +43,9 @@ function ListSection({
   items,
   ids,
 }: {
-  label: string;
-  items: string[];
   ids?: (string | undefined)[];
+  items: string[];
+  label: string;
 }) {
   return (
     <div>
@@ -53,8 +54,8 @@ function ListSection({
         {items.map((item, i) => (
           <li
             key={i}
-            data-objective-id={ids?.[i]}
             className="text-sm text-muted-foreground flex gap-2"
+            data-objective-id={ids?.[i]}
           >
             <span className="text-muted-foreground/70 shrink-0">&#8226;</span>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item}</span>
@@ -76,15 +77,15 @@ export function PlanObjectives({ sessionPlan }: { sessionPlan: SessionPlanData }
     <ObjectivesBox>
       {hasCurriculum && (
         <ListSection
-          label="Curriculum Objectives"
           items={curriculum.map((o) => o.objective_text)}
+          label="Curriculum Objectives"
         />
       )}
       {hasLesson && (
         <ListSection
-          label="Lesson Plan Objectives"
-          items={lesson.map((o) => o.objective_text)}
           ids={lesson.map((o) => o.lesson_objective_id)}
+          items={lesson.map((o) => o.objective_text)}
+          label="Lesson Plan Objectives"
         />
       )}
     </ObjectivesBox>
@@ -99,10 +100,10 @@ export function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
     <BasisBox>
       <TwoColumns>
         {basis.hasEntry && (
-          <ListSection label="Students already know" items={basis.entry} />
+          <ListSection items={basis.entry} label="Students already know" />
         )}
         {basis.hasMaterials && (
-          <ListSection label="Materials" items={basis.materials} />
+          <ListSection items={basis.materials} label="Materials" />
         )}
       </TwoColumns>
       {basis.hasReferences && (

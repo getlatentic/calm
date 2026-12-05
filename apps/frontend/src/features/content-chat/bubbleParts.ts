@@ -1,10 +1,10 @@
 import type { Line } from "./transcript";
 
-type BubbleLine = Extract<Line, { from: "teacher" | "error" }>;
+type BubbleLine = Extract<Line, { from: "error" | "teacher" }>;
 
 export type BubbleParts = {
   /** The chips for the attached materials; null when the message attached none. */
-  chips: { key: string; label: string }[] | null;
+  chips: null | { key: string; label: string }[];
   /** The text the teacher pointed at; absent when nothing was pointed at. */
   pointed: string | undefined;
 };

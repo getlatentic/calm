@@ -1,20 +1,21 @@
-import { useMemo, useState, type ReactElement } from "react";
-import { Link } from "@/shared/router";
-import { assertNever } from "@/shared/lib/assertNever";
+import { type ReactElement, useMemo, useState } from "react";
 
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
 import { Label } from "@/shared/components/ui/label";
-import { OptionSelect, type Option } from "@/shared/components/ui/option-select";
+import { type Option, OptionSelect } from "@/shared/components/ui/option-select";
+import { assertNever } from "@/shared/lib/assertNever";
+import { Link } from "@/shared/router";
+
+import type { CreateResearchLearnerRequest } from "../types";
 
 import {
   useCreateResearchLearner,
   useResearchLearners,
   useSchoolClasses,
 } from "../hooks/useSchoolSetup";
-import { resolveCurrentLearners, type CurrentLearnersView } from "../lib/currentLearnersView";
+import { type CurrentLearnersView, resolveCurrentLearners } from "../lib/currentLearnersView";
 import { classOptions, learnerLine, selectedClassIdOf } from "../lib/setupViews";
-import type { CreateResearchLearnerRequest } from "../types";
 import { SchoolLearnerForm } from "./SchoolLearnerForm";
 import { ClassPicker, Muted, RecordCard, SetupList, SetupPanel } from "./SetupParts";
 
@@ -24,8 +25,6 @@ type SchoolLearnersTabProps = {
 
 function CurrentLearners({ view }: { view: CurrentLearnersView }): ReactElement {
   switch (view.kind) {
-    case "noClassPicked":
-      return <Muted>Select a class to view learners.</Muted>;
     case "empty":
       return <Muted>No learners in this class yet.</Muted>;
     case "learners":
@@ -34,12 +33,14 @@ function CurrentLearners({ view }: { view: CurrentLearnersView }): ReactElement 
           {view.learners.map((learner) => (
             <RecordCard
               key={learner.student_id}
-              title={learner.full_name}
               lines={[learnerLine(learner)]}
+              title={learner.full_name}
             />
           ))}
         </>
       );
+    case "noClassPicked":
+      return <Muted>Select a class to view learners.</Muted>;
     default:
       return assertNever(view);
   }
@@ -55,7 +56,7 @@ function NoClasses({ schoolId }: { schoolId: string }) {
         <EmptyDescription>Add a class first, then enrol its learners here.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link href={`/admin/schools/${schoolId}/classes`} className={buttonVariants({ variant: "outline" })}>
+        <Link className={buttonVariants({ variant: "outline" })} href={`/admin/schools/${schoolId}/classes`}>
           Go to Classes
         </Link>
       </EmptyContent>
@@ -68,16 +69,16 @@ function LearnerClassPicker({
   value,
   onChange,
 }: {
-  options: Option[];
-  value: string | null;
   onChange: (classId: string) => void;
+  options: Option[];
+  value: null | string;
 }) {
   return (
     <ClassPicker>
       <Label className="font-semibold text-foreground" htmlFor="learners-class">
         Class
       </Label>
-      <OptionSelect {...CLASS_SELECT} onValueChange={onChange} options={options} value={value} />
+      <OptionSelect {...CLASS_SELECT} options={options} value={value} onValueChange={onChange} />
     </ClassPicker>
   );
 }
@@ -100,7 +101,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
   const createFor = (values: CreateResearchLearnerRequest) => createLearner.mutateAsync(values).then(() => undefined);
 
   return (
-    <SetupPanel eyebrow="Learners" title="Assign and review learners by class" spacing={5}>
+    <SetupPanel eyebrow="Learners" spacing={5} title="Assign and review learners by class">
       {noClasses && <NoClasses schoolId={schoolId} />}
       {hasClasses && (
         <>

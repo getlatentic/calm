@@ -6,11 +6,11 @@ type Block = NonNullable<PlanStep["blocks"]>[number];
 
 export type LessonPlanView = {
   objectives: NonNullable<Plan["lesson_plan_objectives"]>;
-  showObjectives: boolean;
   references: string[];
+  showObjectives: boolean;
   showReferences: boolean;
-  steps: PlanStep[];
   showSteps: boolean;
+  steps: PlanStep[];
 };
 
 /** Which parts of the authored plan have anything to show. */
@@ -28,7 +28,7 @@ export function lessonPlanView(plan: Plan): LessonPlanView {
   };
 }
 
-export type StepBlock = { key: string; block: Block };
+export type StepBlock = { block: Block; key: string; };
 
 /** A step's blocks, each with a stable key: its own id when it has one, else its place in the step. */
 export function stepBlocks(step: PlanStep): StepBlock[] {

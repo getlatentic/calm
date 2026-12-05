@@ -1,10 +1,11 @@
 import { Button } from "@/shared/components/ui/button";
 import { ButtonRow } from "@/shared/components/ui/ButtonRow";
-import { MutedText } from "@/shared/components/ui/Text";
 import { Label } from "@/shared/components/ui/label";
+import { MutedText } from "@/shared/components/ui/Text";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import type { MadeMaterialRow } from "../lib/madeMaterialRows";
+
 import { MadeMaterial, MadeMaterials } from "./MadeMaterials";
 
 /** What withdrawing leaves as it is. */
@@ -34,12 +35,12 @@ export function ReasonField({
   reason,
   onReason,
 }: {
-  reason: string;
   onReason: (reason: string) => void;
+  reason: string;
 }) {
   return (
     <>
-      <Label htmlFor="withdraw-reason" className="font-semibold text-foreground">
+      <Label className="font-semibold text-foreground" htmlFor="withdraw-reason">
         Why? Your reason is kept with it.
       </Label>
       <Textarea
@@ -60,16 +61,16 @@ export function WithdrawActions({
   onWithdraw,
 }: {
   isPending: boolean;
-  withdrawDisabled: boolean;
   onKeep: () => void;
   onWithdraw: () => void;
+  withdrawDisabled: boolean;
 }) {
   return (
     <ButtonRow spacing="close">
       <Button size="sm" variant="secondary" onClick={onKeep}>
         Keep approved
       </Button>
-      <Button size="sm" isLoading={isPending} disabled={withdrawDisabled} onClick={onWithdraw}>
+      <Button disabled={withdrawDisabled} isLoading={isPending} size="sm" onClick={onWithdraw}>
         Withdraw approval
       </Button>
     </ButtonRow>

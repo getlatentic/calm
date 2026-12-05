@@ -10,10 +10,10 @@ export function DiagnosticHeader({
   subtitle,
   actions,
 }: {
-  kicker: string;
-  title: string;
-  subtitle?: string;
   actions: ReactNode;
+  kicker: string;
+  subtitle?: string;
+  title: string;
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">

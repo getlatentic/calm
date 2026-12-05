@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { expect, it } from "vitest";
 
-// shadcn's Card pads only its height; CardHeader, CardContent and CardFooter pad the sides.
+// Shadcn's Card pads only its height; CardHeader, CardContent and CardFooter pad the sides.
 const SRC = resolve(__dirname, "../../..");
 const CARD_IMPORT = "@/shared/components/ui/card";
 const PART = /^<Card(Header|Content|Footer|Title|Description|Action)\b/;

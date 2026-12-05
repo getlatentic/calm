@@ -5,10 +5,10 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
 
 type RatingCommentsProps = {
-  summary: string;
-  strengths: UseFormRegisterReturn;
   concerns: UseFormRegisterReturn;
   recommendation: UseFormRegisterReturn;
+  strengths: UseFormRegisterReturn;
+  summary: string;
 };
 
 export function RatingComments({

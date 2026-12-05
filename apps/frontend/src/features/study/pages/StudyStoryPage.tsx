@@ -12,7 +12,7 @@ function StoryMain({ children }: { children: ReactNode }) {
 
 function BackLink() {
   return (
-    <Link href="/study#stories" className="text-sm text-primary no-underline hover:underline">
+    <Link className="text-sm text-primary no-underline hover:underline" href="/study#stories">
       ← The study
     </Link>
   );

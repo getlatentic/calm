@@ -12,10 +12,10 @@ export function SetupPanel({
   spacing,
   children,
 }: {
-  eyebrow: string;
-  title: string;
-  spacing: 4 | 5;
   children: ReactNode;
+  eyebrow: string;
+  spacing: 4 | 5;
+  title: string;
 }) {
   return (
     <Card>
@@ -36,10 +36,10 @@ export function SetupStep({
   divided,
   children,
 }: {
-  title: string;
-  note: string;
-  divided?: boolean;
   children: ReactNode;
+  divided?: boolean;
+  note: string;
+  title: string;
 }) {
   return (
     <section className={cn("space-y-2", divided && "border-b border-border pb-5")}>
@@ -50,7 +50,7 @@ export function SetupStep({
   );
 }
 
-export function SetupList({ title, children }: { title: string; children: ReactNode }) {
+export function SetupList({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <section className="space-y-3">
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
@@ -63,7 +63,7 @@ export function Muted({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function RecordCard({ title, lines }: { title: string; lines: string[] }) {
+export function RecordCard({ title, lines }: { lines: string[]; title: string; }) {
   return (
     <Card size="sm">
       <CardContent className="text-muted-foreground">
@@ -91,9 +91,9 @@ export function SetupPageHeader({
   title,
   actions,
 }: {
+  actions: ReactNode;
   eyebrow: string;
   title: string;
-  actions: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
@@ -108,7 +108,7 @@ export function SetupPageHeader({
   );
 }
 
-export function OutlineLink({ href, children }: { href: string; children: ReactNode }) {
+export function OutlineLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
     <Link
       className="rounded-none border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary"
@@ -124,7 +124,7 @@ const BACK_LINK_CLASS = {
   plain: "inline-flex text-sm font-semibold text-primary hover:underline",
 };
 
-export function BackLink({ href, children, spaced }: { href: string; children: ReactNode; spaced?: boolean }) {
+export function BackLink({ href, children, spaced }: { children: ReactNode; href: string; spaced?: boolean }) {
   const className = spaced ? BACK_LINK_CLASS.spaced : BACK_LINK_CLASS.plain;
   return (
     <Link className={className} href={href}>
@@ -147,7 +147,7 @@ export function SchoolNotFound() {
       <CardContent>
         <h1 className="text-2xl font-semibold text-foreground">School not found</h1>
         <p className="mt-2 text-sm text-muted-foreground">The selected school could not be loaded.</p>
-        <BackLink href="/admin/schools" spaced>
+        <BackLink spaced href="/admin/schools">
           Back to school directory
         </BackLink>
       </CardContent>

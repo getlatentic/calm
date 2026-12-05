@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import ChangePasswordPage from "./ChangePasswordPage";
 import LearnerSignInPage from "./LearnerSignInPage";
@@ -20,7 +21,7 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
 vi.mock("@/shared/brand/Wordmark", () => ({ Wordmark: () => null }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -28,7 +29,6 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 it("signs a learner in with their student ID and opens their portal", async () => {
   api.signInLearner.mockResolvedValue({ session_token: "tok", must_change: true });
@@ -53,7 +53,9 @@ it("says when the student ID and password do not match", async () => {
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "nope" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("That student ID and password do not match.");
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe("That student ID and password do not match.");
   expect(router.replace).not.toHaveBeenCalled();
 });
 
@@ -69,7 +71,8 @@ it("changes the starting password only when the new one is typed the same twice"
   type("New password", "sunflower7");
   type("New password again", "sunflower8");
   fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("The two new passwords are not the same.");
+  const alertBox = await screen.findByRole("alert");
+  expect(alertBox.textContent).toBe("The two new passwords are not the same.");
   expect(api.changeLearnerPassword).not.toHaveBeenCalled();
 
   type("New password again", "sunflower7");

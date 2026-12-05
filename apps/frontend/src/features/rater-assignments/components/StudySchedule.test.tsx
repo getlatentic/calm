@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import type { RatedSet } from "@/features/study-ratings/types";
 
 import { NotInPart2, Part1Schedule, Part2Schedule } from "./StudySchedule";
 
-afterEach(cleanup);
 
 const set = (overrides: Partial<RatedSet>): RatedSet => ({
   part: 1,
@@ -40,8 +39,8 @@ it("study schedule", () => {
     { focal_case_id: "f2", student_id: "S0", student_full_name: null, focal_case_type: "strong", raters: [], capacity: 2 },
   ];
   const out = [
-    shot(<Part1Schedule sets={part1} base="/research/experiments/e1" />),
-    shot(<Part2Schedule sets={part2} slots={slots} base="/research/experiments/e1" />),
+    shot(<Part1Schedule base="/research/experiments/e1" sets={part1} />),
+    shot(<Part2Schedule base="/research/experiments/e1" sets={part2} slots={slots} />),
     shot(<NotInPart2 compared={[]} />),
     shot(
       <NotInPart2

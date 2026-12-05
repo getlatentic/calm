@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveLearnerResultsView } from "./learnerResultsView";
 import type { LearnerResults } from "../types";
+
+import { resolveLearnerResultsView } from "./learnerResultsView";
 
 const results = { full_name: "Ada", tests: [], objectives: [], lessons: [] } as unknown as LearnerResults;
 

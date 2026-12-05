@@ -2,10 +2,10 @@ import { RevisionSummary } from "@calm/react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
-import { EmptyHistory, HistoryEntry, HistoryList } from "./HistoryParts";
 import { useContentApprovals, useContentRevisions } from "../hooks/useContent";
+import { EmptyHistory, HistoryEntry, HistoryList } from "./HistoryParts";
 
-function approvalText(version: number, approvedBy: string | null | undefined): string {
+function approvalText(version: number, approvedBy: null | string | undefined): string {
   const by = approvedBy ? ` by ${approvedBy}` : "";
   return `version ${version}${by}`;
 }
@@ -31,7 +31,7 @@ export function ContentHistory({ contentId }: { contentId: string }) {
           {revisionList.map((revision) => (
             <HistoryEntry key={`r${revision.turn_number}`} label={`Revision ${revision.turn_number}:`}>
               {revision.feedback}
-              {revision.summary && <RevisionSummary text={revision.summary} className="text-xs text-muted-foreground" />}
+              {revision.summary && <RevisionSummary className="text-xs text-muted-foreground" text={revision.summary} />}
             </HistoryEntry>
           ))}
           {approvalRows.map((approval) => (

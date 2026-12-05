@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { createPortal } from "react-dom";
 
 import { assertNever } from "@/shared/lib/assertNever";
@@ -37,15 +37,6 @@ export function WorkspacePage({
   const place = resolvePanelPlace(useContext(PanelSlotContext));
 
   switch (place.kind) {
-    case "ownColumn":
-      return (
-        <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-          <PageBody>{children}</PageBody>
-          <aside aria-label="Needs you and agent" className={PANEL_COLUMN_CLASS}>
-            {panel}
-          </aside>
-        </div>
-      );
     case "frameColumn": {
       const panelInSlot = place.slot ? createPortal(panel, place.slot) : null;
       return (
@@ -55,6 +46,15 @@ export function WorkspacePage({
         </>
       );
     }
+    case "ownColumn":
+      return (
+        <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+          <PageBody>{children}</PageBody>
+          <aside aria-label="Needs you and agent" className={PANEL_COLUMN_CLASS}>
+            {panel}
+          </aside>
+        </div>
+      );
     default:
       return assertNever(place);
   }

@@ -3,8 +3,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-grou
 import type { PackDraw } from "../../lib/conditionRuns";
 
 type PackDrawPickerProps = {
-  draws: PackDraw[];
   chosenAttempt: number;
+  draws: PackDraw[];
   onChoose: (attempt: string) => void;
 };
 

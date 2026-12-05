@@ -6,14 +6,15 @@ import {
 } from "@/features/experiments/hooks/useExperiments";
 
 import type { PlanSource } from "../api/reusePlan";
+
 import { bareLessonId, readPlanFile } from "../lib/planSourceFile";
 
-export type SourceMode = "lesson" | "file";
+export type SourceMode = "file" | "lesson";
 
 /** The plan file picked: its name, why it was refused, and reading it into a source. */
-function useSourceFile(onChange: (source: PlanSource | null) => void) {
-  const [name, setName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+function useSourceFile(onChange: (source: null | PlanSource) => void) {
+  const [name, setName] = useState<null | string>(null);
+  const [error, setError] = useState<null | string>(null);
   const input = useRef<HTMLInputElement | null>(null);
 
   const pick = (file: File | undefined) => {
@@ -44,12 +45,12 @@ export function usePlanSourceChoice({
   onChange,
   exceptLessonId,
 }: {
-  onChange: (source: PlanSource | null) => void;
   exceptLessonId?: string;
+  onChange: (source: null | PlanSource) => void;
 }) {
   const workspaces = useExperimentWorkspaces();
   const [mode, setMode] = useState<SourceMode>("lesson");
-  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [workspaceId, setWorkspaceId] = useState<null | string>(null);
   const [lessonId, setLessonId] = useState("");
   const lessons = useExperimentWorkspaceLessons(workspaceId);
   const { reset: resetFile, ...file } = useSourceFile(onChange);
@@ -68,7 +69,7 @@ export function usePlanSourceChoice({
     onChange(null);
   };
 
-  const chooseWorkspace = (next: string | null) => {
+  const chooseWorkspace = (next: null | string) => {
     setWorkspaceId(next);
     setLessonId("");
     onChange(null);

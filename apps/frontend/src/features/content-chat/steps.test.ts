@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { blocksOf, toolCount } from "./steps";
 import type { Line } from "./transcript";
+
+import { blocksOf, toolCount } from "./steps";
 
 const tool = (id: string): Line => ({
   id,

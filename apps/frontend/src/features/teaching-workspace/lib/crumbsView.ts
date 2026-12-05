@@ -1,13 +1,13 @@
-type CrumbWorkspace = { class_name?: string | null; subject_name?: string | null; term?: string | null };
+type CrumbWorkspace = { class_name?: null | string; subject_name?: null | string; term?: null | string };
 
 export type CrumbsView =
-  | { kind: "lesson"; classAndSubject: string; lessonTitle: string }
+  | { classAndSubject: string; kind: "lesson"; lessonTitle: string }
   | { kind: "term"; label: string };
 
-const joined = (parts: readonly (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+const joined = (parts: readonly (null | string | undefined)[]) => parts.filter(Boolean).join(" · ");
 
 /** Where the teacher is: inside a lesson, the class and the lesson; else the class and its term. */
-export function resolveCrumbs(workspace: CrumbWorkspace, lesson: { title: string } | null): CrumbsView {
+export function resolveCrumbs(workspace: CrumbWorkspace, lesson: null | { title: string }): CrumbsView {
   const classAndSubject = joined([workspace.class_name, workspace.subject_name]);
   if (lesson) return { kind: "lesson", classAndSubject, lessonTitle: lesson.title };
   return { kind: "term", label: joined([classAndSubject, workspace.term]) };

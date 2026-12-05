@@ -13,16 +13,16 @@ export function Section({
   tinted = false,
   children,
 }: {
+  children: ReactNode;
   id?: string;
-  title: string;
   lede?: string;
   tinted?: boolean;
-  children: ReactNode;
+  title: string;
 }) {
   const className = tinted ? TINT_CLASS.tinted : TINT_CLASS.plain;
   const hasLede = Boolean(lede);
   return (
-    <section id={id} className={className}>
+    <section className={className} id={id}>
       <div className="mx-auto w-full max-w-[1200px] px-4 py-[clamp(48px,7vw,88px)] sm:px-6">
         <h2 className="max-w-[24ch] text-[clamp(28px,3.2vw,36px)] font-semibold leading-tight tracking-[-0.025em] text-foreground">
           {title}

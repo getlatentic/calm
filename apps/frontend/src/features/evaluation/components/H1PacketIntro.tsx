@@ -1,11 +1,12 @@
 import type { H1Packet } from "../hooks/useRaterPacket";
+
 import { h1IntroView } from "../services/h1PacketView";
 import { rubricLabels } from "../services/wording";
 import { H1PacketDetail } from "../types";
-import { PacketIntroFrame } from "./PacketIntroShared";
 import { WorksheetButton } from "./PacketActions";
-import { ContextList, ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
 import { FocusMeta, FocusTitle, LabelledBlock, ObjectivesHeading } from "./PacketIntroParts";
+import { PacketIntroFrame } from "./PacketIntroShared";
+import { ContextList, ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
 
 function H1IntroMiddle({ detail }: { detail: H1PacketDetail }) {
   const sheet = detail.reference_sheet;
@@ -52,7 +53,7 @@ export function H1PacketIntro({ packet }: { packet: H1Packet }) {
     sessionName: packet.sessionName,
     progress: packet.position,
     onContinue: packet.continueToReview,
-    secondaryAction: <WorksheetButton onDownload={packet.downloadWorksheet} isLoading={packet.isDownloadingWorksheet} />,
+    secondaryAction: <WorksheetButton isLoading={packet.isDownloadingWorksheet} onDownload={packet.downloadWorksheet} />,
   };
-  return <PacketIntroFrame copy={copy} columns={columns} session={session} />;
+  return <PacketIntroFrame columns={columns} copy={copy} session={session} />;
 }

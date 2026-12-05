@@ -17,13 +17,13 @@ export const STEPS_PREFILLED_STUDY = [
 
 /** Workspace label WITHOUT the school (already chosen in step 1): class · subject · term · teacher. */
 export const workspaceLabel = (
-  workspace: Pick<ExperimentWorkspaceOption, "class_name" | "subject_name" | "term" | "teacher_name">,
+  workspace: Pick<ExperimentWorkspaceOption, "class_name" | "subject_name" | "teacher_name" | "term">,
 ) =>
   [workspace.class_name, workspace.subject_name, workspace.term, workspace.teacher_name]
     .filter(Boolean)
     .join(" · ");
 
-type LessonNames = Pick<ExperimentLessonOption, "lesson_title" | "lesson_subtitle">;
+type LessonNames = Pick<ExperimentLessonOption, "lesson_subtitle" | "lesson_title">;
 
 /**
  * A lesson is studiable only if it carries a real topic (subtopic): a teacher authors a plan for

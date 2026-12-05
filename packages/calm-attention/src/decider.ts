@@ -5,7 +5,7 @@ import type { GazeFeatures } from "./events";
 export type Verdict = {
   propose: boolean;
   /** The decider's own probability that a check-in is appropriate, or null for a rule with no score. */
-  score: number | null;
+  score: null | number;
 }
 
 /**
@@ -16,10 +16,10 @@ export type Verdict = {
 export type Decider = {
   /** Logged with every decision, so an export says which rule or model produced it. */
   readonly id: string;
-  verdict(nowMs: number, features: GazeFeatures): Verdict | null;
+  verdict(nowMs: number, features: GazeFeatures): null | Verdict;
 }
 
-type HeuristicThresholds = Pick<TriggerConfig, "minValidProportion" | "minOutsideProportion" | "thresholdVersion">;
+type HeuristicThresholds = Pick<TriggerConfig, "minOutsideProportion" | "minValidProportion" | "thresholdVersion">;
 
 /** Gaze outside the lesson for most of a window with enough valid samples. Abstains on poor tracking. */
 export class HeuristicDecider implements Decider {

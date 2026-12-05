@@ -9,8 +9,9 @@ import { Label } from "@/shared/components/ui/label";
 import { Link } from "@/shared/router";
 
 import type { ClassSubject, Member, WorkspaceClass } from "./api";
-import { memberLabel } from "./membersModel";
+
 import { ClassTerm } from "./ClassTerm";
+import { memberLabel } from "./membersModel";
 import { RenameClass } from "./RenameClass";
 import { useWorkspaceTeaching } from "./useWorkspaces";
 import {
@@ -33,9 +34,9 @@ type Assign = ReturnType<typeof useWorkspaceTeaching>["assign"];
 type Rename = ReturnType<typeof useWorkspaceTeaching>["rename"];
 
 type ClassStaff = {
-  members: Member[];
-  canChange: boolean;
   assign: Assign;
+  canChange: boolean;
+  members: Member[];
   rename: Rename;
 };
 
@@ -45,10 +46,10 @@ function SubjectTeachers({
   members,
   assign,
 }: {
-  classroom: WorkspaceClass;
-  subject: ClassSubject;
-  members: Member[];
   assign: Assign;
+  classroom: WorkspaceClass;
+  members: Member[];
+  subject: ClassSubject;
 }) {
   const teaching = new Set(subject.teachers.map((teacher) => teacher.user_id));
   return (
@@ -60,9 +61,9 @@ function SubjectTeachers({
           return (
             <TeacherChoice key={member.user_id}>
               <Checkbox
-                id={id}
                 checked={teaching.has(member.user_id)}
                 disabled={assign.isPending}
+                id={id}
                 onCheckedChange={(teaches) =>
                   assign.mutate({
                     classId: classroom.class_id,
@@ -72,7 +73,7 @@ function SubjectTeachers({
                   })
                 }
               />
-              <Label htmlFor={id} className="font-normal text-muted-foreground">
+              <Label className="font-normal text-muted-foreground" htmlFor={id}>
                 {memberLabel(member)}
               </Label>
             </TeacherChoice>
@@ -101,11 +102,11 @@ function SubjectEntry({
   staff,
 }: {
   classroom: WorkspaceClass;
-  subject: ClassSubject;
   staff: ClassStaff;
+  subject: ClassSubject;
 }) {
   if (!staff.canChange) return <ReadOnlyTeachers subject={subject} />;
-  return <SubjectTeachers classroom={classroom} subject={subject} members={staff.members} assign={staff.assign} />;
+  return <SubjectTeachers assign={staff.assign} classroom={classroom} members={staff.members} subject={subject} />;
 }
 
 /** One class: its name and grade, the term open, and each subject with who teaches it. */
@@ -113,13 +114,13 @@ function ClassCard({ classroom, staff }: { classroom: WorkspaceClass; staff: Cla
   const [renaming, setRenaming] = useState(false);
   const showRename = staff.canChange && !renaming;
   return (
-    <Card as="section" aria-label={classroom.name} data-testid="class-card">
+    <Card aria-label={classroom.name} as="section" data-testid="class-card">
       <CardHeader>
         <CardTitle>{classroom.name}</CardTitle>
         <CardDescription>Grade {classroom.grade}</CardDescription>
         {showRename && (
           <CardAction>
-            <Button variant="outline" size="sm" onClick={() => setRenaming(true)} data-testid="class-rename">
+            <Button data-testid="class-rename" size="sm" variant="outline" onClick={() => setRenaming(true)}>
               Rename
             </Button>
           </CardAction>
@@ -132,7 +133,7 @@ function ClassCard({ classroom, staff }: { classroom: WorkspaceClass; staff: Cla
           <BlockLabel>Subjects</BlockLabel>
           <BoxedList>
             {classroom.subjects.map((subject) => (
-              <SubjectEntry key={subject.course_id} classroom={classroom} subject={subject} staff={staff} />
+              <SubjectEntry key={subject.course_id} classroom={classroom} staff={staff} subject={subject} />
             ))}
           </BoxedList>
         </Stack>
@@ -142,7 +143,7 @@ function ClassCard({ classroom, staff }: { classroom: WorkspaceClass; staff: Cla
 }
 
 /** A workspace's classes; its owner renames them, ticks who teaches each subject, and adds classes. */
-export function WorkspaceClassList({ workspaceId, members }: { workspaceId: string; members: Member[] }) {
+export function WorkspaceClassList({ workspaceId, members }: { members: Member[]; workspaceId: string; }) {
   const { teaching, isError, assign, rename } = useWorkspaceTeaching(workspaceId);
   if (!teaching) {
     if (isError) return <ErrorMessage alert>The classes did not load. Refresh to try again.</ErrorMessage>;
@@ -165,7 +166,7 @@ export function WorkspaceClassList({ workspaceId, members }: { workspaceId: stri
             <CardTitle>Teach another class</CardTitle>
             <CardDescription>Another arm, such as JSS1 Blue, or another subject. Each class has its own learners.</CardDescription>
             <CardAction>
-              <Link href={SETUP_PATH} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={SETUP_PATH}>
                 Add a class
               </Link>
             </CardAction>

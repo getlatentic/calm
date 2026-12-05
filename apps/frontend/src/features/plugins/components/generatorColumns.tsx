@@ -3,8 +3,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 
-import { generatorCells, madeWithLine } from "../lib/rowView";
 import type { GeneratorRow } from "../types";
+
+import { generatorCells, madeWithLine } from "../lib/rowView";
 
 type Column = ColumnDef<GeneratorRow>;
 
@@ -52,10 +53,10 @@ const defaultColumn = (onChoose: (generator: GeneratorRow) => void, busy: boolea
     if (cells.isDefault) return null;
     return (
       <Button
-        size="sm"
-        variant="outline"
         disabled={cells.chooseDisabled}
+        size="sm"
         title={cells.chooseTitle}
+        variant="outline"
         onClick={() => onChoose(generator)}
       >
         Make default
@@ -69,8 +70,8 @@ export function generatorColumns({
   onChoose,
   busy,
 }: {
-  onChoose: (generator: GeneratorRow) => void;
   busy: boolean;
+  onChoose: (generator: GeneratorRow) => void;
 }): Column[] {
   return [typeColumn, generatorColumn, madeWithColumn, statusColumn(busy), defaultColumn(onChoose, busy)];
 }

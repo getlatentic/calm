@@ -4,6 +4,7 @@ import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 
 import type { ClassworkItemDraft, OptionDraft } from "../manualClassworkDraft";
+
 import {
   asksMisconception,
   canAddOption,
@@ -23,8 +24,8 @@ function OptionRow({
   onChange,
 }: {
   item: ClassworkItemDraft;
-  option: OptionDraft;
   onChange: ItemChange;
+  option: OptionDraft;
 }) {
   const removable = canRemoveOption(item);
   const asksWhy = asksMisconception(item, option);
@@ -33,21 +34,21 @@ function OptionRow({
     <div className="space-y-1">
       <div className="flex items-center gap-2">
         <Label className="gap-1 font-normal text-muted-foreground">
-          <RadioGroupItem value={option.key} aria-label={`Mark option ${option.key} correct`} />
+          <RadioGroupItem aria-label={`Mark option ${option.key} correct`} value={option.key} />
           <span className="w-4 font-semibold">{option.key}</span>
         </Label>
         <Input
-          value={option.text}
           placeholder={`Option ${option.key}`}
+          value={option.text}
           onChange={(event) => onChange(withOptionText(item, option.key, event.target.value))}
         />
         {removable && (
           <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onChange(withOptionRemoved(item, option.key))}
-            className="text-xs text-muted-foreground hover:text-destructive"
             aria-label={`Remove option ${option.key}`}
+            className="text-xs text-muted-foreground hover:text-destructive"
+            size="icon-sm"
+            variant="ghost"
+            onClick={() => onChange(withOptionRemoved(item, option.key))}
           >
             ✕
           </Button>
@@ -55,11 +56,11 @@ function OptionRow({
       </div>
       {asksWhy && (
         <Input
-          className="ml-7 h-7 w-[calc(100%-1.75rem)] bg-(--surface-2) px-2 py-1 text-xs text-muted-foreground md:text-xs"
-          value={misconception}
-          placeholder="misconception if chosen (e.g. divides_instead_of_multiplies)"
-          onChange={(event) => onChange(withMisconception(item, option.key, event.target.value))}
           aria-label={`Misconception for option ${option.key}`}
+          className="ml-7 h-7 w-[calc(100%-1.75rem)] bg-(--surface-2) px-2 py-1 text-xs text-muted-foreground md:text-xs"
+          placeholder="misconception if chosen (e.g. divides_instead_of_multiplies)"
+          value={misconception}
+          onChange={(event) => onChange(withMisconception(item, option.key, event.target.value))}
         />
       )}
     </div>
@@ -90,10 +91,10 @@ export function ClassworkOptionsFieldset({
       </RadioGroup>
       {canAdd && (
         <Button
-          variant="link"
-          size="sm"
-          onClick={() => onChange(withOptionAdded(item))}
           className="h-auto px-0 font-semibold text-primary"
+          size="sm"
+          variant="link"
+          onClick={() => onChange(withOptionAdded(item))}
         >
           + add option
         </Button>

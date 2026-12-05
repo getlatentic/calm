@@ -2,10 +2,10 @@ import type { LessonMatch, Making } from "./askIntent";
 
 /** What the box shows under itself after a send: lessons to choose from, or why nothing opened. */
 export type AskOutcome =
-  | { kind: "idle" }
+  | { kind: "choose"; lessons: LessonMatch[]; making: Making }
   | { kind: "empty" }
-  | { kind: "none" }
-  | { kind: "choose"; lessons: LessonMatch[]; making: Making };
+  | { kind: "idle" }
+  | { kind: "none" };
 
 const SAY = {
   empty: "Say what you want to make, such as “slides for this week”.",

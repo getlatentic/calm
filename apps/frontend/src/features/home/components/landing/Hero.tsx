@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
+import { buttonVariants } from "@/shared/components/ui/button";
+import { cn } from "@/shared/lib/utils";
+
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 import { GoogleButton } from "./GoogleButton";
 import { LessonNoteReview } from "./LessonNoteReview";
-import { buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
 
 function HeroSection({ children }: { children: ReactNode }) {
   return <section className="overflow-hidden bg-(--sky)">{children}</section>;
@@ -40,7 +41,7 @@ function HeroActions({ children }: { children: ReactNode }) {
 
 function HowItWorksLink() {
   return (
-    <a href="#how-it-works" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full sm:w-auto")}>
+    <a className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full sm:w-auto")} href="#how-it-works">
       See how it works
     </a>
   );
@@ -58,7 +59,7 @@ export function Hero() {
           </HeroTitle>
           <HeroLede>Create and personalize every material for your lesson, from the lesson plan to notes and slides.</HeroLede>
           <HeroActions>
-            <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full sm:w-auto" />
+            <GoogleButton busy={google.busy} className="w-full sm:w-auto" onClick={google.signIn} />
             <HowItWorksLink />
           </HeroActions>
         </div>

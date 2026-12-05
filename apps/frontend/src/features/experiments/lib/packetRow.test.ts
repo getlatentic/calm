@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { EvaluationPacket } from "./experiments";
+
 import { packetRow, shortId } from "./packetRow";
 
-const packet = (export_refs: Record<string, unknown> | null) =>
+const packet = (export_refs: null | Record<string, unknown>) =>
   ({ packet_id: "EPK-123", packet_code: "P1", status: "ready", export_refs }) as EvaluationPacket;
 
 describe("shortId", () => {

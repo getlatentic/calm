@@ -17,11 +17,11 @@ export function PackPreviewHeader({
   exporting,
   onExport,
 }: {
-  title: string;
   artefactId: string;
-  picker: ReactNode;
   exporting: boolean;
   onExport: () => void;
+  picker: ReactNode;
+  title: string;
 }) {
   const exportLabel = pdfExportLabel(exporting);
   return (
@@ -33,10 +33,10 @@ export function PackPreviewHeader({
         {picker}
       </div>
       <Button
-        variant="link"
-        disabled={exporting}
-        onClick={onExport}
         className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+        disabled={exporting}
+        variant="link"
+        onClick={onExport}
       >
         {exportLabel}
       </Button>

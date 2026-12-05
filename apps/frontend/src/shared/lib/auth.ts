@@ -14,13 +14,13 @@ const notifyAuthChanged = () => {
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 };
 
-function read(key: string): string | null {
+function read(key: string): null | string {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(key);
 }
 
 /** The access code, moved once from where older browsers kept it. */
-export const getAccessCode = (): string | null => {
+export const getAccessCode = (): null | string => {
   const code = read(CODE_KEY);
   if (code !== null) return code;
   const old = read(OLD_CODE_KEY);
@@ -31,10 +31,10 @@ export const getAccessCode = (): string | null => {
   return old;
 };
 
-export const getSessionToken = (): string | null => read(SESSION_KEY);
+export const getSessionToken = (): null | string => read(SESSION_KEY);
 
 /** Whichever credential is held: it changes whenever the signed-in person does. */
-export const getCredential = (): string | null => getSessionToken() ?? getAccessCode();
+export const getCredential = (): null | string => getSessionToken() ?? getAccessCode();
 
 export const setSessionToken = (token: string) => {
   localStorage.removeItem(CODE_KEY);

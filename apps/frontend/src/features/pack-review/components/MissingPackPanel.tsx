@@ -1,27 +1,27 @@
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import {
-  useGenerationStatuses,
   isGenerationInFlight,
+  useGenerationStatuses,
 } from "../hooks/useGenerationStatuses";
 import { useMissingPacks } from "../hooks/useMissingPacks";
-import { MissingPackHeader, MissingPackLayout, StudentList, StudentRow } from "./MissingPackParts";
-import { StudentPackGenerationStatusRow } from "../types";
-import { assertNever } from "@/shared/lib/assertNever";
-import { resolveGenerationBadge } from "./generationBadge";
 import { awaitingPackTitle, failedBadgeText } from "../lib/missingPackText";
+import { StudentPackGenerationStatusRow } from "../types";
+import { resolveGenerationBadge } from "./generationBadge";
+import { MissingPackHeader, MissingPackLayout, StudentList, StudentRow } from "./MissingPackParts";
 
 /** Render the generation-status badge for a student (generating / failed), if any. */
 function StatusBadge({ status }: { status?: StudentPackGenerationStatusRow }) {
   const badge = resolveGenerationBadge(status);
   switch (badge.kind) {
-    case "none":
-      return null;
-    case "generating":
-      return <Badge variant="default">Generating…</Badge>;
     case "failed":
       return <Badge variant="destructive">{failedBadgeText(badge.category)}</Badge>;
+    case "generating":
+      return <Badge variant="default">Generating…</Badge>;
+    case "none":
+      return null;
     default:
       return assertNever(badge);
   }
@@ -36,30 +36,30 @@ function StudentPackRow({
   regeneratingFor,
   onRegenerate,
 }: {
-  student: MissingStudent;
-  status: StudentPackGenerationStatusRow | undefined;
+  onRegenerate: (studentId: string) => void;
   /** The student a regeneration is running for, when it is running for one student. */
   regeneratingFor: string | undefined;
-  onRegenerate: (studentId: string) => void;
+  status: StudentPackGenerationStatusRow | undefined;
+  student: MissingStudent;
 }) {
   const generating = isGenerationInFlight(status?.status);
   const isLoading = generating || regeneratingFor === student.student_id;
   const label = status?.status === "failed" ? "Retry" : "Regenerate";
   return (
     <StudentRow
-      name={student.full_name}
-      status={<StatusBadge status={status} />}
       action={
         <Button
+          disabled={generating}
+          isLoading={isLoading}
           size="sm"
           variant="secondary"
           onClick={() => onRegenerate(student.student_id)}
-          disabled={generating}
-          isLoading={isLoading}
         >
           {label}
         </Button>
       }
+      name={student.full_name}
+      status={<StatusBadge status={status} />}
     />
   );
 }
@@ -84,21 +84,21 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
   return (
     <MissingPackLayout>
       <MissingPackHeader
-        title={title}
         actions={
           <>
             <Button size="sm" variant="ghost" onClick={() => refetch()}>
               Refresh
             </Button>
             <Button
+              isLoading={regenerate.isPending}
               size="sm"
               onClick={() => regenerate.mutate(undefined)}
-              isLoading={regenerate.isPending}
             >
               Regenerate all
             </Button>
           </>
         }
+        title={title}
       >
         Submitted the exit assessment but have no pack yet — regenerate via the same worker. Each
         lands as <span className="font-medium">pending</span> for review.
@@ -108,9 +108,9 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
         {students.map((student) => (
           <StudentPackRow
             key={student.student_id}
-            student={student}
-            status={byStudent.get(student.student_id)}
             regeneratingFor={regeneratingFor}
+            status={byStudent.get(student.student_id)}
+            student={student}
             onRegenerate={regenerate.mutate}
           />
         ))}

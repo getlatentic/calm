@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+
 import { CheckIcon } from "lucide-react";
 
-function NoteFigure({ className, children }: { className: string; children: ReactNode }) {
+function NoteFigure({ className, children }: { children: ReactNode; className: string; }) {
   return (
     <figure
       aria-label="A learner's revision note on the lesson's objective, approved by the teacher"

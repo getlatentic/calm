@@ -11,8 +11,8 @@ export function useKeptIndex({
   controlled,
   onChange,
 }: {
-  count: number;
   controlled?: number;
+  count: number;
   onChange?: (index: number) => void;
 }) {
   const [kept, setKept] = useState(0);

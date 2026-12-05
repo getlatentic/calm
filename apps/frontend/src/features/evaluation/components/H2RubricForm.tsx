@@ -1,30 +1,31 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
+import type { H2StepModel } from "./h2StepModels";
+
+import { EvaluationNoteFields, H2CandidateScoresSaveRequest, H2PacketDetail } from "../types";
 import { H2FinalStep } from "./H2FinalStep";
 import { H2SectionStep } from "./H2SectionStep";
-import type { H2StepModel } from "./h2StepModels";
 import { useH2Rating } from "./useH2Rating";
-import { EvaluationNoteFields, H2CandidateScoresSaveRequest, H2PacketDetail } from "../types";
 
 type H2RubricFormProps = {
   detail: H2PacketDetail;
   isSaving: boolean;
-  onOpenPacketBrief?: () => void;
   nextPacketHref?: string;
+  onOpenPacketBrief?: () => void;
   onSubmit: (payload: {
     candidate_section_scores: H2CandidateScoresSaveRequest[];
     notes?: EvaluationNoteFields | null;
   }) => Promise<void>;
 };
 
-type StepBodyProps = { step: H2StepModel; isSaving: boolean; onSave: () => void };
+type StepBodyProps = { isSaving: boolean; onSave: () => void; step: H2StepModel; };
 
 function StepBody({ step, isSaving, onSave }: StepBodyProps) {
   switch (step.kind) {
-    case "section":
-      return <H2SectionStep model={step} />;
     case "final":
       return <H2FinalStep isSaving={isSaving} model={step} onSave={onSave} />;
+    case "section":
+      return <H2SectionStep model={step} />;
     default:
       return assertNever(step);
   }
@@ -50,7 +51,7 @@ export function H2RubricForm({
       className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6"
       onSubmit={submit}
     >
-      <StepBody isSaving={isSaving} onSave={submit} step={step} />
+      <StepBody isSaving={isSaving} step={step} onSave={submit} />
     </form>
   );
 }

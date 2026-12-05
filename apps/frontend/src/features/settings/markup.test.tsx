@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { AccountPage } from "./AccountPage";
 import { PreferencesPage } from "./PreferencesPage";
@@ -18,10 +18,13 @@ vi.mock("./usePreferences", () => ({
 vi.mock("@/shared/hooks/useAuthMe", () => ({ useAuthMe: () => ({ data: state.me }) }));
 vi.mock("@/features/workspaces/useWorkspaces", () => ({ useMyWorkspaces: () => ({ data: state.workspaces }) }));
 
-afterEach(cleanup);
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");
-const inRouter = (ui: React.ReactElement, at = "/") =>
-  strip(render(<MemoryRouter initialEntries={[at]}>{ui}</MemoryRouter>).container.innerHTML);
+const inRouter = (ui: React.ReactElement, at = "/") => {
+  const view = render(<MemoryRouter initialEntries={[at]}>{ui}</MemoryRouter>);
+  const html = strip(view.container.innerHTML);
+  view.unmount();
+  return html;
+};
 
 const materials = [
   { type: "lesson-note", label: "Lesson note", description: "A note.", core: true, enabled: true },
@@ -32,31 +35,27 @@ it("settings pages", () => {
   const out: string[] = [];
   state.me = { full_name: "Ada Obi", email: "ada@x.org", role: "teacher", auth_provider: "google" };
   out.push(inRouter(<AccountPage />));
-  cleanup();
   state.prefs = { preferences: { materials }, isLoading: false, isError: false };
   out.push(inRouter(<PreferencesPage />));
-  cleanup();
   state.prefs = { preferences: undefined, isLoading: true, isError: true };
   out.push(inRouter(<PreferencesPage />));
-  cleanup();
   state.workspaces = [{ id: "w1", name: "Ada's classes", role: "owner" }];
   out.push(
     inRouter(
       <Routes>
-        <Route path="/app/settings" element={<SettingsLayout />}>
-          <Route path="account" element={<p>child</p>} />
+        <Route element={<SettingsLayout />} path="/app/settings">
+          <Route element={<p>child</p>} path="account" />
         </Route>
       </Routes>,
       "/app/settings/account",
     ),
   );
-  cleanup();
   state.workspaces = [];
   out.push(
     inRouter(
       <Routes>
-        <Route path="/app/settings" element={<SettingsLayout />}>
-          <Route path="account" element={<p>child</p>} />
+        <Route element={<SettingsLayout />} path="/app/settings">
+          <Route element={<p>child</p>} path="account" />
         </Route>
       </Routes>,
       "/app/settings/account",

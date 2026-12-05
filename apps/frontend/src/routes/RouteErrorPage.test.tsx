@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -21,7 +21,7 @@ function renderCrash(error: Error, path = "/app/content/C-1/review") {
     [{ path: "*", element: <Crash error={error} />, errorElement: <RouteErrorPage /> }],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
+  return render(<RouterProvider router={router} />);
 }
 
 function loadEntryScript(name: string) {
@@ -43,7 +43,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   reload.mockClear();
   sessionStorage.clear();
   document.head.innerHTML = "";
@@ -56,9 +55,9 @@ it("shows a plain message, the technical error under Details, and a lesson link"
   expect(screen.getByText("Something went wrong on this page")).toBeTruthy();
   expect(screen.getByText("Reload to get the latest version.")).toBeTruthy();
   // Closed, it stays in the page, hidden until found.
-  expect(screen.getByText("boom").closest("[hidden]")).not.toBeNull();
+  expect(screen.getByText("boom").matches("[hidden], [hidden] *")).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Details" }));
-  expect(screen.getByText("boom").closest("[hidden]")).toBeNull();
+  expect(screen.getByText("boom").matches("[hidden], [hidden] *")).toBe(false);
   expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe(
     "/app/content/C-1",
   );
@@ -79,9 +78,9 @@ it("reloads the page when Reload is pressed", () => {
 
 it("reloads once on a failed chunk import and not again", async () => {
   const chunkError = new TypeError("Failed to fetch dynamically imported module: /assets/x-1.js");
-  renderCrash(chunkError);
+  const view = renderCrash(chunkError);
   await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-  cleanup();
+  view.unmount();
   renderCrash(chunkError);
   await pause();
   expect(reload).toHaveBeenCalledTimes(1);

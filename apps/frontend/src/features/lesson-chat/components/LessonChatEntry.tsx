@@ -3,8 +3,8 @@ import { OverlineSection } from "@/shared/components/ui/Overline";
 import { RuledLink, RuledList } from "@/shared/components/ui/RuledList";
 
 import { useLessonChats } from "../hooks/useLessonChats";
-import { useNow } from "../hooks/useNow";
 import { useLessonMaterials } from "../hooks/useLessonMaterials";
+import { useNow } from "../hooks/useNow";
 import { byRecent, chatSubtitle, lessonChatName } from "../lib/chatList";
 
 /** Most chats listed on the lesson page; the rest are a click away in the chat. */
@@ -22,21 +22,21 @@ export function LessonChatEntry({ lessonId }: { lessonId: string }) {
   const now = useNow();
   const startHint = recent.length === 0 ? "Start a chat" : "Open latest";
   return (
-    <OverlineSection label="Lesson chats" title="Whole lesson" level="h3">
+    <OverlineSection label="Lesson chats" level="h3" title="Whole lesson">
       <RuledList>
         {recent.map((chat) => (
           <RuledLink
             key={chat.chat_id}
+            stacked
+            hint={chatSubtitle(chat, labelOf, now)}
             href={lessonChatsPath(lessonId, chat.chat_id)}
             title={lessonChatName(chat)}
-            hint={chatSubtitle(chat, labelOf, now)}
-            stacked
           />
         ))}
         <RuledLink
+          hint={startHint}
           href={lessonChatsPath(lessonId)}
           title="Chat about the lesson"
-          hint={startHint}
         />
       </RuledList>
     </OverlineSection>

@@ -1,16 +1,16 @@
 import type { ReactElement } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { OptionSelect } from "@/shared/components/ui/option-select";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import {
   AllRecorded,
   EntryPageLayout,
   ErrorLine,
   PageIntro,
-  PickerField,
   Panel,
+  PickerField,
   RosterNote,
   SavedBanner,
   SpacedPanel,
@@ -54,9 +54,9 @@ function ReadyEntry({ entry, experimentId }: { entry: Entry; experimentId: strin
         <Panel>
           <ResponseEntryForm
             key={view.formStudent.student_id}
-            studentName={view.formStudent.full_name}
-            lesson={{ items: view.items, objectives: view.objectives }}
             classwork={{ questions: entry.questions, onChange: entry.setQuestions }}
+            lesson={{ items: view.items, objectives: view.objectives }}
+            studentName={view.formStudent.full_name}
             submission={{ busy: entry.enter.isPending, onSubmit: entry.submit }}
           />
           {entry.enter.isError && <ErrorLine spaced>{view.saveError}</ErrorLine>}
@@ -76,16 +76,16 @@ function EntryStageBody({ entry, experimentId }: { entry: Entry; experimentId: s
   });
 
   switch (stage) {
-    case "loading":
-      return (
-        <Panel>
-          <ContentSkeleton label="Loading the class" />
-        </Panel>
-      );
     case "failed":
       return (
         <Panel>
           <ErrorLine>Could not load this lesson&apos;s classwork.</ErrorLine>
+        </Panel>
+      );
+    case "loading":
+      return (
+        <Panel>
+          <ContentSkeleton label="Loading the class" />
         </Panel>
       );
     case "ready":
@@ -113,8 +113,8 @@ export default function OnBehalfEntryPage({
     <EntryPageLayout>
       <PageIntro
         eyebrow="Classwork results"
-        title="Record results on behalf of students"
         lede="Enter what each student answered on the classwork. Their scores drive each student's personalised revision note — no student login needed."
+        title="Record results on behalf of students"
       />
 
       <EntryStageBody entry={entry} experimentId={experimentId} />

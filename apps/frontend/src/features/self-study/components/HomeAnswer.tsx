@@ -7,8 +7,6 @@ import { AgentSaid, Suggestions, YouSaid } from "./ChatLines";
 /** The learner's request, the reply to it, and the lessons that reply points to. */
 export function HomeAnswer({ answer, onPick }: { answer: HomeAnswerView; onPick: (id: string) => void }) {
   switch (answer.kind) {
-    case "notAskedYet":
-      return null;
     case "matches":
     case "noMatch":
       return (
@@ -18,6 +16,8 @@ export function HomeAnswer({ answer, onPick }: { answer: HomeAnswerView; onPick:
           <Suggestions items={answer.lessons.map((topic) => ({ id: topic.plan_version_id, label: topic.title }))} onPick={onPick} />
         </>
       );
+    case "notAskedYet":
+      return null;
     default:
       return assertNever(answer);
   }

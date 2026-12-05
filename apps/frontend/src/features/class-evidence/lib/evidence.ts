@@ -1,9 +1,10 @@
-import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { scoreText } from "@/features/learners/lib/learnerResults";
 import type { ClassBand, ClassLearner } from "@/features/learners/types";
 
+import { BAND_LABEL } from "@/features/learners/lib/bands";
+import { scoreText } from "@/features/learners/lib/learnerResults";
+
 /** What the evidence list is narrowed to: everyone, one band, or those who have not answered. */
-export type EvidenceFilter = "all" | ClassBand | "none";
+export type EvidenceFilter = "all" | "none" | ClassBand;
 
 export const FILTERS: { key: EvidenceFilter; label: string }[] = [
   { key: "all", label: "All" },
@@ -30,7 +31,7 @@ export function evidenceCounts(learners: ClassLearner[]): Record<EvidenceFilter,
 }
 
 /** One filter button: what it says, how many it would show, and whether it is the one chosen. */
-export type FilterChoice = { key: EvidenceFilter; label: string; count: number; isSelected: boolean };
+export type FilterChoice = { count: number; isSelected: boolean; key: EvidenceFilter; label: string; };
 
 export function filterChoices(selected: EvidenceFilter, counts: Record<EvidenceFilter, number>): FilterChoice[] {
   return FILTERS.map(({ key, label }) => ({ key, label, count: counts[key], isSelected: key === selected }));
@@ -47,7 +48,7 @@ export function evidenceRowFacts(learner: ClassLearner, lessonPeriodId: string) 
 }
 
 /** The class learners the stand-ins pair up: who has answered the class test and who has not. */
-export function answeredLearners(learners: ClassLearner[]): { student_id: string; full_name: string; answered: boolean }[] {
+export function answeredLearners(learners: ClassLearner[]): { answered: boolean; full_name: string; student_id: string; }[] {
   return learners.map((learner) => ({
     student_id: learner.student_id,
     full_name: learner.full_name,

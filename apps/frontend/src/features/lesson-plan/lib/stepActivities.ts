@@ -19,5 +19,5 @@ export function activityRowsOf(
 }
 
 /** The minutes a number field holds, or null when it is empty. */
-export const minutesFromInput = (text: string): number | null =>
+export const minutesFromInput = (text: string): null | number =>
   text ? Number(text) : null;

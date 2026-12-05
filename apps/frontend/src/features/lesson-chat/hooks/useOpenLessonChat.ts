@@ -9,7 +9,7 @@ import { useLessonChats, useStartLessonChat } from "./useLessonChats";
  * Without a chat named, the lesson's latest chat opens, or a first one is started. A request that
  * came with the address starts a chat of its own and travels with it.
  */
-export function useOpenLessonChat(lessonId: string, chatId: string | null) {
+export function useOpenLessonChat(lessonId: string, chatId: null | string) {
   const router = useRouter();
   const chats = useLessonChats(lessonId);
   const start = useStartLessonChat(lessonId);

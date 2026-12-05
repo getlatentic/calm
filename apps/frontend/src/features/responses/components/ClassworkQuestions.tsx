@@ -1,11 +1,12 @@
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { OptionSelect, type Option } from "@/shared/components/ui/option-select";
+import { type Option, OptionSelect } from "@/shared/components/ui/option-select";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import type { OnBehalfObjective } from "../api/onBehalf";
-import { objectiveOptions, withoutQuestion, withQuestionChanged } from "../lib/entryFacts";
 import type { WorkedQuestion } from "../lib/markedWork";
+
+import { objectiveOptions, withoutQuestion, withQuestionChanged } from "../lib/entryFacts";
 import { Hint, QuestionActions, QuestionBox, StackSection } from "./ResponseParts";
 
 const newQuestion = (objectives: OnBehalfObjective[]): WorkedQuestion => ({
@@ -16,21 +17,21 @@ const newQuestion = (objectives: OnBehalfObjective[]): WorkedQuestion => ({
 });
 
 type QuestionEditorProps = {
+  edits: { change: (next: Partial<WorkedQuestion>) => void; remove: () => void };
   found: WorkedQuestion;
   number: number;
   options: Option[];
-  edits: { change: (next: Partial<WorkedQuestion>) => void; remove: () => void };
 };
 
 function QuestionEditor({ found, number, options, edits }: QuestionEditorProps) {
   const onChange = edits.change;
   const objectiveId = found.lesson_objective_id || null;
   return (
-    <QuestionBox legend={`Question ${number}`} bold>
+    <QuestionBox bold legend={`Question ${number}`}>
       <Textarea
-        rows={2}
         aria-label={`Question ${number}`}
         placeholder="The question, as the students saw it"
+        rows={2}
         value={found.question}
         onChange={(event) => onChange({ question: event.target.value })}
       />
@@ -48,9 +49,9 @@ function QuestionEditor({ found, number, options, edits }: QuestionEditorProps) 
           onValueChange={(value) => onChange({ lesson_objective_id: value })}
         />
         <Button
-          variant="link"
-          size="sm"
           className="h-auto px-0 text-destructive underline"
+          size="sm"
+          variant="link"
           onClick={edits.remove}
         >
           Remove
@@ -69,9 +70,9 @@ export function ClassworkQuestions({
   objectives,
   onChange,
 }: {
-  questions: WorkedQuestion[];
   objectives: OnBehalfObjective[];
   onChange: (questions: WorkedQuestion[]) => void;
+  questions: WorkedQuestion[];
 }) {
   const change = (id: string, next: Partial<WorkedQuestion>) => onChange(withQuestionChanged(questions, id, next));
   const options = objectiveOptions(objectives);
@@ -91,11 +92,11 @@ export function ClassworkQuestions({
         you record.
       </Hint>
       {rows.map(({ found, number, edits }) => (
-        <QuestionEditor key={found.id} found={found} number={number} options={options} edits={edits} />
+        <QuestionEditor key={found.id} edits={edits} found={found} number={number} options={options} />
       ))}
       <Button
-        variant="link"
         className="h-auto px-0 font-semibold text-primary"
+        variant="link"
         onClick={() => onChange([...questions, newQuestion(objectives)])}
       >
         + Add a question

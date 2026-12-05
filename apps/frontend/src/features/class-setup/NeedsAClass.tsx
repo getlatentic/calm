@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { Navigate } from "react-router";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
@@ -17,7 +18,7 @@ export function NeedsAClass({ children }: { children: ReactNode }) {
   const teaches = actor?.role === "teacher" || actor?.role === "admin";
   const teachesNothing = teaches && !isLoading && workspaces.length === 0;
   if (teachesNothing && !OPEN_WITHOUT_A_CLASS.includes(pathname)) {
-    return <Navigate to={CLASS_SETUP_PATH} replace />;
+    return <Navigate replace to={CLASS_SETUP_PATH} />;
   }
   return <>{children}</>;
 }

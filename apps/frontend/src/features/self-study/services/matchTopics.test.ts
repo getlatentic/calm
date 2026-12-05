@@ -4,7 +4,7 @@ import type { Topic } from "@/features/self-study/api/selfStudy";
 
 import { matchTopics } from "./matchTopics";
 
-const topic = (title: string, parent: string | null = null): Topic => ({
+const topic = (title: string, parent: null | string = null): Topic => ({
   plan_version_id: title,
   title,
   topic: parent,

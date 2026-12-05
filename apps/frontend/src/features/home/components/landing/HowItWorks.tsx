@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { CheckIcon } from "lucide-react";
 
 import { Section } from "@/shared/components/site/Section";
@@ -38,12 +39,12 @@ function StepList({ children }: { children: ReactNode }) {
 }
 
 function StepConnector() {
-  return <span aria-hidden="true" data-connector className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block" />;
+  return <span data-connector aria-hidden="true" className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block" />;
 }
 
-function StepItem({ hasConnector, children }: { hasConnector: boolean; children: ReactNode }) {
+function StepItem({ hasConnector, children }: { children: ReactNode; hasConnector: boolean; }) {
   return (
-    <li data-testid="how-it-works-step" data-reveal className="relative">
+    <li data-reveal className="relative" data-testid="how-it-works-step">
       {hasConnector && <StepConnector />}
       {children}
     </li>
@@ -87,8 +88,8 @@ export function HowItWorks() {
   return (
     <Section
       id="how-it-works"
-      title="How CALM works"
       lede="Nothing reaches a learner until you approve it."
+      title="How CALM works"
     >
       <StepList>
         {NUMBERED_STEPS.map((step) => (

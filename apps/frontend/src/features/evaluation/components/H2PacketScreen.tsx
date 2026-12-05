@@ -1,6 +1,7 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { H2Packet } from "../hooks/useRaterPacket";
+
 import { H2PackDialogs } from "./H2PackDialogs";
 import { H2PacketIntro } from "./H2PacketIntro";
 import { H2RubricForm } from "./H2RubricForm";
@@ -34,8 +35,8 @@ export function H2PacketScreen({ packet }: { packet: H2Packet }) {
   return (
     <>
       <RaterPacketShell
-        lane={packetLane(packet)}
         drawerContent={<H2DrawerContent detail={detail} onOpenCandidatePack={packet.openPack} />}
+        lane={packetLane(packet)}
       >
         <H2PacketStage packet={packet} />
       </RaterPacketShell>

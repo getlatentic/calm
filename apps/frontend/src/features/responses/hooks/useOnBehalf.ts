@@ -30,7 +30,7 @@ export function useExperimentClass(experimentId: string) {
 }
 
 /** Learners enrolled in a class — the students to record results for. */
-export function useClassRoster(classId: string | null | undefined) {
+export function useClassRoster(classId: null | string | undefined) {
   return useQuery({
     queryKey: ["classRoster", classId],
     queryFn: () => listResearchLearners({ classId: classId ?? undefined }),

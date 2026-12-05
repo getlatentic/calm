@@ -12,25 +12,25 @@ export function LessonIntro({
   toMake,
   onMake,
 }: {
-  toMake: readonly ToMake[];
   onMake: (item: ToMake) => void;
+  toMake: readonly ToMake[];
 }) {
   const ways = toMake.find((item) => item.ways)?.ways;
   const hasThingsToMake = toMake.length > 0;
   const offered = toMake.slice(0, SHOWN);
   return (
     <IntroLayout>
-      <IntroHeading title="What should we work on?" hint="Ask for a material, or a change to one." />
+      <IntroHeading hint="Ask for a material, or a change to one." title="What should we work on?" />
       {hasThingsToMake && (
         <MakeList>
           {offered.map((item) => (
             <li key={item.type}>
               <Button
-                variant="outline"
-                size="sm"
                 className="rounded-full"
-                onClick={() => onMake(item)}
                 data-testid={`intro-make-${item.type}`}
+                size="sm"
+                variant="outline"
+                onClick={() => onMake(item)}
               >
                 {makeLabel(item.label)}
               </Button>
@@ -39,7 +39,7 @@ export function LessonIntro({
         </MakeList>
       )}
       {ways && (
-        <Link href={ways} className="text-xs text-muted-foreground hover:text-foreground">
+        <Link className="text-xs text-muted-foreground hover:text-foreground" href={ways}>
           Or import, write or reuse a plan
         </Link>
       )}

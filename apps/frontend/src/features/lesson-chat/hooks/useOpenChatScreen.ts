@@ -4,6 +4,7 @@ import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { useRouter } from "@/shared/router";
 
 import type { Attached } from "../lib/attachments";
+
 import { isEmptyChat } from "../lib/chatEmpty";
 import { makeRequest, type ToMake } from "../lib/notMade";
 import { chatNameLookup, materialLabel, openedAt, paneStatusOf, waitingToRead } from "../lib/openChatView";
@@ -38,7 +39,7 @@ export function useOpenChatScreen(lessonId: string, chatId: string) {
     paneStatus: paneStatusOf(waitingToRead(materials)),
     labelOf: (contentId: string) => materialLabel(materials, contentId),
     chatNameOf: chatNameLookup(chats.data ?? []),
-    openMaterial: (contentId: string, version: number | null) => setOpen(openedAt(materials, contentId, version)),
+    openMaterial: (contentId: string, version: null | number) => setOpen(openedAt(materials, contentId, version)),
     closeMaterial: () => setOpen(null),
     selectChat: (next: string) => router.push(lessonChatsPath(lessonId, next)),
     startChat: () =>

@@ -1,4 +1,4 @@
-type SignInRow = { username: string | null };
+type SignInRow = { username: null | string };
 
 /** The rows that have a sign-in to print. */
 export const rowsWithSignIn = <T extends SignInRow>(rows: readonly T[] | undefined): (T & { username: string })[] =>

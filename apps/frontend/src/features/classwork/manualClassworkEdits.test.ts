@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyClassworkItem, type ClassworkDraft } from "./manualClassworkDraft";
+import { type ClassworkDraft, emptyClassworkItem } from "./manualClassworkDraft";
 import {
   appendItem,
   asksMisconception,

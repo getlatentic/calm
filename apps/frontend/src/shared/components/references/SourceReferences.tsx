@@ -1,19 +1,19 @@
-import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-
 import { ExplanationBlock } from "@calm/react";
+import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+
 import { getTextbookRecord } from "@/shared/api/textbookRecords";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Collapsible, CollapsibleContent } from "@/shared/components/ui/collapsible";
 import { groupReferencesByChapter } from "@/shared/utils/references";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { ChapterList, ChapterToggle, RecordList, SourceBody, SourceError, SourceHeading, SourceItem, SourceText, SourceToggle } from "./SourceParts";
 import { useMathTypeset } from "./useMathTypeset";
 
 type SourceGroup = {
-  label: string;
   hasRecords: boolean;
-  records: { recordId: string; label: string }[];
+  label: string;
+  records: { label: string; recordId: string; }[];
 };
 
 /** The chapters of a lesson plan's references, each with its numbered source labels. */
@@ -26,7 +26,7 @@ function sourceGroups(references: string[]): SourceGroup[] {
 }
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
-function SourceRecordRow({ recordId, label }: { recordId: string; label: string }) {
+function SourceRecordRow({ recordId, label }: { label: string; recordId: string; }) {
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, isError } = useQuery({
@@ -43,7 +43,7 @@ function SourceRecordRow({ recordId, label }: { recordId: string; label: string 
 
   return (
     <SourceItem>
-      <SourceToggle recordId={recordId} label={label} open={open} onToggle={toggle} />
+      <SourceToggle label={label} open={open} recordId={recordId} onToggle={toggle} />
       {open && (
         <SourceBody boxRef={contentRef}>
           {isLoading && <ContentSkeleton label="Loading source" />}
@@ -74,12 +74,12 @@ export function SourceReferences({ references }: { references: string[] }) {
     <ChapterList>
       {groups.map((group) => (
         <Collapsible key={group.label}>
-          <ChapterToggle label={group.label} count={group.records.length} />
+          <ChapterToggle count={group.records.length} label={group.label} />
           <CollapsibleContent>
             {group.hasRecords && (
               <RecordList>
                 {group.records.map((record) => (
-                  <SourceRecordRow key={record.recordId} recordId={record.recordId} label={record.label} />
+                  <SourceRecordRow key={record.recordId} label={record.label} recordId={record.recordId} />
                 ))}
               </RecordList>
             )}

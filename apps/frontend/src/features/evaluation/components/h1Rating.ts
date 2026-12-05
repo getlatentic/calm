@@ -29,7 +29,7 @@ export type H1View =
   | { kind: "locked"; rows: H1LockedRow[] }
   | { kind: "open" };
 
-export type H1LockedRow = { criterionId: string; label: string; score: number | null };
+export type H1LockedRow = { criterionId: string; label: string; score: null | number };
 
 const isValidH1Score = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;

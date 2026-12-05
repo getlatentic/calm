@@ -4,13 +4,13 @@ import type { Attachment } from "../api/lessonChats";
 
 /** A material of a lesson, as the chat offers it to be attached. */
 export type Material = {
-  contentId: string;
-  type: string;
-  label: string;
   /** The version learners see; none until one is approved. */
-  approvedVersion: number | null;
+  approvedVersion: null | number;
+  contentId: string;
+  label: string;
   newestVersion: number;
   status: ReviewStatus;
+  type: string;
 };
 
 /** A material attached to the message being written, at one version. */
@@ -29,7 +29,7 @@ export function toggled(attached: readonly Attached[], item: Attached): Attached
  * What the next message attaches: what she picked, when she picked anything (an empty pick is
  * "nothing"); otherwise the material open beside the chat, at the version she is reading.
  */
-export function effectiveAttached(picked: readonly Attached[] | null, open: Attached | null): Attached[] {
+export function effectiveAttached(picked: null | readonly Attached[], open: Attached | null): Attached[] {
   if (picked !== null) return [...picked];
   return open ? [open] : [];
 }
@@ -42,10 +42,10 @@ export const requestOf = (attached: readonly Attached[]): Attachment[] =>
   attached.map((a) => ({ content_id: a.contentId, version: a.version }));
 
 /** The versions of a material worth attaching: the one learners see, and the newest. */
-export function attachable(material: Material): { version: number; approved: boolean }[] {
+export function attachable(material: Material): { approved: boolean; version: number; }[] {
   const { approvedVersion: approved, newestVersion: newest } = material;
   const versions =
-    approved !== null && approved !== newest ? [newest, approved] : [newest];
+    approved === null || approved === newest ? [newest] : [newest, approved];
   return versions.map((version) => ({ version, approved: version === approved }));
 }
 
@@ -56,7 +56,7 @@ const named = (materials: readonly Material[], contentId: string): string =>
 export function changingLine(
   attached: readonly Attached[],
   materials: readonly Material[],
-): string | null {
+): null | string {
   if (attached.length === 0) return null;
   const parts = attached.map((a) => `${named(materials, a.contentId)} v${a.version}`);
   const last = parts.pop() as string;

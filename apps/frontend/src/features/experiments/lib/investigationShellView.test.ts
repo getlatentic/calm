@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { InvestigationDetail } from "./experiments";
+
 import { resolveInvestigationShell, studyTabs } from "./investigationShellView";
 
 const study = (status: string) => ({ status }) as InvestigationDetail;

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
 import { ExperimentFocalLearnerPicker } from "./ExperimentFocalLearnerPicker";
 
-afterEach(cleanup);
 
 const CANDIDATES = ["L1", "L2"].map((id) => ({
   learner_id: id,

@@ -3,12 +3,12 @@ import type { GenerationRecord, Provenance } from "./provenance";
 type Source = NonNullable<Provenance["source"]>;
 
 export type ProvenanceView =
-  | { kind: "empty" }
   | {
+      generation: null | { models: string; promptVersions: string[] };
       kind: "facts";
-      source: Source | null;
-      generation: { models: string; promptVersions: string[] } | null;
-    };
+      source: null | Source;
+    }
+  | { kind: "empty" };
 
 /** Each hypothesis's prompt versions, with how many notes each wrote. */
 export function promptVersions(records: readonly GenerationRecord[]): string[] {

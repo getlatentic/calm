@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+
+import type { Decision } from "./policy";
+
 import manifestJson from "./fixtures/lesson.manifest.json";
 import { parseManifest } from "./lesson";
-import type { Decision } from "./policy";
 import { supportOptions } from "./support";
 
 const manifest = parseManifest(manifestJson);

@@ -1,16 +1,16 @@
+import { type ChatSource, followEvents } from "@/features/content-chat/chatApi";
 import { apiFetch } from "@/shared/api/client";
-import { followEvents, type ChatSource } from "@/features/content-chat/chatApi";
 
 /** One chat about a lesson. It is not tied to one material: its agent makes and changes any. */
 export type LessonChat = {
   chat_id: string;
-  title: string | null;
-  created_by: string | null;
   created_at: string;
+  created_by: null | string;
   /** The last thing said or done in it; its start while nothing has been. */
   last_at: string;
   /** The materials it made or changed, by content id. */
   materials: string[];
+  title: null | string;
   working: boolean;
 };
 
@@ -44,8 +44,8 @@ export const sendLessonMessage = (
 export const stopLessonChat = (
   lessonId: string,
   chatId: string,
-): Promise<{ stopped: boolean; dropped: number }> =>
-  apiFetch<{ stopped: boolean; dropped: number }>(`${chat(lessonId, chatId)}/stop`, {
+): Promise<{ dropped: number; stopped: boolean; }> =>
+  apiFetch<{ dropped: number; stopped: boolean; }>(`${chat(lessonId, chatId)}/stop`, {
     method: "POST",
   });
 

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import type { LearnerResults } from "../types";
+
 import { LearnerLessons } from "./LearnerResults";
 
-afterEach(cleanup);
 
 const RESULTS: LearnerResults = {
   student_id: "S-1",

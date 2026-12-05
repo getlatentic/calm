@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -19,9 +18,9 @@ const RECORDS = path.resolve(
 );
 
 type TextbookRecord = {
-  record_id: string;
-  prompt_text?: string | string[];
   answer_text?: string | string[];
+  prompt_text?: string | string[];
+  record_id: string;
 }
 
 function texts(): { id: string; text: string }[] {
@@ -42,7 +41,7 @@ function texts(): { id: string; text: string }[] {
 
 // The records are fetched from the Hub (apps/backend/dataset/README.md), not committed.
 describe.skipIf(!existsSync(RECORDS))("the textbook's maths", () => {
-  let drawn: { id: string; html: string }[] = [];
+  let drawn: { html: string; id: string; }[] = [];
 
   // Drawing all 1,500 records takes seconds, more under a parallel run.
   beforeAll(() => {

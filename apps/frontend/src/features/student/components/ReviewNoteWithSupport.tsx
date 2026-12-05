@@ -1,16 +1,17 @@
-import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ReviewNoteReader } from "@calm/react";
+import { type ReactNode, type RefObject, useMemo, useRef, useState } from "react";
 
-import { AttentionAgent } from "@/shared/components/attention/AttentionAgent";
-import { useStudentAuth } from "@/features/student/context/StudentContext";
 import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
+
+import { useStudentAuth } from "@/features/student/context/StudentContext";
+import { AttentionAgent } from "@/shared/components/attention/AttentionAgent";
 import { noteToManifest } from "@/shared/lib/attention/noteLesson";
 
 function NoteStack({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-4">{children}</div>;
 }
 
-function NoteReading({ contentRef, children }: { contentRef: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+function NoteReading({ contentRef, children }: { children: ReactNode; contentRef: RefObject<HTMLDivElement | null>; }) {
   return <div ref={contentRef}>{children}</div>;
 }
 
@@ -51,7 +52,7 @@ export function ReviewNoteWithSupport({
         <AttentionAgent key={learnerKey} {...agent} />
       )}
       <NoteReading contentRef={content}>
-        <ReviewNoteReader sections={note.steps} section={section} onSectionChange={setSection} onDone={onDone} renderBandInsight={renderBandInsight} />
+        <ReviewNoteReader renderBandInsight={renderBandInsight} section={section} sections={note.steps} onDone={onDone} onSectionChange={setSection} />
       </NoteReading>
     </NoteStack>
   );

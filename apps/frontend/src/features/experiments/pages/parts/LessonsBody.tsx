@@ -19,18 +19,18 @@ function EmptyLessons({ all }: { all: boolean }) {
 /** What the teacher's lessons page shows below its tabs. */
 export function LessonsBody({ view }: { view: LessonsView }) {
   switch (view.kind) {
+    case "empty":
+      return <EmptyLessons all={view.all} />;
+    case "lessons":
+      return <LessonList lessons={view.lessons} />;
+    case "loading":
+      return <LoadingPanel label="Loading your lessons" />;
     case "signed-out":
       return (
         <Panel>
           <MutedText>Sign in with a teacher code to see your lessons.</MutedText>
         </Panel>
       );
-    case "loading":
-      return <LoadingPanel label="Loading your lessons" />;
-    case "empty":
-      return <EmptyLessons all={view.all} />;
-    case "lessons":
-      return <LessonList lessons={view.lessons} />;
     default:
       return assertNever(view);
   }

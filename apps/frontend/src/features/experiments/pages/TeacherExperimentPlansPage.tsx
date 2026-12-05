@@ -5,8 +5,8 @@ import { useLessonsToPrepare } from "../hooks/useLessonsToPrepare";
 import { lessonsView } from "./lessonsView";
 import { IntroHeader } from "./parts/IntroHeader";
 import { LessonsBody } from "./parts/LessonsBody";
-import { BackLink, MutedText } from "./parts/Text";
 import { TeacherPage } from "./parts/TeacherPage";
+import { BackLink, MutedText } from "./parts/Text";
 
 const TABS = [
   { href: "/app/experiment-plans", label: "To prepare", view: "to-prepare" },
@@ -42,7 +42,7 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
           accept the class revision note built from it, then accept each student&apos;s
           personalised revision note once they&apos;ve taken the assessment.
         </MutedText>
-        <BackLink href="/app" className="inline-block pt-1">
+        <BackLink className="inline-block pt-1" href="/app">
           ← Back to workspace
         </BackLink>
       </IntroHeader>

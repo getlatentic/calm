@@ -1,12 +1,13 @@
 import type { InvestigationDetail } from "@/features/experiments/lib/experiments";
 
-import { lessonRows, type LessonRow } from "./lessonRows";
 import type { LessonDesign, StudyDesign } from "./studyData";
+
+import { type LessonRow, lessonRows } from "./lessonRows";
 
 /** What the design step draws: a placeholder until the design arrives, then its scope, parts and lesson rows. */
 export type DesignView =
   | { kind: "loading" }
-  | { kind: "ready"; scope: [number, string][]; parts: [string, string][]; rows: LessonRow[] };
+  | { kind: "ready"; parts: [string, string][]; rows: LessonRow[]; scope: [number, string][]; };
 
 const span = (conditions: string[]) =>
   conditions.length > 1 ? `${conditions[0]}–${conditions[conditions.length - 1]}` : conditions[0];

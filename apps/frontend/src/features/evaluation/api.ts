@@ -9,12 +9,12 @@ import {
   EvaluationRating,
   EvaluationRatingSaveRequest,
   MyQueue,
-  WorkKind,
-  WorkQueuePage,
   SourceAuditItemDetail,
   SourceAuditQueueItem,
   SourceAuditRating,
   SourceAuditRatingSaveRequest,
+  WorkKind,
+  WorkQueuePage,
 } from "./types";
 
 const lane = (hypothesis: EvaluationHypothesis) => hypothesis.toLowerCase();
@@ -55,7 +55,7 @@ export const saveEvaluationRating = async (
     }
   );
 
-const filenameFromDisposition = (headerValue: string | null, fallback: string) => {
+const filenameFromDisposition = (headerValue: null | string, fallback: string) => {
   if (!headerValue) {
     return fallback;
   }
@@ -118,7 +118,7 @@ export const downloadH2PacketWorksheet = async (packetId: string, raterId: strin
 export const getMyQueue = async () => apiFetch<MyQueue>("/evaluation/my-queue");
 
 /** One page of a rater's work, still to rate first; ``kind`` keeps one kind of item. */
-export const getWorkQueue = async (raterId: string, kind: WorkKind | null, page: number) => {
+export const getWorkQueue = async (raterId: string, kind: null | WorkKind, page: number) => {
   const params = new URLSearchParams({ rater_id: raterId, page: String(page), page_size: String(PAGE_SIZE) });
   if (kind) params.set("kind", kind);
   return apiFetch<WorkQueuePage>(`/evaluation/work-queue?${params.toString()}`);

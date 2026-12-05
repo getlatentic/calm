@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+
 import { apiFetch } from "@/shared/api/client";
 
 export type PlanStatusSummary = {
@@ -9,10 +10,10 @@ export type PlanStatusSummary = {
 }
 
 type UseCoursePlanStatusesParams = {
-  subject?: string;
   grade?: string;
-  term?: string;
+  subject?: string;
   teacherId?: string;
+  term?: string;
 }
 
 export const useCoursePlanStatuses = ({
@@ -35,7 +36,8 @@ export const useCoursePlanStatuses = ({
       if (teacherId) params.append("teacher_id", teacherId);
       // We want distinct plans per session. list_plan_versions returns PlanVersionSummary.
       // We should grab them all.
-      params.append("limit", "200"); // Valid limit
+      // The largest limit the API accepts.
+      params.append("limit", "200");
       params.append("latest_only", "true");
 
       // NOTE: backend api path for 'list_plan_versions' is /artefacts/lesson-plans

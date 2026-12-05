@@ -5,7 +5,7 @@ import { Link } from "@/shared/router";
 
 import type { ResearchSchool } from "../types";
 
-const addedOn = (iso: string | null | undefined) =>
+const addedOn = (iso: null | string | undefined) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 /** The schools table's columns: the name opens the school; the rest is on the school's own page. */
@@ -15,7 +15,7 @@ export const SCHOOL_COLUMNS: ColumnDef<ResearchSchool>[] = [
     header: "Name",
     meta: { cellClassName: "font-medium text-foreground" },
     cell: ({ row: { original: school } }) => (
-      <Link href={`/admin/schools/${school.id}/details`} className={LINK}>
+      <Link className={LINK} href={`/admin/schools/${school.id}/details`}>
         {school.name}
       </Link>
     ),

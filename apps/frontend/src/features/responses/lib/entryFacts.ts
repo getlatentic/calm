@@ -4,8 +4,8 @@ import type { WorkedQuestion } from "./markedWork";
 /** A Select item cannot carry an empty value, so "no student yet" uses this one. */
 export const NO_STUDENT = "none";
 
-type Learner = { student_id: string; full_name: string };
-type Option = { value: string; label: string };
+type Learner = { full_name: string; student_id: string; };
+type Option = { label: string; value: string; };
 
 export function studentOptions(available: Learner[]): Option[] {
   return [
@@ -20,7 +20,7 @@ export const studentChoiceValue = (selectedStudentId: string) => selectedStudent
 export const studentIdOfChoice = (choice: string) => (choice === NO_STUDENT ? "" : choice);
 
 /** How many students are left to record, and a nudge when no classwork items exist. */
-export function rosterLine(input: { availableCount: number; learnerCount: number; itemCount: number }): string {
+export function rosterLine(input: { availableCount: number; itemCount: number; learnerCount: number; }): string {
   const plural = input.learnerCount === 1 ? "" : "s";
   const nudge =
     input.itemCount === 0 ? " No classwork items entered yet — you can still record per-objective scores." : "";

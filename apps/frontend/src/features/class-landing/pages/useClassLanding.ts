@@ -1,50 +1,51 @@
 import { useState } from "react";
 
+import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
+
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { usePendingPacks } from "@/features/pack-review/hooks/usePendingPacks";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { useLessonReviews } from "@/features/teaching-workspace/hooks/useLessonReviews";
 import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWorkspaceLessons";
-import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 import { landingHeading, landingSubtitle } from "../lib/landingText";
 import {
   lessonToStart,
+  type LessonToStart,
+  type LessonWaiting,
   longestWaiting,
   nothingPlanned,
   termsOf,
-  weekRows,
-  type LessonToStart,
-  type LessonWaiting,
   type WeekRow,
+  weekRows,
 } from "../lib/weeks";
 
 export type ClassLandingView =
-  | { kind: "loading" }
-  | { kind: "no-class" }
   | {
-      kind: "ready";
-      heading: string;
-      subtitle: string;
-      terms: TeachingWorkspace[];
-      openTermId: string;
-      switchTerm: (term: TeachingWorkspace) => void;
-      hasThisWeek: boolean;
       goToThisWeek: () => void;
+      hasThisWeek: boolean;
+      heading: string;
+      isOpen: (week: WeekRow) => boolean;
+      kind: "ready";
       nothingPlanned: boolean;
-      waitingMost: LessonWaiting | null;
-      toStart: LessonToStart | null;
+      openTermId: string;
+      packsToReview: number;
       schemeFailed: boolean;
       schemeLoading: boolean;
-      weeks: WeekRow[];
-      isOpen: (week: WeekRow) => boolean;
+      subtitle: string;
+      switchTerm: (term: TeachingWorkspace) => void;
+      terms: TeachingWorkspace[];
       toggle: (week: WeekRow) => void;
-      packsToReview: number;
-    };
+      toStart: LessonToStart | null;
+      waitingMost: LessonWaiting | null;
+      weeks: WeekRow[];
+    }
+  | { kind: "loading" }
+  | { kind: "no-class" };
 
 /** The week the teacher chose to open or close; before they choose, this week is open. */
-function useOpenWeek(thisWeek: WeekRow | undefined) {
-  const [chosenWeek, setChosenWeek] = useState<string | null | undefined>(undefined);
+function useOpenWeek(thisWeek: undefined | WeekRow) {
+  const [chosenWeek, setChosenWeek] = useState<null | string | undefined>(undefined);
   const openWeek = chosenWeek === undefined ? (thisWeek?.id ?? null) : chosenWeek;
   return {
     isOpen: (week: WeekRow) => openWeek === week.id,

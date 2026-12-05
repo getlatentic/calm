@@ -1,10 +1,10 @@
 export type LessonContextParts = {
-  schoolName?: string | null;
-  className?: string | null;
-  subjectName?: string | null;
-  gradeLevel?: string | null;
-  term?: string | null;
-  lessonTitle?: string | null;
+  className?: null | string;
+  gradeLevel?: null | string;
+  lessonTitle?: null | string;
+  schoolName?: null | string;
+  subjectName?: null | string;
+  term?: null | string;
 };
 
 const UNAVAILABLE = "Lesson context unavailable";

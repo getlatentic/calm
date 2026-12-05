@@ -20,7 +20,7 @@ export function failedConditionCodes(runs: readonly ExperimentConditionRun[]): s
   return [...failed].filter((code) => !succeeded.has(code)).sort((a, b) => a.localeCompare(b));
 }
 
-export type PackDraw = { attempt: number; artefactId: string };
+export type PackDraw = { artefactId: string; attempt: number; };
 
 /**
  * Every succeeded run of one H1 condition that has a pack, one per execution

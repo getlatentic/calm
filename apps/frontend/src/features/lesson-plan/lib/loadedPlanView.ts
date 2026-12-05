@@ -1,12 +1,12 @@
 import { planMenuActions, type PlanStanding } from "./planStanding";
 
 type View<Change, Rect> = {
-  standing: PlanStanding;
   editing: boolean;
-  withdrawing: boolean;
   lastChange: Change | null;
   selection: unknown;
-  selectionRect: Rect | null;
+  selectionRect: null | Rect;
+  standing: PlanStanding;
+  withdrawing: boolean;
 };
 
 /** What a loaded plan's page shows, from where the plan stands and what the teacher is doing on it. */
@@ -31,7 +31,7 @@ export function loadedPlanView<Change, Rect>({
   };
 }
 
-type MenuHandlers = { withdraw: () => void; rewrite: () => void };
+type MenuHandlers = { rewrite: () => void; withdraw: () => void; };
 
 /** The "···" menu of a plan, in the order its actions are offered. */
 export function planMenuItems(

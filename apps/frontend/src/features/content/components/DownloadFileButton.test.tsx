@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -19,7 +18,6 @@ vi.mock("../api/content", () => ({ downloadContentFile }));
 vi.mock("@/shared/lib/saveBlob", () => ({ saveBlob }));
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 

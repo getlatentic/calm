@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { historyRowsOf, openedChange } from "./planHistoryRows";
 import type { NumberedVersion } from "./planVersions";
+
+import { historyRowsOf, openedChange } from "./planHistoryRows";
 
 const version = (number: number): NumberedVersion =>
   ({

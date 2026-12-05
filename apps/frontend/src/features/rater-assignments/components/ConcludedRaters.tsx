@@ -1,36 +1,37 @@
 import type { ExperimentDetail } from "@/features/experiments/lib/experiments";
-import { useStudyRaterSchedule } from "@/features/study-ratings/useStudyRatings";
-import { Section } from "@/shared/components/ui/Section";
 
+import { useStudyRaterSchedule } from "@/features/study-ratings/useStudyRatings";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Section } from "@/shared/components/ui/Section";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { LearnerRaterView, resolveClassNoteView, resolveLearnerRaterView, type ClassNoteView } from "../lib/assignmentViews";
 import type { ExperimentAssignments } from "../types";
+
+import { type ClassNoteView, LearnerRaterView, resolveClassNoteView, resolveLearnerRaterView } from "../lib/assignmentViews";
 import { Description } from "./AssignmentParts";
 import { LearnerRaterList } from "./LearnerRaterList";
 import { RaterChips } from "./RaterChips";
 import { NotInPart2, Part1Schedule, Part2Schedule } from "./StudySchedule";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
-function ClassNoteRaters({ view, base }: { view: ClassNoteView; base: string }) {
+function ClassNoteRaters({ view, base }: { base: string; view: ClassNoteView; }) {
   switch (view.kind) {
-    case "schedule":
-      return <Part1Schedule sets={view.sets} base={base} />;
     case "assigned":
       return <RaterChips raters={view.raters} />;
+    case "schedule":
+      return <Part1Schedule base={base} sets={view.sets} />;
     default:
       return assertNever(view);
   }
 }
 
-function LearnerRaters({ view, base }: { view: LearnerRaterView; base: string }) {
+function LearnerRaters({ view, base }: { base: string; view: LearnerRaterView; }) {
   switch (view.kind) {
-    case "compared":
-      return <Part2Schedule sets={view.sets} slots={view.slots} base={base} />;
-    case "leftOut":
-      return <NotInPart2 compared={view.compared} />;
     case "assigned":
       return <LearnerRaterList slots={view.slots} />;
+    case "compared":
+      return <Part2Schedule base={base} sets={view.sets} slots={view.slots} />;
+    case "leftOut":
+      return <NotInPart2 compared={view.compared} />;
     case "none":
       return <Description>None.</Description>;
     default:
@@ -61,12 +62,12 @@ export function ConcludedRaters({
 
   return (
     <>
-      <Section title="Class revision notes" aside={part1Aside}>
-        <ClassNoteRaters view={classNote} base={base} />
+      <Section aside={part1Aside} title="Class revision notes">
+        <ClassNoteRaters base={base} view={classNote} />
       </Section>
 
-      <Section title="Learner revision notes" aside={part2Aside}>
-        <LearnerRaters view={resolveLearnerRaterView(schedule, view)} base={base} />
+      <Section aside={part2Aside} title="Learner revision notes">
+        <LearnerRaters base={base} view={resolveLearnerRaterView(schedule, view)} />
       </Section>
     </>
   );

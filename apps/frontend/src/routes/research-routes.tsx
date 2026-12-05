@@ -1,10 +1,16 @@
 import type { RouteObject } from "react-router";
+
 import { Outlet, useParams } from "react-router";
 
+import { AuditItemPage } from "@/features/evaluation/pages/AuditItemPage";
+import { AuditQueuePage } from "@/features/evaluation/pages/AuditQueuePage";
+import { RaterLandingPage } from "@/features/evaluation/pages/RaterLandingPage";
+import { RaterPacketPage } from "@/features/evaluation/pages/RaterPacketPage";
+import { RaterQueuePage } from "@/features/evaluation/pages/RaterQueuePage";
 import { ExperimentShell } from "@/features/experiments/components/ExperimentShell";
+import { InvestigationShell } from "@/features/experiments/components/InvestigationShell";
 import { AssessmentPreviewPage } from "@/features/experiments/pages/AssessmentPreviewPage";
 import { ConditionPackPreviewPage } from "@/features/experiments/pages/ConditionPackPreviewPage";
-import { LearnerPackComparePage } from "@/features/experiments/pages/LearnerPackComparePage";
 import ExperimentComparePage from "@/features/experiments/pages/ExperimentComparePage";
 import { ExperimentHypothesisLabPage } from "@/features/experiments/pages/ExperimentHypothesisLabPage";
 import ExperimentLivePage from "@/features/experiments/pages/ExperimentLivePage";
@@ -13,26 +19,20 @@ import ExperimentResultsPage from "@/features/experiments/pages/ExperimentResult
 import ExperimentRunPage from "@/features/experiments/pages/ExperimentRunPage";
 import { ExperimentsPage } from "@/features/experiments/pages/ExperimentsPage";
 import ExperimentStoryPage from "@/features/experiments/pages/ExperimentStoryPage";
-import { InvestigationShell } from "@/features/experiments/components/InvestigationShell";
 import InvestigationOverviewPage from "@/features/experiments/pages/InvestigationOverviewPage";
 import InvestigationResultsPage from "@/features/experiments/pages/InvestigationResultsPage";
-import WalkthroughPage from "@/features/walkthrough/WalkthroughPage";
+import { LearnerPackComparePage } from "@/features/experiments/pages/LearnerPackComparePage";
 import { LessonPlanPreviewPage } from "@/features/experiments/pages/LessonPlanPreviewPage";
 import { NewExperimentPage } from "@/features/experiments/pages/NewExperimentPage";
 import NewInvestigationPage from "@/features/experiments/pages/NewInvestigationPage";
 import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
 import { StoryNavigatorPage } from "@/features/experiments/pages/StoryNavigatorPage";
-import { AuditItemPage } from "@/features/evaluation/pages/AuditItemPage";
-import { AuditQueuePage } from "@/features/evaluation/pages/AuditQueuePage";
-import { RaterLandingPage } from "@/features/evaluation/pages/RaterLandingPage";
-import { RaterPacketPage } from "@/features/evaluation/pages/RaterPacketPage";
-import { RaterQueuePage } from "@/features/evaluation/pages/RaterQueuePage";
 import { ResearchHome } from "@/features/home/pages/ResearchHome";
+import { ResearchLearnerDirectoryPage } from "@/features/learners/pages/ResearchLearnerDirectoryPage";
 import { OpsJobsPage } from "@/features/ops/pages/OpsJobsPage";
 import { OpsPage } from "@/features/ops/pages/OpsPage";
 import { OpsRunsPage } from "@/features/ops/pages/OpsRunsPage";
 import { PluginsPage } from "@/features/plugins/pages/PluginsPage";
-import { ResearchLearnerDirectoryPage } from "@/features/learners/pages/ResearchLearnerDirectoryPage";
 import { RaterAssignmentsPage } from "@/features/rater-assignments/pages/RaterAssignmentsPage";
 import { NewResearchSchoolPage } from "@/features/researcher-setup/pages/NewResearchSchoolPage";
 import { ResearchSchoolSetupDetailPage } from "@/features/researcher-setup/pages/ResearchSchoolSetupDetailPage";
@@ -42,6 +42,7 @@ import StudentExitAssessmentPage from "@/features/student/pages/StudentExitAsses
 import { StudentLessonPage } from "@/features/student/pages/StudentLessonPage";
 import { StudentReviewNotePage } from "@/features/student/pages/StudentReviewNotePage";
 import { UsersPage } from "@/features/users/pages/UsersPage";
+import WalkthroughPage from "@/features/walkthrough/WalkthroughPage";
 
 import { HypothesisLabRedirect, SchoolSetupDetailsRedirect } from "./redirects";
 import { StudentRootRoute } from "./StudentRootRoute";
@@ -81,11 +82,13 @@ function ExperimentParamRoute({
   return render(experimentId);
 }
 
-/** Static segments win over `:conditionCode`, exactly as Next resolved it —
- *  the dynamic entry only fires for the condition codes c0–c3. */
+/**
+ * Static segments win over `:conditionCode`, exactly as Next resolved it —
+ *  the dynamic entry only fires for the condition codes c0–c3.
+ */
 function ConditionPreviewRoute() {
   const { experimentId = "", conditionCode = "" } = useParams();
-  return <ConditionPackPreviewPage experimentId={experimentId} conditionCode={conditionCode} />;
+  return <ConditionPackPreviewPage conditionCode={conditionCode} experimentId={experimentId} />;
 }
 
 function LearnerPackCompareRoute() {
@@ -111,7 +114,7 @@ function InvestigationParamRoute({
   return render(investigationId);
 }
 
-function SchoolSetupSectionRoute({ section }: { section: "details" | "classes" | "learners" }) {
+function SchoolSetupSectionRoute({ section }: { section: "classes" | "details" | "learners" }) {
   const { schoolId = "" } = useParams();
   return <ResearchSchoolSetupDetailPage schoolId={schoolId} section={section} />;
 }

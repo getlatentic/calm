@@ -13,5 +13,5 @@ function AgentHint() {
 
 /** The right panel of the learner pages: the personalised notes waiting for the teacher, if any. */
 export function LearnersPanel({ notesToReview, whose }: { notesToReview: number; whose: string }) {
-  return <RightPanel needs={learnerNeeds(notesToReview, whose)} agent={<AgentHint />} />;
+  return <RightPanel agent={<AgentHint />} needs={learnerNeeds(notesToReview, whose)} />;
 }

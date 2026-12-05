@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { readAsk } from "@/features/agent-chat/lib/chatRequest";
 
 import { IdeaList } from "./IdeaList";
 
 beforeEach(() => sessionStorage.clear());
-afterEach(cleanup);
 
 const idea = (making: string) => ({
   key: making,

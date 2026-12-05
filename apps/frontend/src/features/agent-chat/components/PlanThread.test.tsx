@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { usePlanChat } from "../hooks/usePlanChat";
+
 import { PlanPane } from "./PlanPane";
 import { PlanComposer, PlanThread } from "./PlanThread";
 
@@ -15,7 +16,6 @@ vi.mock("@/features/lesson-plan/components/PlanDocument", () => ({ PlanDocument:
 vi.mock("@/features/lesson-plan/components/PlanWriting", () => ({ PlanWriting: () => <p>The plan filling in</p> }));
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 
@@ -92,7 +92,7 @@ it("the plan beside the chat is approved from its own header", () => {
 
 it("a failed draft is one card: Try again, and the reason folded with its reference", () => {
   const startDraft = vi.fn();
-  show({
+  const view = show({
     phase: "failed",
     failure: new Error('{"detail":"PlanDraftError: The model stopped answering."}'),
     reference: "Ref JOB-1",
@@ -107,7 +107,7 @@ it("a failed draft is one card: Try again, and the reason folded with its refere
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(startDraft).toHaveBeenCalled();
 
-  cleanup();
+  view.unmount();
   show({ phase: "idle", askedText: null });
   expect(screen.getByText("Plan Rounding to the nearest ten")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Write the plan" })).toBeTruthy();
@@ -115,13 +115,13 @@ it("a failed draft is one card: Try again, and the reason folded with its refere
 
 it("a stopped draft is the same card, without a reason, and the plan pane says nothing was saved", () => {
   const startDraft = vi.fn();
-  show({ phase: "stopped", startDraft });
+  const view = show({ phase: "stopped", startDraft });
   expect(screen.getByRole("status").textContent).toContain("Stopped writing the plan");
   expect(screen.queryByRole("button", { name: "Details" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(startDraft).toHaveBeenCalled();
 
-  cleanup();
+  view.unmount();
   render(<PlanPane chat={{ ...base, phase: "stopped" }} />);
   expect(screen.getByText("No plan saved")).toBeTruthy();
 });

@@ -1,11 +1,11 @@
 import type { SourceAuditRatingSaveRequest } from "../types";
 
 export type AuditFormValues = {
+  faithfulness?: number;
+  recommendation: string;
+  scope_correctness?: number;
   source_relevance?: number;
   support_sufficiency?: number;
-  faithfulness?: number;
-  scope_correctness?: number;
-  recommendation: string;
 };
 
 export const AUDIT_SCORE_OPTIONS = [

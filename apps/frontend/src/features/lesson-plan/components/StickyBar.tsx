@@ -9,10 +9,10 @@ export function StickyBar({
   inset = false,
   children,
 }: {
-  status: ReactNode;
+  children: ReactNode;
   /** Pulls the bar out past the form's own padding. */
   inset?: boolean;
-  children: ReactNode;
+  status: ReactNode;
 }) {
   return (
     <div

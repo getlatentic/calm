@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 
-import { LiveWork } from "@/features/content-chat/LiveWork";
-import { Button } from "@/shared/components/ui/button";
-
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
+
+import { LiveWork } from "@/features/content-chat/LiveWork";
+import { ContentTypeInfo } from "@/features/content/types";
+import { Button } from "@/shared/components/ui/button";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { createButtonLabel, materialWork, optionsToggleLabel, type MaterialWork } from "../createMaterialView";
+import { createButtonLabel, materialWork, type MaterialWork, optionsToggleLabel } from "../createMaterialView";
 import { useCreateMaterial } from "../hooks/useCreateMaterial";
-import { NOT_CREATED, ContentStatus } from "../status";
-import { ContentTypeInfo } from "@/features/content/types";
+import { ContentStatus, NOT_CREATED } from "../status";
 import { InstructionsBox, SourcesChoice } from "./MaterialOptions";
 import { MaterialRow } from "./MaterialRow";
 
@@ -19,12 +19,12 @@ function StoppedLine({ children }: { children: ReactNode }) {
   return <p className="text-xs text-destructive">{children}</p>;
 }
 
-function WorkView({ work, events }: { work: MaterialWork; events: readonly ProgressLine[] }) {
+function WorkView({ work, events }: { events: readonly ProgressLine[]; work: MaterialWork; }) {
   switch (work.kind) {
-    case "live":
-      return <LiveWork events={events} stopped={work.stopped} title={work.title} footer={work.footer} />;
     case "failure":
       return <StoppedLine>{work.line}</StoppedLine>;
+    case "live":
+      return <LiveWork events={events} footer={work.footer} stopped={work.stopped} title={work.title} />;
     case "none":
       return null;
     default:
@@ -42,8 +42,8 @@ export function CreateMaterial({
   noteApproved,
 }: {
   info: ContentTypeInfo;
-  planVersionId: string;
   noteApproved: boolean;
+  planVersionId: string;
 }) {
   const make = useCreateMaterial(info, planVersionId);
   const work = materialWork({
@@ -62,22 +62,22 @@ export function CreateMaterial({
 
   return (
     <MaterialRow
-      info={info}
-      status={status}
       action={
-        <Button size="sm" variant="secondary" isLoading={make.pending} onClick={make.create}>
+        <Button isLoading={make.pending} size="sm" variant="secondary" onClick={make.create}>
           {createButtonLabel(make.pending, make.stopped)}
         </Button>
       }
+      info={info}
+      status={status}
     >
       {showOptionsToggle && (
-        <Button variant="link" onClick={make.toggleOptions} className="h-auto p-0 text-xs font-normal text-primary">
+        <Button className="h-auto p-0 text-xs font-normal text-primary" variant="link" onClick={make.toggleOptions}>
           {optionsToggleLabel(make.optionsOpen, make.takesInstructions)}
         </Button>
       )}
-      {showSources && <SourcesChoice value={make.sources} onChange={make.setSources} noteApproved={noteApproved} />}
+      {showSources && <SourcesChoice noteApproved={noteApproved} value={make.sources} onChange={make.setSources} />}
       {showInstructions && <InstructionsBox value={make.instructions} onChange={make.setInstructions} />}
-      <WorkView work={work} events={make.progress} />
+      <WorkView events={make.progress} work={work} />
     </MaterialRow>
   );
 }

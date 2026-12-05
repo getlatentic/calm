@@ -3,8 +3,8 @@ import { Button } from "@/shared/components/ui/button";
 import { H1LockedRow } from "./h1Rating";
 
 type H1LockedRatingProps = {
-  rows: H1LockedRow[];
   openNext: (() => void) | null;
+  rows: H1LockedRow[];
 };
 
 function LockedBanner() {
@@ -46,7 +46,7 @@ export function H1LockedRating({ rows, openNext }: H1LockedRatingProps) {
       <LockedBanner />
       <LockedScores rows={rows} />
       {openNext && (
-        <Button onClick={openNext} size="sm" type="button">
+        <Button size="sm" type="button" onClick={openNext}>
           Open next revision note
         </Button>
       )}

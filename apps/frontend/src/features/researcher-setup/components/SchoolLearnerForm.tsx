@@ -1,8 +1,9 @@
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 
-import { useSchoolLearnerForm } from "../hooks/useSchoolLearnerForm";
 import type { CreateResearchLearnerRequest } from "../types";
+
+import { useSchoolLearnerForm } from "../hooks/useSchoolLearnerForm";
 
 type SchoolLearnerFormProps = {
   classId: string;
@@ -18,7 +19,8 @@ export function SchoolLearnerForm({
   isLoading,
   onSubmit,
 }: SchoolLearnerFormProps) {
-  "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
+  // React-hook-form 7 fills a registered input only when register() runs again on render.
+  "use no memo";
   const { form, submit } = useSchoolLearnerForm({ classId, grade, onSubmit });
 
   return (

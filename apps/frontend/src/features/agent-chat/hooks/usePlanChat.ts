@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
+import { stopPlanDraft } from "@/features/lesson-plan/api/stopDraft";
 import { useDraftingProgress } from "@/features/lesson-plan/hooks/useDraftingProgress";
 import { usePlanGenerator } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
-import { stopPlanDraft } from "@/features/lesson-plan/api/stopDraft";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 

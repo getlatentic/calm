@@ -1,15 +1,11 @@
 "use client"
 
-import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
-import { assertNever } from "@/shared/lib/assertNever"
-import { resolveSidebarMode, type SidebarCollapsible } from "@/shared/lib/sidebarMode"
-import { cn } from "@/shared/lib/utils"
+import * as React from "react"
 
-import { useSidebarState, type SidebarContextProps } from "@/shared/hooks/useSidebarState"
 import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
 import { Separator } from "@/shared/components/ui/separator"
@@ -26,12 +22,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip"
+import { type SidebarContextProps, useSidebarState } from "@/shared/hooks/useSidebarState"
+import { assertNever } from "@/shared/lib/assertNever"
+import { resolveSidebarMode, type SidebarCollapsible } from "@/shared/lib/sidebarMode"
+import { cn } from "@/shared/lib/utils"
 
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 
-const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+const SidebarContext = React.createContext<null | SidebarContextProps>(null)
 
 function useSidebar() {
   const context = React.useContext(SidebarContext)
@@ -52,14 +52,18 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
-  open?: boolean
   onOpenChange?: (open: boolean) => void
+  open?: boolean
 }) {
   const contextValue = useSidebarState({ defaultOpen, open: openProp, onOpenChange: setOpenProp })
 
   return (
     <SidebarContext.Provider value={contextValue}>
       <div
+        className={cn(
+          "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
+          className
+        )}
         data-slot="sidebar-wrapper"
         style={
           {
@@ -68,10 +72,6 @@ function SidebarProvider({
             ...style,
           } as React.CSSProperties
         }
-        className={cn(
-          "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
-          className
-        )}
         {...props}
       >
         {children}
@@ -83,11 +83,11 @@ function SidebarProvider({
 function StaticSidebar({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar"
       className={cn(
         "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
         className
       )}
+      data-slot="sidebar"
       {...props}
     >
       {children}
@@ -129,10 +129,10 @@ function MobileSidebar({
 }
 
 type DesktopFrame = {
+  collapsedMode: "" | SidebarCollapsible
   side: "left" | "right"
-  variant: "sidebar" | "floating" | "inset"
-  state: "expanded" | "collapsed"
-  collapsedMode: SidebarCollapsible | ""
+  state: "collapsed" | "expanded"
+  variant: "floating" | "inset" | "sidebar"
 }
 
 /** The classes that differ between the attached sidebar and the detached floating and inset ones. */
@@ -153,13 +153,13 @@ function desktopVariantClasses(variant: DesktopFrame["variant"]) {
 function SidebarGap({ gapIconWidth }: { gapIconWidth: string }) {
   return (
     <div
-      data-slot="sidebar-gap"
       className={cn(
         "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
         "group-data-[collapsible=offcanvas]:w-0",
         "group-data-[side=right]:rotate-180",
         gapIconWidth
       )}
+      data-slot="sidebar-gap"
     />
   )
 }
@@ -175,27 +175,27 @@ function DesktopSidebar({
   return (
     <div
       className="group peer hidden text-sidebar-foreground md:block"
-      data-state={state}
       data-collapsible={collapsedMode}
-      data-variant={variant}
       data-side={side}
       data-slot="sidebar"
+      data-state={state}
+      data-variant={variant}
     >
       <SidebarGap gapIconWidth={gapIconWidth} />
       <div
-        data-slot="sidebar-container"
-        data-side={side}
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
           containerVariantClass,
           className
         )}
+        data-side={side}
+        data-slot="sidebar-container"
         {...props}
       >
         <div
+          className="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
         >
           {children}
         </div>
@@ -213,31 +213,31 @@ function Sidebar({
   dir,
   ...props
 }: React.ComponentProps<"div"> & {
-  side?: "left" | "right"
-  variant?: "sidebar" | "floating" | "inset"
   collapsible?: SidebarCollapsible
+  side?: "left" | "right"
+  variant?: "floating" | "inset" | "sidebar"
 }) {
   const { isMobile, state } = useSidebar()
   const mode = resolveSidebarMode({ collapsible, isMobile, state })
 
   switch (mode.kind) {
+    case "desktop":
+      return (
+        <DesktopSidebar className={className} frame={{ side, variant, state, collapsedMode: mode.collapsedMode }} {...props}>
+          {children}
+        </DesktopSidebar>
+      )
+    case "mobile":
+      return (
+        <MobileSidebar dir={dir} side={side} {...props}>
+          {children}
+        </MobileSidebar>
+      )
     case "static":
       return (
         <StaticSidebar className={className} {...props}>
           {children}
         </StaticSidebar>
-      )
-    case "mobile":
-      return (
-        <MobileSidebar side={side} dir={dir} {...props}>
-          {children}
-        </MobileSidebar>
-      )
-    case "desktop":
-      return (
-        <DesktopSidebar frame={{ side, variant, state, collapsedMode: mode.collapsedMode }} className={className} {...props}>
-          {children}
-        </DesktopSidebar>
       )
     default:
       return assertNever(mode)
@@ -283,12 +283,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
 
   return (
     <button
-      data-sidebar="rail"
-      data-slot="sidebar-rail"
       aria-label="Toggle Sidebar"
-      tabIndex={-1}
-      onClick={toggleSidebar}
-      title="Toggle Sidebar"
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
@@ -298,6 +293,11 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
         className
       )}
+      data-sidebar="rail"
+      data-slot="sidebar-rail"
+      tabIndex={-1}
+      title="Toggle Sidebar"
+      onClick={toggleSidebar}
       {...props}
     />
   )
@@ -306,11 +306,11 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
 function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
   return (
     <main
-      data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
         className
       )}
+      data-slot="sidebar-inset"
       {...props}
     />
   )
@@ -322,9 +322,9 @@ function SidebarInput({
 }: React.ComponentProps<typeof Input>) {
   return (
     <Input
-      data-slot="sidebar-input"
-      data-sidebar="input"
       className={cn("h-8 w-full bg-background shadow-none", className)}
+      data-sidebar="input"
+      data-slot="sidebar-input"
       {...props}
     />
   )
@@ -333,9 +333,9 @@ function SidebarInput({
 function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-header"
-      data-sidebar="header"
       className={cn("flex flex-col gap-2 p-2", className)}
+      data-sidebar="header"
+      data-slot="sidebar-header"
       {...props}
     />
   )
@@ -344,9 +344,9 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-footer"
-      data-sidebar="footer"
       className={cn("flex flex-col gap-2 p-2", className)}
+      data-sidebar="footer"
+      data-slot="sidebar-footer"
       {...props}
     />
   )
@@ -358,9 +358,9 @@ function SidebarSeparator({
 }: React.ComponentProps<typeof Separator>) {
   return (
     <Separator
-      data-slot="sidebar-separator"
-      data-sidebar="separator"
       className={cn("mx-2 w-auto bg-sidebar-border", className)}
+      data-sidebar="separator"
+      data-slot="sidebar-separator"
       {...props}
     />
   )
@@ -369,12 +369,12 @@ function SidebarSeparator({
 function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-content"
-      data-sidebar="content"
       className={cn(
         "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
         className
       )}
+      data-sidebar="content"
+      data-slot="sidebar-content"
       {...props}
     />
   )
@@ -383,9 +383,9 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-group"
-      data-sidebar="group"
       className={cn("relative flex w-full min-w-0 flex-col p-2", className)}
+      data-sidebar="group"
+      data-slot="sidebar-group"
       {...props}
     />
   )
@@ -395,7 +395,7 @@ function SidebarGroupLabel({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"div"> & React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & useRender.ComponentProps<"div">) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
@@ -419,7 +419,7 @@ function SidebarGroupAction({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"button"> & React.ComponentProps<"button">) {
+}: React.ComponentProps<"button"> & useRender.ComponentProps<"button">) {
   return useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
@@ -445,9 +445,9 @@ function SidebarGroupContent({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-group-content"
-      data-sidebar="group-content"
       className={cn("w-full text-sm", className)}
+      data-sidebar="group-content"
+      data-slot="sidebar-group-content"
       {...props}
     />
   )
@@ -456,9 +456,9 @@ function SidebarGroupContent({
 function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
-      data-slot="sidebar-menu"
-      data-sidebar="menu"
       className={cn("flex w-full min-w-0 flex-col gap-0", className)}
+      data-sidebar="menu"
+      data-slot="sidebar-menu"
       {...props}
     />
   )
@@ -467,9 +467,9 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
 function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
-      data-slot="sidebar-menu-item"
-      data-sidebar="menu-item"
       className={cn("group/menu-item relative", className)}
+      data-sidebar="menu-item"
+      data-slot="sidebar-menu-item"
       {...props}
     />
   )
@@ -502,8 +502,8 @@ function SidebarButtonTooltip({
   tooltip,
   children,
 }: {
-  tooltip: string | React.ComponentProps<typeof TooltipContent>
   children: React.ReactNode
+  tooltip: React.ComponentProps<typeof TooltipContent> | string
 }) {
   const { isMobile, state } = useSidebar()
   const tooltipHidden = state !== "collapsed" || isMobile
@@ -513,9 +513,9 @@ function SidebarButtonTooltip({
     <Tooltip>
       {children}
       <TooltipContent
-        side="right"
         align="center"
         hidden={tooltipHidden}
+        side="right"
         {...content}
       />
     </Tooltip>
@@ -530,11 +530,11 @@ function SidebarMenuButton({
   tooltip,
   className,
   ...props
-}: useRender.ComponentProps<"button"> &
-  React.ComponentProps<"button"> & {
+}: React.ComponentProps<"button"> &
+  useRender.ComponentProps<"button"> & VariantProps<typeof sidebarMenuButtonVariants> & {
     isActive?: boolean
-    tooltip?: string | React.ComponentProps<typeof TooltipContent>
-  } & VariantProps<typeof sidebarMenuButtonVariants>) {
+    tooltip?: React.ComponentProps<typeof TooltipContent> | string
+  }) {
   const comp = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
@@ -543,7 +543,7 @@ function SidebarMenuButton({
       },
       props
     ),
-    render: !tooltip ? render : <TooltipTrigger render={render} />,
+    render: tooltip ? <TooltipTrigger render={render} /> : render,
     state: {
       slot: "sidebar-menu-button",
       sidebar: "menu-button",
@@ -563,8 +563,8 @@ function SidebarMenuAction({
   render,
   showOnHover = false,
   ...props
-}: useRender.ComponentProps<"button"> &
-  React.ComponentProps<"button"> & {
+}: React.ComponentProps<"button"> &
+  useRender.ComponentProps<"button"> & {
     showOnHover?: boolean
   }) {
   return useRender({
@@ -594,12 +594,12 @@ function SidebarMenuBadge({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-menu-badge"
-      data-sidebar="menu-badge"
       className={cn(
         "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
         className
       )}
+      data-sidebar="menu-badge"
+      data-slot="sidebar-menu-badge"
       {...props}
     />
   )
@@ -617,9 +617,9 @@ function SidebarMenuSkeleton({
 
   return (
     <div
-      data-slot="sidebar-menu-skeleton"
-      data-sidebar="menu-skeleton"
       className={cn("flex h-8 items-center gap-2 rounded-md px-2", className)}
+      data-sidebar="menu-skeleton"
+      data-slot="sidebar-menu-skeleton"
       {...props}
     >
       {showIcon && (
@@ -644,12 +644,12 @@ function SidebarMenuSkeleton({
 function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
-      data-slot="sidebar-menu-sub"
-      data-sidebar="menu-sub"
       className={cn(
         "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
         className
       )}
+      data-sidebar="menu-sub"
+      data-slot="sidebar-menu-sub"
       {...props}
     />
   )
@@ -661,9 +661,9 @@ function SidebarMenuSubItem({
 }: React.ComponentProps<"li">) {
   return (
     <li
-      data-slot="sidebar-menu-sub-item"
-      data-sidebar="menu-sub-item"
       className={cn("group/menu-sub-item relative", className)}
+      data-sidebar="menu-sub-item"
+      data-slot="sidebar-menu-sub-item"
       {...props}
     />
   )
@@ -675,10 +675,10 @@ function SidebarMenuSubButton({
   isActive = false,
   className,
   ...props
-}: useRender.ComponentProps<"a"> &
-  React.ComponentProps<"a"> & {
-    size?: "sm" | "md"
+}: React.ComponentProps<"a"> &
+  useRender.ComponentProps<"a"> & {
     isActive?: boolean
+    size?: "md" | "sm"
   }) {
   return useRender({
     defaultTagName: "a",

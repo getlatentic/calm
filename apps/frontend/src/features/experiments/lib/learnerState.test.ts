@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type ObjectiveStateRow, learnerStateTableRows, objectiveStates } from "./learnerState";
+import { learnerStateTableRows, type ObjectiveStateRow, objectiveStates } from "./learnerState";
 
 describe("objectiveStates", () => {
   it("reads the learner state the app builds", () => {

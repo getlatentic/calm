@@ -3,8 +3,9 @@ import { useState } from "react";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
-import { listClassLearnerPage, type LearnerFilter } from "../lib/classLearnersQuery";
 import type { LearnerOrder } from "../lib/learnerOrder";
+
+import { type LearnerFilter, listClassLearnerPage } from "../lib/classLearnersQuery";
 
 /** The class the teacher has open, a page at a time, searched, filtered, in the order chosen. */
 export function useLearnerList() {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { markView, objectivesWithQuestions, questionRows, scriptNote } from "./classworkView";
 import type { LearnerClasswork } from "./types";
+
+import { markView, objectivesWithQuestions, questionRows, scriptNote } from "./classworkView";
 
 const classwork: LearnerClasswork = {
   questions: [

@@ -1,23 +1,23 @@
 type CommentFields = {
-  strengths?: string;
   concerns?: string;
   recommendation?: string;
+  strengths?: string;
 };
 
 export type SaveFooter = {
   saveLabel: string;
-  showSave: boolean;
   showNext: boolean;
+  showSave: boolean;
   status: string;
 };
 
 export type SaveFooterFacts = {
-  canSave: boolean;
   blockedMessage: string;
+  canSave: boolean;
+  hasNextPacket: boolean;
   hasSavedRating: boolean;
   hasUnsavedChanges: boolean;
-  hasNextPacket: boolean;
-  lastSavedAt: string | null;
+  lastSavedAt: null | string;
 };
 
 export const commentSummary = (notes: CommentFields, emptyLabel: string): string => {
@@ -30,7 +30,7 @@ export const commentSummary = (notes: CommentFields, emptyLabel: string): string
   return `${count} comment field${count === 1 ? "" : "s"} added`;
 };
 
-export const formatSavedLabel = (timestamp: string | null): string => {
+export const formatSavedLabel = (timestamp: null | string): string => {
   if (!timestamp) {
     return "No changes saved yet";
   }

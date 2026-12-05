@@ -1,12 +1,12 @@
-import { useEffect, useEffectEvent, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useRef } from "react";
 
-import { isUnfinished, latestJob, type JobStatus } from "@/shared/api/jobs";
+import { isUnfinished, type JobStatus, latestJob } from "@/shared/api/jobs";
 
 const POLL_MS = 2000;
 
 /** The query key of the caller's latest job of `kind` for `subject`. */
-export const followedJobKey = (kind: string, subject: string | null) =>
+export const followedJobKey = (kind: string, subject: null | string) =>
   ["job", kind, subject] as const;
 
 /**
@@ -17,7 +17,7 @@ export const followedJobKey = (kind: string, subject: string | null) =>
  */
 export function useFollowJob(
   kind: string,
-  subject: string | null,
+  subject: null | string,
   onFinished: (job: JobStatus | null) => void,
 ) {
   const query = useQuery({

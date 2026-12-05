@@ -20,8 +20,8 @@ export default function PackReviewQueuePage() {
 
   const panel = (
     <RightPanel
-      needs={[]}
       agent={<AgentHint>Each note has its own chat with the agent. Open a note to talk to it.</AgentHint>}
+      needs={[]}
     />
   );
 
@@ -34,10 +34,10 @@ export default function PackReviewQueuePage() {
 
         {isError && <ErrorNote>We couldn&apos;t load the notes. Please refresh in a moment.</ErrorNote>}
 
-        <PendingPackList packs={packs} isLoading={isLoading} />
+        <PendingPackList isLoading={isLoading} packs={packs} />
 
         <QueueSection label="Approved notes" title="Approved">
-          <PendingPackList packs={approved.packs} isLoading={approved.isLoading} kind="approved" />
+          <PendingPackList isLoading={approved.isLoading} kind="approved" packs={approved.packs} />
         </QueueSection>
       </QueueLayout>
     </WorkspacePage>

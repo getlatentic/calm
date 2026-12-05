@@ -14,6 +14,7 @@ import {
 import { Link } from "@/shared/router";
 
 import type { LearnerOverview as Overview } from "../lib/learnerOverview";
+
 import { needsHelpView, overviewStats, type StatView } from "../lib/learnerOverviewView";
 import { lessonShort } from "../lib/lessonTitle";
 import { objectiveShort } from "../lib/objectiveText";
@@ -53,7 +54,7 @@ function GapList({ gaps, studentId }: { gaps: Overview["gaps"]; studentId: strin
   return (
     <ItemGroup className="gap-1">
       {gaps.map((gap, index) => (
-        <Item key={`${gap.lesson_period_id}-${index}`} size="sm" className="px-0 max-sm:flex-wrap">
+        <Item key={`${gap.lesson_period_id}-${index}`} className="px-0 max-sm:flex-wrap" size="sm">
           <ItemContent>
             <ItemTitle className="line-clamp-2" title={gap.objective_text}>
               {objectiveShort(gap.objective_text)}
@@ -62,7 +63,7 @@ function GapList({ gaps, studentId }: { gaps: Overview["gaps"]; studentId: strin
           </ItemContent>
           <ItemActions className="max-sm:basis-full">
             <ScoreBar score={gap} />
-            <Link href={evidenceHref(gap.lesson_period_id, studentId)} className="text-sm text-primary hover:underline">
+            <Link className="text-sm text-primary hover:underline" href={evidenceHref(gap.lesson_period_id, studentId)}>
               See answers
             </Link>
           </ItemActions>
@@ -73,7 +74,7 @@ function GapList({ gaps, studentId }: { gaps: Overview["gaps"]; studentId: strin
 }
 
 /** The objectives the learner has a gap in, each with their answers, and the note that covers them. */
-function NeedsHelp({ overview, studentId, firstName }: { overview: Overview; studentId: string; firstName: string }) {
+function NeedsHelp({ overview, studentId, firstName }: { firstName: string; overview: Overview; studentId: string; }) {
   const [showAll, setShowAll] = useState(false);
   const toggleShowAll = () => setShowAll((all) => !all);
   const { shown, canToggle, toggleLabel, reviewNote } = needsHelpView(overview, showAll);
@@ -86,7 +87,7 @@ function NeedsHelp({ overview, studentId, firstName }: { overview: Overview; stu
       <CardContent>
         <GapList gaps={shown} studentId={studentId} />
         {canToggle && (
-          <Button variant="ghost" size="sm" className="mt-2" onClick={toggleShowAll}>
+          <Button className="mt-2" size="sm" variant="ghost" onClick={toggleShowAll}>
             {toggleLabel}
           </Button>
         )}
@@ -96,7 +97,7 @@ function NeedsHelp({ overview, studentId, firstName }: { overview: Overview; stu
           <span className="text-sm text-muted-foreground">
             Their revision note for {reviewNote.lessonTitle} is waiting for you.
           </span>
-          <Link href={reviewNote.href} className={buttonVariants({ size: "sm" })}>
+          <Link className={buttonVariants({ size: "sm" })} href={reviewNote.href}>
             Review note
           </Link>
         </CardFooter>
@@ -106,7 +107,7 @@ function NeedsHelp({ overview, studentId, firstName }: { overview: Overview; stu
 }
 
 /** A learner's page, first tab: where they stand, then what to do about it. */
-export function LearnerOverview({ overview, studentId, firstName }: { overview: Overview; studentId: string; firstName: string }) {
+export function LearnerOverview({ overview, studentId, firstName }: { firstName: string; overview: Overview; studentId: string; }) {
   if (!overview.latest) {
     return (
       <Empty className="border">
@@ -121,7 +122,7 @@ export function LearnerOverview({ overview, studentId, firstName }: { overview: 
     <OverviewLayout>
       <Stats overview={overview} />
       <HelpAndChart>
-        <NeedsHelp overview={overview} studentId={studentId} firstName={firstName} />
+        <NeedsHelp firstName={firstName} overview={overview} studentId={studentId} />
         <ScoresChart history={overview.history} />
       </HelpAndChart>
     </OverviewLayout>

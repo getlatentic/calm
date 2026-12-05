@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
 import type { ContentBlock } from "@calm/react";
+
+import { describe, expect, it } from "vitest";
 
 import type { AgentNote } from "@/shared/lib/attention/noteLesson";
 

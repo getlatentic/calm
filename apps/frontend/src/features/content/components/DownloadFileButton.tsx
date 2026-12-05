@@ -16,15 +16,15 @@ export function DownloadFileButton({ contentId }: { contentId: string }) {
   return (
     <>
       <Button
+        disabled={download.isPending}
         size="sm"
         variant="outline"
-        disabled={download.isPending}
         onClick={() => download.mutate()}
       >
         {label}
       </Button>
       {download.isError && (
-        <span role="alert" className="text-xs text-destructive">
+        <span className="text-xs text-destructive" role="alert">
           The file could not be prepared. Try again.
         </span>
       )}

@@ -1,4 +1,5 @@
 import type { InvestigationResultsRollup } from "./experiments";
+
 import { type LoadedView, resolveLoaded } from "./loadedView";
 
 /** A study with no experiments has no results to roll up, so it reads as missing. */

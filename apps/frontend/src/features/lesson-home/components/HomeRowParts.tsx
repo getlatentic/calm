@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
 import { cn } from "@/shared/lib/utils";
+import { Link } from "@/shared/router";
 
 const ROW =
   "flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 first:border-t-0";
@@ -12,10 +12,10 @@ export function HomeRowItem({ children }: { children: ReactNode }) {
 }
 
 /** A line that is itself a link to the thing it names. */
-export function HomeRowLink({ href, children }: { href: string; children: ReactNode }) {
+export function HomeRowLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
     <li>
-      <Link href={href} className={cn(ROW, "hover:bg-muted")}>
+      <Link className={cn(ROW, "hover:bg-muted")} href={href}>
         {children}
       </Link>
     </li>
@@ -28,9 +28,9 @@ export function HomeRowText({
   detail,
   muted = false,
 }: {
-  title: string;
   detail?: string;
   muted?: boolean;
+  title: string;
 }) {
   const tone = muted ? "text-muted-foreground/70" : "font-semibold text-foreground";
   return (
@@ -47,11 +47,11 @@ export function HomeRowActions({ children }: { children: ReactNode }) {
 }
 
 /** The quiet second way to do what the line's button does. */
-export function AlternativeLink({ href, children }: { href: string; children: string }) {
+export function AlternativeLink({ href, children }: { children: string; href: string; }) {
   return (
     <Link
-      href={href}
       className="whitespace-nowrap text-xs text-muted-foreground underline hover:text-foreground"
+      href={href}
     >
       {children}
     </Link>

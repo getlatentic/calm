@@ -25,6 +25,6 @@ export function materialsOf(
 
 /** The label of a content type, or the type itself while the types are unknown. */
 export const typeLabeller =
-  (types: readonly { type: string; label: string }[] | undefined) =>
+  (types: readonly { label: string; type: string; }[] | undefined) =>
   (type: string): string =>
     types?.find((info) => info.type === type)?.label ?? type;

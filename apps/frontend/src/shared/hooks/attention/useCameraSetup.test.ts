@@ -1,11 +1,12 @@
+import type { Session } from "@calm/attention";
+
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import type { Session } from "@calm/attention";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useCameraSetup } from "./useCameraSetup";
 
-const camera = vi.hoisted(() => ({ made: 0, stopped: 0, fail: false, release: null as null | (() => void) }));
+const camera = vi.hoisted(() => ({ made: 0, stopped: 0, fail: false, release: null as (() => void) | null }));
 vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
   CameraError: function CameraError() {},
   WebGazerSensor: function WebGazerSensor() {

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import type { LessonPreviewFilters } from "@/features/lesson-preview/api";
+
 import { LESSON_PREVIEW_COLUMNS } from "@/features/lesson-preview/lessonPreviewColumns";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
@@ -38,12 +39,12 @@ export function TeacherLessonPreviewListRoute() {
 
   return (
     <ListPage
-      header={<PageHeader title="Lesson previews" lede="Open a lesson's compiled pack, its review or its assessment." />}
+      header={<PageHeader lede="Open a lesson's compiled pack, its review or its assessment." title="Lesson previews" />}
       toolbar={FILTERS.map((filter) => (
         <FilterSelect key={filter.key} filter={filter} filters={list.filters} onChange={list.changeFilter} />
       ))}
     >
-      <DataTable label="Lesson previews" columns={LESSON_PREVIEW_COLUMNS} view={list.view} getRowId={(lesson) => lesson.version_id} />
+      <DataTable columns={LESSON_PREVIEW_COLUMNS} getRowId={(lesson) => lesson.version_id} label="Lesson previews" view={list.view} />
       <DataTablePager page={list.page} pageSize={PAGE_SIZE} total={list.total} onPage={list.setPage} />
     </ListPage>
   );

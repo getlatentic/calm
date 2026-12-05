@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REFUSED, createButtonLabel, failureOf, isStopped, materialWork, optionsToggleLabel, sourcesHint } from "./createMaterialView";
+import { createButtonLabel, failureOf, isStopped, materialWork, optionsToggleLabel, REFUSED, sourcesHint } from "./createMaterialView";
 
 describe("failureOf and isStopped", () => {
   it("uses the server's reason, else the refusal, else nothing", () => {

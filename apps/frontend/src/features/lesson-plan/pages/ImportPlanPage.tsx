@@ -12,11 +12,11 @@ export function ImportPlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
       <BackLink href={makePlanPath(lessonPeriodId)} size="xs">
         ‹ Make the lesson plan
       </BackLink>
-      <PageTitle title="Import a plan document" subtitle="Paste your plan or upload a file." />
+      <PageTitle subtitle="Paste your plan or upload a file." title="Import a plan document" />
       <ImportFromDocument
+        cancelHref={makePlanPath(lessonPeriodId)}
         sessionId={lessonPeriodId}
         onImported={(plan) => router.push(planPath(plan.plan_version_id))}
-        cancelHref={makePlanPath(lessonPeriodId)}
       />
     </NarrowPage>
   );

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent } from "@/shared/components/ui/card";
 
-import { ExperimentSummary, experimentSubtitle, experimentTitle } from "../lib/experiments";
+import { experimentSubtitle, ExperimentSummary, experimentTitle } from "../lib/experiments";
 import { StatusPill } from "./Chip";
 import { Eyebrow } from "./ExperimentText";
 
 type ExperimentDetailSummaryProps = {
-  experiment: ExperimentSummary;
   executionCount: number;
+  experiment: ExperimentSummary;
 };
 
 function ReadinessPill({ label, ready }: { label: string; ready: boolean }) {
@@ -21,7 +21,7 @@ function ReadinessPill({ label, ready }: { label: string; ready: boolean }) {
   );
 }
 
-function SummaryStat({ label, value }: { label: string; value: string | number }) {
+function SummaryStat({ label, value }: { label: string; value: number | string }) {
   return (
     <Card>
       <CardContent className="space-y-1">
@@ -32,7 +32,7 @@ function SummaryStat({ label, value }: { label: string; value: string | number }
   );
 }
 
-function SummaryHeader({ experiment, children }: { experiment: ExperimentSummary; children: ReactNode }) {
+function SummaryHeader({ experiment, children }: { children: ReactNode; experiment: ExperimentSummary; }) {
   const subtitle = experimentSubtitle(experiment) || experiment.workspace_name;
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">

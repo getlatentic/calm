@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ViewComment } from "@/features/mcp-app/viewMessage";
 
 import type { Material } from "./attachments";
+
 import { commentAsMessage } from "./pickedVersion";
 
 const deck: Material = {

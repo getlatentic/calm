@@ -1,21 +1,21 @@
 import type { ReactElement } from "react";
+
 import Markdown, { type Options } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
 import { splitFigures, type TextPart } from "../figures/figures";
-import { assertNever } from "../lib/assertNever";
-import { tidyMathMarkdown } from "./mathMarkdown";
-import { resolveRichPart } from "./richPartView";
-
-import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
 import { TextbookImage } from "../figures/TextbookImage";
 import { TikzFigure } from "../figures/TikzFigure";
+import { assertNever } from "../lib/assertNever";
+import { tidyMathMarkdown } from "./mathMarkdown";
+import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
+import { resolveRichPart } from "./richPartView";
 
 const MARKDOWN_COMPONENTS = {
-  img: ({ src, alt }: { src?: string | Blob; alt?: string }) =>
-    typeof src === "string" ? <TextbookImage src={src} alt={alt} /> : null,
+  img: ({ src, alt }: { alt?: string; src?: Blob | string; }) =>
+    typeof src === "string" ? <TextbookImage alt={alt} src={src} /> : null,
 };
 
 function RichPart({
@@ -26,16 +26,16 @@ function RichPart({
   part: TextPart;
   prepare: (markdown: string) => string;
   remarkPlugins: Options["remarkPlugins"];
-}): ReactElement | null {
+}): null | ReactElement {
   const view = resolveRichPart(part);
   switch (view.kind) {
-    case "figure":
-      return <TikzFigure source={view.source} />;
     case "blank":
       return null;
+    case "figure":
+      return <TikzFigure source={view.source} />;
     case "markdown":
       return (
-        <Markdown remarkPlugins={remarkPlugins} rehypePlugins={mathRehypePlugins} components={MARKDOWN_COMPONENTS}>
+        <Markdown components={MARKDOWN_COMPONENTS} rehypePlugins={mathRehypePlugins} remarkPlugins={remarkPlugins}>
           {tidyMathMarkdown(prepare(view.text))}
         </Markdown>
       );
@@ -56,10 +56,10 @@ export function RichText({
   tables = false,
   breaks = true,
 }: {
-  text: string;
+  breaks?: boolean;
   prepare?: (markdown: string) => string;
   tables?: boolean;
-  breaks?: boolean;
+  text: string;
 }) {
   const remarkPlugins = [
     ...(tables ? [remarkGfm] : []),

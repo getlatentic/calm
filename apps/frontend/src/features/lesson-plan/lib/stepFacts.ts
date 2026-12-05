@@ -1,20 +1,20 @@
 import type { ContentBlock, LessonStepStructured } from "@calm/react";
 
 export type StepFacts = {
-  minutes: number | null | undefined;
-  /** What the teacher does, in the order the step runs. */
-  teacher: string[];
-  /** What the students do, in the order the step runs. */
-  students: string[];
-  hasTeacher: boolean;
-  hasStudents: boolean;
-  hasActivities: boolean;
-  /** The step's own text, trimmed; empty when it has none. */
-  narrative: string;
-  hasNarrative: boolean;
   blocks: ContentBlock[];
+  hasActivities: boolean;
   hasBlocks: boolean;
   hasContent: boolean;
+  hasNarrative: boolean;
+  hasStudents: boolean;
+  hasTeacher: boolean;
+  minutes: null | number | undefined;
+  /** The step's own text, trimmed; empty when it has none. */
+  narrative: string;
+  /** What the students do, in the order the step runs. */
+  students: string[];
+  /** What the teacher does, in the order the step runs. */
+  teacher: string[];
 };
 
 /** What a step holds, split the way the NERDC form prints it: teacher and student columns, then content. */
@@ -42,5 +42,5 @@ export function stepFactsOf(step: LessonStepStructured): StepFacts {
 }
 
 /** A block's key: its id, or its position when it has none. */
-export const blockKeyOf = (block: { id?: string | null }, at: number): string =>
+export const blockKeyOf = (block: { id?: null | string }, at: number): string =>
   block.id || `block-${at}`;

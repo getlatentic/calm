@@ -28,7 +28,7 @@ export function settingsGroups(workspaces: WorkspaceSummary[]): SettingsGroup[] 
 }
 
 /** The link that is open: the longest whose page the path is, or is under. */
-export function openLink(groups: SettingsGroup[], pathname: string): string | null {
+export function openLink(groups: SettingsGroup[], pathname: string): null | string {
   const hrefs = groups.flatMap((group) => group.links.map((link) => link.href));
   return hrefs.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0] ?? null;
 }

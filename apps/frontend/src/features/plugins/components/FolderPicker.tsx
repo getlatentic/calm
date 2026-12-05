@@ -2,8 +2,9 @@ import { type ChangeEvent, type InputHTMLAttributes, useRef } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 
-import { filesOfFolder } from "../lib/folderFiles";
 import type { PluginFiles } from "../types";
+
+import { filesOfFolder } from "../lib/folderFiles";
 
 /** React's input types do not know the folder-picking attribute. */
 const folderAttributes = {
@@ -13,16 +14,16 @@ const folderAttributes = {
 const BUTTON_LOOK = { type: "button", size: "sm" } as const;
 
 type Props = {
-  label: string;
-  variant?: "default" | "outline";
   busy?: boolean;
   /** Why the picker is unavailable; it is disabled while this is set. */
   frozenReason?: string;
+  label: string;
   /** What happens with the picked folder's files; a folder that cannot be read is a problem. */
   onPick: {
     files: (files: PluginFiles) => void;
     problem: (problem: string) => void;
   };
+  variant?: "default" | "outline";
 };
 
 /** A button that opens the folder picker and hands on the folder's text files. */
@@ -58,10 +59,10 @@ export function FolderPicker({
     <>
       <input
         ref={input}
-        type="file"
-        multiple
         hidden
+        multiple
         data-testid="plugin-folder-input"
+        type="file"
         {...folderAttributes}
         onChange={handleChange}
       />

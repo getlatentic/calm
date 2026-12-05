@@ -1,24 +1,23 @@
-import { Section } from "@/shared/components/ui/Section";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-
+import { ErrorNote } from "@/features/evaluation/components/Notice";
 import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Section } from "@/shared/components/ui/Section";
+import { Table, TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
+import { assertNever } from "@/shared/lib/assertNever";
+import { sortedUnique } from "@/shared/lib/sortedText";
+
+import type { StudyInstrument, StudyWideResults as StudyWideData } from "./types";
 
 import { objectiveSeries } from "./chartData";
 import { formatMeanOrDash } from "./chartLayout";
+import { ChartPair } from "./ChartPair";
 import { FavourableChart, SpreadChart } from "./ProportionCharts";
 import { FavourableShares, Part2Choices } from "./ProportionTables";
-import { ObjectiveLinesChart, Part1Chart, Part2Chart } from "./StudyResultsCharts";
-import { ErrorNote } from "@/features/evaluation/components/Notice";
-
-import { ColumnHeads } from "./ResultTable";
-import type { StudyInstrument, StudyWideResults as StudyWideData } from "./types";
-import { ChartPair } from "./ChartPair";
 import { resolveResultsView } from "./resultsView";
-import { assertNever } from "@/shared/lib/assertNever";
-import { sortedUnique } from "@/shared/lib/sortedText";
+import { ColumnHeads } from "./ResultTable";
+import { ObjectiveLinesChart, Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { useStudyInstrument, useStudyWideResults } from "./useStudyRatings";
-import { Table, TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
-import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 /** Each objective's means by condition, the numbers behind the objective chart. */
 function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries> }) {
@@ -30,7 +29,7 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3 overflow-x-auto">
         <Table>
-          <ColumnHeads label="Objective" columns={conditions} labelWidth="w-1/2" />
+          <ColumnHeads columns={conditions} label="Objective" labelWidth="w-1/2" />
           <TableBody>
             {series.map((each) => (
               <TableRow key={each.key}>
@@ -54,45 +53,45 @@ function StudyResultSections({
   results,
   instrument,
 }: {
-  results: StudyWideData;
   instrument: StudyInstrument;
+  results: StudyWideData;
 }) {
   const series = objectiveSeries(results.objectives);
   const showPart2 = results.part_2.length > 0;
   return (
     <>
       <Section
-        title="Class revision notes"
         aside="Every lesson, rater and draw pooled; descriptive only"
+        title="Class revision notes"
       >
         <ChartPair>
-          <FigureCard title="Mean score by criterion and condition" filename="study-part1-pooled">
-            <Part1Chart results={results} criteria={instrument.part_1} />
+          <FigureCard filename="study-part1-pooled" title="Mean score by criterion and condition">
+            <Part1Chart criteria={instrument.part_1} results={results} />
           </FigureCard>
           <FigureCard
-            title="Each objective across the conditions"
             filename="study-part1-objectives"
+            title="Each objective across the conditions"
           >
             <ObjectiveLinesChart series={series} />
           </FigureCard>
         </ChartPair>
         <ChartPair>
-          <FigureCard title="Share scored 4 or 5" filename="study-part1-favourable">
-            <FavourableChart results={results} criteria={instrument.part_1} />
+          <FigureCard filename="study-part1-favourable" title="Share scored 4 or 5">
+            <FavourableChart criteria={instrument.part_1} results={results} />
           </FigureCard>
-          <FigureCard title="How the scores spread" filename="study-part1-spread">
+          <FigureCard filename="study-part1-spread" title="How the scores spread">
             <SpreadChart results={results} />
           </FigureCard>
         </ChartPair>
-        <FavourableShares results={results} criteria={instrument.part_1} />
+        <FavourableShares criteria={instrument.part_1} results={results} />
         <ObjectiveTable series={series} />
       </Section>
       {showPart2 && (
-        <Section title="Learner revision notes" aside="Every compared learner pooled">
-          <FigureCard title="Which note raters preferred" filename="study-part2-pooled">
-            <Part2Chart results={results} criteria={instrument.part_2} />
+        <Section aside="Every compared learner pooled" title="Learner revision notes">
+          <FigureCard filename="study-part2-pooled" title="Which note raters preferred">
+            <Part2Chart criteria={instrument.part_2} results={results} />
           </FigureCard>
-          <Part2Choices results={results} criteria={instrument.part_2} />
+          <Part2Choices criteria={instrument.part_2} results={results} />
         </Section>
       )}
     </>
@@ -118,7 +117,7 @@ export function StudyWideResults({ investigationId }: { investigationId: string 
     case "loading":
       return <TableSkeleton label="Loading the study's results" />;
     case "ready":
-      return <StudyResultSections results={view.results} instrument={view.instrument} />;
+      return <StudyResultSections instrument={view.instrument} results={view.results} />;
     default:
       return assertNever(view);
   }

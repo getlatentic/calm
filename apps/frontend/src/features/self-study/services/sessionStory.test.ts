@@ -1,4 +1,5 @@
 import type { AnySessionEvent, LessonManifest } from "@calm/attention";
+
 import { describe, expect, it } from "vitest";
 
 import { clock, sessionStory } from "./sessionStory";

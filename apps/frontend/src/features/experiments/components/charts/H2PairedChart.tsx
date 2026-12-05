@@ -22,7 +22,7 @@ export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
       </p>
     );
   }
-  const stages: Record<string, string | number>[] = [
+  const stages: Record<string, number | string>[] = [
     { stage: "P0 base" },
     { stage: "P1 personalised" },
   ];
@@ -33,20 +33,20 @@ export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
   });
 
   return (
-    <ResponsiveContainer width="100%" height={260}>
+    <ResponsiveContainer height={260} width="100%">
       <LineChart data={stages} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
         <CartesianGrid stroke={CHART.line} vertical={false} />
-        <XAxis dataKey="stage" stroke={CHART.muted} fontSize={12} />
-        <YAxis domain={[1, 5]} stroke={CHART.muted} fontSize={12} />
+        <XAxis dataKey="stage" fontSize={12} stroke={CHART.muted} />
+        <YAxis domain={[1, 5]} fontSize={12} stroke={CHART.muted} />
         <Tooltip formatter={formatTooltipValue} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
         {usable.map((_pair, index) => (
           <Line
             key={index}
             dataKey={learnerSeriesKey(index)}
+            dot={{ r: 3 }}
             stroke={seriesColor(index)}
             strokeWidth={2}
-            dot={{ r: 3 }}
           />
         ))}
       </LineChart>

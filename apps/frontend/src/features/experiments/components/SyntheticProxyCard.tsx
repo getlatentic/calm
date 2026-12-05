@@ -4,7 +4,7 @@ import { SyntheticRatingsSummary } from "../lib/experiments";
 import { Chip } from "./Chip";
 import { Emphasis, SmallNote } from "./ExperimentText";
 
-const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
+const fmt = (value: null | number) => (value === null ? "—" : value.toFixed(2));
 
 function ProxyPanel({ children }: { children: ReactNode }) {
   return (
@@ -36,7 +36,7 @@ function ProxyMean({ synthetic }: { synthetic: SyntheticRatingsSummary }) {
   );
 }
 
-function ConditionMeans({ conditions }: { conditions: [string, number | null][] }) {
+function ConditionMeans({ conditions }: { conditions: [string, null | number][] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {conditions.map(([code, mean]) => (

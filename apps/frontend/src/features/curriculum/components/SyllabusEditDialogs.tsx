@@ -1,4 +1,5 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useState } from "react";
+
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -9,13 +10,14 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+
 import { useSyllabusMutations } from "../hooks/useSyllabusMutations";
 import {
+  type DayFields,
+  type DayForm,
   daySubmission,
   initialDayFields,
   parseDayNumber,
-  type DayFields,
-  type DayForm,
 } from "../lib/daySubmission";
 
 function FormFields({ children }: { children: ReactNode }) {
@@ -43,10 +45,10 @@ const TEXT_FIELD = { type: "text", autoFocus: true } as const;
 const REQUIRED_TEXT_FIELD = { ...TEXT_FIELD, required: true } as const;
 
 type EditWeekModalProps = {
+  currentTopic: string;
   isOpen: boolean;
   onClose: () => void;
   weekId: string;
-  currentTopic: string;
 }
 
 // Inner component that resets state when key changes
@@ -56,10 +58,10 @@ const EditWeekModalContent = ({
   updateWeek,
   onClose,
 }: {
-  weekId: string;
   currentTopic: string;
-  updateWeek: ReturnType<typeof useSyllabusMutations>["updateWeek"];
   onClose: () => void;
+  updateWeek: ReturnType<typeof useSyllabusMutations>["updateWeek"];
+  weekId: string;
 }) => {
   const [topic, setTopic] = useState(currentTopic);
   const submit = (e: FormEvent) => {
@@ -74,9 +76,9 @@ const EditWeekModalContent = ({
           <Label htmlFor="edit-week-topic">Topic</Label>
           <Input
             id="edit-week-topic"
+            placeholder="e.g. Introduction to Algebra"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="e.g. Introduction to Algebra"
             {...TEXT_FIELD}
           />
         </FieldGroup>
@@ -102,9 +104,9 @@ export const EditWeekModal = ({
         </DialogHeader>
         <EditWeekModalContent
           key={`${weekId}-${currentTopic}`}
-          weekId={weekId}
           currentTopic={currentTopic}
           updateWeek={updateWeek}
+          weekId={weekId}
           onClose={onClose}
         />
         <DialogFooter>
@@ -112,9 +114,9 @@ export const EditWeekModal = ({
             Cancel
           </Button>
           <Button
+            disabled={updateWeek.isPending}
             form="edit-week-form"
             type="submit"
-            disabled={updateWeek.isPending}
           >
             {label}
           </Button>
@@ -138,9 +140,9 @@ function DayFieldGroups({ fields, onChange }: { fields: DayFields; onChange: (ne
         <Label htmlFor="edit-day-subtopic">Subtopic ID</Label>
         <Input
           id="edit-day-subtopic"
+          placeholder="e.g. jss1-math-fractions-equivalent-fractions"
           value={fields.subtopicId}
           onChange={(e) => onChange({ ...fields, subtopicId: e.target.value })}
-          placeholder="e.g. jss1-math-fractions-equivalent-fractions"
           {...REQUIRED_TEXT_FIELD}
         />
       </FieldGroup>
@@ -148,11 +150,11 @@ function DayFieldGroups({ fields, onChange }: { fields: DayFields; onChange: (ne
       <FieldGroup>
         <Label htmlFor="edit-day-sequence">Sequence Number</Label>
         <Input
+          className="w-24"
           id="edit-day-sequence"
           type="number"
           value={fields.dayNumber}
           onChange={(e: ChangeEvent<HTMLInputElement>) => onChange({ ...fields, dayNumber: parseDayNumber(e.target.value) })}
-          className="w-24"
         />
         <p className="text-xs text-muted-foreground">
           Used for ordering within the week.
@@ -220,7 +222,7 @@ export const EditDayModal = ({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button form="edit-day-form" type="submit" disabled={isPending}>
+          <Button disabled={isPending} form="edit-day-form" type="submit">
             {label}
           </Button>
         </DialogFooter>

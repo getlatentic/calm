@@ -2,8 +2,8 @@ import type { EvaluationReferenceSheet, H1PacketDetail } from "../types";
 
 export type H1IntroView = {
   laneLabel: string;
-  lessonTitle: string;
   lessonMeta: string;
+  lessonTitle: string;
 };
 
 export function h1IntroView(detail: H1PacketDetail): H1IntroView {

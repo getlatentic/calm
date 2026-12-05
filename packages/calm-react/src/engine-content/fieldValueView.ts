@@ -4,11 +4,11 @@ export type Row = Record<string, unknown>;
 
 /** How one field's value is drawn: as a group of fields, a list of items, a bullet list, yes or no, or text. */
 export type FieldValueView =
+  | { entries: string[]; kind: "bullets"; }
   | { kind: "group"; row: Row }
   | { kind: "items"; rows: Row[] }
-  | { kind: "bullets"; entries: string[] }
-  | { kind: "yesNo"; yes: boolean }
-  | { kind: "text"; text: string };
+  | { kind: "text"; text: string }
+  | { kind: "yesNo"; yes: boolean };
 
 export const yesNoText = (yes: boolean): string => (yes ? "Yes" : "No");
 

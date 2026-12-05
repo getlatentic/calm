@@ -1,4 +1,5 @@
 import { assertNever } from "@/shared/lib/assertNever";
+
 import { LoadedPlan } from "../components/LoadedPlan";
 import {
   PlanLoadFailed,
@@ -30,7 +31,7 @@ export function PlanPage({ planId }: { planId: string }) {
       return <PlanMissing />;
     case "ready":
       return (
-        <LoadedPlan planId={planId} plan={load.plan} generator={generator} />
+        <LoadedPlan generator={generator} plan={load.plan} planId={planId} />
       );
     default:
       return assertNever(load);

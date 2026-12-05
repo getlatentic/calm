@@ -43,7 +43,7 @@ export const listGenerationStatuses = (
 /** List per-student packs awaiting teacher approval (optionally scoped to a lesson). */
 export const listPendingPacks = (
   planVersionId?: string,
-  status: "pending" | "approved" = "pending",
+  status: "approved" | "pending" = "pending",
 ): Promise<PackArtefact[]> => {
   const params = new URLSearchParams();
   if (planVersionId) params.set("plan_version_id", planVersionId);
@@ -66,7 +66,7 @@ export const getPackArtefact = (artefactId: string): Promise<PackArtefact> =>
  */
 export const approvePack = (
   artefactId: string,
-  expectedVersion?: number | null,
+  expectedVersion?: null | number,
 ): Promise<PackArtefact> =>
   apiFetch<PackArtefact>(
     `${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`,

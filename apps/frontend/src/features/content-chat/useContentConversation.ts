@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
 
-import { listChats, type ChatHighlight } from "./chatApi";
+import { type ChatHighlight, listChats } from "./chatApi";
 import { chosenChatId } from "./chatSelection";
 import { useChatTranscript } from "./useChatTranscript";
 import { useContentChats, useSendMessage, useStartChat, useStopChat } from "./useContentChats";
@@ -22,8 +22,8 @@ function useViewComments(contentId: string, take: (comment: ViewComment) => void
 }
 
 /** A comment sent before the chat was on screen, delivered once, when it is. */
-function useHeldComment(heldComment: ViewComment | null, take: (comment: ViewComment) => void) {
-  const delivered = useRef<ViewComment | null>(null);
+function useHeldComment(heldComment: null | ViewComment, take: (comment: ViewComment) => void) {
+  const delivered = useRef<null | ViewComment>(null);
   const takeHeld = useEffectEvent(take);
   useEffect(() => {
     if (!heldComment || delivered.current === heldComment) return;
@@ -34,12 +34,12 @@ function useHeldComment(heldComment: ViewComment | null, take: (comment: ViewCom
 
 type ConversationInputs = {
   contentId: string;
-  open: boolean;
+  heldComment: null | ViewComment;
   highlight: ChatHighlight | null;
+  onHeldCommentTaken?: () => void;
   onSent: (pointed: ChatHighlight | null) => void;
   onWorkingChange?: (working: boolean) => void;
-  heldComment: ViewComment | null;
-  onHeldCommentTaken?: () => void;
+  open: boolean;
 };
 
 /** Tells the page when the agent starts or stops work on a message. */
@@ -50,10 +50,10 @@ function useWorkingChange(working: boolean, onWorkingChange: ((working: boolean)
 }
 
 type Delivery = {
+  chosen: null | string;
   contentId: string;
-  chosen: string | null;
-  setChosen: (chatId: string) => void;
   queue: { addQueued: (text: string) => void; dropQueued: (text: string) => void };
+  setChosen: (chatId: string) => void;
 };
 
 /** How a message gets to the chat that is open, or to a new one when the content has none. */
@@ -62,14 +62,18 @@ function useDelivery({ contentId, chosen, setChosen, queue }: Delivery) {
   const start = useStartChat(contentId);
   const send = useSendMessage(contentId);
 
-  const deliver = async (message: string, pointed: ChatHighlight | null, baseVersion: number | null = null) => {
+  const deliver = async (message: string, pointed: ChatHighlight | null, baseVersion: null | number = null) => {
     queue.addQueued(message);
     try {
       const known = await queryClient.ensureQueryData({
         queryKey: ["contentChats", contentId],
         queryFn: () => listChats(contentId),
       });
-      const target = chosenChatId(chosen, known) ?? (await start.mutateAsync(undefined)).chat_id;
+      let target = chosenChatId(chosen, known);
+      if (target === null) {
+        const started = await start.mutateAsync(undefined);
+        target = started.chat_id;
+      }
       setChosen(target);
       await send.mutateAsync({ chatId: target, text: message, highlight: pointed, baseVersion });
     } catch (error) {
@@ -82,8 +86,8 @@ function useDelivery({ contentId, chosen, setChosen, queue }: Delivery) {
 }
 
 type Composer = {
-  highlight: ChatHighlight | null;
   deliver: (message: string, pointed: ChatHighlight | null) => Promise<void>;
+  highlight: ChatHighlight | null;
   onSent: (pointed: ChatHighlight | null) => void;
 };
 
@@ -126,7 +130,7 @@ export function useContentConversation({
 }: ConversationInputs) {
   const chats = useContentChats(contentId, open);
   const stop = useStopChat(contentId);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<null | string>(null);
   const list = chats.data ?? [];
   const chatId = chosenChatId(chosen, list);
   const { transcript, queued, addQueued, dropQueued, clearQueued } = useChatTranscript(contentId, open ? chatId : null);

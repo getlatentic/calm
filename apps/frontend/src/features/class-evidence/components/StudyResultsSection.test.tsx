@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
@@ -36,14 +36,13 @@ vi.mock("../hooks/useStudyResults", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   state.mutate.mockReset();
   state.error = null;
   state.results = { data: { imported: false, learners: [] }, isLoading: false };
 });
 
 it("imports the chosen evaluation lesson", async () => {
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} lesson={{ title: "Algebra", week: 9 }} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lesson={{ title: "Algebra", week: 9 }} lessonPeriodId="P-1" />);
 
   expect(screen.getByText("Algebra")).toBeTruthy();
   await pickOption(
@@ -59,7 +58,7 @@ it("imports the chosen evaluation lesson", async () => {
 
 it("offers nothing until the plan is approved", () => {
   const { container } = render(
-    <StudyResultsSection lessonPeriodId="P-1" planApproved={false} classLearners={[]} />,
+    <StudyResultsSection classLearners={[]} lessonPeriodId="P-1" planApproved={false} />,
   );
 
   expect(container.textContent).toBe("");
@@ -67,7 +66,7 @@ it("offers nothing until the plan is approved", () => {
 
 it("says why an import was refused", () => {
   state.error = new Error('{"detail":"the_plan_lacks_the_objectives:O-1"}');
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lessonPeriodId="P-1" />);
 
   expect(screen.getByRole("alert").textContent).toContain(
     "does not cover the objectives",
@@ -95,7 +94,7 @@ it("lists each imported learner with their band and misconceptions", () => {
       ],
     },
   };
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lessonPeriodId="P-1" />);
   fireEvent.click(screen.getByRole("button", { name: /Show their marks/ }));
 
   expect(screen.getByText("Needs more practice")).toBeTruthy();
@@ -120,9 +119,9 @@ it("offers the learners who have not answered a study learner's marks each", () 
   };
   render(
     <StudyResultsSection
-      lessonPeriodId="P-1"
       planApproved
       classLearners={[{ student_id: "S1", full_name: "Student One", answered: false }]}
+      lessonPeriodId="P-1"
     />,
   );
 
@@ -141,12 +140,12 @@ it("keeps the imported marks collapsed, with how many learners they cover", () =
       ],
     },
   };
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection planApproved classLearners={[]} lessonPeriodId="P-1" />);
 
   const trigger = screen.getByRole("button", { name: /Imported from the evaluation · 1 learner/ });
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   // Closed, it stays in the page, hidden until found.
-  expect(screen.getByText("student-01").closest("[hidden]")).not.toBeNull();
+  expect(screen.getByText("student-01").matches("[hidden], [hidden] *")).toBe(true);
   fireEvent.click(trigger);
-  expect(screen.getByText("student-01").closest("[hidden]")).toBeNull();
+  expect(screen.getByText("student-01").matches("[hidden], [hidden] *")).toBe(false);
 });

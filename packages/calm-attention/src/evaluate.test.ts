@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, observationsOf, MIN_PER_CLASS, type LabelledObservation } from "./evaluate";
+
 import type { AnySessionEvent, GazeFeatures } from "./events";
+
+import { evaluate, type LabelledObservation, MIN_PER_CLASS, observationsOf } from "./evaluate";
 import { seeded } from "./random";
 
 const window = (outside: number, headTurn: number, faceProportion = 1): GazeFeatures => ({

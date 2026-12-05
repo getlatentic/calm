@@ -2,6 +2,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Row } from "@/shared/components/ui/Layout";
 
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
+
 import { planSubtitle } from "../lib/planSummary";
 import { PlanMenu, type PlanMenuItem } from "./PlanMenu";
 import { TitleBar } from "./PlanParts";
@@ -12,18 +13,16 @@ export function PlanHeader({
   menu,
   onEdit,
 }: {
-  sessionPlan: PlanGenerationResponse["session_plan"];
   menu: PlanMenuItem[];
   /** Offered only while the plan can still be edited by hand. */
   onEdit?: () => void;
+  sessionPlan: PlanGenerationResponse["session_plan"];
 }) {
   const title = sessionPlan.subtopic ?? sessionPlan.topic ?? "Lesson plan";
   return (
     <TitleBar
-      title={title}
-      subtitle={planSubtitle(sessionPlan)}
       aside={
-        <Row gap={2} className="shrink-0">
+        <Row className="shrink-0" gap={2}>
           {onEdit && (
             <Button size="sm" variant="secondary" onClick={onEdit}>
               Edit
@@ -32,6 +31,8 @@ export function PlanHeader({
           <PlanMenu items={menu} />
         </Row>
       }
+      subtitle={planSubtitle(sessionPlan)}
+      title={title}
     />
   );
 }

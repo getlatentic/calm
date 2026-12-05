@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { askView, type AskOutcome } from "./askView";
+import { type AskOutcome, askView } from "./askView";
 
 const view = (outcome: AskOutcome, text = "") => askView(outcome, text, "hint");
 

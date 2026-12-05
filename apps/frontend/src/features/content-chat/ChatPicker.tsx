@@ -13,14 +13,14 @@ const TAB_COLOUR = {
 const startedByTitle = (chat: Chat): string | undefined =>
   chat.created_by ? `Started by ${chat.created_by}` : undefined;
 
-function ChatTab({ chat, selected, onSelect }: { chat: Chat; selected: string | null; onSelect: (chatId: string) => void }) {
+function ChatTab({ chat, selected, onSelect }: { chat: Chat; onSelect: (chatId: string) => void; selected: null | string; }) {
   const isSelected = chat.chat_id === selected;
   const colour = TAB_COLOUR[isSelected ? "selected" : "other"];
   const className = `h-auto rounded-none px-2.5 py-1 text-xs font-normal ${colour}`;
   const startedBy = startedByTitle(chat);
   const isWorking = chat.working;
   return (
-    <Button variant="outline" size="sm" onClick={() => onSelect(chat.chat_id)} title={startedBy} className={className}>
+    <Button className={className} size="sm" title={startedBy} variant="outline" onClick={() => onSelect(chat.chat_id)}>
       {chatName(chat)}
       {isWorking && <span className="ml-1.5 animate-pulse text-primary">●</span>}
     </Button>
@@ -39,9 +39,9 @@ export function ChatPicker({
   starting,
 }: {
   chats: readonly Chat[];
-  selected: string | null;
   onSelect: (chatId: string) => void;
   onStart: () => void;
+  selected: null | string;
   starting: boolean;
 }) {
   const hasChoice = chats.length > 1;
@@ -52,11 +52,11 @@ export function ChatPicker({
           <ChatTab key={chat.chat_id} chat={chat} selected={selected} onSelect={onSelect} />
         ))}
       <Button
-        variant="ghost"
-        size="xs"
-        onClick={onStart}
-        disabled={starting}
         className="ml-auto font-normal text-muted-foreground"
+        disabled={starting}
+        size="xs"
+        variant="ghost"
+        onClick={onStart}
       >
         New chat
       </Button>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { LessonLearnerEvidencePage } from "./LessonLearnerEvidencePage";
 
@@ -18,7 +18,6 @@ vi.mock("../hooks/useStudyResults", () => ({
   useLearnerAnswers: () => ({ data: { source: "none", answers: [] }, isLoading: false, isError: false }),
 }));
 
-afterEach(cleanup);
 
 const open = () =>
   render(

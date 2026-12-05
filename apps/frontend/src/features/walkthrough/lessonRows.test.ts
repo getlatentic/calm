@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { lessonRows } from "./lessonRows";
 import type { LessonDesign } from "./studyData";
+
+import { lessonRows } from "./lessonRows";
 
 const lesson = (over: Partial<LessonDesign>): LessonDesign =>
   ({

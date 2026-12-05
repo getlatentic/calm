@@ -1,12 +1,12 @@
 import type { ExperimentDetail } from "./experiments";
 
-type LifecycleStage = "setup" | "execute" | "evaluate" | "report";
+type LifecycleStage = "evaluate" | "execute" | "report" | "setup";
 
 export type Tab = {
-  slug: string;
-  label: string;
   /** Long-form rater-/teacher-friendly hint shown in the tab's hover tooltip. */
   hint: string;
+  label: string;
+  slug: string;
   /** Which lifecycle stage the tab belongs to — small tag rendered under the label. */
   stage: LifecycleStage;
 };
@@ -67,7 +67,7 @@ const TABS: readonly Tab[] = [
 export const END_STUDY_ALLOWED_SLUGS: ReadonlySet<string> = new Set(["", "/results"]);
 
 /** What an ended experiment can still be opened for: nothing runs, so no Test or Live. */
-const ENDED_TAB_LABEL: Record<string, string | null> = {
+const ENDED_TAB_LABEL: Record<string, null | string> = {
   "/h1": "H1",
   "/h2": "H2",
   "/run": null,
@@ -115,8 +115,8 @@ export function lifecycleIndex(experiment: ExperimentDetail | undefined): number
 
 
 /** The tab that owns the path: the most specific match, or null for a preview sub-route. */
-export function activeTabSlug(tabs: readonly Tab[], base: string, pathname: string): string | null {
-  return tabs.reduce<string | null>((best, tab) => {
+export function activeTabSlug(tabs: readonly Tab[], base: string, pathname: string): null | string {
+  return tabs.reduce<null | string>((best, tab) => {
     const href = base + tab.slug;
     const match = tab.slug === "" ? pathname === base : pathname.startsWith(href);
     if (!match) return best;

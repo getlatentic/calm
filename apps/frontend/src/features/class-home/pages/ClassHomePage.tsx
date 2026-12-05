@@ -16,7 +16,7 @@ export function ClassHomePage() {
   const home = useClassHome();
   const scope = useRef<HTMLDivElement>(null);
   const leave = useHomeExit(scope);
-  if (home.isLoading) return <PageSkeleton label="Loading your class" className="mx-auto max-w-2xl pt-10" />;
+  if (home.isLoading) return <PageSkeleton className="mx-auto max-w-2xl pt-10" label="Loading your class" />;
 
   const subtitle = homeSubtitle(home.classLabel, home.term);
 
@@ -27,17 +27,17 @@ export function ClassHomePage() {
         {home.settingsHref && (
           <>
             {" · "}
-            <Link href={home.settingsHref} className="text-primary hover:underline">
+            <Link className="text-primary hover:underline" href={home.settingsHref}>
               Change
             </Link>
           </>
         )}
       </HomeHeading>
       <AskBox
-        weeks={home.weeks}
-        teachingWeek={home.teachingWeek}
-        materials={home.materials}
         leave={leave}
+        materials={home.materials}
+        teachingWeek={home.teachingWeek}
+        weeks={home.weeks}
       />
       <WaitingList items={home.waiting} />
       <IdeaList ideas={home.ideas} leave={leave} />

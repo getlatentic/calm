@@ -2,10 +2,10 @@ import type { OpsHealth } from "../api";
 
 /** How the job queue reads right now, and how alarming that is. */
 export type QueueHealth = {
-  state: "running" | "busy" | "stuck" | "no-runner";
-  headline: string;
   detail: string;
-  tone: "ok" | "warn" | "danger";
+  headline: string;
+  state: "busy" | "no-runner" | "running" | "stuck";
+  tone: "danger" | "ok" | "warn";
 };
 
 /**

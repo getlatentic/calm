@@ -1,15 +1,16 @@
 import { useState } from "react";
 
 import { PAGE_SIZE } from "@/shared/api/page";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { tableView } from "@/shared/components/data-table/tableView";
+import { useConfirmation } from "@/shared/hooks/useConfirmation";
 
 import type { ExecutionRow } from "../api";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
-import { StateFilter } from "../components/StateFilter";
+
 import { runColumns } from "../components/runColumns";
-import { useConfirmation } from "@/shared/hooks/useConfirmation";
+import { StateFilter } from "../components/StateFilter";
 import { useOpsActions, useOpsRuns } from "../hooks/useOps";
 import { RUN_STATES } from "../services/jobStates";
 import { OpsLayout } from "./OpsLayout";
@@ -33,14 +34,14 @@ export function OpsRunsPage() {
       toolbar={<StateFilter label="Run status" states={RUN_STATES} value={status} onChange={setStatus} />}
     >
       <DataTable
-        label="Experiment runs"
         columns={runColumns({
           onRedispatch: (run) => redispatch.mutate(run.execution_id),
           onCancel: cancellation.ask,
           isBusy,
         })}
-        view={view}
         getRowId={(run) => run.execution_id}
+        label="Experiment runs"
+        view={view}
       />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
       <ConfirmDialog question={question} onConfirm={cancellation.confirm} onDismiss={cancellation.dismiss} />

@@ -6,7 +6,7 @@ export function objectiveText(detail: SourceAuditItemDetail): string {
   return detail.objective_text ?? detail.lesson_objective_id ?? NO_VALUE;
 }
 
-export function figureAlt(caption: string | null | undefined): string {
+export function figureAlt(caption: null | string | undefined): string {
   return caption ?? "Cited textbook figure";
 }
 

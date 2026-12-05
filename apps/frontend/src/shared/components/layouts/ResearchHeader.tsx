@@ -1,8 +1,8 @@
-import { Link } from "@/shared/router";
-
 import type { AuthMe } from "@/shared/api/auth";
+
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { UserMenu } from "@/shared/components/layouts/UserMenu";
+import { Link } from "@/shared/router";
 
 import { activeNavHref, RESEARCH_NAV } from "./researchNav";
 
@@ -11,10 +11,10 @@ const TAB_CLASS = {
   inactive: "border-b-2 pb-1 transition-colors border-transparent text-muted-foreground hover:text-foreground",
 } as const;
 
-function Tab({ href, label, active }: { href: string; label: string; active: boolean }) {
+function Tab({ href, label, active }: { active: boolean; href: string; label: string; }) {
   const className = active ? TAB_CLASS.active : TAB_CLASS.inactive;
   return (
-    <Link href={href} className={className}>
+    <Link className={className} href={href}>
       {label}
     </Link>
   );
@@ -31,7 +31,7 @@ function Tabs({
   return (
     <nav className="flex flex-wrap items-center gap-5 text-sm">
       {tabs.map((item) => (
-        <Tab key={item.href} href={item.href} label={item.label} active={item.active} />
+        <Tab key={item.href} active={item.active} href={item.href} label={item.label} />
       ))}
       <UserMenu actor={actor} onSignOut={onSignOut} />
     </nav>
@@ -41,9 +41,9 @@ function Tabs({
 type ResearchHeaderProps = {
   /** The signed-in person; the tabs and menu show only for them. */
   actor: AuthMe | null;
-  pathname: string;
   isManager: boolean;
   onSignOut: () => void;
+  pathname: string;
 };
 
 /** The research frame's header: the wordmark home, and for a signed-in person the tabs and menu. */
@@ -52,8 +52,8 @@ export function ResearchHeader(props: ResearchHeaderProps) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
       <Link
-        href="/research"
         className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-foreground no-underline hover:opacity-80"
+        href="/research"
       >
         <Wordmark size="sm" />
       </Link>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { conditionsOf, formatMean, formatMeanOrDash, objectiveLegendType, rowsChartHeight } from "./chartLayout";
 import type { ConditionMean } from "./types";
+
+import { conditionsOf, formatMean, formatMeanOrDash, objectiveLegendType, rowsChartHeight } from "./chartLayout";
 
 describe("chart layout", () => {
   it("lists each condition once, sorted", () => {

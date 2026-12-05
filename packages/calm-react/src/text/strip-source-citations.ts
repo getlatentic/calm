@@ -91,7 +91,6 @@ function withoutSpaceBeforePunctuation(text: string): string {
  * markdown with `(Source: …)` annotations, `Sources: …` footers, and inline
  * `REF-N` markers removed. Markdown structure (headings, lists, emphasis, math)
  * is preserved.
- *
  * @param text - Raw markdown content of a reading-note block.
  * @returns The same markdown with all source-citation markers removed.
  */

@@ -6,9 +6,9 @@ export type LessonPreviewView =
   | { kind: "ready"; pack: PackArtefact };
 
 export function resolveLessonPreviewView(input: {
-  pack: PackArtefact | undefined;
-  isLoading: boolean;
   isError: boolean;
+  isLoading: boolean;
+  pack: PackArtefact | undefined;
 }): LessonPreviewView {
   if (input.isLoading) return { kind: "loading" };
   if (input.isError || !input.pack) return { kind: "notFound" };

@@ -4,8 +4,9 @@ import { Badge } from "@/shared/components/ui/badge";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
-import { WORK_KIND_LABEL, workItemHref } from "../services/workItems";
 import type { WorkItem } from "../types";
+
+import { WORK_KIND_LABEL, workItemHref } from "../services/workItems";
 
 function StatusBadge({ done }: { done: boolean }) {
   const variant = done ? "success" : "outline";

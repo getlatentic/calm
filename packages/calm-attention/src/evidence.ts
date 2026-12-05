@@ -9,87 +9,87 @@ import type {
 } from "./events";
 
 export type ObjectiveEvidence = {
-  objectiveId: string;
-  attempted: number;
-  correct: number;
   /** Descriptive only: with few items per objective a single answer moves it across a band. */
   accuracy: number;
+  attempted: number;
+  correct: number;
+  objectiveId: string;
 }
 
 export type ItemEvidence = {
-  eventId: string;
-  itemId: string;
-  sectionId: string | undefined;
-  objectiveId: string;
-  correct: boolean;
   confidence: Confidence | null;
+  correct: boolean;
+  eventId: string;
+  followsEventId: null | string;
+  itemId: string;
+  objectiveId: string;
+  sectionId: string | undefined;
   tsMs: number;
-  followsEventId: string | null;
 }
 
 export type SelectedStrategy = {
+  actionId: null | string;
   eventId: string;
-  tsMs: number;
-  support: SupportKind;
-  actionId: string | null;
-  sectionId: string | undefined;
   recommended: boolean;
+  sectionId: string | undefined;
+  support: SupportKind;
+  tsMs: number;
 }
 
 export type EnactedStrategy = {
+  actionId: null | string;
   eventId: string;
-  tsMs: number;
+  sectionId: string | undefined;
   selectedEventId: string;
   support: SupportKind;
-  actionId: string | null;
-  sectionId: string | undefined;
+  tsMs: number;
 }
 
 export type StrategyEvidence = {
-  selected: SelectedStrategy[];
   enacted: EnactedStrategy[];
-  reflections: { eventId: string; refersToEventId: string | null; helped: "yes" | "somewhat" | "no" | null }[];
   /** Each time the learner moved to a section: with later answers, evidence that a support was acted on. */
-  moves: { eventId: string; tsMs: number; sectionId: string | undefined }[];
+  moves: { eventId: string; sectionId: string | undefined; tsMs: number; }[];
+  reflections: { eventId: string; helped: "no" | "somewhat" | "yes" | null; refersToEventId: null | string; }[];
+  selected: SelectedStrategy[];
 }
 
 export type ThoughtReportEvidence = {
   eventId: string;
-  tsMs: number;
-  sectionId: string | undefined;
   origin: ProbeOrigin;
-  state: ThoughtState;
   /** Set only when the learner answered the follow-up question. */
   priorAwareness: boolean | undefined;
+  sectionId: string | undefined;
+  state: ThoughtState;
+  tsMs: number;
 }
 
 export type SelfCaughtEvidence = {
   eventId: string;
-  tsMs: number;
-  sectionId: string | undefined;
   /** True when a strategy chosen after this report was also enacted. */
   followedByEnactedStrategy: boolean;
+  sectionId: string | undefined;
+  tsMs: number;
 }
 
 export type CheckInEvidence = {
   eventId: string;
-  tsMs: number;
+  outcome: "accepted" | "dismissed" | "shown" | "suppressed";
   sectionId: string | undefined;
-  outcome: "shown" | "dismissed" | "accepted" | "suppressed";
+  tsMs: number;
 }
 
 export type AttentionEvidence = {
-  thoughtReports: ThoughtReportEvidence[];
-  selfCaught: SelfCaughtEvidence[];
   checkins: CheckInEvidence[];
-  gaze: { calibration: GazeQuality | undefined; triggers: number; suppressed: number; lastQuality: GazeQuality | undefined };
+  gaze: { calibration: GazeQuality | undefined; lastQuality: GazeQuality | undefined; suppressed: number; triggers: number; };
+  selfCaught: SelfCaughtEvidence[];
+  thoughtReports: ThoughtReportEvidence[];
 }
 
 export type Evidence = {
-  objectives: ObjectiveEvidence[];
-  items: ItemEvidence[];
-  strategies: StrategyEvidence;
   attention: AttentionEvidence;
+  items: ItemEvidence[];
+  objectives: ObjectiveEvidence[];
+  strategies: StrategyEvidence;
 }
 
 /** Orders by time, keeping recorded order for equal timestamps. */
@@ -179,12 +179,12 @@ function selfCaughtEvidence(events: readonly AnySessionEvent[], strategies: Stra
 
 function checkinOutcome(e: AnySessionEvent): CheckInEvidence["outcome"] | null {
   switch (e.kind) {
-    case "checkin_triggered":
-      return "shown";
     case "checkin_dismissed":
       return "dismissed";
     case "checkin_suppressed":
       return "suppressed";
+    case "checkin_triggered":
+      return "shown";
     case "learner_response":
       return e.payload.choice === "check_in" ? "accepted" : null;
     default:

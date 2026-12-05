@@ -5,5 +5,5 @@ import { RegenerateLink, ReplaceQuestion } from "./RegenerateParts";
 export function RegenerateControl({ onGenerate }: { onGenerate: () => void }) {
   const regenerate = useConfirmRegenerate(onGenerate);
   if (!regenerate.confirming) return <RegenerateLink onAsk={regenerate.ask} />;
-  return <ReplaceQuestion onConfirm={regenerate.confirm} onCancel={regenerate.cancel} />;
+  return <ReplaceQuestion onCancel={regenerate.cancel} onConfirm={regenerate.confirm} />;
 }

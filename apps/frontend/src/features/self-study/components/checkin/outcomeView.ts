@@ -1,4 +1,5 @@
 import type { CheckinRecord, Helped } from "@/shared/lib/attention/checkinRecords";
+
 import { clock } from "@/features/self-study/services/sessionStory";
 
 import { HELPED_CHOICES, noticedLine, START_LABEL, triedLine, underwayLine } from "./copy";
@@ -6,9 +7,9 @@ import { HELPED_CHOICES, noticedLine, START_LABEL, triedLine, underwayLine } fro
 export type OutcomeRows = [string, string][];
 
 export type OutcomeView =
+  | { closing: null | string; kind: "done"; label: string; meta: string; rows: OutcomeRows; }
   | { kind: "closed"; text: string }
-  | { kind: "underway"; label: string; rows: OutcomeRows; prompt: string }
-  | { kind: "done"; label: string; meta: string; rows: OutcomeRows; closing: string | null };
+  | { kind: "underway"; label: string; prompt: string; rows: OutcomeRows; };
 
 const CLOSING: Record<Helped, string> = {
   yes: "You found something that helped. Carry on when you’re ready.",
@@ -17,7 +18,7 @@ const CLOSING: Record<Helped, string> = {
 };
 
 /** What a check-in the learner has answered shows in the chat: a line, a work-in-progress card, or a summary. */
-export function outcomeView(record: CheckinRecord, number: number, where: string | null, underway: boolean): OutcomeView {
+export function outcomeView(record: CheckinRecord, number: number, where: null | string, underway: boolean): OutcomeView {
   const label = `${START_LABEL[record.start]} ${number}`;
   const { outcome } = record;
   if (outcome.kind !== "chose") return { kind: "closed", text: `${label} · ${outcome.kind === "declined" ? "you said not now" : "skipped"}` };

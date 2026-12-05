@@ -1,13 +1,13 @@
-import { ExperimentRatingsSummary } from "../lib/experiments";
-import { resolveLoaded } from "../lib/loadedView";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { Note, SmallNote } from "./ExperimentText";
+import { ExperimentRatingsSummary } from "../lib/experiments";
+import { resolveLoaded } from "../lib/loadedView";
 import { Stack } from "./ExperimentLayout";
+import { Note, SmallNote } from "./ExperimentText";
 import { Stat, StatTile, StatValue, TileGrid } from "./StatTile";
 
-const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
+const fmt = (value: null | number) => (value === null ? "—" : value.toFixed(2));
 
 function PacketProgress({ rated, total }: { rated: number; total: number }) {
   const percent = total > 0 ? Math.round((rated / total) * 100) : 0;
@@ -63,8 +63,8 @@ export function ResearchRatingsProgress({
   ratings,
   isLoading,
 }: {
-  ratings: ExperimentRatingsSummary | undefined;
   isLoading: boolean;
+  ratings: ExperimentRatingsSummary | undefined;
 }) {
   const view = resolveLoaded(isLoading, ratings);
   switch (view.kind) {

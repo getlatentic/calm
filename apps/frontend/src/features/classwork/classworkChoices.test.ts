@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { ManualClassworkObjective } from "./api/manualClasswork";
+
 import { knowledgeComponentOptions, objectiveOptions, selectValue, toDraft } from "./classworkChoices";
 
 it("shows an empty draft as not chosen and reads it back as empty", () => {

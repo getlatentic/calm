@@ -1,9 +1,10 @@
 import type { ReactElement } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentView } from "@/features/content/components/ContentView";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import type { useMaterialChat } from "../hooks/useMaterialChat";
+
 import { madeHeaderFacts, materialPaneView } from "../lib/chatViews";
 import { EmptyPane, MadePaneLayout } from "./ChatCards";
 import { MadeHeader } from "./ChatParts";
@@ -12,6 +13,8 @@ import { MadeHeader } from "./ChatParts";
 export function MaterialPane({ chat }: { chat: ReturnType<typeof useMaterialChat> }): ReactElement {
   const view = materialPaneView({ phase: chat.phase, label: chat.label, item: chat.item, made: chat.made });
   switch (view.kind) {
+    case "empty":
+      return <EmptyPane description={view.description} title={view.title} />;
     case "made": {
       const facts = madeHeaderFacts(chat.label, view.made);
       const approval = {
@@ -23,13 +26,11 @@ export function MaterialPane({ chat }: { chat: ReturnType<typeof useMaterialChat
       };
       return (
         <MadePaneLayout>
-          <MadeHeader title={chat.label} approval={approval} openHref={facts.openHref} />
+          <MadeHeader approval={approval} openHref={facts.openHref} title={chat.label} />
           <ContentView item={view.item} />
         </MadePaneLayout>
       );
     }
-    case "empty":
-      return <EmptyPane title={view.title} description={view.description} />;
     default:
       return assertNever(view);
   }

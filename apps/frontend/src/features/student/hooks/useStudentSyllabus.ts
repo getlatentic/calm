@@ -1,5 +1,7 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+
+import type { ArtefactSummary } from "@/features/student/lib/studentLessons";
 
 import {
   listAssessmentStatus,
@@ -11,7 +13,6 @@ import {
   buildSubjects,
   type SyllabusFacts,
 } from "@/features/student/lib/syllabus";
-import type { ArtefactSummary } from "@/features/student/lib/studentLessons";
 
 export type {
   LessonStatus,
@@ -26,7 +27,7 @@ export type {
  * pack exists for them (see `lessonStatus`).
  */
 /** The student's lessons, submissions and pack statuses, each as its own query. */
-function useSyllabusQueries(studentId: string | null) {
+function useSyllabusQueries(studentId: null | string) {
   const enabled = Boolean(studentId);
   const lessonsQuery = useQuery({
     queryKey: ["studentSyllabus", studentId],
@@ -63,7 +64,7 @@ function useReleasedVersions(versionIds: readonly string[]) {
 }
 
 export const useStudentSyllabus = (
-  studentId: string | null,
+  studentId: null | string,
   packs: ArtefactSummary[]
 ) => {
   const { lessonsQuery, submissionsQuery, packStatusesQuery } = useSyllabusQueries(studentId);

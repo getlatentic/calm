@@ -8,11 +8,11 @@ import { DiagnosticRevisionTurn } from "../types";
 import { ChatFooter, ChatHeader, RevisionHistory } from "./RevisionChatParts";
 
 type DiagnosticRevisionChatPanelProps = {
-  turns: DiagnosticRevisionTurn[];
-  onSubmit: (instruction: string, onSent: () => void) => void;
-  isSubmitting: boolean;
-  hasError: boolean;
   canSubmit: boolean;
+  hasError: boolean;
+  isSubmitting: boolean;
+  onSubmit: (instruction: string, onSent: () => void) => void;
+  turns: DiagnosticRevisionTurn[];
 };
 
 /**
@@ -43,18 +43,18 @@ export function DiagnosticRevisionChatPanel({
         <ChatHeader turnCount={turns.length} />
         <RevisionHistory turns={turns} />
         <Textarea
+          className="p-2"
+          placeholder="e.g. Make question 2 harder and add an item on perimeter"
+          rows={2}
           value={instruction}
           onChange={(event) => setInstruction(event.target.value)}
-          rows={2}
-          placeholder="e.g. Make question 2 harder and add an item on perimeter"
-          className="p-2"
         />
         <ChatFooter error={hasError}>
           <Button
+            disabled={cannotSend}
+            isLoading={isSubmitting}
             size="sm"
             onClick={submit}
-            isLoading={isSubmitting}
-            disabled={cannotSend}
           >
             Send revision
           </Button>

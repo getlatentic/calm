@@ -18,7 +18,7 @@ export function HomeIntro({ children }: { children: ReactNode }) {
 
 export function TourReopenButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="justify-self-start text-sm font-medium text-accent-deep hover:underline" data-testid="tour-reopen">
+    <button className="justify-self-start text-sm font-medium text-accent-deep hover:underline" data-testid="tour-reopen" type="button" onClick={onClick}>
       Take the guided tour
     </button>
   );
@@ -26,7 +26,7 @@ export function TourReopenButton({ onClick }: { onClick: () => void }) {
 
 export function TopicsSection({ children }: { children: ReactNode }) {
   return (
-    <section className="grid gap-2.5" aria-label="Topics from your class">
+    <section aria-label="Topics from your class" className="grid gap-2.5">
       <h2 className="text-xs font-semibold text-ink-2">Or pick a topic from your class</h2>
       {children}
     </section>

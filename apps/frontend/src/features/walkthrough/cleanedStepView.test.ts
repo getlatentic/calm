@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { resolveCleanedStep } from "./cleanedStepView";
 import type { Transcript, TranscriptKind } from "./studyData";
+
+import { resolveCleanedStep } from "./cleanedStepView";
 
 const transcript = (kind: TranscriptKind) => ({ kind }) as Transcript;
 

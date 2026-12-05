@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { mcpAppMode } from "./mcpAppMode";
 import type { LoadedView } from "./useMcpView";
+
+import { mcpAppMode } from "./mcpAppMode";
 
 describe("mcpAppMode", () => {
   it("draws the server's frame once its view is ready", () => {

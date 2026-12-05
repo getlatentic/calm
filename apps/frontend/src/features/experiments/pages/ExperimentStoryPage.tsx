@@ -14,7 +14,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
 
   return (
     <TabPage>
-      <JourneySlides slides={storySlides(journey)} controls={<LearnerPicker journey={journey} />} />
+      <JourneySlides controls={<LearnerPicker journey={journey} />} slides={storySlides(journey)} />
     </TabPage>
   );
 }

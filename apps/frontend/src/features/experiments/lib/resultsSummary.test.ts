@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentExecution } from "./experiments";
+
 import { resultsSummary } from "./resultsSummary";
 
 const execution = (over: Record<string, unknown>) => over as unknown as ExperimentExecution;

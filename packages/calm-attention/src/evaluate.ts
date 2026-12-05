@@ -1,16 +1,17 @@
+import type { AnySessionEvent, GazeFeatures } from "./events";
+
 import { AdaptiveDecider } from "./adaptive";
 import { DEFAULT_TRIGGER } from "./config";
 import { HeuristicDecider } from "./decider";
-import type { AnySessionEvent, GazeFeatures } from "./events";
 import { LearnerModel } from "./learner";
-import { featureVector, fitLogistic, probability, type LabelledWindow } from "./logistic";
+import { featureVector, fitLogistic, type LabelledWindow, probability } from "./logistic";
 
 export type LabelledObservation = {
   features: GazeFeatures;
-  /** True when the learner reported thoughts unrelated to the task. */
-  unrelated: boolean;
   origin: string;
   session: string;
+  /** True when the learner reported thoughts unrelated to the task. */
+  unrelated: boolean;
 }
 
 /** A window the thought report can be paired with when an older export has no attention_label events. */
@@ -18,7 +19,7 @@ const PAIR_WITHIN_MS = 30_000;
 
 type ObservedWindow = { features: GazeFeatures; tsMs: number };
 
-function windowOf(e: AnySessionEvent): ObservedWindow | null {
+function windowOf(e: AnySessionEvent): null | ObservedWindow {
   if (e.kind === "gaze_window_observed") return { features: e.payload, tsMs: e.tsMs };
   if (e.kind === "checkin_considered") return { features: e.payload.features, tsMs: e.tsMs };
   return null;
@@ -28,7 +29,7 @@ function windowOf(e: AnySessionEvent): ObservedWindow | null {
  * The learner's own answer in this event, with the window it describes: the attention label's own
  * window, or, when the export has no labels (`pairWith` is the latest window), the window just before a thought report.
  */
-function labelledFrom(e: AnySessionEvent, session: string, pairWith: ObservedWindow | null): LabelledObservation | null {
+function labelledFrom(e: AnySessionEvent, session: string, pairWith: null | ObservedWindow): LabelledObservation | null {
   const origin = e.origin ?? "random";
   if (e.kind === "attention_label") {
     if (e.payload.features === null || e.payload.thought === "unsure") return null;
@@ -41,7 +42,7 @@ function labelledFrom(e: AnySessionEvent, session: string, pairWith: ObservedWin
 
 /** The labelled windows of one exported session: the learner's own answers, each with its window. */
 export function observationsOf(sessionId: string, events: readonly AnySessionEvent[]): LabelledObservation[] {
-  let lastWindow: ObservedWindow | null = null;
+  let lastWindow: null | ObservedWindow = null;
   const hasLabels = events.some((e) => e.kind === "attention_label");
   return events.flatMap((e) => {
     lastWindow = windowOf(e) ?? lastWindow;
@@ -52,37 +53,37 @@ export function observationsOf(sessionId: string, events: readonly AnySessionEve
 
 export type ArmResult = {
   arm: string;
-  tp: number;
-  fp: number;
-  tn: number;
-  fn: number;
-  precision: number | null;
-  recall: number | null;
-  balancedAccuracy: number | null;
   /** Probability that a drift window scores above an on-task window; null for an arm with no score. */
-  auc: number | null;
+  auc: null | number;
+  balancedAccuracy: null | number;
+  fn: number;
+  fp: number;
+  precision: null | number;
+  recall: null | number;
+  tn: number;
+  tp: number;
 }
 
 export type Evaluation = {
-  labels: number;
-  unrelated: number;
-  onTask: number;
-  sessions: number;
   arms: ArmResult[];
   /** Why the numbers cannot be trusted yet, or null when there are enough labels of each kind. */
-  caution: string | null;
+  caution: null | string;
+  labels: number;
+  onTask: number;
+  sessions: number;
+  unrelated: number;
 }
 
 export const MIN_PER_CLASS = 8;
 
-const ratio = (a: number, b: number): number | null => (b === 0 ? null : a / b);
+const ratio = (a: number, b: number): null | number => (b === 0 ? null : a / b);
 
 function pairScore(positive: number, negative: number): number {
   if (positive > negative) return 1;
   return positive === negative ? 0.5 : 0;
 }
 
-function auc(scores: readonly { score: number; y: boolean }[]): number | null {
+function auc(scores: readonly { score: number; y: boolean }[]): null | number {
   const pos = scores.filter((s) => s.y);
   const neg = scores.filter((s) => !s.y);
   if (pos.length === 0 || neg.length === 0) return null;
@@ -90,7 +91,7 @@ function auc(scores: readonly { score: number; y: boolean }[]): number | null {
   return wins / (pos.length * neg.length);
 }
 
-function summarise(arm: string, rows: readonly { propose: boolean; score: number | null; y: boolean }[]): ArmResult {
+function summarise(arm: string, rows: readonly { propose: boolean; score: null | number; y: boolean }[]): ArmResult {
   const tp = rows.filter((r) => r.propose && r.y).length;
   const fp = rows.filter((r) => r.propose && !r.y).length;
   const fn = rows.filter((r) => !r.propose && r.y).length;

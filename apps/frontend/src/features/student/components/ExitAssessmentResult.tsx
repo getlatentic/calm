@@ -1,23 +1,21 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
-
-import { buttonVariants } from "@/shared/components/ui/button";
-
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 
 import { submittedView } from "@/features/student/lib/exitAssessmentRows";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
 
 import { Panel, PanelActions, PanelSpacedNote, PanelTitle } from "./ExitAssessmentParts";
 
 type Props = {
-  objectives: ExitAssessmentObjective[];
-  answeredByObjective: Record<string, { answered: number; total: number }>;
   /** The student took this assessment on an earlier visit. */
   alreadySubmitted?: boolean;
+  answeredByObjective: Record<string, { answered: number; total: number }>;
+  objectives: ExitAssessmentObjective[];
 };
 
-function TallyList({ hidden, children }: { hidden: boolean; children: ReactNode }) {
+function TallyList({ hidden, children }: { children: ReactNode; hidden: boolean; }) {
   const layout = hidden ? "hidden" : "my-2 text-sm text-muted-foreground";
   return <ul className={layout}>{children}</ul>;
 }
@@ -47,7 +45,7 @@ export function ExitAssessmentSubmittedPanel({
       </TallyList>
       <PanelSpacedNote>{view.note}</PanelSpacedNote>
       <PanelActions>
-        <Link href="/learn" className={buttonVariants()}>Back to my lessons</Link>
+        <Link className={buttonVariants()} href="/learn">Back to my lessons</Link>
       </PanelActions>
     </Panel>
   );

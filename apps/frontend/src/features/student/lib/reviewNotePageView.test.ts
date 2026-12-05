@@ -6,7 +6,7 @@ import { resolveReviewNotePage } from "./reviewNotePageView";
 
 const manifest = { artefact_id: "a1" } as ReviewNoteManifest;
 const load = (over: Partial<Parameters<typeof resolveReviewNotePage>[0]>) => ({
-  artefactId: "a1" as string | null,
+  artefactId: "a1" as null | string,
   isLoading: false,
   isError: false,
   manifest: undefined as ReviewNoteManifest | undefined,

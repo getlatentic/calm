@@ -15,12 +15,12 @@ export const classLearnersQuery = (workspaceId: string) =>
   });
 
 /** Which learners the list keeps: everyone, one standing, or those with notes to review. */
-export type LearnerFilter = "all" | Standing | "to-review";
+export type LearnerFilter = "all" | "to-review" | Standing;
 
 /** One page of the class, searched by name and kept to the filter, in the order asked for. */
 export const listClassLearnerPage = (
   workspaceId: string,
-  { search, order, filter }: { search: string; order: LearnerOrder; filter: LearnerFilter },
+  { search, order, filter }: { filter: LearnerFilter; order: LearnerOrder; search: string; },
   page: number,
 ) => {
   const params = new URLSearchParams({ search, order, page: String(page), page_size: String(PAGE_SIZE) });

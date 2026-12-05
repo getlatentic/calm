@@ -15,7 +15,7 @@ const REASONS: [string, string][] = [
 ];
 
 /** Why discarding a plan or taking its approval back was refused, as a teacher reads it. */
-export function closingError(error: Error | null): string | null {
+export function closingError(error: Error | null): null | string {
   if (!error) return null;
   const found = REASONS.find(([code]) => error.message.includes(code));
   return found ? found[1] : "It could not be done. Try again.";

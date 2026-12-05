@@ -1,15 +1,16 @@
 import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { Row } from "@/shared/components/ui/Layout";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { Row } from "@/shared/components/ui/Layout";
 
 import type { LessonChat } from "../api/lessonChats";
+
 import { useNow } from "../hooks/useNow";
 import { byRecent, chatSubtitle, lessonChatName } from "../lib/chatList";
 import { ChatMenuHint, ChatMenuTitle, ChatTitle, WorkingDot } from "./PickerParts";
@@ -17,12 +18,12 @@ import { ChatMenuHint, ChatMenuTitle, ChatTitle, WorkingDot } from "./PickerPart
 /** The chats to choose from, which one is open, and what picking one does. */
 export type ChatChoices = {
   chats: readonly LessonChat[];
-  selected: string | null;
   labelOf: (contentId: string) => string | undefined;
   onSelect: (chatId: string) => void;
+  selected: null | string;
 };
 
-type MenuRow = { chat: LessonChat; title: string; hint: string; isSelected: boolean };
+type MenuRow = { chat: LessonChat; hint: string; isSelected: boolean; title: string; };
 
 const NEW_CHAT_BUTTON = {
   variant: "ghost",
@@ -33,15 +34,15 @@ const NEW_CHAT_BUTTON = {
   "data-testid": "new-chat",
 } as const;
 
-function CurrentChat({ title, isWorking }: { title: string; isWorking: boolean }) {
+function CurrentChat({ title, isWorking }: { isWorking: boolean; title: string; }) {
   return (
     <DropdownMenuTrigger
       render={
         <Button
-          variant="ghost"
-          size="sm"
           className="h-auto max-w-full gap-1.5 px-2 py-1 text-sm font-semibold"
           data-testid="chat-picker"
+          size="sm"
+          variant="ghost"
         />
       }
     >
@@ -52,13 +53,13 @@ function CurrentChat({ title, isWorking }: { title: string; isWorking: boolean }
   );
 }
 
-function ChatMenuItem({ row, onSelect }: { row: MenuRow; onSelect: (chatId: string) => void }) {
+function ChatMenuItem({ row, onSelect }: { onSelect: (chatId: string) => void; row: MenuRow; }) {
   const { chat, title, hint, isSelected } = row;
   return (
     <DropdownMenuItem
-      onClick={() => onSelect(chat.chat_id)}
       className="flex-col items-stretch gap-0.5 px-3 py-2"
       data-testid={`chat-${chat.chat_id}`}
+      onClick={() => onSelect(chat.chat_id)}
     >
       <ChatMenuTitle>
         <ChatTitle>{title}</ChatTitle>
@@ -83,7 +84,7 @@ function ChatMenu({ chats, selected, labelOf, onSelect }: ChatChoices) {
   }));
   return (
     <DropdownMenu>
-      <CurrentChat title={currentTitle} isWorking={currentIsWorking} />
+      <CurrentChat isWorking={currentIsWorking} title={currentTitle} />
       <DropdownMenuContent align="start" className="w-80">
         {rows.map((row) => (
           <ChatMenuItem key={row.chat.chat_id} row={row} onSelect={onSelect} />
@@ -109,7 +110,7 @@ export function LessonChatPicker({
   return (
     <Row gap={1.5}>
       <ChatMenu {...choices} />
-      <Button {...NEW_CHAT_BUTTON} onClick={onStart} disabled={starting}>
+      <Button {...NEW_CHAT_BUTTON} disabled={starting} onClick={onStart}>
         <PlusIcon aria-hidden="true" />
       </Button>
     </Row>

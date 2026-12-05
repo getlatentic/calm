@@ -1,24 +1,25 @@
-import { currentContent } from "@/features/content/status";
 import type { ContentSummary, ContentTypeInfo } from "@/features/content/types";
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
 import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
 import type { StatusKind } from "@/shared/components/ui/StatusMark";
+
+import { currentContent } from "@/features/content/status";
 import { makePlanPath, reusePlanPath } from "@/features/lesson-plan/lib/planPaths";
 
 /** One line of a lesson's home: what it is, where it stands and the one thing to do next. */
 export type HomeRow = {
-  key: string;
-  title: string;
-  status: StatusKind;
+  /** The one thing to do now. */
+  action?: { href: string; label: string; primary?: boolean };
+  /** A second way to do what the row's button does, as a quiet link: reuse what exists. */
+  alternative?: { href: string; label: string; };
+  /** A material to make: the row carries the button that makes it. */
+  create?: { label?: string; type: string; };
   detail?: string;
   /** Opens the thing itself; shown as a chevron when the row has no button. */
   href?: string;
-  /** The one thing to do now. */
-  action?: { label: string; href: string; primary?: boolean };
-  /** A material to make: the row carries the button that makes it. */
-  create?: { type: string; label?: string };
-  /** A second way to do what the row's button does, as a quiet link: reuse what exists. */
-  alternative?: { label: string; href: string };
+  key: string;
+  status: StatusKind;
+  title: string;
 };
 
 const PLAN_PATH = "/app/lesson-plan";
@@ -75,7 +76,7 @@ export const versionsWithMaterials = (plans: PlanVersionSummary[]): string[] =>
 function materialRow(
   info: ContentTypeInfo,
   item: ContentSummary | undefined,
-  approvedVersionId: string | null,
+  approvedVersionId: null | string,
   lessonPeriodId: string | undefined,
 ): HomeRow {
   const base = { key: info.type, title: info.label };
@@ -136,7 +137,7 @@ const placeOf = (info: ContentTypeInfo): number => {
 export function materialRows(
   types: ContentTypeInfo[],
   content: ContentSummary[],
-  approvedVersionId: string | null,
+  approvedVersionId: null | string,
   lessonPeriodId?: string,
 ): HomeRow[] {
   return types
@@ -158,7 +159,7 @@ export const waitingOn = (rows: HomeRow[]): HomeRow[] => rows.filter((row) => ro
 function evidenceRow(
   lessonPeriodId: string,
   testSent: boolean,
-  study: { planApproved: boolean; importedLearners: number },
+  study: { importedLearners: number; planApproved: boolean; },
 ): HomeRow {
   const key = "evidence";
   const title = "Class evidence";
@@ -186,7 +187,7 @@ function evidenceRow(
 /** The learners' own notes: waiting for the teacher, done, ready to make from imported marks, or not yet open. */
 function personalisedRow(
   lessonPeriodId: string,
-  notes: { made: number; awaiting: number },
+  notes: { awaiting: number; made: number; },
   importedLearners: number,
 ): HomeRow {
   const base = { key: "notes", title: "Personalised notes" } as const;
@@ -219,8 +220,8 @@ function personalisedRow(
 export function learnerRows(
   content: ContentSummary[],
   lessonPeriodId: string,
-  notes: { made: number; awaiting: number },
-  study: { planApproved: boolean; importedLearners: number } = { planApproved: false, importedLearners: 0 },
+  notes: { awaiting: number; made: number; },
+  study: { importedLearners: number; planApproved: boolean; } = { planApproved: false, importedLearners: 0 },
 ): HomeRow[] {
   const testSent = currentContent(content, CLASS_TEST)?.review_status === "approved";
   const evidence = evidenceRow(lessonPeriodId, testSent, study);
@@ -234,7 +235,7 @@ const bare = (id: string): string => id.replaceAll("-", "");
 export function lessonOf(
   scheme: TermClassSubject | undefined,
   lessonPeriodId: string,
-): { title: string; week: number } | null {
+): null | { title: string; week: number } {
   const found = (scheme?.weeks ?? []).flatMap((week) =>
     week.lesson_periods
       .filter((candidate) => bare(candidate.id) === bare(lessonPeriodId))

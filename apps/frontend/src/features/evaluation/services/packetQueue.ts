@@ -8,13 +8,13 @@ export const packetHref = (hypothesis: EvaluationHypothesis, packetId: string) =
 
 /** Where one packet stands in the rater's queue. */
 export type QueuePosition = {
-  /** One-based place of the packet in the queue; null when the queue does not hold it. */
-  packetPosition: number | null;
-  queueLength: number;
   completedCount: number;
-  remainingCount: number;
   /** The first other packet still without a rating. */
-  nextPacketId: string | null;
+  nextPacketId: null | string;
+  /** One-based place of the packet in the queue; null when the queue does not hold it. */
+  packetPosition: null | number;
+  queueLength: number;
+  remainingCount: number;
 };
 
 /**

@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { Link } from "@/shared/router";
 
 type ExperimentBreadcrumbProps = {
-  workspaceLabel: string;
-  investigationId?: string | null;
-  investigationCode?: string | null;
   experimentCode: string;
+  investigationCode?: null | string;
+  investigationId?: null | string;
   trailingLabel?: string;
+  workspaceLabel: string;
 };
 
 function Separator() {
@@ -23,9 +23,9 @@ function WorkspaceCrumb({
   investigationId,
   investigationCode,
 }: {
+  investigationCode?: null | string;
+  investigationId?: null | string;
   label: string;
-  investigationId?: string | null;
-  investigationCode?: string | null;
 }) {
   const tooltip = investigationCode ?? label;
   if (!investigationId) {
@@ -37,8 +37,8 @@ function WorkspaceCrumb({
   }
   return (
     <Link
-      href={`/research/investigations/${investigationId}`}
       className="max-w-[28ch] truncate hover:text-primary"
+      href={`/research/investigations/${investigationId}`}
       title={tooltip}
     >
       {label}
@@ -56,16 +56,16 @@ export function ExperimentBreadcrumb({
 }: ExperimentBreadcrumbProps) {
   return (
     <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-      <Link href="/research" className="hover:text-primary">
+      <Link className="hover:text-primary" href="/research">
         Studies
       </Link>
       {workspaceLabel && (
         <>
           <Separator />
           <WorkspaceCrumb
-            label={workspaceLabel}
-            investigationId={investigationId}
             investigationCode={investigationCode}
+            investigationId={investigationId}
+            label={workspaceLabel}
           />
         </>
       )}

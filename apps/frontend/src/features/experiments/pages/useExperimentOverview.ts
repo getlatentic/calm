@@ -1,18 +1,19 @@
-import { useExperiment } from "../hooks/useExperiments";
-import { useExperimentStatistics } from "../hooks/useExperimentResults";
-import { useExperimentWorkflow } from "../hooks/useExperimentWorkflow";
 import type { ExperimentDetail, ExperimentStatistics } from "../lib/experiments";
 import type { WorkflowSnapshot } from "../lib/workflow";
 
+import { useExperimentStatistics } from "../hooks/useExperimentResults";
+import { useExperiment } from "../hooks/useExperiments";
+import { useExperimentWorkflow } from "../hooks/useExperimentWorkflow";
+
 export type ExperimentOverview =
-  | { kind: "loading" }
-  | { kind: "missing" }
   | {
-      kind: "ready";
       experiment: ExperimentDetail;
+      kind: "ready";
+      snapshot: undefined | WorkflowSnapshot;
       stats: ExperimentStatistics | undefined;
-      snapshot: WorkflowSnapshot | undefined;
-    };
+    }
+  | { kind: "loading" }
+  | { kind: "missing" };
 
 /**
  * Which one thing the overview shows. The four-streams cards are worked out here from the

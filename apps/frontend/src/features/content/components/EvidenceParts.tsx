@@ -17,13 +17,13 @@ export function EvidenceGroup({
   defaultOpen,
   children,
 }: {
-  title: string;
   aside?: string;
-  defaultOpen?: boolean;
   children: ReactNode;
+  defaultOpen?: boolean;
+  title: string;
 }) {
   return (
-    <Collapsible defaultOpen={defaultOpen} className="text-xs">
+    <Collapsible className="text-xs" defaultOpen={defaultOpen}>
       <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-foreground">
         {title}
         {aside && (
@@ -55,7 +55,7 @@ const CHECK_LOOK = {
   unmet: { tone: "text-destructive", glyph: "✕", word: "Not met" },
 } as const;
 
-export function CheckRow({ passed, label, message }: { passed: boolean; label: string; message?: string }) {
+export function CheckRow({ passed, label, message }: { label: string; message?: string; passed: boolean; }) {
   const look = CHECK_LOOK[passed ? "passed" : "unmet"];
   const unmetMessage = passed ? undefined : message;
   return (
@@ -80,7 +80,7 @@ export function PassageList({ children }: { children: ReactNode }) {
   return <div className="mt-1.5 space-y-1.5">{children}</div>;
 }
 
-export function PassageGroup({ label, children }: { label: string; children: ReactNode }) {
+export function PassageGroup({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <Collapsible className="border-l-2 border-border pl-2">
       <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground">{label}</CollapsibleTrigger>

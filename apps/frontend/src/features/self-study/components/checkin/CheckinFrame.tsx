@@ -5,12 +5,12 @@ import { cn } from "@/shared/lib/utils";
 import { AnswerSummary, FrameHeader } from "./CheckinParts";
 
 type Props = {
-  header: { label: string; meta?: string };
-  testId: string;
   /** A check-in still waiting for the learner is outlined and glows; a finished one sits quietly. */
   active: boolean;
-  rows?: readonly [string, string][];
   children?: ReactNode;
+  header: { label: string; meta?: string };
+  rows?: readonly [string, string][];
+  testId: string;
 }
 
 /**
@@ -25,11 +25,11 @@ export function CheckinFrame({ header, testId, active, rows = [], children }: Pr
     <section
       aria-label={header.label}
       aria-live={live}
-      data-testid={testId}
       className={cn(
         "grid gap-3 rounded-2xl border bg-surface p-4 animate-in fade-in duration-300 motion-reduce:animate-none",
         edge,
       )}
+      data-testid={testId}
     >
       <FrameHeader label={header.label} meta={header.meta} />
       {hasRows && <AnswerSummary rows={rows} />}
@@ -39,17 +39,17 @@ export function CheckinFrame({ header, testId, active, rows = [], children }: Pr
 }
 
 /** One answer to pick: applied at once, since every answer here is low-stakes and reversible. */
-export function AnswerButton({ title, detail, suggested, onClick }: { title: string; detail?: string; suggested?: boolean; onClick: () => void }) {
+export function AnswerButton({ title, detail, suggested, onClick }: { detail?: string; onClick: () => void; suggested?: boolean; title: string; }) {
   const colour = suggested ? "border-accent bg-accent-soft hover:bg-accent-soft" : "border-line";
   const hasDetail = detail !== undefined;
   return (
     <button
-      type="button"
-      onClick={onClick}
       className={cn(
         "flex min-h-11 w-full flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors outline-none hover:bg-sunken focus-visible:ring-3 focus-visible:ring-accent/50",
         colour,
       )}
+      type="button"
+      onClick={onClick}
     >
       <span className="flex w-full items-center justify-between gap-2 text-sm font-medium text-ink">
         {title}

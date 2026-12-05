@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentConditionRun, ExperimentFocalCase } from "./experiments";
+
 import { h2LearnerRows } from "./h2LearnerRows";
 
 const focal = (learner: string): ExperimentFocalCase =>
   ({ focal_case_id: `case-${learner}`, learner_id: learner, learner_name: null, focal_type: "weak", learner_state_snapshot: null }) as unknown as ExperimentFocalCase;
-const run = (learner: string, code: string, status: string, artefact: string | null): ExperimentConditionRun =>
+const run = (learner: string, code: string, status: string, artefact: null | string): ExperimentConditionRun =>
   ({ learner_id: learner, condition_code: code, status, artefact_id: artefact }) as ExperimentConditionRun;
 
 describe("h2LearnerRows", () => {

@@ -27,10 +27,10 @@ export function ExcerptCard({ text }: { text: string }) {
   );
 }
 
-function SourceFigure({ url, caption }: { url: string; caption?: string | null }) {
+function SourceFigure({ url, caption }: { caption?: null | string; url: string; }) {
   return (
     <figure className="mt-2 flex flex-col items-center rounded-md border border-border bg-[color:var(--surface-sunken)] p-3">
-      <TextbookImage src={url} alt={figureAlt(caption)} className="max-h-64 rounded" />
+      <TextbookImage alt={figureAlt(caption)} className="max-h-64 rounded" src={url} />
       {caption && (
         <figcaption className="mt-2 text-xs italic text-muted-foreground">{caption}</figcaption>
       )}
@@ -43,7 +43,7 @@ export function SourceCard({ detail }: { detail: SourceAuditItemDetail }) {
     <AuditCard gap="small">
       <Eyebrow>Cited source {citedSourceSuffix(detail)}</Eyebrow>
       <AuditMarkdown text={sourceExcerptText(detail)} tone="muted" />
-      {detail.figure_url && <SourceFigure url={detail.figure_url} caption={detail.figure_caption} />}
+      {detail.figure_url && <SourceFigure caption={detail.figure_caption} url={detail.figure_url} />}
     </AuditCard>
   );
 }

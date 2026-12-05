@@ -1,6 +1,7 @@
-import type { ManualPlanContext } from "../api/manualCreate";
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 import { MutedText } from "@/shared/components/ui/Text";
+
+import type { ManualPlanContext } from "../api/manualCreate";
 
 import { lessonFacts, objectivesToMapNote } from "../lib/manualEntryView";
 import { ImportFromDocument } from "./ImportFromDocument";
@@ -14,11 +15,11 @@ export function ExperimentLessonSection({
   onOriginalDoc,
   onImported,
 }: {
-  lesson: ManualPlanContext;
   experimentId: string;
-  originalDocId: string | null;
-  onOriginalDoc: (id: string | null) => void;
+  lesson: ManualPlanContext;
   onImported: () => void;
+  onOriginalDoc: (id: null | string) => void;
+  originalDocId: null | string;
 }) {
   return (
     <>
@@ -35,16 +36,16 @@ export function ExperimentLessonSection({
       </ManualCard>
 
       <ImportFromDocument
-        sessionId={lesson.session_id}
         experimentId={experimentId}
+        sessionId={lesson.session_id}
         onImported={onImported}
       />
 
       <ManualCard spacing={2}>
         <AttachmentField
-          value={originalDocId}
           kind="lesson_plan_document"
           label="Photo of the teacher's original plan (optional)"
+          value={originalDocId}
           onChange={onOriginalDoc}
         />
       </ManualCard>

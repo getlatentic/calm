@@ -1,11 +1,11 @@
 import type { OnboardableRole, UserSummary } from "../types";
 
-export const userName = (user: Pick<UserSummary, "full_name" | "email">): string => user.full_name ?? user.email ?? "this user";
+export const userName = (user: Pick<UserSummary, "email" | "full_name">): string => user.full_name ?? user.email ?? "this user";
 
-type Learner = { student_id: string; full_name: string; class_name?: string | null; code?: string | null };
+type Learner = { class_name?: null | string; code?: null | string; full_name: string; student_id: string; };
 
 /** A learner as the picker shows them: name, class, student ID and whether they already have a portal code. */
-export function learnerOptions(learners: readonly Learner[]): { value: string; label: string }[] {
+export function learnerOptions(learners: readonly Learner[]): { label: string; value: string; }[] {
   return learners.map((learner) => {
     const className = learner.class_name ? ` · ${learner.class_name}` : "";
     const portal = learner.code ? " · has portal code" : "";
@@ -41,10 +41,10 @@ export const createErrorMessage = (error: unknown): string => (error instanceof 
 
 export const ANY_EXPERIMENT = "any";
 
-type Experiment = { experiment_id: string; experiment_code: string; lesson_title?: string | null };
+type Experiment = { experiment_code: string; experiment_id: string; lesson_title?: null | string };
 
 /** The experiments to narrow the student list by, "Any experiment" first. */
-export function experimentOptions(experiments: readonly Experiment[]): { value: string; label: string }[] {
+export function experimentOptions(experiments: readonly Experiment[]): { label: string; value: string; }[] {
   return [
     { value: ANY_EXPERIMENT, label: "Any experiment" },
     ...experiments.map((experiment) => {

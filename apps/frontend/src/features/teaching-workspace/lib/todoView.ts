@@ -5,32 +5,32 @@ type TodoWorkspace = { name: string; subject_name: string };
 type TodoLesson = {
   lesson_period_id: string;
   lesson_title: string;
+  period_number: number;
   under_research_study: boolean;
   week_number: number;
-  period_number: number;
 };
 
 export type TodoInput = {
-  workspace: TodoWorkspace | null;
-  workspaceLoading: boolean;
-  isLoading: boolean;
   isError: boolean;
-  todo: readonly TodoLesson[];
+  isLoading: boolean;
   lessonCount: number;
+  todo: readonly TodoLesson[];
+  workspace: null | TodoWorkspace;
+  workspaceLoading: boolean;
 };
 
-export type TodoRow = { id: string; title: string; showBadge: boolean; when: string; planPath: string };
+export type TodoRow = { id: string; planPath: string; showBadge: boolean; title: string; when: string; };
 
 export type TodoView = {
-  subtitle: string;
-  showNoWorkspace: boolean;
-  showError: boolean;
-  showLoading: boolean;
-  showLessons: boolean;
-  summary: string;
   allCaughtUp: boolean;
   hasRows: boolean;
   rows: TodoRow[];
+  showError: boolean;
+  showLessons: boolean;
+  showLoading: boolean;
+  showNoWorkspace: boolean;
+  subtitle: string;
+  summary: string;
 };
 
 const DEFAULT_SUBTITLE = "Subtopics that still need a lesson plan.";

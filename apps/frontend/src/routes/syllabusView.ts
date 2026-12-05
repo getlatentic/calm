@@ -4,7 +4,7 @@ import type { EditState } from "./useSyllabusEdit";
 
 type Workspace = Parameters<typeof formatTeachingWorkspaceLabel>[0];
 
-export const curriculumTitle = (workspace: Workspace | null | undefined) =>
+export const curriculumTitle = (workspace: null | undefined | Workspace) =>
   workspace ? `Curriculum: ${formatTeachingWorkspaceLabel(workspace)}` : "Course Curriculum";
 
 export function weekDialogProps(editState: EditState) {

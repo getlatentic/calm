@@ -2,8 +2,8 @@
 export type SchoolPageView<School> = { kind: "loading" } | { kind: "notFound" } | { kind: "school"; school: School };
 
 export function resolveSchoolPage<School>(input: {
-  isLoading: boolean;
   isError: boolean;
+  isLoading: boolean;
   school: School | undefined;
 }): SchoolPageView<School> {
   if (input.isLoading) return { kind: "loading" };

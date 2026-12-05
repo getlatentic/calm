@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { approvedVersionOf } from "@/features/agent-chat/lib/materialSource";
 import { useClassContentTypes, useLessonContent } from "@/features/content/hooks/useContent";
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
-import { approvedVersionOf } from "@/features/agent-chat/lib/materialSource";
-
 import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
+
 import { getVersions, versionsKey } from "../api/versions";
 import { materialsOf, typeLabeller } from "../lib/materials";
-
 import { toMake } from "../lib/notMade";
 import { planStateOf } from "../lib/planStateOf";
 

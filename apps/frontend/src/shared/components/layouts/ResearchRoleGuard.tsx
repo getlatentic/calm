@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Link, usePathname } from "@/shared/router";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { Link, usePathname } from "@/shared/router";
 
 /**
  * Which roles may render each `/research` area. Mirrors the backend Casbin
@@ -13,15 +13,17 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
  * Note: admin holds the teacher's permissions and the admin pages' (users, schools,
  * learners, operations); the experiments UI stays researcher-only.
  */
-const AREA_RULES: { prefix: string; allowed: readonly string[] }[] = [
+const AREA_RULES: { allowed: readonly string[]; prefix: string; }[] = [
   { prefix: "/app", allowed: ["teacher", "admin", "research_manager"] },
   { prefix: "/admin", allowed: ["admin", "research_manager"] },
   { prefix: "/learn", allowed: ["student", "research_manager"] },
   { prefix: "/research/rater", allowed: ["rater", "research_manager"] },
 ];
 
-/** Everything under `/research` not claimed above (experiments, h1, h2,
- *  investigations, story) is a researcher analysis surface. */
+/**
+ * Everything under `/research` not claimed above (experiments, h1, h2,
+ *  investigations, story) is a researcher analysis surface.
+ */
 const RESEARCHER_ONLY = ["research_manager"] as const;
 
 function withoutTrailingSlashes(path: string): string {
@@ -34,7 +36,7 @@ function withoutTrailingSlashes(path: string): string {
  * Roles allowed on `pathname`, or `null` when every signed-in role may pass
  * (the `/research` home itself — it branches by role).
  */
-function allowedRolesFor(address: string): readonly string[] | null {
+function allowedRolesFor(address: string): null | readonly string[] {
   // The router matches a path without its trailing slash and without regard to case.
   const pathname = withoutTrailingSlashes(address.toLowerCase()) || "/";
   // The two homes branch by role, so every signed-in role may open them.
@@ -77,8 +79,8 @@ export function ResearchRoleGuard({ children }: { children: ReactNode }) {
             left off.
           </p>
           <Link
-            href="/app"
             className="inline-block font-semibold text-primary underline hover:no-underline"
+            href="/app"
           >
             Go to your home
           </Link>

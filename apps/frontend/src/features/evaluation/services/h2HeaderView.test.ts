@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { h2HeaderView, type H2HeaderInput } from "./h2HeaderView";
+import { type H2HeaderInput, h2HeaderView } from "./h2HeaderView";
 
 const base: H2HeaderInput = {
   activeIndex: 0,

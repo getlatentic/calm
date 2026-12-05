@@ -7,7 +7,7 @@ import { Link } from "@/shared/router";
 
 import { importPlanPath, reusePlanPath, writePlanPath } from "../lib/planPaths";
 
-function WayText({ title, detail }: { title: string; detail: string }) {
+function WayText({ title, detail }: { detail: string; title: string; }) {
   return (
     <div className="min-w-0 flex-1">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
@@ -21,13 +21,13 @@ function Way({
   detail,
   action,
 }: {
-  title: string;
-  detail: string;
   action: ReactNode;
+  detail: string;
+  title: string;
 }) {
   return (
     <RuledItem className="flex items-center gap-4 px-4 py-4">
-      <WayText title={title} detail={detail} />
+      <WayText detail={detail} title={title} />
       {action}
     </RuledItem>
   );
@@ -45,36 +45,36 @@ export function PlanWays({
   return (
     <RuledList filled>
       <Way
-        title="Generate with the agent"
-        detail="The agent writes it from the scheme of work."
         action={<Button onClick={onGenerate}>Generate</Button>}
+        detail="The agent writes it from the scheme of work."
+        title="Generate with the agent"
       />
       <Way
-        title="Import a plan document"
-        detail="Paste or upload your own plan."
         action={
-          <Link href={importPlanPath(lessonPeriodId)} className={quiet}>
+          <Link className={quiet} href={importPlanPath(lessonPeriodId)}>
             Import
           </Link>
         }
+        detail="Paste or upload your own plan."
+        title="Import a plan document"
       />
       <Way
-        title="Write it by hand"
-        detail="Fill it in yourself."
         action={
-          <Link href={writePlanPath(lessonPeriodId)} className={quiet}>
+          <Link className={quiet} href={writePlanPath(lessonPeriodId)}>
             Write
           </Link>
         }
+        detail="Fill it in yourself."
+        title="Write it by hand"
       />
       <Way
-        title="Reuse an approved plan"
-        detail="Copy one you approved before."
         action={
-          <Link href={reusePlanPath(lessonPeriodId)} className={quiet}>
+          <Link className={quiet} href={reusePlanPath(lessonPeriodId)}>
             Choose
           </Link>
         }
+        detail="Copy one you approved before."
+        title="Reuse an approved plan"
       />
     </RuledList>
   );

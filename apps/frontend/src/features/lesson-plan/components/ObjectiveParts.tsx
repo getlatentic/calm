@@ -19,7 +19,7 @@ export function ObjectiveHeading({
   return (
     <Row between className="border-b border-border pb-2">
       <p className="text-sm font-semibold text-foreground">Objective {number}</p>
-      <TextButton tone="remove" compact onClick={onRemove}>
+      <TextButton compact tone="remove" onClick={onRemove}>
         Remove
       </TextButton>
     </Row>

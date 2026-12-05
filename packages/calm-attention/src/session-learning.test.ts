@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import manifestJson from "./fixtures/lesson.manifest.json";
-import { AdaptiveDecider } from "./adaptive";
+
 import type { AnySessionEvent, EventKind } from "./events";
+
+import { AdaptiveDecider } from "./adaptive";
+import manifestJson from "./fixtures/lesson.manifest.json";
 import { LearnerModel } from "./learner";
 import { parseManifest } from "./lesson";
-import { seeded } from "./random";
 import { MemoryStore } from "./memory-store";
-import { REPLAYS, ReplaySensor, type ReplaySegment } from "./replay";
+import { seeded } from "./random";
+import { REPLAYS, type ReplaySegment, ReplaySensor } from "./replay";
 import { Session } from "./session";
 
 const manifest = parseManifest(manifestJson);

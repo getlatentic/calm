@@ -25,7 +25,7 @@ function MathFieldPlaceholder({ inline }: { inline: boolean }) {
   return inline ? (
     <span className="px-1 text-xs text-muted-foreground">…</span>
   ) : (
-    <Skeleton role="status" aria-label="Loading math editor" className="h-10 w-full" />
+    <Skeleton aria-label="Loading math editor" className="h-10 w-full" role="status" />
   );
 }
 
@@ -33,21 +33,21 @@ function MathFieldPlaceholder({ inline }: { inline: boolean }) {
  * A MathLive WYSIWYG math editor that emits LaTeX via `onChange`.
  *
  * The `inline` variant embeds the field in a line of text (no chrome) so an inline
- * math node can be edited where it sits; `autoFocus` opens a freshly inserted node
+ * math node can be edited where it sits; `focusOnMount` opens a freshly inserted node
  * straight into entry.
  */
 export function MathField({
   initialLatex = "",
   onChange,
   inline = false,
-  autoFocus = false,
+  focusOnMount = false,
 }: {
+  focusOnMount?: boolean;
   initialLatex?: string;
-  onChange: (latex: string) => void;
   inline?: boolean;
-  autoFocus?: boolean;
+  onChange: (latex: string) => void;
 }) {
-  const { ref, ready } = useMathField({ initialLatex, onChange, autoFocus });
+  const { ref, ready } = useMathField({ initialLatex, onChange, focusOnMount });
 
   if (!ready) return <MathFieldPlaceholder inline={inline} />;
   return createElement("math-field", {

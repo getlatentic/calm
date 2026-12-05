@@ -1,6 +1,6 @@
 import { LessonSidebar } from "@/features/lesson-home/components/LessonSidebar";
-import { assertNever } from "@/shared/lib/assertNever";
 import { SidebarNav } from "@/shared/components/workspace/SidebarNav";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { useTeacherSidebar } from "../hooks/useTeacherSidebar";
 
@@ -11,14 +11,14 @@ import { useTeacherSidebar } from "../hooks/useTeacherSidebar";
 export function TeacherSidebar() {
   const view = useTeacherSidebar();
   switch (view.kind) {
+    case "admin":
+      return <SidebarNav groups={view.groups} label="Admin" />;
+    case "class":
+      return <SidebarNav groups={view.groups} label="Class" />;
     case "empty":
       return null;
-    case "admin":
-      return <SidebarNav label="Admin" groups={view.groups} />;
     case "lesson":
       return <LessonSidebar lessonPeriodId={view.lessonPeriodId} />;
-    case "class":
-      return <SidebarNav label="Class" groups={view.groups} />;
     default:
       return assertNever(view);
   }

@@ -15,13 +15,13 @@ export function EditorSection({
   ruled = false,
   children,
 }: {
-  ruled?: boolean;
   children: ReactNode;
+  ruled?: boolean;
 }) {
   const className = ruled ? "space-y-3 border-t border-border pt-5" : "space-y-3";
   return <section className={className}>{children}</section>;
 }
 
 export function NoObjectives() {
-  return <MutedText size="xs" className="italic">No objectives.</MutedText>;
+  return <MutedText className="italic" size="xs">No objectives.</MutedText>;
 }

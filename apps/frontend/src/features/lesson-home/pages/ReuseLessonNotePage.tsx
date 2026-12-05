@@ -6,12 +6,12 @@ import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 
 import { ModeChoice } from "../components/ModeChoice";
 import { NoteSources } from "../components/NoteSources";
-import { useReuseLessonNote, type NoteOrigin, type ReuseLessonNote } from "../hooks/useReuseLessonNote";
+import { type NoteOrigin, type ReuseLessonNote, useReuseLessonNote } from "../hooks/useReuseLessonNote";
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : "Something went wrong.";
 
-const ORIGINS: { value: NoteOrigin; label: string; hint: string }[] = [
+const ORIGINS: { hint: string; label: string; value: NoteOrigin; }[] = [
   {
     value: "lesson",
     label: "Another lesson's note",
@@ -24,7 +24,7 @@ const ORIGINS: { value: NoteOrigin; label: string; hint: string }[] = [
   },
 ];
 
-function ReuseChoices({ reuse, lessonPeriodId }: { reuse: ReuseLessonNote; lessonPeriodId: string }) {
+function ReuseChoices({ reuse, lessonPeriodId }: { lessonPeriodId: string; reuse: ReuseLessonNote; }) {
   const { copy, chosen } = reuse;
   const nothingChosen = chosen === null;
   const useChosen = () => {
@@ -47,10 +47,10 @@ function ReuseChoices({ reuse, lessonPeriodId }: { reuse: ReuseLessonNote; lesso
         value={reuse.origin}
         onPick={reuse.chooseOrigin}
       />
-      <NoteSources reuse={reuse} lessonPeriodId={lessonPeriodId} />
+      <NoteSources lessonPeriodId={lessonPeriodId} reuse={reuse} />
       {copy.isError && <ErrorText role="alert">{errorMessage(copy.error)}</ErrorText>}
       <ButtonRow>
-        <Button isLoading={copy.isPending} disabled={nothingChosen} onClick={useChosen}>
+        <Button disabled={nothingChosen} isLoading={copy.isPending} onClick={useChosen}>
           Use this note
         </Button>
       </ButtonRow>
@@ -76,7 +76,6 @@ export function ReuseLessonNotePage({
       </BackLink>
       <PageTitle
         size="sm"
-        title="Use an existing lesson note"
         subtitle={
           <>
             Choose the lesson whose note you want. It is copied onto this
@@ -84,8 +83,9 @@ export function ReuseLessonNotePage({
             it through and approve it as you would any note.
           </>
         }
+        title="Use an existing lesson note"
       />
-      <ReuseChoices reuse={reuse} lessonPeriodId={lessonPeriodId} />
+      <ReuseChoices lessonPeriodId={lessonPeriodId} reuse={reuse} />
     </NarrowPage>
   );
 }

@@ -1,6 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Loader2Icon } from "lucide-react"
+
 import { cn } from "@/shared/lib/utils"
 
 const buttonStyles = cva(
@@ -62,10 +63,10 @@ function Button({
   const ariaBusy = isLoading || undefined;
   return (
     <ButtonPrimitive
-      data-slot="button"
-      className={buttonVariants({ variant, size, className })}
-      disabled={isDisabled}
       aria-busy={ariaBusy}
+      className={buttonVariants({ variant, size, className })}
+      data-slot="button"
+      disabled={isDisabled}
       {...props}
     >
       {isLoading && <Loader2Icon aria-hidden="true" className="animate-spin" />}

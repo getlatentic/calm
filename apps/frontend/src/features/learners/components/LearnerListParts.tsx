@@ -4,6 +4,7 @@ import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { Button } from "@/shared/components/ui/button";
 
 import type { useLearnerListPage } from "../hooks/useLearnerListPage";
+
 import { ClassActions } from "./ClassActions";
 import { EmptyClass } from "./EmptyClass";
 import { LEARNER_COLUMNS } from "./learnerColumns";
@@ -44,7 +45,7 @@ export function ClassListBody({ page }: { page: Page }) {
   if (page.isEmptyClass) return <EmptyClass onAdd={page.startAdding} />;
   return (
     <>
-      <DataTable label="Learners" columns={LEARNER_COLUMNS} view={page.view} getRowId={(learner) => learner.student_id} />
+      <DataTable columns={LEARNER_COLUMNS} getRowId={(learner) => learner.student_id} label="Learners" view={page.view} />
       <DataTablePager page={page.list.page} pageSize={PAGE_SIZE} total={page.total} onPage={page.list.setPage} />
     </>
   );

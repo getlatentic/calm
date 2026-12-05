@@ -1,6 +1,6 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
-export type ClassStanding = "unknown" | "empty" | "filled";
+export type ClassStanding = "empty" | "filled" | "unknown";
 
 /** Unknown until the first page arrives, so the table's skeleton shows meanwhile. */
 export function classStanding(classSize: number | undefined): ClassStanding {
@@ -14,10 +14,10 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export function classLede(classSize: number | undefined): string | undefined {
   const standing = classStanding(classSize);
   switch (standing) {
-    case "filled":
-      return `${plural(classSize ?? 0, "learner")}, those who need the most help first, by their latest class test`;
     case "empty":
       return "No learners yet";
+    case "filled":
+      return `${plural(classSize ?? 0, "learner")}, those who need the most help first, by their latest class test`;
     case "unknown":
       return undefined;
     default:

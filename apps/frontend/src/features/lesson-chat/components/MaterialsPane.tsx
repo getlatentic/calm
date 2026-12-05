@@ -1,5 +1,4 @@
 import { MutedText } from "@/shared/components/ui/Text";
-
 import { assertNever } from "@/shared/lib/assertNever";
 
 import {
@@ -20,33 +19,33 @@ export function MaterialsPane({
   navigate,
   making,
 }: {
-  shown: PaneMaterials;
-  navigate: PaneNavigation;
   making: PaneMaking;
+  navigate: PaneNavigation;
+  shown: PaneMaterials;
 }) {
   const view = materialsPaneViewOf(shown.materials, shown.isLoading, shown.open);
   switch (view.kind) {
-    case "loading":
-      return <MutedText>Loading the materials…</MutedText>;
     case "detail":
       return (
         <MaterialDetail
           at={view}
           chatNameOf={navigate.chatNameOf}
-          onVersion={(version) => navigate.onOpen(view.material.contentId, version)}
           onBack={navigate.onClose}
           onChange={(version) => navigate.onChange(view.material.contentId, version)}
+          onVersion={(version) => navigate.onOpen(view.material.contentId, version)}
         />
       );
     case "list":
       return (
         <MaterialsListView
-          materials={shown.materials}
           making={making}
-          onOpen={navigate.onOpen}
+          materials={shown.materials}
           onChange={navigate.onChange}
+          onOpen={navigate.onOpen}
         />
       );
+    case "loading":
+      return <MutedText>Loading the materials…</MutedText>;
     default:
       return assertNever(view);
   }

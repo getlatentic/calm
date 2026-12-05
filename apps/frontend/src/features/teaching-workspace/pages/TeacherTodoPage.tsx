@@ -1,7 +1,7 @@
-import { Link } from "@/shared/router";
-
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Badge } from "@/shared/components/ui/badge";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
 
 import {
   AllCaughtUp,
@@ -16,7 +16,6 @@ import {
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
 import { resolveTodoView, type TodoRow } from "../lib/todoView";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function TodoLessons({ rows }: { rows: TodoRow[] }) {
   return (
@@ -24,14 +23,14 @@ function TodoLessons({ rows }: { rows: TodoRow[] }) {
       {rows.map((row) => (
         <LessonCard
           key={row.id}
-          title={row.title}
-          badge={row.showBadge && <Badge variant="default">Under research study</Badge>}
-          when={row.when}
           action={
-            <Link href={row.planPath} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href={row.planPath}>
               Create plan
             </Link>
           }
+          badge={row.showBadge && <Badge variant="default">Under research study</Badge>}
+          title={row.title}
+          when={row.when}
         />
       ))}
     </LessonList>
@@ -62,13 +61,13 @@ export default function TeacherTodoPage() {
   return (
     <TodoLayout>
       <TodoHeader
-        title="Lessons to create"
-        subtitle={view.subtitle}
         action={
-          <Link href="/app/lesson-plan" className={buttonVariants()}>
+          <Link className={buttonVariants()} href="/app/lesson-plan">
             Open lesson plan
           </Link>
         }
+        subtitle={view.subtitle}
+        title="Lessons to create"
       />
 
       {view.showNoWorkspace && (

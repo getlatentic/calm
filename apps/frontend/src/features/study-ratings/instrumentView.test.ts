@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { numbered, scaleGuideView, scaleSummary } from "./instrumentView";
 import type { InstrumentCriterion, StudyInstrument } from "./types";
+
+import { numbered, scaleGuideView, scaleSummary } from "./instrumentView";
 
 const instrument = { comparison: ["P1", "P0"], scale: [[1, "poor"], [2, "fair"]] } as unknown as StudyInstrument;
 const criterion = { descriptors: ["a", "b"], better: "clearer" } as unknown as InstrumentCriterion;

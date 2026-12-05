@@ -6,22 +6,22 @@ import type {
 } from "../../lib/experiments";
 
 export type GenerationPanelProps = {
-  hypothesis: Hypothesis;
-  readiness: ExperimentReadiness;
-  /** The canonical (latest) execution for this hypothesis, or null if none. */
-  latest: ExperimentExecution | null;
   baseHref: string;
-  isGenerating: boolean;
-  isExporting: boolean;
   /** How many packets the last export made ready for raters; null before one finishes. */
-  exportedPackets?: number | null;
+  exportedPackets?: null | number;
   exportFailed?: boolean;
-  /** Live generation progress over the websocket (latest per-condition event). */
-  liveProgress?: SyntheticProgressEvent | null;
   /** Condition codes that failed with no succeeded run — drives partial messaging. */
   failedConditions?: string[];
-  onGenerate: () => void;
+  hypothesis: Hypothesis;
+  isExporting: boolean;
+  isGenerating: boolean;
+  /** The canonical (latest) execution for this hypothesis, or null if none. */
+  latest: ExperimentExecution | null;
+  /** Live generation progress over the websocket (latest per-condition event). */
+  liveProgress?: null | SyntheticProgressEvent;
   onExport: () => void;
+  onGenerate: () => void;
+  readiness: ExperimentReadiness;
 };
 
 /** The panel's props once an execution exists. */

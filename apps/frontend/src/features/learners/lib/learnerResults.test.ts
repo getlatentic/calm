@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { LearnerTest } from "../types";
+
 import { recentTests, revisionNoteView, scoreChange, scoreText, trendSentence } from "./learnerResults";
 
-const test = (correct: number | null, out_of: number | null = 5): LearnerTest => ({
+const test = (correct: null | number, out_of: null | number = 5): LearnerTest => ({
   lesson_period_id: "p",
   lesson_title: "Fractions",
   band: "reinforce",

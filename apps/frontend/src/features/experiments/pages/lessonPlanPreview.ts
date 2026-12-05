@@ -5,14 +5,14 @@ export type LessonPlanPreviewView<Plan> =
   | { kind: "noExperiment" }
   | { kind: "noPlan" }
   | { kind: "planFailed"; planVersionId: string }
-  | { kind: "ready"; planVersionId: string; plan: Plan };
+  | { kind: "ready"; plan: Plan; planVersionId: string; };
 
 type LessonPlanPreviewInput<Plan> = {
-  loading: boolean;
   experiment: ExperimentDetail | undefined;
-  planVersionId: string | null | undefined;
+  loading: boolean;
   plan: Plan | undefined;
   planFailed: boolean;
+  planVersionId: null | string | undefined;
 };
 
 /** Which one thing the read-only lesson plan page shows. */

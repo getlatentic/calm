@@ -1,12 +1,12 @@
 import type { EditableSessionPlan } from "../api/manualEdit";
 
-type Activity = { who: string; what: string };
+type Activity = { what: string; who: string; };
 type Step = {
+  activities?: Activity[];
+  content: string;
+  estimated_minutes?: null | number;
   step_id: string;
   title: string;
-  content: string;
-  estimated_minutes?: number | null;
-  activities?: Activity[];
 };
 type Objective = { lesson_objective_id: string; objective_text: string };
 

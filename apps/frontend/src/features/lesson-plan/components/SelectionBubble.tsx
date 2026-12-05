@@ -2,7 +2,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Row } from "@/shared/components/ui/Layout";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import { useSelectionBubble, type SelectionBubbleState } from "../hooks/useSelectionBubble";
+import { type SelectionBubbleState, useSelectionBubble } from "../hooks/useSelectionBubble";
 import { AskBox, BubbleToolbar, ChoiceBar, ChoiceButton } from "./BubbleParts";
 
 const REQUEST_FIELD = {
@@ -13,13 +13,13 @@ const REQUEST_FIELD = {
 } as const;
 
 type Props = {
-  /** Where the selected text is on screen. */
-  rect: DOMRect;
   /** The teacher's request for what should change about the selected text. */
   onAsk: (request: string) => void;
+  onDismiss: () => void;
   /** Present when the plan can be edited by hand. */
   onEdit?: () => void;
-  onDismiss: () => void;
+  /** Where the selected text is on screen. */
+  rect: DOMRect;
 };
 
 function RequestBox({ bubble, onDismiss }: { bubble: SelectionBubbleState; onDismiss: () => void }) {
@@ -32,7 +32,7 @@ function RequestBox({ bubble, onDismiss }: { bubble: SelectionBubbleState; onDis
         onKeyDown={bubble.sendOnEnter}
       />
       <Row gap={2}>
-        <Button size="sm" disabled={bubble.sendDisabled} onClick={bubble.send}>
+        <Button disabled={bubble.sendDisabled} size="sm" onClick={bubble.send}>
           Send
         </Button>
         <Button size="sm" variant="ghost" onClick={onDismiss}>
@@ -50,8 +50,8 @@ function BubbleBody({
   onDismiss,
 }: {
   bubble: SelectionBubbleState;
-  onEdit?: () => void;
   onDismiss: () => void;
+  onEdit?: () => void;
 }) {
   if (bubble.asking) return <RequestBox bubble={bubble} onDismiss={onDismiss} />;
   return (
@@ -72,7 +72,7 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
   const bubble = useSelectionBubble({ rect, onAsk, onDismiss });
   return (
     <BubbleToolbar style={bubble.position}>
-      <BubbleBody bubble={bubble} onEdit={onEdit} onDismiss={onDismiss} />
+      <BubbleBody bubble={bubble} onDismiss={onDismiss} onEdit={onEdit} />
     </BubbleToolbar>
   );
 }

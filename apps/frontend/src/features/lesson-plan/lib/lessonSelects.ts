@@ -2,35 +2,35 @@
 export const NONE = "none";
 
 type Workspace = {
-  teacher_workspace_id: string;
+  academic_year: string;
   class_name: string;
   subject_name: string;
+  teacher_workspace_id: string;
   term: string;
-  academic_year: string;
 };
 
 type Lesson = {
   lesson_period_id: string;
-  week_number: number;
-  period_number: number;
   lesson_title: string;
+  period_number: number;
+  week_number: number;
 };
 
-type Option = { value: string; label: string };
+type Option = { label: string; value: string; };
 
 export type LessonSelectsInput = {
-  workspaces: readonly Workspace[] | undefined;
-  workspaceId: string | null;
-  lessons: { isLoading: boolean; withPlans: readonly Lesson[] };
   lessonId: string;
+  lessons: { isLoading: boolean; withPlans: readonly Lesson[] };
+  workspaceId: null | string;
+  workspaces: readonly Workspace[] | undefined;
 };
 
 export type LessonSelects = {
-  workspaceValue: string;
-  workspaceOptions: Option[];
-  lessonValue: string;
   lessonOptions: Option[];
   lessonsDisabled: boolean;
+  lessonValue: string;
+  workspaceOptions: Option[];
+  workspaceValue: string;
 };
 
 /** The class and lesson selects: what each holds, what it offers, and whether the lesson one waits. */
@@ -60,7 +60,7 @@ export function lessonSelectsOf(input: LessonSelectsInput): LessonSelects {
 }
 
 /** The class a select value stands for; none when nothing is chosen. */
-export const workspaceIdOfSelect = (value: string): string | null => (value === NONE ? null : value);
+export const workspaceIdOfSelect = (value: string): null | string => (value === NONE ? null : value);
 
 /** The lesson a select value stands for; the empty string when nothing is chosen. */
 export const lessonIdOfSelect = (value: string): string => (value === NONE ? "" : value);

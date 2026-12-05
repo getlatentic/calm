@@ -5,6 +5,7 @@ import { OptionSelect } from "@/shared/components/ui/option-select";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 
 import type { CurriculumObjectiveOption, KcType, ObjectiveDraft } from "../manualDraft";
+
 import { Field, FieldGrid, FieldLabelFor, FieldName, LabelledField } from "./ManualFields";
 
 /** Stands for "not mapped yet" in the select, whose values cannot be empty. */
@@ -17,7 +18,7 @@ const selectValueOf = (curriculumObjectiveId: string) =>
 const storedIdOf = (selectValue: string) =>
   selectValue === UNMAPPED ? "" : selectValue;
 
-const KC_TYPES: { value: KcType; label: string }[] = [
+const KC_TYPES: { label: string; value: KcType; }[] = [
   { value: "concept", label: "Concept (definition / idea)" },
   { value: "procedure", label: "Procedure (step-by-step method)" },
   {
@@ -52,9 +53,9 @@ export function CurriculumField({
       </FieldLabelFor>
       <OptionSelect
         id={`${id}-curriculum`}
+        options={options}
         value={selectValueOf(objective.curriculumObjectiveId)}
         onValueChange={(value) => patch({ curriculumObjectiveId: storedIdOf(value) })}
-        options={options}
       />
     </Field>
   );
@@ -69,9 +70,9 @@ export function KnowledgeFields({ objective, patch }: FieldsProps) {
         <FieldLabelFor htmlFor={`${id}-type`}>Type</FieldLabelFor>
         <OptionSelect
           id={`${id}-type`}
+          options={KC_TYPES}
           value={objective.kcType}
           onValueChange={(value) => patch({ kcType: value as KcType })}
-          options={KC_TYPES}
         />
       </Field>
       <LabelledField>
@@ -92,21 +93,21 @@ export function PracticeFields({ objective, patch }: FieldsProps) {
       <Field>
         <FieldName>Practice question</FieldName>
         <RichContentEditor
+          rows={2}
           value={objective.practice.question}
           onChange={(text) =>
             patch({ practice: { ...objective.practice, question: text } })
           }
-          rows={2}
         />
       </Field>
       <Field>
         <FieldName>Practice answer</FieldName>
         <RichContentEditor
+          rows={2}
           value={objective.practice.answer}
           onChange={(text) =>
             patch({ practice: { ...objective.practice, answer: text } })
           }
-          rows={2}
         />
       </Field>
     </FieldGrid>

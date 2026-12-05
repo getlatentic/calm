@@ -1,8 +1,10 @@
 import type { AppBridge } from "@modelcontextprotocol/ext-apps/app-bridge";
+
 import { useEffect, useRef, useState } from "react";
 
-import { startBridge } from "./startBridge";
 import type { LoadedView } from "./useMcpView";
+
+import { startBridge } from "./startBridge";
 
 const FIRST_HEIGHT = 160;
 

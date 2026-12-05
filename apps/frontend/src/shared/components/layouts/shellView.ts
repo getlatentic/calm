@@ -4,14 +4,14 @@ import { isAdminPath } from "@/features/admin/adminPages";
 export type ShellView =
   | { kind: "change-password" }
   | { kind: "immersive" }
-  | { kind: "teacher"; needsAClass: boolean }
-  | { kind: "research" };
+  | { kind: "research" }
+  | { kind: "teacher"; needsAClass: boolean };
 
 export type ShellFacts = {
-  pathname: string;
-  passwordChangeRequired: boolean;
   actorLoading: boolean;
   isAdmin: boolean;
+  passwordChangeRequired: boolean;
+  pathname: string;
 };
 
 /** The H1/H2 rater packet is a full-screen tool with its own sidebar, drawer and height. */

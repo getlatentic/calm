@@ -1,14 +1,15 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Link } from "@/shared/router";
-import { Eyebrow, SmallNote } from "./ExperimentText";
 
 import type { WorkflowPhase, WorkflowStatusKind, WorkflowSummary } from "../lib/workflow";
+
 import {
   type WorkflowPhaseView,
-  type WorkflowRowView,
   workflowPhaseView,
   workflowProgress,
+  type WorkflowRowView,
 } from "../lib/workflowView";
+import { Eyebrow, SmallNote } from "./ExperimentText";
 
 const STATUS_ICON: Record<WorkflowStatusKind, string> = {
   done: "✓",
@@ -31,8 +32,8 @@ const STATUS_TONE: Record<WorkflowStatusKind, string> = {
 function StatusIcon({ status }: { status: WorkflowStatusKind }) {
   return (
     <span
-      className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[status]}`}
       aria-hidden
+      className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[status]}`}
     >
       {STATUS_ICON[status]}
     </span>
@@ -56,7 +57,7 @@ const ACTION_STYLE = {
     "shrink-0 rounded-none border border-accent bg-accent/40 px-2.5 py-1 text-xs font-semibold text-primary transition group-hover:bg-primary group-hover:text-white",
 } as const;
 
-function RowAction({ variant, label }: { variant: WorkflowRowView["actionVariant"]; label: string }) {
+function RowAction({ variant, label }: { label: string; variant: WorkflowRowView["actionVariant"]; }) {
   return <span className={ACTION_STYLE[variant]}>{label} →</span>;
 }
 
@@ -68,7 +69,7 @@ function RowContent({ row }: { row: WorkflowRowView }) {
         <span className="text-sm leading-relaxed text-foreground">{row.label}</span>
       </span>
       {row.detail && <RowDetail detail={row.detail} />}
-      {row.linkHref && <RowAction variant={row.actionVariant} label={row.actionLabel} />}
+      {row.linkHref && <RowAction label={row.actionLabel} variant={row.actionVariant} />}
     </>
   );
 }
@@ -77,8 +78,8 @@ function RowShell({ row }: { row: WorkflowRowView }) {
   if (row.linkHref) {
     return (
       <Link
-        href={row.linkHref}
         className="group flex items-baseline gap-3 py-2.5 px-4 transition hover:bg-muted"
+        href={row.linkHref}
       >
         <RowContent row={row} />
       </Link>
@@ -103,8 +104,8 @@ function PhaseTitle({ phase }: { phase: WorkflowPhaseView }) {
   return (
     <span className="flex min-w-0 items-baseline gap-3">
       <span
-        className="font-mono text-xs text-muted-foreground transition-transform group-data-open:rotate-90"
         aria-hidden
+        className="font-mono text-xs text-muted-foreground transition-transform group-data-open:rotate-90"
       >
         ▸
       </span>
@@ -157,8 +158,8 @@ function WorkflowHeader({
   percent,
 }: {
   done: number;
-  total: number;
   percent: number;
+  total: number;
 }) {
   return (
     <header className="space-y-3 px-4 py-3">
@@ -173,12 +174,12 @@ function WorkflowHeader({
         </p>
       </div>
       <div
+        aria-label={`${done} of ${total} steps done`}
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={percent}
         className="h-1.5 w-full bg-muted"
         role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`${done} of ${total} steps done`}
       >
         <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
       </div>
@@ -198,18 +199,18 @@ export function WorkflowChecklist({
   summary,
   base,
 }: {
+  base: string;
   phases: WorkflowPhase[];
   /** Pre-computed by the backend. Local fallback if the snapshot is still loading. */
   summary?: WorkflowSummary;
-  base: string;
 }) {
   const progress = workflowProgress(phases, summary);
   return (
     <section
-      className="rounded-none border border-border bg-white"
       aria-label="Experiment workflow"
+      className="rounded-none border border-border bg-white"
     >
-      <WorkflowHeader done={progress.done} total={progress.total} percent={progress.percent} />
+      <WorkflowHeader done={progress.done} percent={progress.percent} total={progress.total} />
       <ul>
         {phases.map((phase) => (
           <PhaseAccordion key={phase.id} phase={workflowPhaseView(phase, base)} />

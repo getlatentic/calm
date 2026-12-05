@@ -1,7 +1,7 @@
-import { assertNever } from "@/shared/lib/assertNever";
 import { ContentChat } from "@/features/content-chat/ContentChat";
 import { LessonPlanManualEditor } from "@/features/lesson-plan/components/LessonPlanManualEditor";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { resolvePlanReview, unmetRequirementsToShow } from "../planReviewView";
 import { usePlanReview } from "../usePlanReview";
@@ -20,9 +20,9 @@ type ReadyPlanData = NonNullable<PlanReviewState["planData"]>;
 
 type ReviewingPlanProps = {
   experimentId: string;
-  planId: string;
   isAccepted: boolean;
   plan: ReadyPlanData;
+  planId: string;
   review: PlanReviewState;
 };
 
@@ -44,9 +44,9 @@ function ReviewingPlan({ experimentId, planId, isAccepted, plan, review }: Revie
       {hasUnmet && <UnmetRequirements items={unmet} />}
 
       <AcceptBar
+        accepting={review.accepting}
         experimentId={experimentId}
         isAccepted={isAccepted}
-        accepting={review.accepting}
         onAccept={review.accept}
       />
       {review.acceptError && <ErrorText>{review.acceptError}</ErrorText>}
@@ -64,35 +64,35 @@ export function PlanReviewWorkspace({
   isAccepted,
 }: {
   experimentId: string;
-  planId: string;
   isAccepted: boolean;
+  planId: string;
 }) {
   const review = usePlanReview(experimentId, planId);
   const view = resolvePlanReview(review.planData, review.editing);
 
   switch (view.kind) {
-    case "loading":
-      return <LoadingPanel label="Loading draft plan" />;
     case "editing":
       return (
         <Panel className="space-y-4">
           <EditorHeader />
           <LessonPlanManualEditor
-            sessionPlan={view.plan.session_plan}
-            isSaving={review.saving}
             error={review.saveError}
-            onSave={review.saveEdits}
+            isSaving={review.saving}
+            sessionPlan={view.plan.session_plan}
             onCancel={review.stopEditing}
+            onSave={review.saveEdits}
           />
         </Panel>
       );
+    case "loading":
+      return <LoadingPanel label="Loading draft plan" />;
     case "reviewing":
       return (
         <ReviewingPlan
           experimentId={experimentId}
-          planId={planId}
           isAccepted={isAccepted}
           plan={view.plan}
+          planId={planId}
           review={review}
         />
       );

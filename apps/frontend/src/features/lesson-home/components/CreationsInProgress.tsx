@@ -1,17 +1,17 @@
 import { useState } from "react";
 
 import { LiveWork } from "@/features/content-chat/LiveWork";
-import { OverlineSection } from "@/shared/components/ui/Overline";
-import { RuledList } from "@/shared/components/ui/RuledList";
 import { failureLine } from "@/features/content/failure";
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { useGenerationProgress } from "@/features/content/hooks/useGenerationProgress";
+import { OverlineSection } from "@/shared/components/ui/Overline";
+import { RuledList } from "@/shared/components/ui/RuledList";
 
-import { CreationRow } from "./CreationRow";
 import {
-  useCreationsInProgress,
   type Creation,
+  useCreationsInProgress,
 } from "../hooks/useCreationsInProgress";
+import { CreationRow } from "./CreationRow";
 
 /** The agent's work on one material, read only while the row is open. */
 function Work({
@@ -37,9 +37,9 @@ function Work({
   return (
     <LiveWork
       events={progress}
+      footer={footer}
       stopped={stopped}
       title={title}
-      footer={footer}
     />
   );
 }
@@ -51,10 +51,10 @@ function Work({
 export function CreationsInProgress({
   planVersionId,
 }: {
-  planVersionId: string | null;
+  planVersionId: null | string;
 }) {
   const creations = useCreationsInProgress(planVersionId);
-  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const [chosen, setChosen] = useState<null | string | undefined>(undefined);
   if (!planVersionId || creations.length === 0) return null;
   const open = chosen === undefined ? creations[0].info.type : chosen;
   const rows = creations.map((creation) => {
@@ -63,7 +63,7 @@ export function CreationsInProgress({
   });
 
   return (
-    <OverlineSection label="In progress" title="In progress" level="h3">
+    <OverlineSection label="In progress" level="h3" title="In progress">
       <RuledList>
         {rows.map(({ creation, isOpen, toggledTo }) => (
           <CreationRow

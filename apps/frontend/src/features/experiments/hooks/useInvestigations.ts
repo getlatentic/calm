@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { usePagedQuery } from "@/shared/api/usePagedQuery";
+
 import {
   createInvestigation,
   endInvestigation,
@@ -14,7 +15,7 @@ import { InvestigationCreateRequest } from "../lib/experiments";
 const investigationKey = (id: string) => ["investigation", id] as const;
 
 /** Fetches the rolled-up rater results across an investigation's experiments. */
-export const useInvestigationResults = (investigationId: string | null) =>
+export const useInvestigationResults = (investigationId: null | string) =>
   useQuery({
     queryKey: ["investigationResults", investigationId ?? "empty"],
     queryFn: () => getInvestigationResults(investigationId ?? ""),
@@ -25,7 +26,10 @@ export const useInvestigationResults = (investigationId: string | null) =>
 export const useInvestigations = () =>
   useQuery({
     queryKey: ["investigations", "first"],
-    queryFn: async () => (await listInvestigations(1, 100)).items,
+    queryFn: async () => {
+      const page = await listInvestigations(1, 100);
+      return page.items;
+    },
   });
 
 /** The studies, a page at a time, for the Studies list. */
@@ -37,7 +41,7 @@ export const usePublishedStudy = () =>
   useQuery({ queryKey: ["publishedStudy"], queryFn: () => getPublishedStudy() });
 
 /** Fetches one investigation with its member experiments. */
-export const useInvestigation = (investigationId: string | null) =>
+export const useInvestigation = (investigationId: null | string) =>
   useQuery({
     queryKey: investigationId ? investigationKey(investigationId) : ["investigation", "empty"],
     queryFn: () => getInvestigation(investigationId ?? ""),
@@ -57,7 +61,7 @@ export const useCreateInvestigation = () => {
 };
 
 /** Ends an investigation and refreshes its detail cache. */
-export const useEndInvestigation = (investigationId: string | null) => {
+export const useEndInvestigation = (investigationId: null | string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => {

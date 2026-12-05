@@ -21,11 +21,11 @@ export function PointingText({ children }: { children: ReactNode }) {
 export function StopPointingButton({ onClear }: { onClear: () => void }) {
   return (
     <Button
-      variant="ghost"
-      size="icon-sm"
       aria-label="Stop pointing"
-      onClick={onClear}
       className="size-auto p-0 text-xs text-foreground hover:bg-transparent"
+      size="icon-sm"
+      variant="ghost"
+      onClick={onClear}
     >
       ✕
     </Button>

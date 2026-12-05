@@ -4,12 +4,12 @@ import { Row } from "@/shared/components/ui/Layout";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 import { Textarea } from "@/shared/components/ui/textarea";
 
+import { removeAt, replaceAt } from "../lib/listEdit";
 import {
-  emptyObjectiveDraft,
   type CurriculumObjectiveOption,
+  emptyObjectiveDraft,
   type ManualPlanDraft,
 } from "../manualDraft";
-import { removeAt, replaceAt } from "../lib/listEdit";
 import { Field, FieldLabel, FieldName, ManualCard } from "./ManualFields";
 import { ManualObjectiveCard } from "./ManualObjectiveCard";
 import { StringListField } from "./StringListField";
@@ -24,17 +24,17 @@ export function IntroCard({ draft, patch }: SectionProps) {
     <ManualCard spacing={3}>
       <FieldLabel>Introduction</FieldLabel>
       <Input
-        value={draft.intro.title}
         placeholder="Intro title"
+        value={draft.intro.title}
         onChange={(event) =>
           patch({ intro: { ...draft.intro, title: event.target.value } })
         }
       />
       <RichContentEditor
+        placeholder="How the lesson opens / prior knowledge activated"
+        rows={2}
         value={draft.intro.content}
         onChange={(text) => patch({ intro: { ...draft.intro, content: text } })}
-        rows={2}
-        placeholder="How the lesson opens / prior knowledge activated"
       />
     </ManualCard>
   );
@@ -63,8 +63,8 @@ export function ObjectivesCard({
       {draft.objectives.map((objective, index) => (
         <ManualObjectiveCard
           key={index}
-          entry={{ objective, index }}
           curriculumOptions={curriculumOptions}
+          entry={{ objective, index }}
           onChange={(next) =>
             patch({ objectives: replaceAt(draft.objectives, index, next) })
           }
@@ -95,24 +95,24 @@ export function ListFieldsCard({ draft, patch }: SectionProps) {
     <ManualCard spacing={5}>
       <Field>
         <StringListField
-          label="Common misconceptions to address while teaching"
           items={draft.misconceptions}
+          label="Common misconceptions to address while teaching"
           onChange={(items) => patch({ misconceptions: items })}
         />
       </Field>
       <StringListField
-        label="Instructional materials"
         items={draft.instructionalMaterials}
+        label="Instructional materials"
         onChange={(items) => patch({ instructionalMaterials: items })}
       />
       <StringListField
-        label="Entry behaviour"
         items={draft.entryBehaviour}
+        label="Entry behaviour"
         onChange={(items) => patch({ entryBehaviour: items })}
       />
       <StringListField
-        label="References"
         items={draft.references}
+        label="References"
         onChange={(items) => patch({ references: items })}
       />
     </ManualCard>

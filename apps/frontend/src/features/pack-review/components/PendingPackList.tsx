@@ -1,19 +1,18 @@
 import { Notice } from "@/features/evaluation/components/Notice";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { StatusMark } from "@/shared/components/ui/StatusMark";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import { PackArtefact } from "../types";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
-import { assertNever } from "@/shared/lib/assertNever";
-
 import { PackListKind, resolvePendingPackView } from "./pendingPackView";
 
 type PendingPackListProps = {
-  packs: PackArtefact[];
   isLoading: boolean;
   /** `approved` lists notes the teacher has already approved. */
   kind?: PackListKind;
+  packs: PackArtefact[];
 };
 
 const packTitle = (pack: PackArtefact) =>
@@ -30,7 +29,7 @@ const ROW_BY_KIND = {
   waiting: { mark: "needsYou", markLabel: "Waiting for your review", action: "Review" },
 } as const;
 
-function PackRow({ pack, kind }: { pack: PackArtefact; kind: PackListKind }) {
+function PackRow({ pack, kind }: { kind: PackListKind; pack: PackArtefact; }) {
   const row = ROW_BY_KIND[kind];
   const learnerName = pack.learner_name ?? pack.learner_id ?? "A learner";
   const meta = packMeta(pack);
@@ -44,8 +43,8 @@ function PackRow({ pack, kind }: { pack: PackArtefact; kind: PackListKind }) {
         <span className="text-xs text-muted-foreground">{meta}</span>
       </span>
       <Link
-        href={`/app/pack-reviews/${pack.artefact_id}`}
         className={buttonVariants({ variant: "secondary", size: "sm" })}
+        href={`/app/pack-reviews/${pack.artefact_id}`}
       >
         {row.action}
       </Link>
@@ -71,7 +70,7 @@ export function PendingPackList({ packs, isLoading, kind = "waiting" }: PendingP
       return (
         <ul className="border border-border bg-card">
           {view.packs.map((pack) => (
-            <PackRow key={pack.artefact_id} pack={pack} kind={kind} />
+            <PackRow key={pack.artefact_id} kind={kind} pack={pack} />
           ))}
         </ul>
       );

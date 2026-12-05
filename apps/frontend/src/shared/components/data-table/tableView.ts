@@ -4,13 +4,13 @@
  * screen stay when a later refresh fails; the error is for a list that never loaded.
  */
 export type TableView<Row> =
-  | { state: "loading" }
-  | { state: "error"; message: string }
-  | { state: "empty"; message: string }
-  | { state: "rows"; rows: Row[] };
+  | { message: string; state: "empty"; }
+  | { message: string; state: "error"; }
+  | { rows: Row[]; state: "rows"; }
+  | { state: "loading" };
 
 export function tableView<Row>(
-  query: { isLoading: boolean; isError: boolean; rows: Row[] | undefined },
+  query: { isError: boolean; isLoading: boolean; rows: Row[] | undefined },
   messages: { empty: string; error?: string },
 ): TableView<Row> {
   if (query.isLoading) return { state: "loading" };

@@ -4,7 +4,7 @@ import { Wordmark } from "@/shared/brand/Wordmark";
 import { assertNever } from "@/shared/lib/assertNever";
 import { Link, usePathname } from "@/shared/router";
 
-import { appHeaderView, type AppHeaderLink } from "./appHeaderView";
+import { type AppHeaderLink, appHeaderView } from "./appHeaderView";
 
 function HeaderBar({ children }: { children: ReactNode }) {
   return (
@@ -27,7 +27,7 @@ function BrandLink() {
 function NavLink({ link }: { link: AppHeaderLink }) {
   const tone = link.active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground";
   return (
-    <Link href={link.href} className={`border-b-2 pb-1 transition-colors ${tone}`}>
+    <Link className={`border-b-2 pb-1 transition-colors ${tone}`} href={link.href}>
       {link.title}
     </Link>
   );
@@ -35,7 +35,7 @@ function NavLink({ link }: { link: AppHeaderLink }) {
 
 function PrimaryNav({ links }: { links: readonly AppHeaderLink[] }) {
   return (
-    <nav className="flex flex-wrap items-center gap-6 text-sm" aria-label="Primary">
+    <nav aria-label="Primary" className="flex flex-wrap items-center gap-6 text-sm">
       {links.map((link) => (
         <NavLink key={link.href} link={link} />
       ))}

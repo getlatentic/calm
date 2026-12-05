@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PartField } from "../content-types";
+
 import { fieldValueView, yesNoText } from "./fieldValueView";
 
 const field = (type: PartField["type"]): PartField => ({ name: "f", description: "", type, required: true });

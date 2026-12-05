@@ -1,37 +1,38 @@
-import { apiFetch } from "@/shared/api/client";
 import type { ClassBand } from "@/features/learners/types";
+
+import { apiFetch } from "@/shared/api/client";
 
 /** A lesson of the evaluation whose marked classwork can be brought onto another lesson. */
 export type StudySource = {
-  plan_version_id: string;
-  lesson_title: string;
-  learners: number;
   /** Whether this lesson's approved plan has every objective the marks were written against. */
   fits: boolean;
+  learners: number;
   /** The evaluation lesson's approved lesson note, when it has one. */
-  lesson_note_id: string | null;
+  lesson_note_id: null | string;
+  lesson_title: string;
   /** Whether that note has a section for every step of this lesson's plan. */
   note_fits: boolean;
+  plan_version_id: string;
 };
 
 export type StudyObjectiveResult = {
-  lesson_objective_id: string;
-  objective_text: string;
   band: ClassBand;
   correct: number;
-  out_of: number;
+  lesson_objective_id: string;
   misconceptions: string[];
+  objective_text: string;
+  out_of: number;
 };
 
 export type StudyLearnerResult = {
-  student_id: string;
-  full_name: string;
-  /** The total the teacher wrote on the script, such as `1/4`. */
-  teacher_total: string;
   band: ClassBand;
   correct: number;
-  out_of: number;
+  full_name: string;
   objectives: StudyObjectiveResult[];
+  out_of: number;
+  student_id: string;
+  /** The total the teacher wrote on the script, such as `1/4`. */
+  teacher_total: string;
 };
 
 /** The evaluation's class results on a lesson; empty until they are imported. */
@@ -76,18 +77,18 @@ export const standInStudents = (
   });
 
 export type LearnerAnswer = {
+  correct: boolean;
+  correct_answer: string;
+  misconception: null | string;
   objective_text: string;
   question: string;
   student_answer: string;
-  correct_answer: string;
-  correct: boolean;
-  misconception: string | null;
 };
 
 /** `missed_only` means only the questions the learner got wrong were kept. */
 export type LearnerAnswers = {
-  source: "answers" | "marked_work" | "missed_only" | "none";
   answers: LearnerAnswer[];
+  source: "answers" | "marked_work" | "missed_only" | "none";
 };
 
 export const getLearnerAnswers = (

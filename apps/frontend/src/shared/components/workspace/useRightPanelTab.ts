@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 /** Dispatch on `window` to bring the Agent tab forward, for example to start a message. */
 export const OPEN_AGENT_EVENT = "open-agent-panel";
 
-export type PanelTabName = "needs" | "agent";
+export type PanelTabName = "agent" | "needs";
 
 /** Which tab of the right panel is forward: the one chosen, or the agent when something asks for it. */
 export function useRightPanelTab(initial: PanelTabName) {

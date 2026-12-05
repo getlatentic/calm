@@ -1,11 +1,11 @@
-import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
-import { ChatColumn, DiagnosticColumns, DiagnosticHeader, DiagnosticPage, FailureNote, ItemsColumn, LoadFailure } from "../components/DiagnosticPageParts";
 import { DiagnosticItemList } from "../components/DiagnosticItemList";
+import { ChatColumn, DiagnosticColumns, DiagnosticHeader, DiagnosticPage, FailureNote, ItemsColumn, LoadFailure } from "../components/DiagnosticPageParts";
 import { DiagnosticRevisionChatPanel } from "../components/DiagnosticRevisionChatPanel";
-import { useDiagnosticReview, type DiagnosticReviewState } from "../hooks/useDiagnosticReview";
+import { type DiagnosticReviewState, useDiagnosticReview } from "../hooks/useDiagnosticReview";
 import { useReviewedPlan } from "../hooks/useReviewedPlan";
 import { reviewPageView, type ReviewPageView } from "../lib/reviewPageView";
 
@@ -13,14 +13,14 @@ function ReviewActions({ review, view }: { review: DiagnosticReviewState; view: 
   return (
     <>
       {review.generateFailed && <FailureNote>Couldn&apos;t write the items — try again.</FailureNote>}
-      <Link href="/app/lesson-preview" className={buttonVariants({ variant: "ghost" })}>
+      <Link className={buttonVariants({ variant: "ghost" })} href="/app/lesson-preview">
         Back to lessons
       </Link>
       <Button
+        disabled={view.generateDisabled}
+        isLoading={review.isGenerating}
         variant="secondary"
         onClick={() => review.generate()}
-        isLoading={review.isGenerating}
-        disabled={view.generateDisabled}
       >
         {view.generateLabel}
       </Button>
@@ -42,10 +42,10 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
   return (
     <DiagnosticPage>
       <DiagnosticHeader
-        kicker="Review assessment"
-        title="Exit assessment (MCQ diagnostic)"
-        subtitle={view.subtitle}
         actions={<ReviewActions review={review} view={view} />}
+        kicker="Review assessment"
+        subtitle={view.subtitle}
+        title="Exit assessment (MCQ diagnostic)"
       />
 
       {review.isError && <LoadFailure>Couldn&apos;t load the diagnostic.</LoadFailure>}
@@ -57,11 +57,11 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
         </ItemsColumn>
         <ChatColumn>
           <DiagnosticRevisionChatPanel
+            canSubmit={view.chatCanSubmit}
+            hasError={review.submitFailed}
+            isSubmitting={review.isSubmitting}
             turns={turns}
             onSubmit={(instruction, onSent) => review.submit({ instruction }, { onSuccess: onSent })}
-            isSubmitting={review.isSubmitting}
-            hasError={review.submitFailed}
-            canSubmit={view.chatCanSubmit}
           />
         </ChatColumn>
       </DiagnosticColumns>

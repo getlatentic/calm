@@ -24,7 +24,7 @@ export function YesNo({ children }: { children: ReactNode }) {
   return <p className="text-sm text-foreground">{children}</p>;
 }
 
-export function FieldBox({ title, children }: { title: string; children: ReactNode }) {
+export function FieldBox({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <div className="space-y-1">
       <p className="text-xs font-semibold text-muted-foreground">{title}</p>

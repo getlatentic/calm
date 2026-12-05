@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
 import { useChatLayout } from "../hooks/useChatLayout";
 import { ChatFoot, ChatScroll, ChatSection, PaneSection, SideBySide, TwoTabs } from "./ChatLayoutParts";
@@ -21,14 +21,14 @@ export function ChatLayout({
   arriving,
   intro,
 }: {
-  thread: ReactNode;
-  composer: ReactNode;
-  pane: ReactNode;
-  paneLabel: string;
-  paneStatus: string | null;
   arriving: boolean;
+  composer: ReactNode;
   /** Before anything is said: shown with the composer in the middle, then both move to the foot. */
   intro?: ReactNode;
+  pane: ReactNode;
+  paneLabel: string;
+  paneStatus: null | string;
+  thread: ReactNode;
 }) {
   const { wide, view, setView, showPane, scope } = useChatLayout(arriving);
 
@@ -36,7 +36,7 @@ export function ChatLayout({
     <ChatSection>
       <ChatScroll>
         {thread}
-        <ChatFoot intro={intro} composer={composer} />
+        <ChatFoot composer={composer} intro={intro} />
       </ChatScroll>
     </ChatSection>
   );

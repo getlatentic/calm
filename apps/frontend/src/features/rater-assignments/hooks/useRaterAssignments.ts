@@ -31,7 +31,7 @@ export function useExperimentAssignments(experimentId: string) {
 export function useAssignH1(experimentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ raterId, lessonPeriodId }: { raterId: string; lessonPeriodId: string }) =>
+    mutationFn: ({ raterId, lessonPeriodId }: { lessonPeriodId: string; raterId: string; }) =>
       assignRaterH1(experimentId, raterId, lessonPeriodId),
     onSuccess: () => {
       void queryClient.invalidateQueries({
@@ -44,7 +44,7 @@ export function useAssignH1(experimentId: string) {
 export function useAssignH2(experimentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ raterId, focalCaseId }: { raterId: string; focalCaseId: string }) =>
+    mutationFn: ({ raterId, focalCaseId }: { focalCaseId: string; raterId: string; }) =>
       assignRaterH2(experimentId, raterId, focalCaseId),
     onSuccess: () => {
       void queryClient.invalidateQueries({
@@ -63,8 +63,8 @@ export function useAssignAudit(experimentId: string) {
       isAdjudicator,
     }: {
       auditItemId: string;
-      raterId: string;
       isAdjudicator: boolean;
+      raterId: string;
     }) => assignRaterAudit(auditItemId, raterId, isAdjudicator),
     onSuccess: () => {
       void queryClient.invalidateQueries({
@@ -78,7 +78,7 @@ export function useAssignAudit(experimentId: string) {
 export function useAssignBundle(experimentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ raterId, includeAudit }: { raterId: string; includeAudit: boolean }) =>
+    mutationFn: ({ raterId, includeAudit }: { includeAudit: boolean; raterId: string; }) =>
       assignRaterBundle(experimentId, raterId, includeAudit),
     onSuccess: () => {
       void queryClient.invalidateQueries({

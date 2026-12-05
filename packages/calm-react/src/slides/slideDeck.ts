@@ -1,14 +1,14 @@
 import { EngineManifest } from "../content-types";
 
 export type Slide = {
-  title: string;
-  points: string[];
-  figure: string | null;
-  notes: string;
-  step: string;
   /** The cover is shown as a title slide: its points are the subject line, then the objectives. */
   cover: boolean;
+  figure: null | string;
+  notes: string;
   objectives: string[];
+  points: string[];
+  step: string;
+  title: string;
 };
 
 type Row = Record<string, unknown>;

@@ -1,19 +1,19 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 import { EmptyNeeds, NeedsActions, NeedsHeading, NeedsLayout, PanelLayout, PanelTab, TabBar, TabPanel } from "./PanelParts";
 import { panelTabs } from "./panelTabs";
-import { OPEN_AGENT_EVENT, useRightPanelTab, type PanelTabName } from "./useRightPanelTab";
+import { OPEN_AGENT_EVENT, type PanelTabName, useRightPanelTab } from "./useRightPanelTab";
 
 export { OPEN_AGENT_EVENT };
 
 export type NeedsItem = {
-  id: string;
-  title: string;
-  detail?: string;
+  /** The buttons. At most one is primary. A function gets to send the teacher to the agent. */
+  actions?: ((panel: { openAgent: () => void }) => ReactNode) | ReactNode;
   /** Anything the decision needs the teacher to see first: checks, a before and after. */
   body?: ReactNode;
-  /** The buttons. At most one is primary. A function gets to send the teacher to the agent. */
-  actions?: ReactNode | ((panel: { openAgent: () => void }) => ReactNode);
+  detail?: string;
+  id: string;
+  title: string;
 };
 
 function NeedsCard({
@@ -27,7 +27,7 @@ function NeedsCard({
   const actions = typeof item.actions === "function" ? item.actions({ openAgent }) : item.actions;
   return (
     <NeedsLayout>
-      <NeedsHeading title={item.title} detail={item.detail} />
+      <NeedsHeading detail={item.detail} title={item.title} />
       {item.body}
       {hasActions && <NeedsActions>{actions}</NeedsActions>}
     </NeedsLayout>
@@ -39,7 +39,7 @@ function NeedsList({ needs, openAgent }: { needs: NeedsItem[]; openAgent: () => 
   return <>{needs.map((item) => <NeedsCard key={item.id} item={item} openAgent={openAgent} />)}</>;
 }
 
-function TabContent({ name, agent, needs, openAgent }: { name: PanelTabName; agent: ReactNode; needs: NeedsItem[]; openAgent: () => void }) {
+function TabContent({ name, agent, needs, openAgent }: { agent: ReactNode; name: PanelTabName; needs: NeedsItem[]; openAgent: () => void }) {
   return name === "agent" ? agent : <NeedsList needs={needs} openAgent={openAgent} />;
 }
 
@@ -53,9 +53,9 @@ export function RightPanel({
   agent,
   defaultTab = "agent",
 }: {
-  needs: NeedsItem[];
   agent: ReactNode;
   defaultTab?: PanelTabName;
+  needs: NeedsItem[];
 }) {
   const { tab, setTab } = useRightPanelTab(defaultTab);
   const id = useId();
@@ -66,14 +66,14 @@ export function RightPanel({
     <PanelLayout>
       <TabBar>
         {tabs.map((item) => (
-          <PanelTab key={item.name} id={item.tabId} controls={item.panelId} selected={item.selected} onSelect={() => setTab(item.name)}>
+          <PanelTab key={item.name} controls={item.panelId} id={item.tabId} selected={item.selected} onSelect={() => setTab(item.name)}>
             {item.label}
           </PanelTab>
         ))}
       </TabBar>
       {tabs.map((item) => (
-        <TabPanel key={item.name} id={item.panelId} labelledBy={item.tabId} hidden={item.hidden}>
-          <TabContent name={item.name} agent={agent} needs={needs} openAgent={openAgent} />
+        <TabPanel key={item.name} hidden={item.hidden} id={item.panelId} labelledBy={item.tabId}>
+          <TabContent agent={agent} name={item.name} needs={needs} openAgent={openAgent} />
         </TabPanel>
       ))}
     </PanelLayout>

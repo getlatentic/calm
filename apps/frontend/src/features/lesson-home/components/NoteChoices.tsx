@@ -9,18 +9,18 @@ export function NoteChoices({
   onChoose,
   children,
 }: {
-  legend: string;
-  chosen: string | null;
-  onChoose: (id: string) => void;
   children: ReactNode;
+  chosen: null | string;
+  legend: string;
+  onChoose: (id: string) => void;
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-semibold text-foreground">{legend}</legend>
       <RadioGroup
+        className="gap-2"
         value={chosen}
         onValueChange={(value) => onChoose(value as string)}
-        className="gap-2"
       >
         {children}
       </RadioGroup>
@@ -33,9 +33,9 @@ export function NoteChoice({
   title,
   hint,
 }: {
+  hint: string;
   id: string;
   title: string;
-  hint: string;
 }) {
   return (
     <label className="flex items-center gap-3 border border-border bg-card px-3 py-2 text-sm">

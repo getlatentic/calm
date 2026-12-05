@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AssessmentPreviewPage } from "./AssessmentPreviewPage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -12,8 +13,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
@@ -44,18 +45,20 @@ beforeEach(() => {
   state.experiment = { data: { plan_version_id: "PV-1" }, isLoading: false };
   state.diagnostic = { data: diagnostic, isLoading: false, isError: false };
 });
-afterEach(cleanup);
 
-const draw = () => snapshotMarkup(render(<AssessmentPreviewPage experimentId="EXP-1" />).container);
+const draw = () => {
+  const view = render(<AssessmentPreviewPage experimentId="EXP-1" />);
+  const snapshot = snapshotMarkup(view.container);
+  view.unmount();
+  return snapshot;
+};
 
 it("draws the loading, missing and error states", () => {
   state.diagnostic = { data: undefined, isLoading: true, isError: false };
   expect(draw()).toMatchSnapshot("loading");
-  cleanup();
   state.diagnostic = { data: undefined, isLoading: false, isError: false };
   state.experiment = { data: undefined, isLoading: false };
   expect(draw()).toMatchSnapshot("no experiment");
-  cleanup();
   state.experiment = { data: { plan_version_id: "PV-1" }, isLoading: false };
   state.diagnostic = { data: undefined, isLoading: false, isError: true };
   expect(draw()).toMatchSnapshot("error");

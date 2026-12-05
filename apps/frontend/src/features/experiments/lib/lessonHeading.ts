@@ -1,4 +1,4 @@
-import { experimentTitle, type ExperimentSummary } from "./experiments";
+import { type ExperimentSummary, experimentTitle } from "./experiments";
 
 /** A lesson's own name, and where it sits: what to show as its heading and the line under it. */
 export type LessonHeading = { name: string; where: string };

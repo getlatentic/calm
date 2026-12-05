@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import type { ExperimentAssignments } from "../types";
+
 import { RaterAssignmentsPage } from "./RaterAssignmentsPage";
 
 const hooks = vi.hoisted(() => ({
@@ -19,7 +20,6 @@ vi.mock("@/features/experiments/hooks/useExperiments", () => ({
   useExperiment: hooks.useExperiment,
 }));
 
-afterEach(cleanup);
 
 const idle = { isPending: false, isSuccess: false, isError: false, mutate: vi.fn() };
 const ada = { assignment_id: "a1", rater_id: "r1", display_name: "Ada", is_adjudicator: false };
@@ -57,7 +57,7 @@ const FULL: ExperimentAssignments = {
   ],
 };
 
-function arrange(view: ExperimentAssignments | undefined, flags: { isLoading?: boolean; isError?: boolean } = {}) {
+function arrange(view: ExperimentAssignments | undefined, flags: { isError?: boolean; isLoading?: boolean; } = {}) {
   hooks.useExperimentAssignments.mockReturnValue({ data: view, isLoading: false, isError: false, ...flags });
   hooks.useRaters.mockReturnValue({
     data: [

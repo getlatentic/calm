@@ -1,11 +1,11 @@
 import type { StudySource } from "@/features/class-evidence/api/studyResults";
 
-export type EvaluationNoteChoice = { planVersionId: string; noteId: string; title: string };
+export type EvaluationNoteChoice = { noteId: string; planVersionId: string; title: string };
 
 export type EvaluationNotesView =
+  | { choices: EvaluationNoteChoice[]; kind: "choices"; }
   | { kind: "loading" }
-  | { kind: "none" }
-  | { kind: "choices"; choices: EvaluationNoteChoice[] };
+  | { kind: "none" };
 
 /** The evaluation's lessons whose approved note has a section for every step of this plan. */
 export function resolveEvaluationNotes(sources: StudySource[] | undefined, isLoading: boolean): EvaluationNotesView {

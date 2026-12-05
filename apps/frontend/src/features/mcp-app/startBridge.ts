@@ -1,23 +1,24 @@
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 
+import type { LoadedView } from "./useMcpView";
+
 import { hostStyles } from "./hostStyles";
 import { isOpenableLink, viewDocument } from "./uiResource";
-import type { LoadedView } from "./useMcpView";
 import { commentFromMessage, deliverComment } from "./viewMessage";
 
 const HOST = { name: "plan-to-tutor-web", version: "1" };
 
 type BridgeEvents = {
-  onShown: () => void;
-  onHeight: (height: number) => void;
   onDocument: (document: string) => void;
+  onHeight: (height: number) => void;
+  onShown: () => void;
 };
 
 type Lifecycle = { isLive: () => boolean; markStarted: () => void };
 
 type Handlers = Pick<
   AppBridge,
-  "oninitialized" | "onmessage" | "onsizechange" | "onopenlink"
+  "oninitialized" | "onmessage" | "onopenlink" | "onsizechange"
 >;
 
 /** What a page may ask of the host: its comments, its size, and web links to open. */

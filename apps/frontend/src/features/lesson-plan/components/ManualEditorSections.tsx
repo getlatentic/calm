@@ -1,6 +1,7 @@
 import { Stack } from "@/shared/components/ui/Layout";
 
 import type { useManualPlanDraft } from "../hooks/useManualPlanDraft";
+
 import { EditorSection } from "./EditorParts";
 import { FieldLabel } from "./ManualFields";
 import { ObjectiveFields } from "./ObjectiveFields";
@@ -27,8 +28,8 @@ export function StepsSection({ draft }: { draft: Draft }) {
           <StepEditor
             key={step.step_id}
             row={{ step, number, isEdited }}
-            onChange={(change) => draft.setStep(index, change)}
             onActivity={(activityIndex, what) => draft.setActivity(index, activityIndex, what)}
+            onChange={(change) => draft.setStep(index, change)}
           />
         ))}
       </Stack>
@@ -42,20 +43,20 @@ export function PlanListSections({ draft }: { draft: Draft }) {
     <>
       <StringListField
         ruled
-        label="Entry behaviour"
         items={draft.entryBehaviour}
+        label="Entry behaviour"
         onChange={(items) => draft.setList("entry_behaviour", items)}
       />
       <StringListField
         ruled
-        label="Instructional materials"
         items={draft.instructionalMaterials}
+        label="Instructional materials"
         onChange={(items) => draft.setList("instructional_materials", items)}
       />
       <StringListField
         ruled
-        label="References"
         items={draft.references}
+        label="References"
         onChange={(items) => draft.setList("references", items)}
       />
     </>

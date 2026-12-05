@@ -1,20 +1,19 @@
-import { Link } from "@/shared/router";
-
-import { Section } from "@/shared/components/ui/Section";
 import { Button } from "@/shared/components/ui/button";
 import { LINK } from "@/shared/components/ui/link-style";
+import { Section } from "@/shared/components/ui/Section";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { Link } from "@/shared/router";
 
 import { runSucceeded } from "../lib/conditionRuns";
-import { conditionCodes, drawReadHref, runOfCondition } from "../lib/studyDraws";
 import { ExperimentConditionRun, ExperimentExecution } from "../lib/experiments";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { conditionCodes, drawReadHref, runOfCondition } from "../lib/studyDraws";
 
 const readable = (run: ExperimentConditionRun | undefined): run is ExperimentConditionRun & { artefact_id: string } =>
   Boolean(run?.artefact_id && runSucceeded(run.status));
 
 type ExportProps = {
+  exportingArtefactId: null | string;
   onExportPack: (artefactId: string) => void;
-  exportingArtefactId: string | null;
 };
 
 function DrawCell({
@@ -22,9 +21,9 @@ function DrawCell({
   readHref,
   packs,
 }: {
-  run: ExperimentConditionRun | undefined;
-  readHref: string;
   packs: ExportProps;
+  readHref: string;
+  run: ExperimentConditionRun | undefined;
 }) {
   if (!readable(run)) {
     const statusLabel = run?.status ?? "—";
@@ -39,14 +38,14 @@ function DrawCell({
   return (
     <TableCell>
       <span className="flex gap-4">
-        <Link href={readHref} className={LINK}>
+        <Link className={LINK} href={readHref}>
           Read
         </Link>
         <Button
+          className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+          disabled={isExporting}
           variant="link"
           onClick={() => packs.onExportPack(run.artefact_id)}
-          disabled={isExporting}
-          className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
         >
           {exportLabel}
         </Button>
@@ -68,15 +67,15 @@ function ConditionDrawRow({
 }) {
   return (
     <TableRow>
-      <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
+      <TableHead className="align-top font-medium whitespace-normal text-foreground" scope="row">
         {condition}
       </TableHead>
       {draws.map((draw) => (
         <DrawCell
           key={draw.execution_id}
-          run={runOfCondition(draw, condition)}
-          readHref={drawReadHref(experimentBaseHref, condition, draw)}
           packs={packs}
+          readHref={drawReadHref(experimentBaseHref, condition, draw)}
+          run={runOfCondition(draw, condition)}
         />
       ))}
     </TableRow>
@@ -97,7 +96,7 @@ export function StudyDraws({
   const packs = { onExportPack, exportingArtefactId };
 
   return (
-    <Section title="Class revision notes" aside={`${conditions.length} conditions × ${draws.length} draws`}>
+    <Section aside={`${conditions.length} conditions × ${draws.length} draws`} title="Class revision notes">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>

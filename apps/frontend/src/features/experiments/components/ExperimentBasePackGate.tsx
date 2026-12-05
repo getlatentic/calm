@@ -1,13 +1,13 @@
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
-import { buttonVariants, Button } from "@/shared/components/ui/button";
-
-import { ErrorNote, Note } from "./ExperimentText";
-import { GateCard, GateText } from "./GateCard";
-import { useCreateReviewNote, useFollowExecution } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
+
+import { useCreateReviewNote, useFollowExecution } from "../hooks/useExperiments";
 import { assertNever } from "../lib/assertNever";
 import { basePackBuilding, resolveBasePackGate } from "../lib/teacherGates";
+import { ErrorNote, Note } from "./ExperimentText";
+import { GateCard, GateText } from "./GateCard";
 
 const CREATE_COPY = {
   failed: {
@@ -38,7 +38,7 @@ type CreateGateProps = { create: ReturnType<typeof useCreateReviewNote>; failed:
 function CreateGate({ create, failed }: CreateGateProps) {
   const copy = CREATE_COPY[failed ? "failed" : "fresh"];
   return (
-    <GateCard tone="warning" eyebrowTone="warning" eyebrow={copy.eyebrow}>
+    <GateCard eyebrow={copy.eyebrow} eyebrowTone="warning" tone="warning">
       {copy.body}
       {create.isError && <ErrorNote>Couldn&apos;t start it — please try again.</ErrorNote>}
       <Button isLoading={create.isPending} onClick={() => create.mutate()}>
@@ -67,13 +67,13 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   const view = resolveBasePackGate(experiment);
 
   switch (view.kind) {
-    case "hidden":
-      return null;
     case "create":
       return <CreateGate create={create} failed={view.failed} />;
+    case "hidden":
+      return null;
     case "preparing":
       return (
-        <GateCard tone="plain" eyebrowTone="muted" eyebrow="Class revision note · preparing" tight>
+        <GateCard tight eyebrow="Class revision note · preparing" eyebrowTone="muted" tone="plain">
           <Note>
             The revision note for your class is being prepared from your accepted lesson. It
             will appear here for your review when it is ready, in a minute or two.
@@ -82,13 +82,13 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
       );
     case "review":
       return (
-        <GateCard tone="warning" eyebrowTone="warning" eyebrow="Class revision note · awaiting you">
+        <GateCard eyebrow="Class revision note · awaiting you" eyebrowTone="warning" tone="warning">
           <GateText>
             The revision note generated from your lesson is ready. Read it through, refine it
             if you&apos;d like, and accept it when you&apos;re satisfied — your students&apos;
             personalised revision notes are built from the note you accept.
           </GateText>
-          <Link href={`/app/pack-reviews/${view.artefactId}`} className={buttonVariants()}>
+          <Link className={buttonVariants()} href={`/app/pack-reviews/${view.artefactId}`}>
             Review the revision note →
           </Link>
         </GateCard>

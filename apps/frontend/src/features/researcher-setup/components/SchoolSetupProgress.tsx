@@ -1,6 +1,6 @@
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { setupSteps, type StepState } from "../lib/setupViews";
 
@@ -25,8 +25,10 @@ type SchoolSetupProgressProps = {
   workspaceCount: number;
 };
 
-/** A numbered progress rail above the school-setup tabs: details, then a class and teacher, then
- *  learners, and for a researcher an experiment. Learners need a class first. */
+/**
+ * A numbered progress rail above the school-setup tabs: details, then a class and teacher, then
+ *  learners, and for a researcher an experiment. Learners need a class first.
+ */
 export function SchoolSetupProgress({
   schoolId,
   workspaceCount,
@@ -41,12 +43,12 @@ export function SchoolSetupProgress({
           <ol className="flex flex-wrap items-center gap-x-3 gap-y-3">
             {steps.map((step) => (
               <li key={step.n} className="flex items-center gap-3">
-                <Link href={step.href} className="flex items-center gap-2">
+                <Link className="flex items-center gap-2" href={step.href}>
                   <span className={MARKER_CLASS[step.state]}>{step.marker}</span>
                   <span className={LABEL_CLASS[step.state]}>{step.label}</span>
                 </Link>
                 {step.hasArrow && (
-                  <span className="text-muted-foreground" aria-hidden>
+                  <span aria-hidden className="text-muted-foreground">
                     →
                   </span>
                 )}

@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 
-import { groupSummary, marksLabel, marksText, type ExamQuestion, type ObjectiveQuestions } from "./examQuestions";
+import { type ExamQuestion, groupSummary, marksLabel, marksText, type ObjectiveQuestions } from "./examQuestions";
 
-const question = (marks: number | null): ExamQuestion => ({ question: "Q", marks, answer: "", markingScheme: "" });
-const group = (marks: (number | null)[], totalMarks: number): ObjectiveQuestions => ({
+const question = (marks: null | number): ExamQuestion => ({ question: "Q", marks, answer: "", markingScheme: "" });
+const group = (marks: (null | number)[], totalMarks: number): ObjectiveQuestions => ({
   unitId: "u",
   label: "L",
   questions: marks.map(question),

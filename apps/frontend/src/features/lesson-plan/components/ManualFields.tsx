@@ -16,9 +16,9 @@ export function FieldName({ children }: { children: ReactNode }) {
 }
 
 /** The name of a field that is a control of its own, joined to it by id. */
-export function FieldLabelFor({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+export function FieldLabelFor({ htmlFor, children }: { children: ReactNode; htmlFor: string; }) {
   return (
-    <label htmlFor={htmlFor} className={LABEL}>
+    <label className={LABEL} htmlFor={htmlFor}>
       {children}
     </label>
   );
@@ -52,8 +52,8 @@ export function ManualCard({
   spacing,
   children,
 }: {
-  spacing: keyof typeof SPACING;
   children: ReactNode;
+  spacing: keyof typeof SPACING;
 }) {
   return (
     <Card>

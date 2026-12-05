@@ -6,24 +6,24 @@ export function isH1Condition(conditionCode: string): boolean {
 }
 
 export type PreviewFacts<Experiment, Draw, Manifest> = {
-  validCode: boolean;
-  experimentLoading: boolean;
-  experiment: Experiment | null | undefined;
   /** The chosen draw's pack, or undefined when the condition has no succeeded run. */
   draw: Draw | undefined;
-  manifestLoading: boolean;
+  experiment: Experiment | null | undefined;
+  experimentLoading: boolean;
   /** Undefined when the manifest failed to load or has not arrived. */
   manifest: Manifest | null | undefined;
+  manifestLoading: boolean;
+  validCode: boolean;
 };
 
 export type PreviewStage<Experiment, Draw, Manifest> =
-  | { stage: "unknownCode" }
-  | { stage: "loadingExperiment" }
+  | { draw: Draw; experiment: Experiment; manifest: Manifest; stage: "ready"; }
+  | { draw: Draw; stage: "packFailed"; }
+  | { experiment: Experiment; stage: "notGenerated"; }
   | { stage: "experimentMissing" }
-  | { stage: "notGenerated"; experiment: Experiment }
+  | { stage: "loadingExperiment" }
   | { stage: "loadingPack" }
-  | { stage: "packFailed"; draw: Draw }
-  | { stage: "ready"; experiment: Experiment; draw: Draw; manifest: Manifest };
+  | { stage: "unknownCode" };
 
 /** The first stage whose condition holds; each stage is only reachable once the earlier ones pass. */
 export function previewStage<Experiment, Draw, Manifest>(

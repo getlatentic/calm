@@ -1,7 +1,8 @@
 import { Picker } from "@/shared/components/ui/Picker";
 
-import { PickerColumn } from "./StepParts";
 import type { WalkthroughExample } from "./useWalkthroughExample";
+
+import { PickerColumn } from "./StepParts";
 import { pickerChoices } from "./walkthroughOptions";
 
 /** The pickers beside the steps: lesson, then draw and learner when the lesson has several. */

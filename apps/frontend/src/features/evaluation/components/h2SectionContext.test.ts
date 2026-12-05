@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { H2PacketDetail } from "../types";
 import { section } from "./h2PacketFixture";
 import {
   firstMasteredSection,
@@ -7,7 +8,6 @@ import {
   objectiveMisconception,
   objectiveText,
 } from "./h2SectionContext";
-import { H2PacketDetail } from "../types";
 
 const detail = (extra: Partial<H2PacketDetail> = {}): H2PacketDetail => ({
   evaluation_packet_id: "EP",

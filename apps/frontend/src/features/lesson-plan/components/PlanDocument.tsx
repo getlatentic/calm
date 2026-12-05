@@ -1,12 +1,13 @@
-import { Overline, OverlineSection } from "@/shared/components/ui/Overline";
 import { Stack } from "@/shared/components/ui/Layout";
+import { Overline, OverlineSection } from "@/shared/components/ui/Overline";
 import { TextButton } from "@/shared/components/ui/TextButton";
+
+import type { SessionPlanData } from "./SessionPlanView";
 
 import { usePlanDocument } from "../hooks/usePlanDocument";
 import { PlanBasis } from "./PlanBasis";
 import { BlockHeader, MarkedItem, PlanContent, PointList, StepsBox } from "./PlanParts";
 import { PlanStepRow } from "./PlanStepRow";
-import type { SessionPlanData } from "./SessionPlanView";
 
 function PlanObjectivesSection({ objectives }: { objectives: string[] }) {
   if (objectives.length === 0) return null;
@@ -27,11 +28,11 @@ export function PlanDocument({
   changedStepIds,
   revisingStepId,
 }: {
-  sessionPlan: SessionPlanData;
   /** Steps the agent changed in the latest version. */
   changedStepIds?: ReadonlySet<string>;
   /** The step the agent is changing now. */
-  revisingStepId?: string | null;
+  revisingStepId?: null | string;
+  sessionPlan: SessionPlanData;
 }) {
   const view = usePlanDocument(sessionPlan, revisingStepId, changedStepIds);
 
@@ -39,7 +40,7 @@ export function PlanDocument({
     <PlanContent contentRef={view.contentRef}>
       <PlanObjectivesSection objectives={view.objectives} />
       <PlanBasis sessionPlan={sessionPlan} />
-      <Stack gap={2} as="section" label="Steps">
+      <Stack as="section" gap={2} label="Steps">
         <BlockHeader>
           <Overline>Steps</Overline>
           <TextButton tone="quiet" onClick={view.toggleAll}>
@@ -50,8 +51,8 @@ export function PlanDocument({
           {view.rows.map(({ step, number, share, mark }) => (
             <PlanStepRow
               key={step.step_id}
-              row={{ step, number, share, mark }}
               open={view.isOpen(step.step_id)}
+              row={{ step, number, share, mark }}
               onToggle={(isOpen) => view.setStep(step.step_id, isOpen)}
             />
           ))}

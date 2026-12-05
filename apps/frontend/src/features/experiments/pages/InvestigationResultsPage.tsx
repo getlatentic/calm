@@ -1,11 +1,11 @@
-import { Section } from "@/shared/components/ui/Section";
 import { StudyWideResults } from "@/features/study-ratings/StudyWideResults";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { Section } from "@/shared/components/ui/Section";
 
 import { InvestigationResultsRollup } from "../components/InvestigationResultsRollup";
-import { planVersionIdsOf } from "../lib/investigationPlanVersions";
 import { useInvestigation, useInvestigationResults } from "../hooks/useInvestigations";
-import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { planVersionIdsOf } from "../lib/investigationPlanVersions";
 
 /**
  * A study's results across its lessons: the study's own ratings charted when it has them,
@@ -29,8 +29,8 @@ export default function InvestigationResultsPage({ investigationId }: { investig
       {showRollup && (
         <Section title="Ratings made in the app">
           <InvestigationResultsRollup
-            rollup={resultsQuery.data}
             isLoading={resultsQuery.isLoading}
+            rollup={resultsQuery.data}
           />
         </Section>
       )}

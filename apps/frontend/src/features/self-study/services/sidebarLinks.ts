@@ -1,6 +1,6 @@
 import { sessionPath } from "@/features/self-study/paths";
 
-export type SidebarLinkItem = { id: string; href: string; title: string; current: boolean };
+export type SidebarLinkItem = { current: boolean; href: string; id: string; title: string; };
 
 export type SidebarLinks = { homeCurrent: boolean; sessions: SidebarLinkItem[] };
 

@@ -16,7 +16,7 @@ export function AccountPage() {
     ["Role", roleLabel(me.role)],
   ];
   return (
-    <SettingsSection title="Account" description="Your name and email come from the account you sign in with.">
+    <SettingsSection description="Your name and email come from the account you sign in with." title="Account">
       <FactList facts={rows} />
     </SettingsSection>
   );

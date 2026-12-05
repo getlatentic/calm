@@ -1,6 +1,5 @@
-import { Link } from "@/shared/router";
-
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { Link } from "@/shared/router";
 
 import { useLessonsToPrepare } from "../hooks/useLessonsToPrepare";
 import { experimentTitle } from "../lib/experiments";
@@ -13,7 +12,7 @@ function AttentionHeader({ count }: { count: number }) {
   return (
     <header className="mb-3 flex items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-foreground">Needs your attention</h2>
-      <Link href="/app/experiment-plans" className="text-xs font-semibold text-primary hover:underline">
+      <Link className="text-xs font-semibold text-primary hover:underline" href="/app/experiment-plans">
         See all ({count}) →
       </Link>
     </header>
@@ -26,8 +25,8 @@ function AttentionRow({ item }: { item: Pending }) {
   return (
     <li>
       <Link
-        href={`/app/experiment-plans/${experiment.experiment_id}`}
         className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-muted"
+        href={`/app/experiment-plans/${experiment.experiment_id}`}
       >
         <div className="min-w-0">
           <p className="truncate font-semibold text-foreground">{experimentTitle(experiment)}</p>

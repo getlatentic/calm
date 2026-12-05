@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CHART, SERIES, deltaColor, formatTooltipValue, learnerSeriesKey, seriesColor } from "./chartTheme";
+import { CHART, deltaColor, formatTooltipValue, learnerSeriesKey, SERIES, seriesColor } from "./chartTheme";
 
 describe("chart helpers", () => {
   it("formats a tooltip value to two digits", () => {

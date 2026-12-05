@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import ExperimentComparePage from "./ExperimentComparePage";
 import { snapshotMarkup } from "./snapshotMarkup";
@@ -24,14 +24,17 @@ vi.mock("../hooks/useExperimentComparison", () => ({ useExperimentComparison: ()
 beforeEach(() => {
   state.query = { data: undefined, isLoading: false, isError: false };
 });
-afterEach(cleanup);
 
-const draw = () => snapshotMarkup(render(<ExperimentComparePage experimentId="EXP-1" />).container);
+const draw = () => {
+  const view = render(<ExperimentComparePage experimentId="EXP-1" />);
+  const snapshot = snapshotMarkup(view.container);
+  view.unmount();
+  return snapshot;
+};
 
 it("draws loading and error", () => {
   state.query = { data: undefined, isLoading: true, isError: false };
   expect(draw()).toMatchSnapshot("loading");
-  cleanup();
   state.query = { data: undefined, isLoading: false, isError: true };
   expect(draw()).toMatchSnapshot("error");
 });

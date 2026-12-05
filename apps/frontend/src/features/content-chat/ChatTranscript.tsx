@@ -1,10 +1,14 @@
-import { useState, type ReactElement } from "react";
-
 import { RevisionSummary } from "@calm/react";
+import { type ReactElement, useState } from "react";
+
 import { ContentAtVersion } from "@/features/content/components/ContentAtVersion";
 import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { assertNever } from "@/shared/lib/assertNever";
 
+import type { Block } from "./steps";
+import type { Line, Transcript } from "./transcript";
+
+import { bubbleParts } from "./bubbleParts";
 import {
   AgentLine,
   AttachedChip,
@@ -28,16 +32,13 @@ import {
   ViewItem,
   ViewLabel,
 } from "./ChatLines";
-import { bubbleParts } from "./bubbleParts";
 import { StepsCard } from "./StepsCard";
-import type { Block } from "./steps";
 import { runningLine } from "./toolLine";
 import { transcriptLayout } from "./transcriptLayout";
 import { useScrollToEnd } from "./useScrollToEnd";
 import { contentIdOf, viewMode } from "./viewMode";
-import type { Line, Transcript } from "./transcript";
 
-function MaterialCard({ name, version, onOpen }: { name: string; version: number | null; onOpen: () => void }) {
+function MaterialCard({ name, version, onOpen }: { name: string; onOpen: () => void; version: null | number; }) {
   const hasVersion = version !== null;
   return (
     <MaterialCardButton onOpen={onOpen}>
@@ -59,11 +60,11 @@ function View({
   onOpen,
 }: {
   line: Extract<Line, { from: "view" }>;
-  open: boolean;
   /** What the content is called, when the chat knows. */
   name?: string;
   /** Where the content opens, when the page shows it beside the chat: the chat then holds a card. */
-  onOpen?: (contentId: string, version: number | null) => void;
+  onOpen?: (contentId: string, version: null | number) => void;
+  open: boolean;
 }): ReactElement {
   const [shown, setShown] = useState(false);
   const mode = viewMode({ line, open, shown, name, canOpenBeside: onOpen !== undefined });
@@ -72,26 +73,26 @@ function View({
       return <MaterialCard name={mode.name} version={mode.version} onOpen={() => onOpen?.(mode.contentId, mode.version)} />;
     case "collapsed":
       return <ShowButton onShow={() => setShown(true)}>{mode.label}</ShowButton>;
-    case "picker":
-      return (
-        <ViewItem>
-          <ViewLabel>{mode.heading}</ViewLabel>
-          <ViewBox padded={false}>
-            <McpAppView
-              tool={line.tool}
-              input={line.input}
-              revision={String(line.version)}
-              fallback={<ViewFallback>This content has no page to show.</ViewFallback>}
-            />
-          </ViewBox>
-        </ViewItem>
-      );
     case "content":
       return (
         <ViewItem>
           <ViewLabel>{mode.heading}</ViewLabel>
           <ViewBox padded>
             <ContentAtVersion contentId={mode.contentId} version={mode.version} />
+          </ViewBox>
+        </ViewItem>
+      );
+    case "picker":
+      return (
+        <ViewItem>
+          <ViewLabel>{mode.heading}</ViewLabel>
+          <ViewBox padded={false}>
+            <McpAppView
+              fallback={<ViewFallback>This content has no page to show.</ViewFallback>}
+              input={line.input}
+              revision={String(line.version)}
+              tool={line.tool}
+            />
           </ViewBox>
         </ViewItem>
       );
@@ -104,7 +105,7 @@ function Bubble({
   line,
   nameOf,
 }: {
-  line: Extract<Line, { from: "teacher" | "error" }>;
+  line: Extract<Line, { from: "error" | "teacher" }>;
   nameOf?: (contentId: string) => string | undefined;
 }) {
   const { chips, pointed } = bubbleParts(line, nameOf);
@@ -125,37 +126,37 @@ function Bubble({
 
 /** What a line needs to know about the chat around it: which view is the latest, what content is called, where it opens. */
 type LineContext = {
-  latestView: string | null;
+  latestView: null | string;
   nameOf?: (contentId: string) => string | undefined;
-  onOpen?: (contentId: string, version: number | null) => void;
+  onOpen?: (contentId: string, version: null | number) => void;
 };
 
-function LatestAwareView({ line, context }: { line: Extract<Line, { from: "view" }>; context: LineContext }) {
+function LatestAwareView({ line, context }: { context: LineContext; line: Extract<Line, { from: "view" }>; }) {
   const { latestView, nameOf, onOpen } = context;
   const isLatest = line.id === latestView;
   const name = nameOf?.(contentIdOf(line.input));
-  return <View line={line} open={isLatest} name={name} onOpen={onOpen} />;
+  return <View line={line} name={name} open={isLatest} onOpen={onOpen} />;
 }
 
-function LineView({ line, context }: { line: Extract<Block, { kind: "line" }>["line"]; context: LineContext }): ReactElement {
+function LineView({ line, context }: { context: LineContext; line: Extract<Block, { kind: "line" }>["line"]; }): ReactElement {
   switch (line.from) {
-    case "note":
-      return <NoteLine>{line.text}</NoteLine>;
-    case "view":
-      return <LatestAwareView line={line} context={context} />;
     case "agent":
       return line.minor ? (
         <MinorAgentLine>
-          <RevisionSummary text={line.text} blocks />
+          <RevisionSummary blocks text={line.text} />
         </MinorAgentLine>
       ) : (
         <AgentLine>
-          <RevisionSummary text={line.text} blocks />
+          <RevisionSummary blocks text={line.text} />
         </AgentLine>
       );
-    case "teacher":
     case "error":
+    case "teacher":
       return <Bubble line={line} nameOf={context.nameOf} />;
+    case "note":
+      return <NoteLine>{line.text}</NoteLine>;
+    case "view":
+      return <LatestAwareView context={context} line={line} />;
     default:
       return assertNever(line);
   }
@@ -170,15 +171,15 @@ function BlockView({
   context,
 }: {
   block: Block;
+  context: LineContext;
   isActive: boolean;
   workingOn: Transcript["workingOn"];
-  context: LineContext;
 }) {
   switch (block.kind) {
-    case "steps":
-      return <StepsCard steps={block.steps} active={isActive} workingOn={workingOn} />;
     case "line":
-      return <LineView line={block.line} context={context} />;
+      return <LineView context={context} line={block.line} />;
+    case "steps":
+      return <StepsCard active={isActive} steps={block.steps} workingOn={workingOn} />;
     default:
       return assertNever(block);
   }
@@ -191,12 +192,12 @@ export function ChatTranscript({
   nameOf,
   onOpen,
 }: {
-  transcript: Transcript;
-  queued: readonly string[];
   /** What a piece of content is called, for a chat about several. */
   nameOf?: (contentId: string) => string | undefined;
   /** Opens content beside the chat; given, each piece of content is a card, not a page. */
-  onOpen?: (contentId: string, version: number | null) => void;
+  onOpen?: (contentId: string, version: null | number) => void;
+  queued: readonly string[];
+  transcript: Transcript;
 }) {
   const { blocks, latestView, lastCard, inSteps } = transcriptLayout(transcript);
   const { partial, workingOn } = transcript;
@@ -212,13 +213,13 @@ export function ChatTranscript({
         <BlockView
           key={blockKey(block)}
           block={block}
+          context={context}
           isActive={isActiveCard(index)}
           workingOn={workingOn}
-          context={context}
         />
       ))}
       {queued.map((text, index) => (
-        <BubbleLine key={`q${index}`} tone="teacher" queued>
+        <BubbleLine key={`q${index}`} queued tone="teacher">
           <BubbleText>{text}</BubbleText>
           <QueuedMark />
         </BubbleLine>

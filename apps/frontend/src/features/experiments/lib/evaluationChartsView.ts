@@ -4,18 +4,20 @@ const SYNTHETIC_CAPTION = "Illustrative — synthetic dry-run ratings until expe
 
 /** What the three headline charts draw from. */
 export type HeadlineCharts = {
-  statistics: ExperimentStatistics;
   caption: string | undefined;
   h2Pairs: H2Pair[];
+  statistics: ExperimentStatistics;
 };
 
 export type EvaluationChartsView =
-  | { kind: "none" }
-  | { kind: "headline"; charts: HeadlineCharts }
-  | { kind: "full"; charts: HeadlineCharts };
+  | { charts: HeadlineCharts; kind: "full"; }
+  | { charts: HeadlineCharts; kind: "headline"; }
+  | { kind: "none" };
 
-/** The H2 chart takes the within-rating paired scores; the legacy separate-packet pairs are the
- * fallback for archived experiments rated before the paired-packet redesign. */
+/**
+ * The H2 chart takes the within-rating paired scores; the legacy separate-packet pairs are the
+ * fallback for archived experiments rated before the paired-packet redesign.
+ */
 function headlineCharts(statistics: ExperimentStatistics): HeadlineCharts {
   const pairedByFocal = statistics.h2.paired_p0_p1.by_focal;
   return {

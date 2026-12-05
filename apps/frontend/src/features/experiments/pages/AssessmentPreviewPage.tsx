@@ -1,21 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { MessagePage } from "./parts/MessagePage";
-import { Panel } from "./parts/Panel";
+import type { DiagnosticQuestions } from "../lib/experiments";
+
+import { useExperiment } from "../hooks/useExperiments";
+import { getDiagnosticQuestions } from "../lib/api";
+import { resolveAssessmentPreview } from "./assessmentPreview";
 import {
   AssessmentHeader,
   AssessmentLayout,
-  ObjectiveList,
   assessmentPlace,
+  ObjectiveList,
 } from "./parts/AssessmentParts";
+import { MessagePage } from "./parts/MessagePage";
+import { Panel } from "./parts/Panel";
 import { MutedText, NoticeTitle, TextLink } from "./parts/Text";
-import { useExperiment } from "../hooks/useExperiments";
-import { getDiagnosticQuestions } from "../lib/api";
-import type { DiagnosticQuestions } from "../lib/experiments";
-import { resolveAssessmentPreview } from "./assessmentPreview";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function ObjectivesOrEmpty({ objectives }: { objectives: DiagnosticQuestions["objectives"] }) {
   if (objectives.length === 0) {
@@ -70,18 +71,18 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
           <ContentSkeleton label="Loading exit assessment" />
         </MessagePage>
       );
-    case "noPlan":
-      return (
-        <MessagePage>
-          <MutedText>No experiment or lesson plan to preview.</MutedText>
-        </MessagePage>
-      );
     case "noAssessment":
       return (
         <MessagePage spaced>
           <NoticeTitle>No exit assessment for this plan yet</NoticeTitle>
           <MutedText>The diagnostic items are derived once the lesson plan is approved.</MutedText>
           <TextLink href={`/research/experiments/${experimentId}`}>Back to Overview</TextLink>
+        </MessagePage>
+      );
+    case "noPlan":
+      return (
+        <MessagePage>
+          <MutedText>No experiment or lesson plan to preview.</MutedText>
         </MessagePage>
       );
     case "ready":

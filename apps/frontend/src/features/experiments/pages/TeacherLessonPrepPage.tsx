@@ -6,12 +6,12 @@ import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
 import { ExperimentLessonNoteGate } from "../components/ExperimentLessonNoteGate";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { LessonPrepChecklist } from "../components/LessonPrepChecklist";
+import { lessonPrepView, type LessonPrepView } from "./lessonPrepView";
 import { IntroHeader } from "./parts/IntroHeader";
 import { LoadingPanel } from "./parts/LoadingPanel";
 import { Panel } from "./parts/Panel";
 import { TeacherPage } from "./parts/TeacherPage";
 import { BackLink, MutedText } from "./parts/Text";
-import { lessonPrepView, type LessonPrepView } from "./lessonPrepView";
 import { useLessonPrep } from "./useLessonPrep";
 
 /** The class revision note of an experiment's lesson is its C4 pack, which step 5 builds. */
@@ -20,9 +20,9 @@ const MADE_BY_THE_JOURNEY = {
 } as const;
 
 type ReadyPrep = Extract<LessonPrepView, { kind: "ready" }>;
-type PrepProgress = Pick<ReturnType<typeof useLessonPrep>, "studentNotes" | "assessment">;
+type PrepProgress = Pick<ReturnType<typeof useLessonPrep>, "assessment" | "studentNotes">;
 
-function LessonPrepWorkspace({ view, progress }: { view: ReadyPrep; progress: PrepProgress }) {
+function LessonPrepWorkspace({ view, progress }: { progress: PrepProgress; view: ReadyPrep; }) {
   const { experiment, heading, contentPlanVersionId } = view;
   return (
     <>
@@ -32,33 +32,33 @@ function LessonPrepWorkspace({ view, progress }: { view: ReadyPrep; progress: Pr
 
       <Panel className="space-y-5">
         <LessonPrepChecklist
+          assessment={progress.assessment}
           experiment={experiment}
           studentNotes={progress.studentNotes}
-          assessment={progress.assessment}
         />
         <ExperimentPlanGate
+          navigateToReviewOnAuthor
+          baselineApprovedBy={experiment.baseline_approved_by}
           experimentId={experiment.experiment_id}
           planVersionId={experiment.plan_version_id}
-          baselineApprovedBy={experiment.baseline_approved_by}
-          navigateToReviewOnAuthor
         />
         <ExperimentLessonNoteGate experiment={experiment} />
         <ExperimentBasePackGate experiment={experiment} />
-        <ExperimentAssessmentGate experiment={experiment} assessment={progress.assessment} />
+        <ExperimentAssessmentGate assessment={progress.assessment} experiment={experiment} />
       </Panel>
       {contentPlanVersionId && (
-        <LessonContentCard planVersionId={contentPlanVersionId} madeElsewhere={MADE_BY_THE_JOURNEY} />
+        <LessonContentCard madeElsewhere={MADE_BY_THE_JOURNEY} planVersionId={contentPlanVersionId} />
       )}
     </>
   );
 }
 
-function LessonPrepBody({ view, progress }: { view: LessonPrepView; progress: PrepProgress }) {
+function LessonPrepBody({ view, progress }: { progress: PrepProgress; view: LessonPrepView; }) {
   switch (view.kind) {
     case "loading":
       return <LoadingPanel label="Loading lesson" />;
     case "ready":
-      return <LessonPrepWorkspace view={view} progress={progress} />;
+      return <LessonPrepWorkspace progress={progress} view={view} />;
     default:
       return assertNever(view);
   }
@@ -77,7 +77,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
   return (
     <TeacherPage>
       <BackLink href="/app/experiment-plans">← All lessons to prepare</BackLink>
-      <LessonPrepBody view={view} progress={{ studentNotes, assessment }} />
+      <LessonPrepBody progress={{ studentNotes, assessment }} view={view} />
     </TeacherPage>
   );
 }

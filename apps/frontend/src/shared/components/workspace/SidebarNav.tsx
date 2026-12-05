@@ -14,22 +14,22 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/shared/components/ui/sidebar";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { groupViews, type GroupView } from "./navGroupView";
+import { type GroupView, groupViews } from "./navGroupView";
 import { rowKind } from "./sidebarRow";
-import { assertNever } from "@/shared/lib/assertNever";
 
 export type NavItem = {
-  label: string;
-  /** Present for a page link. Absent for an item that acts (switching class). */
-  href?: string;
-  onSelect?: () => void;
   active?: boolean;
-  /** Shown but not openable yet. */
-  disabled?: boolean;
   /** A small trailing count. */
   count?: number;
+  /** Shown but not openable yet. */
+  disabled?: boolean;
+  /** Present for a page link. Absent for an item that acts (switching class). */
+  href?: string;
+  label: string;
+  onSelect?: () => void;
   /** Marks that something waits for the teacher behind this row. */
   waiting?: boolean;
   /** Marks that the agent is writing what this row opens. */
@@ -37,26 +37,26 @@ export type NavItem = {
 };
 
 /** A group of rows under a heading; a `folded` group shows only its heading until opened, or while a page in it is. */
-export type NavGroup = { heading?: string; items: NavItem[]; folded?: boolean };
+export type NavGroup = { folded?: boolean; heading?: string; items: NavItem[]; };
 
 function RowButton({ item }: { item: NavItem }) {
   const row = rowKind(item);
   const ariaCurrent = item.active ? "page" : undefined;
   switch (row.kind) {
+    case "action":
+      return <SidebarMenuButton onClick={item.onSelect}>{item.label}</SidebarMenuButton>;
     case "disabled":
       return (
-        <SidebarMenuButton aria-disabled="true" disabled render={<span />}>
+        <SidebarMenuButton disabled aria-disabled="true" render={<span />}>
           {item.label}
         </SidebarMenuButton>
       );
     case "link":
       return (
-        <SidebarMenuButton isActive={item.active} aria-current={ariaCurrent} render={<Link href={row.href} />}>
+        <SidebarMenuButton aria-current={ariaCurrent} isActive={item.active} render={<Link href={row.href} />}>
           {item.label}
         </SidebarMenuButton>
       );
-    case "action":
-      return <SidebarMenuButton onClick={item.onSelect}>{item.label}</SidebarMenuButton>;
     default:
       return assertNever(row);
   }
@@ -103,8 +103,8 @@ function FoldedGroup({ group }: { group: NavGroup }) {
       render={<SidebarGroup />}
     >
       <SidebarGroupLabel
-        render={<CollapsibleTrigger />}
         className="group/fold w-full cursor-pointer justify-between hover:text-sidebar-foreground"
+        render={<CollapsibleTrigger />}
       >
         {group.heading}
         <ChevronRightIcon

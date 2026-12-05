@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GeneratorRow, PluginRevision } from "../types";
+
 import { frozenReason, generatorCells, madeWithLine, pluginStatus, SHIPS_WITH_APP, startsPluginGroup } from "./rowView";
 
 const generator = (over: Partial<GeneratorRow>) =>

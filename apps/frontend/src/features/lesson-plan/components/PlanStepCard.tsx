@@ -17,8 +17,8 @@ export function PlanStepCard({
   step,
   index,
 }: {
-  step: LessonStepStructured;
   index: number;
+  step: LessonStepStructured;
 }) {
   const facts = stepFactsOf(step);
   const kind = step.instructional_type ?? step.step_kind ?? step.type;
@@ -26,18 +26,18 @@ export function PlanStepCard({
 
   return (
     <StepCardBox stepId={step.step_id}>
-      <StepCardHeader number={number} kind={kind} title={step.title} minutes={facts.minutes} />
+      <StepCardHeader kind={kind} minutes={facts.minutes} number={number} title={step.title} />
 
       {facts.hasActivities && (
         <ActivityPair>
           {facts.hasTeacher && (
             <ActivitySide ruled>
-              <ActivityList label="Teacher Activities" activities={facts.teacher} />
+              <ActivityList activities={facts.teacher} label="Teacher Activities" />
             </ActivitySide>
           )}
           {facts.hasStudents && (
             <ActivitySide>
-              <ActivityList label="Student Activities" activities={facts.students} />
+              <ActivityList activities={facts.students} label="Student Activities" />
             </ActivitySide>
           )}
         </ActivityPair>

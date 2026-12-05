@@ -1,6 +1,7 @@
+import type { GenerationPanelProps } from "./generation/types";
+
 import { GeneratedPanel } from "./generation/GeneratedPanel";
 import { NotGeneratedPanel } from "./generation/NotGeneratedPanel";
-import type { GenerationPanelProps } from "./generation/types";
 
 /**
  * State-aware generation control. H1's C0–C3 are NOT researcher-triggered here:
@@ -15,8 +16,8 @@ export function ExperimentGenerationPanel(props: GenerationPanelProps) {
   return latest == null ? (
     <NotGeneratedPanel
       hypothesis={props.hypothesis}
-      readiness={props.readiness}
       isGenerating={props.isGenerating}
+      readiness={props.readiness}
       onGenerate={props.onGenerate}
     />
   ) : (

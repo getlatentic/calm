@@ -1,11 +1,12 @@
 import type { ReactElement } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
 import type { useCreateSchoolSetupWorkspace, useUpdateResearchSchool } from "../hooks/useSchoolSetup";
 import type { ResearchSchool, SchoolSetupCatalog, SchoolSetupTab, SchoolSetupWorkspace } from "../types";
+
 import { SchoolDetailsForm } from "./SchoolDetailsForm";
 import { SchoolLearnersTab } from "./SchoolLearnersTab";
 import { SchoolSetupProgress } from "./SchoolSetupProgress";
@@ -14,30 +15,19 @@ import { SchoolWorkspacesTab } from "./SchoolWorkspacesTab";
 import { OutlineLink, SetupPageHeader, SetupPageLayout, SetupPanel } from "./SetupParts";
 
 type SchoolSetupContentProps = {
+  actions: {
+    createWorkspace: ReturnType<typeof useCreateSchoolSetupWorkspace>;
+    updateSchool: ReturnType<typeof useUpdateResearchSchool>;
+  };
+  catalog?: SchoolSetupCatalog;
   school: ResearchSchool;
   tab: SchoolSetupTab;
-  catalog?: SchoolSetupCatalog;
   workspaces: SchoolSetupWorkspace[];
-  actions: {
-    updateSchool: ReturnType<typeof useUpdateResearchSchool>;
-    createWorkspace: ReturnType<typeof useCreateSchoolSetupWorkspace>;
-  };
 };
 
 function SchoolSetupSection({ school, tab, catalog, workspaces, actions }: SchoolSetupContentProps): ReactElement {
   const { updateSchool, createWorkspace } = actions;
   switch (tab) {
-    case "details":
-      return (
-        <SetupPanel eyebrow="Details" title="Update school metadata used across experiments" spacing={4}>
-          <SchoolDetailsForm
-            initialValues={{ name: school.name }}
-            isLoading={updateSchool.isPending}
-            submitLabel="Save details"
-            onSubmit={(values) => updateSchool.mutateAsync(values).then(() => undefined)}
-          />
-        </SetupPanel>
-      );
     case "classes":
       return (
         <SchoolWorkspacesTab
@@ -48,6 +38,17 @@ function SchoolSetupSection({ school, tab, catalog, workspaces, actions }: Schoo
             createWorkspace.mutateAsync({ ...values, school_id: school.id }).then(() => undefined)
           }
         />
+      );
+    case "details":
+      return (
+        <SetupPanel eyebrow="Details" spacing={4} title="Update school metadata used across experiments">
+          <SchoolDetailsForm
+            initialValues={{ name: school.name }}
+            isLoading={updateSchool.isPending}
+            submitLabel="Save details"
+            onSubmit={(values) => updateSchool.mutateAsync(values).then(() => undefined)}
+          />
+        </SetupPanel>
       );
     case "learners":
       return <SchoolLearnersTab schoolId={school.id} />;
@@ -61,8 +62,6 @@ export function SchoolSetupContent({ school, tab, catalog, workspaces, actions }
   return (
     <SetupPageLayout>
       <SetupPageHeader
-        eyebrow="Selected school"
-        title={school.name}
         actions={
           <>
             <OutlineLink href="/admin/schools">School directory</OutlineLink>
@@ -71,6 +70,8 @@ export function SchoolSetupContent({ school, tab, catalog, workspaces, actions }
             </Link>
           </>
         }
+        eyebrow="Selected school"
+        title={school.name}
       />
 
       <SchoolSetupProgress schoolId={school.id} workspaceCount={school.workspace_count} />
@@ -78,11 +79,11 @@ export function SchoolSetupContent({ school, tab, catalog, workspaces, actions }
       <SchoolSetupTabs activeTab={tab} schoolId={school.id} />
 
       <SchoolSetupSection
+        actions={actions}
+        catalog={catalog}
         school={school}
         tab={tab}
-        catalog={catalog}
         workspaces={workspaces}
-        actions={actions}
       />
     </SetupPageLayout>
   );

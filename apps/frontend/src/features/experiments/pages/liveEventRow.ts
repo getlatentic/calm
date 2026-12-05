@@ -10,9 +10,9 @@ const FLOW_LABEL: Record<string, string> = {
 
 export type EventRowView = {
   flowLabel: string;
-  progress: string;
-  messageClass: string;
   message: string;
+  messageClass: string;
+  progress: string;
 };
 
 /** The three columns of one line of the live event log. */

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { LessonPeriod, SchemeOfWork } from "../hooks/useSchemeOfWork";
+
 import { openWeek, planBySession, rowState, sessionPick, weekOfSession } from "./syllabusView";
 
-const day = (id: string, subtopic: string | null = null): LessonPeriod => ({
+const day = (id: string, subtopic: null | string = null): LessonPeriod => ({
   id,
   scheme_of_work_id: "w",
   period_number: 1,

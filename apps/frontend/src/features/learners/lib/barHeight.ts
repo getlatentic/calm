@@ -2,7 +2,7 @@
 const UNCOUNTED_SHARE = 0.5;
 
 /** A bar's height as a CSS percentage, from its share (0 to 1), never shorter than `floor` percent. */
-export function barHeight(share: number | null, floor: number): string {
+export function barHeight(share: null | number, floor: number): string {
   const percent = Math.round((share ?? UNCOUNTED_SHARE) * 100);
   return `${Math.max(floor, percent)}%`;
 }

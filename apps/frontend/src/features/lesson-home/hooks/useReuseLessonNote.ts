@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import type { PlanSource } from "@/features/lesson-plan/api/reusePlan";
+
 import { reuseLessonNote } from "@/features/content/api/reuseNote";
 import { useLessonContent } from "@/features/content/hooks/useContent";
-import type { PlanSource } from "@/features/lesson-plan/api/reusePlan";
 import { useRouter } from "@/shared/router";
 
 import { useLessonHome } from "./useLessonHome";
 
-export type NoteOrigin = "lesson" | "evaluation";
+export type NoteOrigin = "evaluation" | "lesson";
 
 export type ReuseLessonNote = ReturnType<typeof useReuseLessonNote>;
 
@@ -18,8 +19,8 @@ export function useReuseLessonNote(lessonPeriodId: string) {
   const queryClient = useQueryClient();
   const home = useLessonHome(lessonPeriodId);
   const [origin, setOrigin] = useState<NoteOrigin>("lesson");
-  const [source, setSource] = useState<PlanSource | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [source, setSource] = useState<null | PlanSource>(null);
+  const [chosen, setChosen] = useState<null | string>(null);
   const sourceVersion = source?.kind === "version" ? source.planVersionId : null;
   const notes = (useLessonContent(sourceVersion).data ?? []).filter(
     (item) => item.type === "lesson-note" && item.level === "class",
@@ -46,7 +47,7 @@ export function useReuseLessonNote(lessonPeriodId: string) {
       setChosen(null);
       copy.reset();
     },
-    chooseSource: (next: PlanSource | null) => {
+    chooseSource: (next: null | PlanSource) => {
       setSource(next);
       setChosen(null);
       copy.reset();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { ChatTranscript } from "./ChatTranscript";
 import { empty, type Transcript } from "./transcript";
@@ -10,14 +10,13 @@ vi.mock("@/features/mcp-app/McpAppView", () => ({
 }));
 
 vi.mock("@/features/content/components/ContentAtVersion", () => ({
-  ContentAtVersion: ({ contentId, version }: { contentId: string; version: number | null }) => (
+  ContentAtVersion: ({ contentId, version }: { contentId: string; version: null | number }) => (
     <div data-testid="page">
       {contentId} v{String(version)}
     </div>
   ),
 }));
 
-afterEach(cleanup);
 
 const transcript: Transcript = {
   ...empty,
@@ -31,7 +30,7 @@ const nameOf = (id: string) => (id === "AT-1" ? "Slides" : undefined);
 
 it("draws content as a card that opens it, and keeps the picker as a page", () => {
   const onOpen = vi.fn();
-  render(<ChatTranscript transcript={transcript} queued={[]} nameOf={nameOf} onOpen={onOpen} />);
+  render(<ChatTranscript nameOf={nameOf} queued={[]} transcript={transcript} onOpen={onOpen} />);
 
   fireEvent.click(screen.getByTestId("open-material"));
 
@@ -42,7 +41,7 @@ it("draws content as a card that opens it, and keeps the picker as a page", () =
 });
 
 it("draws the content itself when the page has nowhere to open it", () => {
-  render(<ChatTranscript transcript={transcript} queued={[]} nameOf={nameOf} />);
+  render(<ChatTranscript nameOf={nameOf} queued={[]} transcript={transcript} />);
 
   expect(screen.queryByTestId("open-material")).toBeNull();
   expect(screen.getAllByTestId("frame").map((f) => f.textContent)).toEqual(["choose_version"]);
@@ -53,7 +52,7 @@ it("draws the latest content with the page its type is read in, at the version i
     ...empty,
     lines: [{ id: "e1", from: "view", tool: "show_content", input: { content_id: "AT-1", version: 3 }, version: 3 }],
   };
-  render(<ChatTranscript transcript={latest} queued={[]} />);
+  render(<ChatTranscript queued={[]} transcript={latest} />);
 
   expect(screen.getByTestId("page").textContent).toBe("AT-1 v3");
   expect(screen.queryByTestId("frame")).toBeNull();

@@ -1,17 +1,18 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { appendFileSync } from "node:fs";
 import type { ReactNode } from "react";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { appendFileSync } from "node:fs";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { ResearchShell } from "./ResearchShell";
 
 type Actor = {
-  role: string;
-  name: string;
   is_research_manager?: boolean;
+  name: string;
   password_change_required?: boolean;
+  role: string;
 };
 
 const state = vi.hoisted(() => ({
@@ -30,25 +31,25 @@ vi.mock("@/features/student/pages/ChangePasswordPage", () => ({
   default: () => <p>choose a password</p>,
 }));
 vi.mock("@/features/class-setup/NeedsAClass", () => ({
-  NeedsAClass: ({ children }: { children: ReactNode }) => <div data-needs-a-class>{children}</div>,
+  NeedsAClass: ({ children }: { children: ReactNode }) => <div data-needs-a-class data-testid="needs-a-class">{children}</div>,
 }));
 vi.mock("@/shared/components/layouts/ResearchManagerGate", () => ({
-  ResearchManagerGate: ({ children }: { children: ReactNode }) => <div data-gate>{children}</div>,
+  ResearchManagerGate: ({ children }: { children: ReactNode }) => <div data-gate data-testid="gate">{children}</div>,
 }));
 vi.mock("@/shared/components/layouts/ResearchRoleGuard", () => ({
-  ResearchRoleGuard: ({ children }: { children: ReactNode }) => <div data-guard>{children}</div>,
+  ResearchRoleGuard: ({ children }: { children: ReactNode }) => <div data-guard data-testid="guard">{children}</div>,
 }));
 vi.mock("@/features/teaching-workspace/components/TeacherShell", () => ({
-  TeacherShell: (props: { session: string; frame: string; userMenu: ReactNode; children: ReactNode }) => (
-    <div data-teacher-shell data-session={props.session} data-frame={props.frame}>
-      <div data-user-menu>{props.userMenu}</div>
+  TeacherShell: (props: { children: ReactNode; frame: string; session: string; userMenu: ReactNode; }) => (
+    <div data-teacher-shell data-frame={props.frame} data-session={props.session} data-testid="teacher-shell">
+      <div data-user-menu data-testid="user-menu">{props.userMenu}</div>
       {props.children}
     </div>
   ),
 }));
 vi.mock("./NavUser", () => ({
   NavUser: ({ actor, onSignOut, settingsHref }: { actor: Actor; onSignOut: () => void; settingsHref: string }) => (
-    <button type="button" data-settings={settingsHref} onClick={onSignOut}>
+    <button data-settings={settingsHref} type="button" onClick={onSignOut}>
       nav user {actor.name}
     </button>
   ),
@@ -71,7 +72,6 @@ beforeEach(() => {
   state.refresh.mockClear();
   state.endSession.mockClear();
 });
-afterEach(cleanup);
 
 function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
@@ -118,7 +118,7 @@ it("puts the password page before the immersive packet and the teacher frame", (
 it("shows a rater packet edge to edge, gated and guarded", () => {
   const { container } = render(shell("/research/rater/h2/packet-1"));
   markup("immersive packet", container);
-  expect(container.querySelector("[data-gate] [data-guard]")?.textContent).toBe("the page");
+  expect(within(screen.getByTestId("gate")).getByTestId("guard").textContent).toBe("the page");
   expect(screen.queryByRole("link")).toBeNull();
 });
 
@@ -131,19 +131,19 @@ it("frames a teacher page in the teacher's shell, with the person's menu and a c
   state.actor = TEACHER;
   const { container } = render(shell("/app/lessons"));
   markup("teacher path", container);
-  const frame = container.querySelector("[data-teacher-shell]");
-  expect(frame?.getAttribute("data-session")).toBe("signed-in");
-  expect(frame?.getAttribute("data-frame")).toBe("panel");
+  const frame = screen.getByTestId("teacher-shell");
+  expect(frame.getAttribute("data-session")).toBe("signed-in");
+  expect(frame.getAttribute("data-frame")).toBe("panel");
   expect(screen.getByRole("button", { name: "nav user Bisi" }).getAttribute("data-settings")).toBe(
     "/app/settings",
   );
-  expect(container.querySelector("[data-needs-a-class] p")?.textContent).toBe("the page");
+  expect(within(screen.getByTestId("needs-a-class")).getByText("the page").tagName).toBe("P");
 });
 
 it("frames the bare teacher home too", () => {
   state.actor = TEACHER;
   render(shell("/app"));
-  expect(document.querySelector("[data-teacher-shell]")).toBeTruthy();
+  expect(screen.getByTestId("teacher-shell")).toBeTruthy();
 });
 
 it("draws the teacher frame with no menu while the person loads, and while signed out", () => {
@@ -151,25 +151,23 @@ it("draws the teacher frame with no menu while the person loads, and while signe
   state.loading = true;
   const { container, unmount } = render(shell("/app/learners"));
   markup("teacher path, loading", container);
-  expect(container.querySelector("[data-teacher-shell]")?.getAttribute("data-session")).toBe("loading");
-  expect(container.querySelector("[data-user-menu]")?.textContent).toBe("");
+  expect(screen.getByTestId("teacher-shell").getAttribute("data-session")).toBe("loading");
+  expect(screen.getByTestId("user-menu").textContent).toBe("");
   unmount();
 
   state.loading = false;
   state.actor = { role: "anonymous", name: "" };
-  const signedOut = render(shell("/app/learners"));
-  markup("teacher path, signed out", signedOut.container);
-  expect(signedOut.container.querySelector("[data-teacher-shell]")?.getAttribute("data-session")).toBe(
-    "signed-out",
-  );
+  const view = render(shell("/app/learners"));
+  markup("teacher path, signed out", view.container);
+  expect(screen.getByTestId("teacher-shell").getAttribute("data-session")).toBe("signed-out");
 });
 
 it("draws an admin's tools in the teacher frame, without asking for a class", () => {
   state.actor = ADMIN;
   const { container } = render(shell("/admin/users"));
   markup("admin tool, admin", container);
-  expect(container.querySelector("[data-teacher-shell]")).toBeTruthy();
-  expect(container.querySelector("[data-needs-a-class]")).toBeNull();
+  expect(screen.getByTestId("teacher-shell")).toBeTruthy();
+  expect(screen.queryByTestId("needs-a-class")).toBeNull();
 });
 
 it("draws an admin page in the teacher frame while the person loads, so it does not jump", () => {
@@ -177,14 +175,14 @@ it("draws an admin page in the teacher frame while the person loads, so it does 
   state.loading = true;
   const { container } = render(shell("/admin/ops"));
   markup("admin tool, loading", container);
-  expect(container.querySelector("[data-teacher-shell]")?.getAttribute("data-session")).toBe("loading");
+  expect(screen.getByTestId("teacher-shell").getAttribute("data-session")).toBe("loading");
 });
 
 it("keeps an admin page in the research frame for anyone who is not an admin", () => {
   state.actor = MANAGER;
   const { container } = render(shell("/admin/schools"));
   markup("admin tool, manager", container);
-  expect(container.querySelector("[data-teacher-shell]")).toBeNull();
+  expect(screen.queryByTestId("teacher-shell")).toBeNull();
   expect(screen.getByRole("link", { name: "Setup" }).className).toContain("border-primary");
 });
 
@@ -198,12 +196,12 @@ it("shows a research manager the five tabs with the one owning the page lit", ()
 });
 
 it("lights Studies on the home and on a study, and no other page of the research area", () => {
-  const home = render(shell("/research"));
+  const view = render(shell("/research"));
   expect(activeTabs()).toEqual(["Studies"]);
-  home.unmount();
-  const study = render(shell("/research/investigations/i1"));
+  view.unmount();
+  const utils = render(shell("/research/investigations/i1"));
   expect(activeTabs()).toEqual(["Studies"]);
-  study.unmount();
+  utils.unmount();
   render(shell("/research/unowned"));
   expect(activeTabs()).toEqual([]);
 });

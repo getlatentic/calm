@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { LessonRoute } from "./lessonRoute";
+
 import { lessonScope, routeIds, versionIdFor } from "./lessonScope";
 
 const plan: LessonRoute = { kind: "plan", planId: "p1" };

@@ -19,7 +19,7 @@ export function WaitingCard({ waiting }: { waiting: LessonWaiting }) {
         <span className="text-sm font-semibold text-foreground">{waiting.title}</span>
         <span className="text-xs text-muted-foreground">Waiting since {waiting.since}</span>
       </CardText>
-      <Link href={`/app/lessons/${waiting.id}`} className={buttonVariants({ size: "sm" })}>
+      <Link className={buttonVariants({ size: "sm" })} href={`/app/lessons/${waiting.id}`}>
         {waiting.action}
       </Link>
     </section>
@@ -34,7 +34,7 @@ export function StartCard({ lesson }: { lesson: LessonToStart }) {
         <span className="text-xs text-muted-foreground">Start with · Wk {lesson.weekNumber}</span>
         <span className="text-sm font-semibold text-foreground">{lesson.title}</span>
       </CardText>
-      <Link href={`/app/lessons/${lesson.id}`} className={buttonVariants({ size: "sm" })}>
+      <Link className={buttonVariants({ size: "sm" })} href={`/app/lessons/${lesson.id}`}>
         Start planning
       </Link>
     </section>

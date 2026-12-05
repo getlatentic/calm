@@ -11,9 +11,8 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 
-import { useCreateUserForm } from "../hooks/useCreateUserForm";
-import { createButtonLabel, learnerPlaceholder } from "../services/userView";
 import type { OnboardableRole } from "../types";
+
 import {
   FieldGrid,
   FormActions,
@@ -22,6 +21,8 @@ import {
   Help,
   UserFormLayout,
 } from "../components/UserFormParts";
+import { useCreateUserForm } from "../hooks/useCreateUserForm";
+import { createButtonLabel, learnerPlaceholder } from "../services/userView";
 
 type Form = ReturnType<typeof useCreateUserForm>;
 
@@ -59,7 +60,7 @@ function EmailField({ form, id }: FieldProps) {
 function NameField({ form, id }: FieldProps) {
   return (
     <FormField id={id} label="Full name (optional)">
-      <Input id={id} className="h-10" value={form.fullName} onChange={(event) => form.setFullName(event.target.value)} />
+      <Input className="h-10" id={id} value={form.fullName} onChange={(event) => form.setFullName(event.target.value)} />
     </FormField>
   );
 }
@@ -68,8 +69,8 @@ function RoleField({ form, id }: FieldProps) {
   return (
     <FormField id={id} label="Role">
       <OptionSelect
-        id={id}
         className="h-10"
+        id={id}
         options={form.roleOptions}
         value={form.role}
         onValueChange={(next) => form.setRole(next as OnboardableRole)}
@@ -81,9 +82,9 @@ function RoleField({ form, id }: FieldProps) {
 function LearnerField({ form, id }: FieldProps) {
   return (
     <FormField
+      help="The login code above becomes this learner's sign-in AND portal code — one identity, so their submissions are attributed correctly."
       id={id}
       label="Student profile"
-      help="The login code above becomes this learner's sign-in AND portal code — one identity, so their submissions are attributed correctly."
     >
       <Select
         required
@@ -91,7 +92,7 @@ function LearnerField({ form, id }: FieldProps) {
         value={form.selectedLearner}
         onValueChange={form.chooseLearner}
       >
-        <SelectTrigger id={id} className="h-10 w-full">
+        <SelectTrigger className="h-10 w-full" id={id}>
           <SelectValue placeholder={learnerPlaceholder(form.learners.isLoading)} />
         </SelectTrigger>
         <SelectContent>
@@ -106,14 +107,16 @@ function LearnerField({ form, id }: FieldProps) {
   );
 }
 
-/** Add a person: email, name and role. They sign in with the Google account of that email;
- *  an access code is only for a study account or a plugin, and a student login needs one. */
+/**
+ * Add a person: email, name and role. They sign in with the Google account of that email;
+ *  an access code is only for a study account or a plugin, and a student login needs one.
+ */
 export function CreateUserForm({
   onSuccess,
   onCancel,
 }: {
-  onSuccess: () => void;
   onCancel: () => void;
+  onSuccess: () => void;
 }) {
   const form = useCreateUserForm(onSuccess);
   const fieldId = useId();
@@ -135,10 +138,10 @@ export function CreateUserForm({
       )}
       {form.createError && <FormError>{form.createError}</FormError>}
       <FormActions>
-        <Button type="submit" disabled={form.isCreating} className="font-semibold">
+        <Button className="font-semibold" disabled={form.isCreating} type="submit">
           {createButtonLabel(form.isCreating)}
         </Button>
-        <Button type="button" variant="link" onClick={onCancel} className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground">
+        <Button className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground" type="button" variant="link" onClick={onCancel}>
           Cancel
         </Button>
       </FormActions>

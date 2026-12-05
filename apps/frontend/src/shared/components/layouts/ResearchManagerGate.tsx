@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { Navigate, useLocation } from "react-router";
 
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
@@ -33,12 +34,12 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
     case "open":
       return <>{children}</>;
     case "sign-in":
-      return <Navigate to={view.to} replace />;
+      return <Navigate replace to={view.to} />;
     case "unreachable":
       return (
         <ServiceUnavailable
-          reason={view.reason}
           detail={view.detail}
+          reason={view.reason}
           retrying={isFetching}
           onRetry={() => {
             void refetch();

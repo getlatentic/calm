@@ -1,7 +1,7 @@
 import type { InvitePreview, Workspace, WorkspacePlugins } from "./api";
 
 /** What the invitation page shows under its heading. */
-export type InvitePageView = { kind: "checking" } | { kind: "signedOut" } | { kind: "signedIn" };
+export type InvitePageView = { kind: "checking" } | { kind: "signedIn" } | { kind: "signedOut" };
 
 export function resolveInvitePage(input: { isLoading: boolean; signedIn: boolean }): InvitePageView {
   if (input.isLoading) return { kind: "checking" };
@@ -10,15 +10,15 @@ export function resolveInvitePage(input: { isLoading: boolean; signedIn: boolean
 
 /** What a signed-in person sees of one invitation. */
 export type InvitationView =
-  | { kind: "missing"; error: unknown }
-  | { kind: "loading" }
-  | { kind: "open"; invite: InvitePreview }
-  | { kind: "closed"; invite: InvitePreview; status: Exclude<InvitePreview["status"], "pending"> };
+  | { error: unknown; kind: "missing"; }
+  | { invite: InvitePreview; kind: "closed"; status: Exclude<InvitePreview["status"], "pending"> }
+  | { invite: InvitePreview; kind: "open"; }
+  | { kind: "loading" };
 
 export function resolveInvitation(input: {
-  isError: boolean;
   error: unknown;
   invite: InvitePreview | undefined;
+  isError: boolean;
 }): InvitationView {
   if (input.isError) return { kind: "missing", error: input.error };
   if (!input.invite) return { kind: "loading" };
@@ -30,9 +30,9 @@ export function resolveInvitation(input: {
 export type MembersView =
   | { kind: "failed" }
   | { kind: "loading" }
-  | { kind: "members"; workspace: Workspace; owner: boolean };
+  | { kind: "members"; owner: boolean; workspace: Workspace; };
 
-export function resolveMembersView(input: { isError: boolean; workspace: Workspace | undefined }): MembersView {
+export function resolveMembersView(input: { isError: boolean; workspace: undefined | Workspace }): MembersView {
   if (input.isError) return { kind: "failed" };
   if (!input.workspace) return { kind: "loading" };
   return { kind: "members", workspace: input.workspace, owner: input.workspace.role === "owner" };
@@ -40,12 +40,12 @@ export function resolveMembersView(input: { isError: boolean; workspace: Workspa
 
 /** What the plugin list shows. */
 export type PluginsView =
+  | { kind: "empty" }
   | { kind: "failed" }
   | { kind: "loading" }
-  | { kind: "empty" }
   | { kind: "plugins"; list: WorkspacePlugins };
 
-export function resolvePluginsView(input: { isError: boolean; plugins: WorkspacePlugins | undefined }): PluginsView {
+export function resolvePluginsView(input: { isError: boolean; plugins: undefined | WorkspacePlugins }): PluginsView {
   if (!input.plugins) return { kind: input.isError ? "failed" : "loading" };
   if (input.plugins.plugins.length === 0) return { kind: "empty" };
   return { kind: "plugins", list: input.plugins };

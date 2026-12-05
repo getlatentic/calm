@@ -1,24 +1,24 @@
 import type { ReactNode } from "react";
 
-import { assertNever } from "@/shared/lib/assertNever";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Section } from "@/shared/components/site/Section";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
-import { useStudyStories } from "../hooks/useStudyStories";
 import type { StudyStory } from "../types";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
+import { useStudyStories } from "../hooks/useStudyStories";
 import { CardGrid, ErrorNote, LinkedCard, MutedNote } from "./StudyParts";
 
 function place(story: StudyStory): string {
-  return [story.term, story.week != null ? `Week ${story.week}` : null]
+  return [story.term, story.week == null ? null : `Week ${story.week}`]
     .filter(Boolean)
     .join(" · ");
 }
 
-function StoryLink({ experimentId, children }: { experimentId: string; children: ReactNode }) {
+function StoryLink({ experimentId, children }: { children: ReactNode; experimentId: string; }) {
   return (
-    <Link href={`/study/stories/${experimentId}`} className="group block h-full no-underline">
+    <Link className="group block h-full no-underline" href={`/study/stories/${experimentId}`}>
       {children}
     </Link>
   );
@@ -46,12 +46,10 @@ function StoryCard({ story }: { story: StudyStory }) {
 function Stories() {
   const view = useStudyStories();
   switch (view.kind) {
-    case "loading":
-      return <ContentSkeleton label="Loading" />;
-    case "error":
-      return <ErrorNote>The stories didn&apos;t load. Refresh to try again.</ErrorNote>;
     case "empty":
       return <MutedNote>No stories are published yet.</MutedNote>;
+    case "error":
+      return <ErrorNote>The stories didn&apos;t load. Refresh to try again.</ErrorNote>;
     case "list":
       return (
         <CardGrid columns={3}>
@@ -62,6 +60,8 @@ function Stories() {
           ))}
         </CardGrid>
       );
+    case "loading":
+      return <ContentSkeleton label="Loading" />;
     default:
       return assertNever(view);
   }

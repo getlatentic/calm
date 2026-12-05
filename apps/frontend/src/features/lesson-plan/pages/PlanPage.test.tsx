@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
+
 import { PlanPage } from "./PlanPage";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -72,7 +73,6 @@ vi.mock("../hooks/useManualEdit", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   change.value = null;
   change.undo.mockClear();
   generator.approve.mockClear();
@@ -85,7 +85,7 @@ afterEach(() => {
 const plan = (
   status: string,
   unmet: string[] = [],
-  closed_reason: string | null = null,
+  closed_reason: null | string = null,
 ) =>
   ({
     plan_id: "LP-1",
@@ -179,10 +179,10 @@ it("withdraws an approval from the menu, with the reason the teacher gives", () 
 });
 
 it("edits a draft by hand, and offers no editing of an approved plan", () => {
-  open(plan("draft"));
+  const view = open(plan("draft"));
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 
-  cleanup();
+  view.unmount();
   open(plan("approved"));
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 });
@@ -287,13 +287,13 @@ it("offers no menu on a closed plan, and sends it on to writing by hand", () => 
 });
 
 it("shows the plan's own title, falling back to the topic and then a plain name", () => {
-  open({
+  const view = open({
     ...plan("draft"),
     session_plan: { steps: [], topic: "Fractions" },
   });
   expect(screen.getByRole("heading", { name: "Fractions" })).toBeTruthy();
 
-  cleanup();
+  view.unmount();
   open({
     ...plan("draft"),
     session_plan: { steps: [] },
@@ -323,14 +323,14 @@ it("closes the withdrawal dialog once the approval has been withdrawn", () => {
 
 it("says a draft was imported from a document, and says nothing once it is decided", () => {
   const imported = { run_metadata: { source: "document_import" } };
-  open({ ...plan("draft"), ...imported });
+  let view = open({ ...plan("draft"), ...imported });
   expect(screen.getByText("Imported from your document.")).toBeTruthy();
 
-  cleanup();
-  open({ ...plan("approved"), ...imported });
+  view.unmount();
+  view = open({ ...plan("approved"), ...imported });
   expect(screen.queryByText("Imported from your document.")).toBeNull();
 
-  cleanup();
+  view.unmount();
   open(plan("draft"));
   expect(screen.queryByText("Imported from your document.")).toBeNull();
 });

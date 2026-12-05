@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+
+import type { ClassifiedSample } from "./gaze";
+
 import { DEFAULT_TRIGGER } from "./config";
 import { featuresOf } from "./features";
-import type { ClassifiedSample } from "./gaze";
 import { MESH_LANDMARKS, poseFromLandmarks } from "./pose";
 
 /** A mesh with the points the pose reads; everything else sits at the origin. */
@@ -11,8 +13,10 @@ function mesh(over: { noseX?: number; noseY?: number; open?: number } = {}): num
     points[i] = [x, y];
   };
   const open = over.open ?? 6;
-  set(234, 0, 50); set(454, 100, 50); // face width 100, midline x = 50
-  set(10, 50, 0); set(152, 50, 120); // face height 120, midpoint y = 60
+  // Face width 100, midline x = 50
+  set(234, 0, 50); set(454, 100, 50);
+  // Face height 120, midpoint y = 60
+  set(10, 50, 0); set(152, 50, 120);
   set(1, over.noseX ?? 50, over.noseY ?? 60);
   set(33, 20, 40); set(133, 40, 40); set(159, 30, 40 - open / 2); set(145, 30, 40 + open / 2);
   set(362, 60, 40); set(263, 80, 40); set(386, 70, 40 - open / 2); set(374, 70, 40 + open / 2);

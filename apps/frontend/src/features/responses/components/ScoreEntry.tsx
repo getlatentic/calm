@@ -1,8 +1,9 @@
 import { Input } from "@/shared/components/ui/input";
 
-import { objectiveLabel } from "../lib/entryFacts";
 import type { OnBehalfObjective } from "../api/onBehalf";
 import type { ScoreDraft } from "../lib/responsePayload";
+
+import { objectiveLabel } from "../lib/entryFacts";
 import { Hint, ScoreList, ScoreRow, Stack } from "./ResponseParts";
 
 const SCORE_INPUT = { className: "w-20", type: "number" } as const;
@@ -13,12 +14,12 @@ function ObjectiveScore({
   onChange,
 }: {
   objective: OnBehalfObjective;
-  scores: ScoreDraft;
   onChange: (scores: ScoreDraft) => void;
+  scores: ScoreDraft;
 }) {
   const id = objective.lesson_objective_id;
   const draft = scores[id] ?? { score: "", max: "" };
-  const setDraft = (next: Partial<{ score: string; max: string }>) =>
+  const setDraft = (next: Partial<{ max: string; score: string; }>) =>
     onChange({ ...scores, [id]: { ...draft, ...next } });
   const label = objectiveLabel(objective);
   return (
@@ -26,16 +27,16 @@ function ObjectiveScore({
       <Input
         {...SCORE_INPUT}
         min={0}
-        value={draft.score}
         placeholder="got"
+        value={draft.score}
         onChange={(event) => setDraft({ score: event.target.value })}
       />
       <span>/</span>
       <Input
         {...SCORE_INPUT}
         min={1}
-        value={draft.max}
         placeholder="of"
+        value={draft.max}
         onChange={(event) => setDraft({ max: event.target.value })}
       />
     </ScoreRow>
@@ -49,8 +50,8 @@ export function ScoreEntry({
   onChange,
 }: {
   objectives: OnBehalfObjective[];
-  scores: ScoreDraft;
   onChange: (scores: ScoreDraft) => void;
+  scores: ScoreDraft;
 }) {
   return (
     <Stack gap={2}>

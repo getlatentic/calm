@@ -1,7 +1,7 @@
 import { errorDetail } from "@/shared/api/errors";
+import { SignInHeading, SignInLayout, SignInPicture } from "@/shared/components/site/SignInLayout";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { SignInHeading, SignInLayout, SignInPicture } from "@/shared/components/site/SignInLayout";
 import { Link } from "@/shared/router";
 
 import { ErrorAlert } from "../components/PageParts";
@@ -32,7 +32,7 @@ export default function LearnerSignInPage() {
 
   return (
     <SignInLayout aside={<SignInPicture {...TABLET} />}>
-      <SignInHeading title="Student sign-in" line="Your student ID and first password are on the card your teacher gave you." />
+      <SignInHeading line="Your student ID and first password are on the card your teacher gave you." title="Student sign-in" />
       <FormStack onSubmit={form.submit}>
         <FieldLabel label="Student ID">
           <Input {...STUDENT_ID} value={form.username} onChange={(event) => form.setUsername(event.target.value)} />
@@ -40,14 +40,14 @@ export default function LearnerSignInPage() {
         <FieldLabel label="Password">
           <Input {...STUDENT_PASSWORD} value={form.password} onChange={(event) => form.setPassword(event.target.value)} />
         </FieldLabel>
-        <Button type="submit" data-testid="student-sign-in" isLoading={form.signIn.isPending} size="lg" className="h-12 w-full text-base">
+        <Button className="h-12 w-full text-base" data-testid="student-sign-in" isLoading={form.signIn.isPending} size="lg" type="submit">
           Sign in
         </Button>
         {form.signIn.isError && <ErrorAlert>{errorDetail(form.signIn.error, "Signing in did not work. Try again.")}</ErrorAlert>}
       </FormStack>
       <TeacherNote>
         A teacher?{" "}
-        <Link href="/sign-in" className="font-semibold text-primary underline">
+        <Link className="font-semibold text-primary underline" href="/sign-in">
           Sign in with Google
         </Link>
       </TeacherNote>

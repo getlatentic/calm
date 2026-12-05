@@ -7,13 +7,14 @@ import type {
   ManualClassworkObjective,
 } from "../api/manualClasswork";
 import type { ClassworkItemDraft } from "../manualClassworkDraft";
-import { ClassworkOptionsFieldset } from "./ClassworkOptionsFieldset";
+
 import {
   DifficultyField,
   KnowledgeComponentField,
   ObjectiveField,
   QuestionField,
 } from "./ClassworkItemFields";
+import { ClassworkOptionsFieldset } from "./ClassworkOptionsFieldset";
 
 function ItemHeading({ index, onRemove }: { index: number; onRemove: () => void }) {
   const number = index + 1;
@@ -21,10 +22,10 @@ function ItemHeading({ index, onRemove }: { index: number; onRemove: () => void 
     <div className="flex items-center justify-between border-b border-border pb-2">
       <p className="text-sm font-semibold text-foreground">Item {number}</p>
       <Button
-        variant="link"
-        size="sm"
-        onClick={onRemove}
         className="h-auto px-0 font-normal text-muted-foreground hover:text-destructive hover:no-underline"
+        size="sm"
+        variant="link"
+        onClick={onRemove}
       >
         Remove
       </Button>
@@ -46,10 +47,10 @@ export function ManualClassworkItemCard({
   onChange,
   onRemove,
 }: {
-  item: ClassworkItemDraft;
   index: number;
-  objectives: ManualClassworkObjective[];
+  item: ClassworkItemDraft;
   knowledgeComponents: KnowledgeComponentOption[];
+  objectives: ManualClassworkObjective[];
   onChange: (next: ClassworkItemDraft) => void;
   onRemove: () => void;
 }) {
@@ -59,8 +60,8 @@ export function ManualClassworkItemCard({
       <ItemHeading index={index} onRemove={onRemove} />
       <ObjectiveField
         id={`${id}-objective`}
-        value={item.lessonObjectiveId}
         objectives={objectives}
+        value={item.lessonObjectiveId}
         onChange={(lessonObjectiveId) => onChange({ ...item, lessonObjectiveId })}
       />
       <QuestionField
@@ -72,8 +73,8 @@ export function ManualClassworkItemCard({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <KnowledgeComponentField
           id={`${id}-kc`}
-          value={item.knowledgeComponentId}
           knowledgeComponents={knowledgeComponents}
+          value={item.knowledgeComponentId}
           onChange={(knowledgeComponentId) => onChange({ ...item, knowledgeComponentId })}
         />
         <DifficultyField

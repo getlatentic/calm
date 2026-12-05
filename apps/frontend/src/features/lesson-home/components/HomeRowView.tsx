@@ -4,8 +4,10 @@ import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Chevron } from "@/shared/components/ui/Chevron";
 import { StatusMark } from "@/shared/components/ui/StatusMark";
-import { Link } from "@/shared/router";
 import { assertNever } from "@/shared/lib/assertNever";
+import { Link } from "@/shared/router";
+
+import type { HomeRow } from "../lib/lessonHome";
 
 import {
   homeRowDrawingOf,
@@ -13,7 +15,6 @@ import {
   makingProgressOf,
   makingStatusOf,
 } from "../lib/homeRowView";
-import type { HomeRow } from "../lib/lessonHome";
 import {
   AlternativeLink,
   HomeRowActions,
@@ -23,7 +24,7 @@ import {
 } from "./HomeRowParts";
 
 /** A material not made yet: its row carries the button that makes it, and follows the job. */
-function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string }) {
+function CreateRow({ row, planVersionId }: { planVersionId: string; row: HomeRow; }) {
   const type = row.create?.type ?? row.key;
   const generate = useGenerateContent(planVersionId, type);
   const progress = makingProgressOf(generate.isPending, generate.failure !== null || generate.isError);
@@ -35,10 +36,10 @@ function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string
   return (
     <HomeRowItem>
       <StatusMark kind={makingStatusOf(progress, row.status)} />
-      <HomeRowText title={row.title} detail={makingDetailOf(progress)} />
+      <HomeRowText detail={makingDetailOf(progress)} title={row.title} />
       <HomeRowActions>
         {alternative && <AlternativeLink href={alternative.href}>{alternative.label}</AlternativeLink>}
-        <Button variant="secondary" size="sm" disabled={isWriting} onClick={create}>
+        <Button disabled={isWriting} size="sm" variant="secondary" onClick={create}>
           {createLabel}
         </Button>
       </HomeRowActions>
@@ -46,14 +47,14 @@ function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string
   );
 }
 
-function ActionRow({ row, action, body }: { row: HomeRow; action: NonNullable<HomeRow["action"]>; body: ReactNode }) {
+function ActionRow({ row, action, body }: { action: NonNullable<HomeRow["action"]>; body: ReactNode; row: HomeRow; }) {
   const linkClass = buttonVariants({ variant: action.primary ? "default" : "secondary", size: "sm" });
   return (
     <HomeRowItem>
       {body}
       <HomeRowActions>
         {row.alternative && <AlternativeLink href={row.alternative.href}>{row.alternative.label}</AlternativeLink>}
-        <Link href={action.href} className={linkClass}>
+        <Link className={linkClass} href={action.href}>
           {action.label}
         </Link>
       </HomeRowActions>
@@ -62,20 +63,20 @@ function ActionRow({ row, action, body }: { row: HomeRow; action: NonNullable<Ho
 }
 
 /** One line of a lesson's home. A line shows a button or a chevron, never both. */
-export function HomeRowView({ row, planVersionId }: { row: HomeRow; planVersionId: string | null }) {
+export function HomeRowView({ row, planVersionId }: { planVersionId: null | string; row: HomeRow; }) {
   const drawing = homeRowDrawingOf(row, planVersionId);
   const isLocked = row.status === "locked";
   const body = (
     <>
       <StatusMark kind={row.status} />
-      <HomeRowText title={row.title} detail={row.detail} muted={isLocked} />
+      <HomeRowText detail={row.detail} muted={isLocked} title={row.title} />
     </>
   );
   switch (drawing.kind) {
-    case "create":
-      return <CreateRow row={drawing.row} planVersionId={drawing.planVersionId} />;
     case "action":
-      return <ActionRow row={drawing.row} action={drawing.action} body={body} />;
+      return <ActionRow action={drawing.action} body={body} row={drawing.row} />;
+    case "create":
+      return <CreateRow planVersionId={drawing.planVersionId} row={drawing.row} />;
     case "link":
       return (
         <HomeRowLink href={drawing.href}>

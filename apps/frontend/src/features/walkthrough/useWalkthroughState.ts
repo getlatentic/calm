@@ -1,9 +1,9 @@
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
 
 export type WalkthroughState = {
-  lesson: string | null;
   draw: number;
-  learner: string | null;
+  learner: null | string;
+  lesson: null | string;
   step: number;
 };
 

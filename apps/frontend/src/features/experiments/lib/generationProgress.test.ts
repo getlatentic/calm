@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { progressView } from "./generationProgress";
 
-const event = (extra: { done?: number; total?: number; message?: string }) => ({
+const event = (extra: { done?: number; message?: string; total?: number; }) => ({
   type: "progress" as const,
   flow: "f",
   phase: "p",

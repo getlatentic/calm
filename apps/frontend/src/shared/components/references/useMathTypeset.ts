@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { type RefObject, useEffect } from "react";
 
 type MathJaxGlobal = {
   startup?: { promise?: Promise<unknown> };
@@ -20,7 +20,7 @@ export function useMathTypeset(box: RefObject<HTMLElement | null>, content: unkn
         await mathJax.startup?.promise;
         await mathJax.typesetPromise?.([element]);
       } catch {
-        /* leave the raw text */
+        /* Leave the raw text */
       }
     })();
   }, [box, content]);

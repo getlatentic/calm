@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import { errorDetail } from "@/shared/api/errors";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
@@ -6,6 +8,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Link } from "@/shared/router";
 
 import type { useAddLearnerForm } from "../hooks/useAddLearnerForm";
+
 import { SIGN_IN_CARDS_PATH } from "../lib/paths";
 import { SignInCardView } from "./SignInCardView";
 
@@ -14,7 +17,7 @@ type Added = NonNullable<Adding["added"]>;
 
 function AddLearnerFailure({ error }: { error: unknown }) {
   return (
-    <p role="alert" className="text-sm text-destructive">
+    <p className="text-sm text-destructive" role="alert">
       {errorDetail(error, "The learner could not be added.")}
     </p>
   );
@@ -27,8 +30,8 @@ export function LearnerAdded({
   onAddAnother,
   onDone,
 }: {
-  learner: Added;
   className: string;
+  learner: Added;
   onAddAnother: () => void;
   onDone: () => void;
 }) {
@@ -38,9 +41,9 @@ export function LearnerAdded({
         <DialogTitle>{learner.full_name} is in {className}</DialogTitle>
         <DialogDescription>Give them this card to sign in with.</DialogDescription>
       </DialogHeader>
-      <SignInCardView fullName={learner.full_name} username={learner.username} password={learner.password} />
+      <SignInCardView fullName={learner.full_name} password={learner.password} username={learner.username} />
       <DialogFooter className="sm:justify-between">
-        <Link href={SIGN_IN_CARDS_PATH} className={buttonVariants({ variant: "link", className: "px-0" })}>
+        <Link className={buttonVariants({ variant: "link", className: "px-0" })} href={SIGN_IN_CARDS_PATH}>
           Print all the class's cards
         </Link>
         <div className="flex gap-2">
@@ -56,8 +59,13 @@ export function LearnerAdded({
 
 /** The two name fields, and the button that adds the learner. */
 export function AddLearnerForm({ adding, onCancel }: { adding: Adding; onCancel: () => void }) {
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  // The dialog opens ready for typing: the teacher adds a learner by typing a name.
+  useEffect(() => {
+    firstNameRef.current?.focus();
+  }, []);
   return (
-    <form onSubmit={adding.submit} className="flex flex-col gap-6">
+    <form className="flex flex-col gap-6" onSubmit={adding.submit}>
       <DialogHeader>
         <DialogTitle>Add a learner to {adding.className}</DialogTitle>
         <DialogDescription>They will be in every subject {adding.className} takes.</DialogDescription>
@@ -65,11 +73,11 @@ export function AddLearnerForm({ adding, onCancel }: { adding: Adding; onCancel:
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="learner-first-name">First name</FieldLabel>
-          <Input id="learner-first-name" required autoFocus value={adding.firstName} onChange={(event) => adding.setFirstName(event.target.value)} />
+          <Input ref={firstNameRef} required id="learner-first-name" value={adding.firstName} onChange={(event) => adding.setFirstName(event.target.value)} />
         </Field>
         <Field>
           <FieldLabel htmlFor="learner-surname">Surname</FieldLabel>
-          <Input id="learner-surname" required value={adding.surname} onChange={(event) => adding.setSurname(event.target.value)} />
+          <Input required id="learner-surname" value={adding.surname} onChange={(event) => adding.setSurname(event.target.value)} />
         </Field>
       </FieldGroup>
       {adding.isError && <AddLearnerFailure error={adding.error} />}
@@ -77,7 +85,7 @@ export function AddLearnerForm({ adding, onCancel }: { adding: Adding; onCancel:
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" isLoading={adding.isPending}>
+        <Button isLoading={adding.isPending} type="submit">
           Add learner
         </Button>
       </DialogFooter>

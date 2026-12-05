@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
+
+import type { LearnerResults } from "../types";
 
 import { learnerOverview } from "../lib/learnerOverview";
-import type { LearnerResults } from "../types";
 import { LearnerOverview } from "./LearnerOverview";
 
-afterEach(cleanup);
 
 const RESULTS: LearnerResults = {
   student_id: "ST-1",
@@ -34,7 +34,7 @@ const RESULTS: LearnerResults = {
 const show = (results: LearnerResults) =>
   render(
     <MemoryRouter>
-      <LearnerOverview overview={learnerOverview(results)} studentId="ST-1" firstName="Chinedu" />
+      <LearnerOverview firstName="Chinedu" overview={learnerOverview(results)} studentId="ST-1" />
     </MemoryRouter>,
   );
 

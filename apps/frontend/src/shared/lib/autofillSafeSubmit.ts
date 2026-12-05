@@ -10,7 +10,6 @@ import type { FieldValues, Path, PathValue, UseFormReturn } from "react-hook-for
  * fail validation ("… is required"). This reads the named inputs' live DOM
  * values into RHF (via `setValue`) before it validates, then runs the form's
  * normal `handleSubmit`.
- *
  * @param form    the `useForm` return for this form
  * @param fields  the text-input field names to sync from the DOM on submit
  * @param onValid called with the validated values (RHF's `handleSubmit` callback)

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { Material } from "./attachments";
+
 import { materialsPaneViewOf, nothingMadeText } from "./materialsPaneView";
 
 const deck: Material = {

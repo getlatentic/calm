@@ -1,8 +1,9 @@
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 
 import type { LearnerFilter } from "../lib/classLearnersQuery";
-import { filterChips } from "../lib/learnerFilterChips";
 import type { Standing } from "../types";
+
+import { filterChips } from "../lib/learnerFilterChips";
 
 const GROUP = { "aria-label": "Show", variant: "outline", size: "sm", spacing: 1 } as const;
 
@@ -14,17 +15,17 @@ export function LearnerFilters({
   counts,
   notesToReview,
 }: {
-  value: LearnerFilter;
-  onChange: (next: LearnerFilter) => void;
   classSize: number;
   counts: Record<Standing, number> | undefined;
   notesToReview: number;
+  onChange: (next: LearnerFilter) => void;
+  value: LearnerFilter;
 }) {
   const chips = filterChips(counts);
   const hasNotesToReview = notesToReview > 0;
   const pick = (next: string[]) => onChange((next[0] as LearnerFilter | undefined) ?? "all");
   return (
-    <ToggleGroup {...GROUP} value={[value]} onValueChange={pick} className="flex-wrap">
+    <ToggleGroup {...GROUP} className="flex-wrap" value={[value]} onValueChange={pick}>
       <ToggleGroupItem value="all">
         All <span className="text-muted-foreground">{classSize}</span>
       </ToggleGroupItem>

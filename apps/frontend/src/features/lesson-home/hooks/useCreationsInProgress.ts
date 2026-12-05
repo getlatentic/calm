@@ -1,15 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 
+import type { ContentTypeInfo } from "@/features/content/types";
+
 import {
-  GENERATE_CONTENT,
   contentGenerationSubject,
+  GENERATE_CONTENT,
 } from "@/features/content/api/content";
 import {
   useClassContentTypes,
   useLessonContent,
 } from "@/features/content/hooks/useContent";
 import { currentContent } from "@/features/content/status";
-import type { ContentTypeInfo } from "@/features/content/types";
 import { isUnfinished, latestJob } from "@/shared/api/jobs";
 import { followedJobKey } from "@/shared/hooks/useFollowJob";
 
@@ -31,7 +32,7 @@ export type Creation = {
  * Each job is the one a button follows, so asking again here asks the server nothing new.
  */
 export function useCreationsInProgress(
-  planVersionId: string | null,
+  planVersionId: null | string,
 ): Creation[] {
   const types = materialsToMake(useClassContentTypes().data ?? []);
   const made = useLessonContent(planVersionId).data ?? [];

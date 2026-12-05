@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+
 import { misconceptionText } from "../services/raterPresentation";
 import { EvaluationObjectiveState } from "../types";
 import { Eyebrow } from "./Eyebrow";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /**
  * Friendly rater-facing labels for the assigned-band enum
@@ -23,12 +24,12 @@ const SIGNAL_LABELS: Record<string, string> = {
   high: "High",
 };
 
-function friendlyBand(band: string | null | undefined): string {
+function friendlyBand(band: null | string | undefined): string {
   if (!band) return "—";
   return BAND_LABELS[band.toLowerCase()] ?? band;
 }
 
-function friendlySignal(value: string | null | undefined): string {
+function friendlySignal(value: null | string | undefined): string {
   if (!value) return "—";
   return SIGNAL_LABELS[value.toLowerCase()] ?? value;
 }
@@ -38,7 +39,7 @@ function objectiveLabel(state: EvaluationObjectiveState, ordinal: number): strin
   return text ? `Objective ${ordinal}: ${text}` : `Objective ${ordinal}`;
 }
 
-function StateRow({ state, index }: { state: EvaluationObjectiveState; index: number }) {
+function StateRow({ state, index }: { index: number; state: EvaluationObjectiveState; }) {
   const ordinal = index + 1;
   const misconception = misconceptionText(state) ?? "None recorded";
   return (
@@ -57,9 +58,9 @@ function StatePanel({
   hint,
   children,
 }: {
-  title: string;
-  hint: string;
   children: ReactNode;
+  hint: string;
+  title: string;
 }) {
   return (
     <div className="space-y-3 rounded-none border border-border bg-muted p-4">
@@ -90,13 +91,13 @@ export function LearnerObjectiveStateTable({
   title = "Per-objective learner state",
   hint = "What this learner needs, objective by objective. Use this to judge whether the learner version fits.",
 }: {
+  hint?: string;
   states: EvaluationObjectiveState[] | undefined;
   title?: string;
-  hint?: string;
 }) {
   if (!states || states.length === 0) return null;
   return (
-    <StatePanel title={title} hint={hint}>
+    <StatePanel hint={hint} title={title}>
       <TableScroll>
         <Table className="text-foreground">
           <TableHeader>

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
-import { ExperimentReadiness } from "../lib/experiments";
 import { useSyntheticHarness } from "../hooks/useSyntheticHarness";
+import { ExperimentReadiness } from "../lib/experiments";
+import { Stack } from "./ExperimentLayout";
 import { LessonContext, SyntheticContextStep } from "./SyntheticContextStep";
 import { SyntheticRunStatus } from "./SyntheticRunStatus";
-import { Stack } from "./ExperimentLayout";
 import { PhaseHeading, StepHint, StepLine, StepNumber } from "./SyntheticSteps";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
 function FinePrint({ children }: { children: ReactNode }) {
   return <p className="text-[11px] text-muted-foreground">{children}</p>;
@@ -47,16 +47,16 @@ function HarnessStep({
   pending,
   disabled,
 }: {
-  number: number;
+  disabled: boolean;
   label: string;
+  number: number;
   onClick: () => void;
   pending: boolean;
-  disabled: boolean;
 }) {
   return (
     <StepLine>
       <StepNumber number={number} />
-      <Button size="sm" variant="secondary" onClick={onClick} disabled={disabled} isLoading={pending}>
+      <Button disabled={disabled} isLoading={pending} size="sm" variant="secondary" onClick={onClick}>
         {label}
       </Button>
     </StepLine>
@@ -70,22 +70,22 @@ function GenerateSteps({ harness }: { harness: Harness }) {
     <>
       <PhaseHeading>Generate &amp; validate · H1</PhaseHeading>
       <HarnessStep
-        number={2}
-        label="Generate study packs — C0–C3 (Run H1)"
-        onClick={harness.generateH1}
-        pending={harness.launching}
         disabled={harness.busy}
+        label="Generate study packs — C0–C3 (Run H1)"
+        number={2}
+        pending={harness.launching}
+        onClick={harness.generateH1}
       />
       <StepHint>
         Compiles C0–C3 from the approved lesson plan and stages C4 (a copy of C3) for review.
       </StepHint>
 
       <HarnessStep
-        number={3}
-        label="Synthetic teacher reviews C3 → C4"
-        onClick={harness.reviewC3}
-        pending={harness.reviewing}
         disabled={harness.busy}
+        label="Synthetic teacher reviews C3 → C4"
+        number={3}
+        pending={harness.reviewing}
+        onClick={harness.reviewC3}
       />
     </>
   );
@@ -98,11 +98,11 @@ function PersonaliseSteps({ harness }: { harness: Harness }) {
     <>
       <PhaseHeading>Personalise · H2</PhaseHeading>
       <HarnessStep
-        number={4}
-        label="Synthetic class answers the diagnostic (seeds H2)"
-        onClick={harness.answerDiagnostic}
-        pending={harness.answering}
         disabled={answerDisabled}
+        label="Synthetic class answers the diagnostic (seeds H2)"
+        number={4}
+        pending={harness.answering}
+        onClick={harness.answerDiagnostic}
       />
       {needsBasePack && (
         <StepHint tone="warning">
@@ -111,11 +111,11 @@ function PersonaliseSteps({ harness }: { harness: Harness }) {
       )}
 
       <HarnessStep
-        number={5}
-        label="Run H2 (P0/P1 personalisation per band)"
-        onClick={harness.runH2}
-        pending={harness.launching}
         disabled={harness.busy}
+        label="Run H2 (P0/P1 personalisation per band)"
+        number={5}
+        pending={harness.launching}
+        onClick={harness.runH2}
       />
     </>
   );
@@ -126,11 +126,11 @@ function EvaluateStep({ harness }: { harness: Harness }) {
     <>
       <PhaseHeading>Evaluate</PhaseHeading>
       <HarnessStep
-        number={6}
-        label="Synthetic rate (expert teachers)"
-        onClick={harness.rateAll}
-        pending={harness.rating}
         disabled={harness.busy}
+        label="Synthetic rate (expert teachers)"
+        number={6}
+        pending={harness.rating}
+        onClick={harness.rateAll}
       />
     </>
   );
@@ -148,9 +148,9 @@ export function SyntheticTestPanel({
   readiness,
   context,
 }: {
+  context?: LessonContext;
   experimentId: string;
   readiness?: ExperimentReadiness;
-  context?: LessonContext;
 }) {
   const harness = useSyntheticHarness(experimentId, readiness);
 
@@ -168,7 +168,7 @@ export function SyntheticTestPanel({
       </Stack>
 
       <FullLoop>
-        <Button size="sm" onClick={harness.runFullLoop} disabled={harness.busy} isLoading={harness.looping}>
+        <Button disabled={harness.busy} isLoading={harness.looping} size="sm" onClick={harness.runFullLoop}>
           Run full synthetic loop (teacher → export → rate)
         </Button>
         <FinePrint>

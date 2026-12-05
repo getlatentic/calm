@@ -24,8 +24,8 @@ export function StoryNavigatorPage() {
     <StoryNavigatorLayout>
       <IntroHeader
         eyebrow="Experiment stories"
-        eyebrowTone="muted"
         eyebrowSize="normal"
+        eyebrowTone="muted"
         title="Browse by scheme of work"
       >
         <MutedText>

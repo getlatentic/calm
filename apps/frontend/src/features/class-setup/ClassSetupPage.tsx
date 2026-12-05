@@ -16,14 +16,14 @@ function SetupBody({ view }: { view: SetupView }) {
   switch (view.kind) {
     case "failed":
       return <ErrorMessage>Setup could not be loaded. Reload the page.</ErrorMessage>;
+    case "form":
+      return <SetupForm classes={view.classes} curricula={view.curricula} workspaceId={view.workspaceId} />;
     case "loading":
       return <ContentSkeleton label="Loading" />;
     case "needsOwner":
       return <Notice>Ask your workspace's owner to set up a class.</Notice>;
     case "noCurriculum":
       return <Notice>No curriculum is ready to set up a class from.</Notice>;
-    case "form":
-      return <SetupForm workspaceId={view.workspaceId} curricula={view.curricula} classes={view.classes} />;
     default:
       return assertNever(view);
   }
@@ -45,7 +45,7 @@ export function ClassSetupPage() {
 
   return (
     <SetupLayout>
-      <SetupHeading title="Set up a class" lede="It gets the curriculum's scheme of work for every term." />
+      <SetupHeading lede="It gets the curriculum's scheme of work for every term." title="Set up a class" />
       <SetupBody view={view} />
     </SetupLayout>
   );

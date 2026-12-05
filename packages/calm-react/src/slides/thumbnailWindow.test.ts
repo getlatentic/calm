@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Slide } from "./slideDeck";
+
 import { thumbnailViews } from "./thumbnailWindow";
 
 const slides = (count: number): Slide[] =>

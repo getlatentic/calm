@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
+
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { assertNever } from "@/shared/lib/assertNever";
@@ -14,8 +15,8 @@ function TermChoice({
   onChoose,
 }: {
   current: TeachingWorkspace;
-  terms: TeachingWorkspace[];
   onChoose: (term: TeachingWorkspace) => void;
+  terms: TeachingWorkspace[];
 }) {
   const chooseTerm = (selectedIds: string[]) => {
     const chosen = termChosen(terms, selectedIds);
@@ -50,10 +51,10 @@ export function ClassTerm({ classId }: { classId: string }) {
   const view = resolveClassTerm(classId, workspaces, currentWorkspace);
 
   switch (view.kind) {
-    case "hidden":
-      return null;
     case "choose":
       return <TermChoice current={view.current} terms={view.terms} onChoose={setWorkspace} />;
+    case "hidden":
+      return null;
     default:
       return assertNever(view);
   }

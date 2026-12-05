@@ -4,52 +4,52 @@ import { apiFetch } from "@/shared/api/client";
 
 /** A lesson a guest may study. */
 export type Topic = {
+  grade: null | string;
   plan_version_id: string;
+  subject: null | string;
+  term: null | string;
   title: string;
-  topic: string | null;
-  subject: string | null;
-  grade: string | null;
-  term: string | null;
-  week: number | null;
+  topic: null | string;
+  week: null | number;
 };
 
 /** Where a session stands. */
-export type SessionStatus = "writing" | "ready" | "failed";
+export type SessionStatus = "failed" | "ready" | "writing";
 
 /** A guest's session on a lesson: the lesson's note, or the wait while it is first written. */
 export type StudySession = {
-  session_id: string;
+  failure: null | string;
   plan_version_id: string;
-  title: string;
-  status: SessionStatus;
-  sections_total: number | null;
-  steps: ReviewNoteSection[];
   sections_read: number;
-  failure: string | null;
+  sections_total: null | number;
+  session_id: string;
+  status: SessionStatus;
+  steps: ReviewNoteSection[];
+  title: string;
 };
 
 /** A guest's earlier session, for the sidebar. */
-export type SessionSummary = { session_id: string; title: string; status: SessionStatus; created_at: string };
+export type SessionSummary = { created_at: string; session_id: string; status: SessionStatus; title: string; };
 
 /** The tutor's answer about one section. */
 export type TutorReply = { answer: string; refused: boolean };
 
 /** One guest session as a teacher sees it. */
 export type OverviewRow = {
-  session_id: string;
-  title: string;
-  status: SessionStatus;
-  sections_read: number;
-  sections_total: number | null;
-  questions_asked: number;
   created_at: string;
+  questions_asked: number;
+  sections_read: number;
+  sections_total: null | number;
+  session_id: string;
+  status: SessionStatus;
+  title: string;
 };
 
 const GUEST_KEY = "calm:self-study:guest";
 const GUEST_HEADER = "x-self-study-guest";
 
 /** The reason a refused request gives (`too_many_requests`, `guest_unknown`, …), if any. */
-export function refusalOf(error: unknown): string | null {
+export function refusalOf(error: unknown): null | string {
   if (!(error instanceof Error)) return null;
   try {
     const {detail} = (JSON.parse(error.message) as { detail?: unknown });

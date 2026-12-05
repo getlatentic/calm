@@ -1,13 +1,14 @@
 import { useRouter } from "@/shared/router";
 
 import type { planNeeds } from "../components/planNeeds";
+import type { PlanGenerationResponse, usePlanGenerator } from "./usePlanGenerator";
+
 import { closingError } from "../lib/closingError";
 import { loadedPlanView, planMenuItems } from "../lib/loadedPlanView";
 import { makePlanPath } from "../lib/planPaths";
 import { standingOf } from "../lib/planStanding";
 import { useLastChange } from "./useLastChange";
 import { useManualEdit } from "./useManualEdit";
-import type { PlanGenerationResponse, usePlanGenerator } from "./usePlanGenerator";
 import { usePlanInteraction } from "./usePlanInteraction";
 
 type Generator = ReturnType<typeof usePlanGenerator>;
@@ -15,7 +16,7 @@ type Generator = ReturnType<typeof usePlanGenerator>;
 /** What a loaded plan needs from the plan generator: deciding it, and closing it. */
 export type PlanDecisions = Pick<
   Generator,
-  "approve" | "close" | "isClosing" | "closeError" | "isApproving" | "approveError"
+  "approve" | "approveError" | "close" | "closeError" | "isApproving" | "isClosing"
 >;
 
 type Deciding = Parameters<typeof planNeeds>[2];

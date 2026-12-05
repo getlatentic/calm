@@ -4,20 +4,20 @@ export const pluginName = (plugin: WorkspacePlugin) => plugin.adds.join(", ") ||
 
 /** What one plugin row says and does, given which plugin (if any) is being changed. */
 export type PluginRowFacts = {
-  folder: string;
-  name: string;
-  description: string;
+  actionAria: string;
+  actionLabel: "Add" | "Remove";
+  actionVariant: "ghost" | "outline";
   /** What clicking the action asks for: add a plugin that is not added, remove one that is. */
   addOnToggle: boolean;
-  actionLabel: "Remove" | "Add";
-  actionVariant: "ghost" | "outline";
-  actionAria: string;
-  statusLabel: "Added" | "Not added";
+  description: string;
+  folder: string;
   isChanging: boolean;
   isLocked: boolean;
+  name: string;
+  statusLabel: "Added" | "Not added";
 };
 
-export function pluginRowFacts(plugin: WorkspacePlugin, changingFolder: string | null): PluginRowFacts {
+export function pluginRowFacts(plugin: WorkspacePlugin, changingFolder: null | string): PluginRowFacts {
   const name = pluginName(plugin);
   const actionLabel = plugin.added ? "Remove" : "Add";
   return {

@@ -8,7 +8,7 @@ const withAll = (allLabel: string, values: string[], label = (value: string) => 
   ...values.map((value) => ({ value, label: label(value) })),
 ];
 
-export const FILTERS: { key: keyof LessonPreviewFilters; label: string; options: { value: string; label: string }[] }[] = [
+export const FILTERS: { key: keyof LessonPreviewFilters; label: string; options: { label: string; value: string; }[] }[] = [
   { key: "grade", label: "Class", options: withAll("All classes", ["SS1"]) },
   { key: "subject", label: "Subject", options: withAll("All subjects", ["Mathematics (General)", "Mathematics (Further)"]) },
   { key: "term", label: "Term", options: withAll("All terms", ["First Term", "Second Term", "Third Term"]) },

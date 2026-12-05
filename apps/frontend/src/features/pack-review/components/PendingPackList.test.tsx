@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import type { PackArtefact } from "../types";
+
 import { PendingPackList } from "./PendingPackList";
 
-afterEach(cleanup);
 
 const pack = {
   artefact_id: "A-1",
@@ -17,7 +17,7 @@ const pack = {
 const renderList = (packs: PackArtefact[], isLoading = false) =>
   render(
     <MemoryRouter>
-      <PendingPackList packs={packs} isLoading={isLoading} />
+      <PendingPackList isLoading={isLoading} packs={packs} />
     </MemoryRouter>,
   );
 
@@ -40,7 +40,7 @@ it("says no notes are waiting, and when they arrive", () => {
 it("lists approved notes with an Open button", () => {
   render(
     <MemoryRouter>
-      <PendingPackList packs={[pack]} isLoading={false} kind="approved" />
+      <PendingPackList isLoading={false} kind="approved" packs={[pack]} />
     </MemoryRouter>,
   );
 

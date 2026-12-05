@@ -1,8 +1,9 @@
 import { useState } from "react";
 
+import type { ContentTypeInfo, ExpertSources } from "../types";
+
 import { createMaterialRequest } from "../createMaterialRequest";
 import { failureOf, isStopped } from "../createMaterialView";
-import type { ContentTypeInfo, ExpertSources } from "../types";
 import { useGenerateContent } from "./useContent";
 import { useGenerationProgress } from "./useGenerationProgress";
 

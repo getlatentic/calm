@@ -1,17 +1,17 @@
 export type CompactScoreOption = {
-  value: number | string;
   label: string;
+  value: number | string;
 };
 
 export type ScoreChoice = {
-  option: CompactScoreOption;
   isSelected: boolean;
+  option: CompactScoreOption;
   variant: "default" | "outline";
 };
 
 type ScoreValue = number | string | undefined;
 
-export type ScaleEnds = { start: string; end: string };
+export type ScaleEnds = { end: string; start: string; };
 
 /** The words of an option label without its leading number ("1 Poor" is "Poor"). */
 export function optionLabelText(label: string): string {
@@ -35,7 +35,7 @@ export function scoreChoices(options: CompactScoreOption[], value: ScoreValue): 
 }
 
 /** The labels under the scale, or null when the options give no range. */
-export function scaleEnds(options: CompactScoreOption[]): ScaleEnds | null {
+export function scaleEnds(options: CompactScoreOption[]): null | ScaleEnds {
   const first = options.find((option) => optionLabelText(option.label) !== "N/A");
   const last = options.at(-1);
   if (!first || !last) {

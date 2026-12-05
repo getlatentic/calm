@@ -4,14 +4,14 @@ import { Button } from "@/shared/components/ui/button";
 
 const CARD = "rounded-xl border border-border bg-card";
 
-const BUBBLE: Record<"teacher" | "error", string> = {
+const BUBBLE: Record<"error" | "teacher", string> = {
   teacher: "ml-auto max-w-[85%] rounded-2xl bg-accent text-foreground",
   error: "rounded-2xl bg-destructive/10 text-destructive",
 };
 
 export function LineList({ children }: { children: ReactNode }) {
   return (
-    <ul className="flex-1 space-y-2 overflow-y-auto" aria-live="polite">
+    <ul aria-live="polite" className="flex-1 space-y-2 overflow-y-auto">
       {children}
     </ul>
   );
@@ -33,7 +33,7 @@ export function MinorAgentLine({ children }: { children: ReactNode }) {
   return <li className="mr-8 border-l-2 border-border pl-3 text-xs text-muted-foreground">{children}</li>;
 }
 
-export function BubbleLine({ tone, queued = false, children }: { tone: "teacher" | "error"; queued?: boolean; children: ReactNode }) {
+export function BubbleLine({ tone, queued = false, children }: { children: ReactNode; queued?: boolean; tone: "error" | "teacher"; }) {
   const className = `px-3.5 py-2 text-sm ${queued ? "opacity-70 " : ""}${BUBBLE[tone]}`;
   return <li className={className}>{children}</li>;
 }
@@ -60,21 +60,21 @@ export function PointedQuote({ children }: { children: ReactNode }) {
 
 export function PartialLine({ children }: { children: ReactNode }) {
   return (
-    <li className="px-1 py-1 text-sm text-foreground" data-partial>
+    <li data-partial className="px-1 py-1 text-sm text-foreground">
       <BubbleText>{children}</BubbleText>
       <span className="animate-pulse text-muted-foreground"> ▍</span>
     </li>
   );
 }
 
-export function MaterialCardButton({ onOpen, children }: { onOpen: () => void; children: ReactNode }) {
+export function MaterialCardButton({ onOpen, children }: { children: ReactNode; onOpen: () => void; }) {
   return (
     <li>
       <Button
+        className={`h-auto w-full justify-start gap-3 px-3 py-2.5 text-left text-sm font-normal ${CARD}`}
+        data-testid="open-material"
         variant="ghost"
         onClick={onOpen}
-        data-testid="open-material"
-        className={`h-auto w-full justify-start gap-3 px-3 py-2.5 text-left text-sm font-normal ${CARD}`}
       >
         {children}
       </Button>
@@ -94,10 +94,10 @@ export function OpenLabel() {
   return <span className="ml-auto text-xs font-medium text-primary">Open</span>;
 }
 
-export function ShowButton({ onShow, children }: { onShow: () => void; children: ReactNode }) {
+export function ShowButton({ onShow, children }: { children: ReactNode; onShow: () => void; }) {
   return (
     <li>
-      <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={onShow}>
+      <Button className="text-muted-foreground" size="xs" variant="ghost" onClick={onShow}>
         {children}
       </Button>
     </li>
@@ -112,7 +112,7 @@ export function ViewLabel({ children }: { children: ReactNode }) {
   return <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{children}</p>;
 }
 
-export function ViewBox({ padded, children }: { padded: boolean; children: ReactNode }) {
+export function ViewBox({ padded, children }: { children: ReactNode; padded: boolean; }) {
   const className = `overflow-hidden ${CARD} ${padded ? "p-3" : ""}`;
   return <div className={className}>{children}</div>;
 }

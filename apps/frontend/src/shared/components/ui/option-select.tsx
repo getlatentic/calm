@@ -4,24 +4,24 @@ import { cn } from "@/shared/lib/utils";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
-export type Option = { value: string; label: ReactNode; disabled?: boolean };
+export type Option = { disabled?: boolean; label: ReactNode; value: string; };
 
 type SelectChoice = {
-  options: readonly Option[];
-  value: string | null | undefined;
+  disabled?: boolean;
   onValueChange: (value: string) => void;
+  options: readonly Option[];
   /** Shown while nothing is chosen. */
   placeholder?: string;
-  disabled?: boolean;
+  value: null | string | undefined;
 };
 
 type SelectLook = {
-  id?: string;
-  className?: string;
-  /** ``sm`` for a select inside a table row or toolbar of small controls. */
-  size?: "sm" | "default";
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  className?: string;
+  id?: string;
+  /** ``sm`` for a select inside a table row or toolbar of small controls. */
+  size?: "default" | "sm";
 };
 
 type OptionSelectProps = SelectChoice & SelectLook;
@@ -44,17 +44,17 @@ export function OptionSelect({
   };
   return (
     <Select
+      disabled={disabled}
       items={options.map((option) => ({ value: option.value, label: option.label }))}
       value={chosen}
       onValueChange={pick}
-      disabled={disabled}
     >
-      <SelectTrigger id={id} size={size} className={cn("w-full", className)} {...aria}>
+      <SelectTrigger className={cn("w-full", className)} id={id} size={size} {...aria}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
-          <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+          <SelectItem key={option.value} disabled={option.disabled} value={option.value}>
             {option.label}
           </SelectItem>
         ))}

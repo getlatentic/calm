@@ -1,24 +1,24 @@
 import type { EngineManifest } from "../content-types";
 
 export type ExamQuestion = {
-  question: string;
-  marks: number | null;
   answer: string;
   markingScheme: string;
+  marks: null | number;
+  question: string;
 };
 
 export type ObjectiveQuestions = {
-  unitId: string;
   /** The objective the questions are for. */
   label: string;
   questions: ExamQuestion[];
   totalMarks: number;
+  unitId: string;
 };
 
 const text = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
 
-const marksOf = (value: unknown): number | null =>
+const marksOf = (value: unknown): null | number =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
 /** The exam questions of a draft, one group for each objective, in the order written. */
@@ -61,5 +61,5 @@ export function groupSummary(group: ObjectiveQuestions): string {
 }
 
 /** A question's marks as it shows them, or null when it carries none. */
-export const marksLabel = (question: ExamQuestion): string | null =>
+export const marksLabel = (question: ExamQuestion): null | string =>
   question.marks === null ? null : marksText(question.marks);

@@ -1,10 +1,11 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 
 import { useClassChats } from "@/features/agent-chat/hooks/useClassChats";
 import { isChatPath } from "@/features/agent-chat/lib/chatPaths";
 import { classLearnersQuery } from "@/features/learners/lib/classLearnersQuery";
-import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { usePathname, useRouter } from "@/shared/router";
 
@@ -22,14 +23,14 @@ import { useLessonScope } from "./useLessonScope";
 import { useWaitingByClass } from "./useWaitingByClass";
 
 export type SidebarView =
+  | { groups: NavGroup[]; kind: "admin"; }
+  | { groups: NavGroup[]; kind: "class"; }
   | { kind: "empty" }
-  | { kind: "admin"; groups: NavGroup[] }
-  | { kind: "lesson"; lessonPeriodId: string }
-  | { kind: "class"; groups: NavGroup[] };
+  | { kind: "lesson"; lessonPeriodId: string };
 
 /** The lesson the teacher was last in; it stays while the next page's lesson is found. */
-function useLastLesson(lessonPeriodId: string | null): string | null {
-  const [lastLesson, setLastLesson] = useState<string | null>(null);
+function useLastLesson(lessonPeriodId: null | string): null | string {
+  const [lastLesson, setLastLesson] = useState<null | string>(null);
   if (lessonPeriodId && lessonPeriodId !== lastLesson) setLastLesson(lessonPeriodId);
   return lastLesson;
 }

@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-
 import type { ComparePackManifest } from "@calm/react";
+
+import { useMemo, useState } from "react";
 
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
 import { bandLabel } from "./compareLabels";
@@ -20,7 +20,7 @@ export function useExperimentCompare(experimentId: string) {
 
   const [h1Left, setH1Left] = useState("C0");
   const [h1Right, setH1Right] = useState("C3");
-  const [bandLearner, setBandLearner] = useState<string | null>(null);
+  const [bandLearner, setBandLearner] = useState<null | string>(null);
 
   const activeBand =
     (data?.h2_bands ?? []).find((band) => band.learner_id === bandLearner) ?? data?.h2_bands?.[0];

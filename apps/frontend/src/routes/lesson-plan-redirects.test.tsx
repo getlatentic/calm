@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { LegacyLessonPlanRedirect, NavigateWithSearch } from "./redirects";
 
-afterEach(cleanup);
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -17,11 +16,11 @@ function visit(entry: string) {
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route
-          path="/lesson-plan"
           element={<NavigateWithSearch to="/app/lesson-plan" />}
+          path="/lesson-plan"
         />
-        <Route path="/lesson-plan/:planId" element={<LegacyLessonPlanRedirect />} />
-        <Route path="*" element={<Where />} />
+        <Route element={<LegacyLessonPlanRedirect />} path="/lesson-plan/:planId" />
+        <Route element={<Where />} path="*" />
       </Routes>
     </MemoryRouter>,
   );

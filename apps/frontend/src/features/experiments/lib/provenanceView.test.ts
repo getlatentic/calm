@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GenerationRecord } from "./provenance";
+
 import { promptVersions, resolveProvenance } from "./provenanceView";
 
 const record = (over: Partial<GenerationRecord>) =>

@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
-import { LINK } from "@/shared/components/ui/link-style";
-import { Note } from "./ExperimentText";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
+import { LINK } from "@/shared/components/ui/link-style";
+import { Link } from "@/shared/router";
 
 import { concludedParts, type Count } from "../lib/concludedParts";
 import { concludedRecord } from "../lib/concludedRecord";
 import { ExperimentDetail } from "../lib/experiments";
+import { Note } from "./ExperimentText";
 
 function Figure({ value, unit }: Count) {
   return (
@@ -32,7 +32,7 @@ function PartLinks({ children }: { children: ReactNode }) {
 
 function ResultsLink({ href }: { href: string }) {
   return (
-    <Link href={href} className={LINK}>
+    <Link className={LINK} href={href}>
       Results →
     </Link>
   );
@@ -46,11 +46,11 @@ function Part({
   detail,
   children,
 }: {
-  title: string;
+  children?: ReactNode;
+  detail: string;
   notes: Count;
   ratings: Count | null;
-  detail: string;
-  children?: ReactNode;
+  title: string;
 }) {
   return (
     <div className="space-y-3 border-t border-border pt-4">
@@ -73,8 +73,8 @@ export function ConcludedRecordCard({
   experiment,
   base,
 }: {
-  experiment: ExperimentDetail;
   base: string;
+  experiment: ExperimentDetail;
 }) {
   const record = concludedRecord(experiment);
   const tally = useStudyRatingsTally(experiment.plan_version_id ? [experiment.plan_version_id] : [])
@@ -83,30 +83,30 @@ export function ConcludedRecordCard({
 
   return (
     <RecordLayout>
-      <Link href={`${base}/lesson-plan`} className={`${LINK} text-sm`}>
+      <Link className={`${LINK} text-sm`} href={`${base}/lesson-plan`}>
         Read the lesson plan and note →
       </Link>
       <PartGrid>
         <Part
-          title="Class revision notes"
+          detail={parts.classNotes.detail}
           notes={parts.classNotes.notes}
           ratings={parts.classNotes.ratings}
-          detail={parts.classNotes.detail}
+          title="Class revision notes"
         >
-          <Link href={`${base}/h1`} className={LINK}>
+          <Link className={LINK} href={`${base}/h1`}>
             Notes →
           </Link>
           {parts.classNotes.showResults && <ResultsLink href={`${base}/results`} />}
         </Part>
         <Part
-          title="Learner revision notes"
+          detail={parts.learnerNotes.detail}
           notes={parts.learnerNotes.notes}
           ratings={parts.learnerNotes.ratings}
-          detail={parts.learnerNotes.detail}
+          title="Learner revision notes"
         >
           {parts.learnerNotes.hasLearners && (
             <>
-              <Link href={`${base}/h2`} className={LINK}>
+              <Link className={LINK} href={`${base}/h2`}>
                 Compare →
               </Link>
               {parts.learnerNotes.showResults && <ResultsLink href={`${base}/results`} />}

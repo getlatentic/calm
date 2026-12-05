@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calibrationCopy, dotAppearance, dotLabel, type CalibrationView } from "./calibrationView";
+import { calibrationCopy, type CalibrationView, dotAppearance, dotLabel } from "./calibrationView";
 
 const training: CalibrationView = { kind: "training", point: { x: 1, y: 2 }, dot: 2, dots: 9, clicksLeft: 3 };
 const verifying: CalibrationView = { kind: "verifying", point: undefined, dot: 1, dots: 5 };

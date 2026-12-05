@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { nowLessonView, stageRows, weekLabel } from "./lessonRows";
 import type { Stage } from "./lessonStages";
+
+import { nowLessonView, stageRows, weekLabel } from "./lessonRows";
 
 it("labels the week, with a dash when unknown", () => {
   expect(weekLabel({ week: 4 })).toBe("Week 4");

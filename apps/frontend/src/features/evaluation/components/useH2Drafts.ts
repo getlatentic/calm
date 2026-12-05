@@ -1,5 +1,5 @@
-import { Control, useWatch } from "react-hook-form";
 import { useState } from "react";
+import { Control, useWatch } from "react-hook-form";
 
 import { H2CandidateDrafts, H2RubricFormValues } from "../services/h2Rating";
 import { liveDraft, withLiveSection } from "./h2Payload";

@@ -1,27 +1,28 @@
+import type { LessonNoteManifest, LessonStepStructured } from "@calm/react";
+
+import type { ObjectiveStateRow } from "@/features/experiments/lib/learnerState";
 import type { LearnerClasswork } from "@/features/study-classwork/types";
 import type { ComparativeJudgement, CriterionScore } from "@/features/study-ratings/types";
-import type { ObjectiveStateRow } from "@/features/experiments/lib/learnerState";
-import type { LessonNoteManifest, LessonStepStructured } from "@calm/react";
 
 import type { LessonObjective } from "./objectives";
 
 type Activity = NonNullable<LessonStepStructured["activities"]>[number];
 
 export type TaughtStepRow = {
+  activities: Activity[];
+  body: string;
+  content: string | undefined;
+  hasActivities: boolean;
+  hasBody: boolean;
   id: string;
   title: string;
-  content: string | undefined;
-  activities: Activity[];
-  hasActivities: boolean;
-  body: string;
-  hasBody: boolean;
 };
 
 export type TaughtView = {
-  target: string;
+  hasQuestions: boolean;
   hasTarget: boolean;
   steps: TaughtStepRow[];
-  hasQuestions: boolean;
+  target: string;
 };
 
 /** What the teacher taught for an objective: its curriculum target, each step with its activities and note, and whether questions were set. */
@@ -47,7 +48,7 @@ export function taughtView(objective: LessonObjective, note: LessonNoteManifest 
   };
 }
 
-export type ObjectiveSection = { objective: LessonObjective; title: string; ordinal: number };
+export type ObjectiveSection = { objective: LessonObjective; ordinal: number; title: string; };
 
 /** Each objective with its position in the list and the heading it is shown under. */
 export function objectiveSections(objectives: readonly LessonObjective[]): ObjectiveSection[] {
@@ -64,10 +65,10 @@ export const scoresFor = (scores: readonly CriterionScore[], objectiveId: string
 export const judgementsFor = (judgements: readonly ComparativeJudgement[], objectiveId: string): ComparativeJudgement[] =>
   judgements.filter((judgement) => judgement.lesson_objective_id === objectiveId);
 
-const capitalised = (text: string | null | undefined) => (text ? `${text[0].toUpperCase()}${text.slice(1)}` : null);
+const capitalised = (text: null | string | undefined) => (text ? `${text[0].toUpperCase()}${text.slice(1)}` : null);
 
 /** The band and mastery of one objective, as one line; null when neither is known. */
-export function stateAside(state: ObjectiveStateRow | undefined): string | null {
+export function stateAside(state: ObjectiveStateRow | undefined): null | string {
   return [capitalised(state?.band), state?.mastery].filter(Boolean).join(" · ") || null;
 }
 

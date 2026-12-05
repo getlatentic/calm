@@ -1,5 +1,6 @@
-import { ChevronDownIcon, PencilIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { ChevronDownIcon, PencilIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -7,10 +8,10 @@ import { cn } from "@/shared/lib/utils";
 import type { SchemeOfWork } from "../hooks/useSchemeOfWork";
 
 type WeekHeaderProps = {
-  week: SchemeOfWork;
   isOpen: boolean;
-  onToggle: () => void;
   onEdit?: () => void;
+  onToggle: () => void;
+  week: SchemeOfWork;
 };
 
 const EDIT_WEEK_BUTTON = {
@@ -21,7 +22,7 @@ const EDIT_WEEK_BUTTON = {
     "relative z-10 size-auto rounded p-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/header:opacity-100",
 } as const;
 
-function EditWeekButton({ weekNumber, onEdit }: { weekNumber: number; onEdit: () => void }) {
+function EditWeekButton({ weekNumber, onEdit }: { onEdit: () => void; weekNumber: number; }) {
   return (
     <Button {...EDIT_WEEK_BUTTON} aria-label={`Edit week ${weekNumber}`} onClick={onEdit}>
       <PencilIcon className="size-4 text-muted-foreground" />
@@ -39,10 +40,10 @@ function WeekHeading({ week, isOpen, onToggle, onEdit }: WeekHeaderProps) {
       <div className="flex items-center gap-2">
         <h4 className={titleClass}>
           <button
-            type="button"
             aria-expanded={isOpen}
-            onClick={onToggle}
             className="block max-w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:content-['']"
+            type="button"
+            onClick={onToggle}
           >
             {week.title}
           </button>
@@ -67,7 +68,7 @@ function WeekHeader({ week, isOpen, onToggle, onEdit }: WeekHeaderProps) {
         <span className={numberClass}>
           W{week.week_number}
         </span>
-        <WeekHeading week={week} isOpen={isOpen} onToggle={onToggle} onEdit={onEdit} />
+        <WeekHeading isOpen={isOpen} week={week} onEdit={onEdit} onToggle={onToggle} />
       </div>
       <ChevronDownIcon
         aria-hidden
@@ -86,14 +87,14 @@ export function WeekCard({
   onEdit,
   children,
 }: {
-  week: SchemeOfWork;
-  isOpen: boolean;
+  children: ReactNode;
   /** The week holds the selected lesson. */
   isHighlighted: boolean;
-  onToggle: () => void;
+  isOpen: boolean;
   /** Present while editing. */
   onEdit?: () => void;
-  children: ReactNode;
+  onToggle: () => void;
+  week: SchemeOfWork;
 }) {
   const showLessons = isOpen || isHighlighted;
   const cardClass = cn(
@@ -104,7 +105,7 @@ export function WeekCard({
   );
   return (
     <section className={cardClass}>
-      <WeekHeader week={week} isOpen={isOpen} onToggle={onToggle} onEdit={onEdit} />
+      <WeekHeader isOpen={isOpen} week={week} onEdit={onEdit} onToggle={onToggle} />
       {showLessons && (
         <div className="animate-in slide-in-from-top-1 space-y-1 px-4 pb-4 duration-200">
           <hr className="mb-3 h-px w-full border-0 bg-linear-to-r from-transparent via-border to-transparent opacity-50" />
@@ -116,11 +117,11 @@ export function WeekCard({
 }
 
 /** The button at the end of an open week that adds a lesson to it. */
-export function AddSessionButton({ weekNumber, onAdd }: { weekNumber: number; onAdd: () => void }) {
+export function AddSessionButton({ weekNumber, onAdd }: { onAdd: () => void; weekNumber: number; }) {
   return (
     <Button
-      variant="ghost"
       className="group/add mt-2 h-auto w-full gap-2 rounded-lg border border-dashed border-input p-2 text-xs font-medium text-muted-foreground transition-colors hover:border-border hover:bg-muted/30 hover:text-foreground"
+      variant="ghost"
       onClick={onAdd}
     >
       <PlusIcon className="size-3 group-hover/add:text-primary" />

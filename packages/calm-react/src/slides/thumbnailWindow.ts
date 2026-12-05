@@ -16,7 +16,7 @@ export function windowOf(
 }
 
 /** One thumbnail as it is drawn: the slide, its place in the deck, and whether it is the one being read. */
-export type ThumbnailView = { index: number; number: number; slide: Slide; current: boolean };
+export type ThumbnailView = { current: boolean; index: number; number: number; slide: Slide; };
 
 export function thumbnailViews(slides: readonly Slide[], current: number): ThumbnailView[] {
   const { from, to } = windowOf(slides.length, current);

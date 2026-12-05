@@ -16,8 +16,8 @@ const pause = (ms: number, signal: AbortSignal) =>
 type Following = {
   /** Follows the chat's events from the one after `after`, until the connection ends or drops. */
   follow: (after: number, onEvent: (event: ServerEvent) => void) => Promise<void>;
-  signal: AbortSignal;
   onEvent: (event: ServerEvent) => void;
+  signal: AbortSignal;
 };
 
 /**

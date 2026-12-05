@@ -1,25 +1,26 @@
 import type { ExperimentSummary } from "../lib/experiments";
-import { buildLessonPrepSteps, summariseLessonPrep, type LessonPrepStep } from "./lessonPrep";
+
+import { buildLessonPrepSteps, type LessonPrepStep, summariseLessonPrep } from "./lessonPrep";
 
 export type AssessmentState = { ready: boolean; sent: boolean };
 
-type AssessmentRow = { plan_version_id: string; has_assessment: boolean; released: boolean };
-type PendingNote = { plan_version_id?: string | null };
+type AssessmentRow = { has_assessment: boolean; plan_version_id: string; released: boolean };
+type PendingNote = { plan_version_id?: null | string };
 
 /** One lesson, with its progress summary. */
 export type PreparedLesson = {
-  experiment: ExperimentSummary;
-  doneCount: number;
-  total: number;
   current?: LessonPrepStep;
+  doneCount: number;
+  experiment: ExperimentSummary;
   /** Whether the teacher still has something to do on it. */
   needsAttention: boolean;
+  total: number;
 };
 
 export type LessonPrepInputs = {
   assessmentByPlan: Map<string, AssessmentState>;
-  pendingNotesByPlan: Map<string, number>;
   notesMade: Map<string, number> | undefined;
+  pendingNotesByPlan: Map<string, number>;
 };
 
 const NO_ASSESSMENT: AssessmentState = { ready: false, sent: false };

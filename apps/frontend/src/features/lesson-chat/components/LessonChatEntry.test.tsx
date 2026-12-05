@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { LessonChatEntry } from "./LessonChatEntry";
 
-const state = vi.hoisted(() => ({ chats: undefined as unknown[] | undefined }));
+const state = vi.hoisted(() => ({ chats: undefined as undefined | unknown[] }));
 
 vi.mock("../hooks/useLessonChats", () => ({
   useLessonChats: () => ({ data: state.chats }),
@@ -14,9 +14,8 @@ vi.mock("../hooks/useLessonMaterials", () => ({
   useLessonMaterials: () => ({ materials: [{ contentId: "AT-1", label: "Slides" }] }),
 }));
 
-afterEach(cleanup);
 
-const chat = (id: string, title: string | null, last_at: string, materials: string[] = []) => ({
+const chat = (id: string, title: null | string, last_at: string, materials: string[] = []) => ({
   chat_id: id,
   title,
   created_by: null,

@@ -1,10 +1,11 @@
 import { LessonChatEntry } from "@/features/lesson-chat/components/LessonChatEntry";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { MutedText } from "@/shared/components/ui/Text";
-import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightPanel";
+import { type NeedsItem, RightPanel } from "@/shared/components/workspace/RightPanel";
 import { Link } from "@/shared/router";
 
 import type { HomeRow } from "../lib/lessonHome";
+
 import { CreationsInProgress } from "./CreationsInProgress";
 import { LessonConversations } from "./LessonConversations";
 
@@ -14,8 +15,8 @@ const needsItem = (row: HomeRow): NeedsItem => ({
   detail: row.detail,
   actions: row.action ? (
     <Link
-      href={row.action.href}
       className={buttonVariants({ variant: "secondary", size: "sm" })}
+      href={row.action.href}
     >
       {row.action.label}
     </Link>
@@ -27,14 +28,14 @@ function AgentColumn({
   planVersionId,
 }: {
   lessonPeriodId: string;
-  planVersionId: string | null;
+  planVersionId: null | string;
 }) {
   return (
     <div className="flex flex-col gap-4">
       <CreationsInProgress planVersionId={planVersionId} />
       <LessonChatEntry lessonId={lessonPeriodId} />
       <LessonConversations lessonPeriodId={lessonPeriodId} />
-      <MutedText size="xs" className="text-muted-foreground/70">
+      <MutedText className="text-muted-foreground/70" size="xs">
         Chat about the whole lesson, or open a material to talk to its own
         chat.
       </MutedText>
@@ -49,18 +50,18 @@ export function LessonPanel({
   waiting,
 }: {
   lessonPeriodId: string;
-  planVersionId: string | null;
+  planVersionId: null | string;
   waiting: HomeRow[];
 }) {
   return (
     <RightPanel
-      needs={waiting.map(needsItem)}
       agent={
         <AgentColumn
           lessonPeriodId={lessonPeriodId}
           planVersionId={planVersionId}
         />
       }
+      needs={waiting.map(needsItem)}
     />
   );
 }

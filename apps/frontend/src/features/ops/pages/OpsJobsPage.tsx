@@ -1,15 +1,16 @@
 import { useState } from "react";
 
 import { PAGE_SIZE } from "@/shared/api/page";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { tableView } from "@/shared/components/data-table/tableView";
+import { useConfirmation } from "@/shared/hooks/useConfirmation";
 
 import type { JobRow } from "../api";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
-import { StateFilter } from "../components/StateFilter";
+
 import { jobColumns } from "../components/jobColumns";
-import { useConfirmation } from "@/shared/hooks/useConfirmation";
+import { StateFilter } from "../components/StateFilter";
 import { useOpsActions, useOpsJobs } from "../hooks/useOps";
 import { JOB_STATES } from "../services/jobStates";
 import { OpsLayout } from "./OpsLayout";
@@ -34,10 +35,10 @@ export function OpsJobsPage() {
       toolbar={<StateFilter label="Job state" states={JOB_STATES} value={state} onChange={setState} />}
     >
       <DataTable
-        label="Jobs"
         columns={jobColumns({ onCancel: cancellation.ask, isCancelling: cancelJob.isPending })}
-        view={view}
         getRowId={(job) => job.job_id}
+        label="Jobs"
+        view={view}
       />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
       <ConfirmDialog question={question} onConfirm={cancellation.confirm} onDismiss={cancellation.dismiss} />

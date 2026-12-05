@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useMySessions } from "@/features/self-study/hooks/useSelfStudy";
 import { TRY_HOME } from "@/features/self-study/paths";
@@ -7,11 +7,11 @@ import { sidebarLinks } from "@/features/self-study/services/sidebarLinks";
 import { HomeCrumb, MainColumn, Page, ShellLayout, Sidebar, SidebarFootnote, SidebarHeading, SidebarLink, SidebarLogo, SidebarToggle, TitleCrumb, TopBar } from "./ShellParts";
 
 type Props = {
-  title?: string;
   activeId?: string;
+  children: ReactNode;
   /** Studying needs the width, so a session page starts with the sidebar closed. */
   sidebarOpen?: boolean;
-  children: ReactNode;
+  title?: string;
 }
 
 /**
@@ -30,12 +30,12 @@ export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }
       <Sidebar open={open}>
         <SidebarLogo />
         <SidebarHeading>Self-study</SidebarHeading>
-        <SidebarLink href={TRY_HOME} current={links.homeCurrent}>
+        <SidebarLink current={links.homeCurrent} href={TRY_HOME}>
           New topic
         </SidebarLink>
         {hasSessions && <SidebarHeading spaced>Your self-study</SidebarHeading>}
         {links.sessions.map((link) => (
-          <SidebarLink key={link.id} href={link.href} current={link.current} truncated>
+          <SidebarLink key={link.id} truncated current={link.current} href={link.href}>
             {link.title}
           </SidebarLink>
         ))}

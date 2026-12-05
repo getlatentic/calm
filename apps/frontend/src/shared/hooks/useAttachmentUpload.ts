@@ -8,14 +8,14 @@ export function useAttachmentUpload({
   kind,
   onChange,
 }: {
-  value: string | null;
   kind: string;
-  onChange: (attachmentId: string | null) => void;
+  onChange: (attachmentId: null | string) => void;
+  value: null | string;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<null | string>(null);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<null | string>(null);
 
   useEffect(() => () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);

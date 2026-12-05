@@ -1,7 +1,8 @@
-import { currentContent } from "./status";
 import type { Audience, ContentSummary, ContentTypeInfo } from "./types";
 
-export const SECTIONS: { audience: Audience; title: string; lede: string }[] = [
+import { currentContent } from "./status";
+
+export const SECTIONS: { audience: Audience; lede: string; title: string; }[] = [
   {
     audience: "teacher",
     title: "Teaching content",
@@ -15,11 +16,11 @@ export const SECTIONS: { audience: Audience; title: string; lede: string }[] = [
 ];
 
 /** What the lesson's content card shows: loading, a failure to load, or the sections. */
-export type LessonContentView = { kind: "loading" } | { kind: "failed" } | { kind: "ready" };
+export type LessonContentView = { kind: "failed" } | { kind: "loading" } | { kind: "ready" };
 
 export function lessonContentView(
-  types: { isLoading: boolean; isError: boolean },
-  lesson: { isLoading: boolean; isError: boolean },
+  types: { isError: boolean; isLoading: boolean; },
+  lesson: { isError: boolean; isLoading: boolean; },
 ): LessonContentView {
   if (types.isLoading || lesson.isLoading) return { kind: "loading" };
   if (types.isError || lesson.isError) return { kind: "failed" };

@@ -7,16 +7,16 @@ import { useCoursePlanStatuses } from "./useCoursePlanStatuses";
 import { type SchemeOfWork, useSchemeOfWork } from "./useSchemeOfWork";
 
 export type SyllabusView =
-  | { kind: "loading" }
-  | { kind: "empty" }
   | {
-      kind: "weeks";
-      term: string;
-      weeks: SchemeOfWork[];
-      planOf: (sessionId: string) => string | undefined;
       isOpen: (weekNumber: number) => boolean;
+      kind: "weeks";
+      planOf: (sessionId: string) => string | undefined;
+      term: string;
       toggle: (weekNumber: number) => void;
-    };
+      weeks: SchemeOfWork[];
+    }
+  | { kind: "empty" }
+  | { kind: "loading" };
 
 /**
  * The syllabus of a class and subject for the browser to draw. Until the person opens or closes a
@@ -32,7 +32,7 @@ export function useSyllabus(
     term: scheme?.term,
     teacherId: teacherId || undefined,
   });
-  const [choice, setChoice] = useState<WeekChoice | null>(null);
+  const [choice, setChoice] = useState<null | WeekChoice>(null);
 
   if (isLoading) return { kind: "loading" };
   if (!scheme || scheme.weeks.length === 0) return { kind: "empty" };

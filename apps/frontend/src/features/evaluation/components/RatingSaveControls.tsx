@@ -5,8 +5,8 @@ import { SaveFooter } from "./ratingSave";
 const OPEN_NEXT_BUTTON = { size: "sm", type: "button", variant: "outline" } as const;
 
 type RatingSaveControlsProps = {
-  footer: SaveFooter;
   canSave: boolean;
+  footer: SaveFooter;
   isSaving: boolean;
   onSaveAndOpenNext: () => void;
 };

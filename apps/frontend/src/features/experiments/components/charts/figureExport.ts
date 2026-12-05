@@ -30,7 +30,7 @@ export const downloadSvg = (container: HTMLElement | null, filename: string) => 
 
 /** Downloads the chart inside `container` as a white-background PNG (2x scale). */
 export const downloadPng = (container: HTMLElement | null, filename: string) => {
-  const svg = container?.querySelector("svg") as SVGSVGElement | null;
+  const svg = container?.querySelector("svg") as null | SVGSVGElement;
   if (!svg) {
     return;
   }

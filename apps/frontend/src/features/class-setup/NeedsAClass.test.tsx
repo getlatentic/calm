@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { NeedsAClass } from "./NeedsAClass";
 
@@ -13,11 +13,11 @@ vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => 
 }));
 
 function at(path: string) {
-  render(
+  return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/app/setup" element={<p>setup page</p>} />
-        <Route path="*" element={<NeedsAClass>class page</NeedsAClass>} />
+        <Route element={<p>setup page</p>} path="/app/setup" />
+        <Route element={<NeedsAClass>class page</NeedsAClass>} path="*" />
       </Routes>
     </MemoryRouter>,
   );
@@ -28,7 +28,6 @@ beforeEach(() => {
   state.workspaces = [];
   state.isLoading = false;
 });
-afterEach(cleanup);
 
 it("sends a teacher with no class to set one up", () => {
   at("/app/lessons");
@@ -37,15 +36,15 @@ it("sends a teacher with no class to set one up", () => {
 
 it("lets a teacher with a class, a researcher, or a still-loading list through", () => {
   state.workspaces = [{ id: "tw-1" }];
-  at("/app/lessons");
+  const view = at("/app/lessons");
   expect(screen.getByText("class page")).toBeTruthy();
-  cleanup();
+  view.unmount();
 
   state.workspaces = [];
   state.role = "research_manager";
-  at("/app/lessons");
+  const utils = at("/app/lessons");
   expect(screen.getByText("class page")).toBeTruthy();
-  cleanup();
+  utils.unmount();
 
   state.role = "teacher";
   state.isLoading = true;

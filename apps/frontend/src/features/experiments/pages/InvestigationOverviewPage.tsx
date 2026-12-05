@@ -1,18 +1,17 @@
-import { Link } from "@/shared/router";
-
+import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Section } from "@/shared/components/ui/Section";
-import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
+import { Link } from "@/shared/router";
 
 import { InvestigationExperimentsTable } from "../components/InvestigationExperimentsTable";
-import { planVersionIdsOf } from "../lib/investigationPlanVersions";
 import { useInvestigation } from "../hooks/useInvestigations";
+import { planVersionIdsOf } from "../lib/investigationPlanVersions";
 
 function AddExperimentLink({ investigationId }: { investigationId: string }) {
   return (
     <Link
-      href={`/research/experiments/new?investigationId=${investigationId}`}
       className={buttonVariants({ size: "sm" })}
+      href={`/research/experiments/new?investigationId=${investigationId}`}
     >
       Add experiment
     </Link>
@@ -34,7 +33,7 @@ export default function InvestigationOverviewPage({
   const aside = !isEnded && <AddExperimentLink investigationId={investigation.investigation_id} />;
 
   return (
-    <Section title="Lessons" aside={aside}>
+    <Section aside={aside} title="Lessons">
       <InvestigationExperimentsTable experiments={investigation.experiments} tallies={tallies} />
     </Section>
   );

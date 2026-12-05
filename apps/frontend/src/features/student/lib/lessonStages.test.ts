@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
-import { lessonStages } from "./lessonStages";
 import type { LessonStatus, SyllabusLesson } from "./syllabus";
+
+import { lessonStages } from "./lessonStages";
 
 const lesson = (status: LessonStatus, withPack = false) =>
   ({

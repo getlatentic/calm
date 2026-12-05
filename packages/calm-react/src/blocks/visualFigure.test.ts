@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { VisualBlock } from "./lesson-schema";
+
 import { visualFigure } from "./visualFigure";
 
 const block = (extra: Partial<VisualBlock>): VisualBlock => ({ type: "visual", variant: "image", ...extra }) as VisualBlock;

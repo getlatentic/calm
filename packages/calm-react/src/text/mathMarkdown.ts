@@ -60,7 +60,7 @@ function withoutEmptyDisplays(markdown: string): string {
  * closed outside it, and markdown read the rest of the text as maths.
  */
 function withDisplaysIndentedAsOpened(markdown: string): string {
-  let opened: string | null = null;
+  let opened: null | string = null;
   return markdown
     .split("\n")
     .map((line) => {

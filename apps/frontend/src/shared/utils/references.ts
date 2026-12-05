@@ -1,10 +1,10 @@
-export type ParsedReference = { label: string; recordId: string | null };
+export type ParsedReference = { label: string; recordId: null | string };
 
 /** A record id leads a reference as `ch09-b027: ` or `ch09-b030-i01: `. */
 const RECORD_ID = /^[a-z]{2,}\d+-[\w-]+$/i;
 
 /** Splits "head (inner)" at its closing bracket; null when the text does not end in a bracket pair. */
-function splitTrailingBracket(text: string): { head: string; inner: string } | null {
+function splitTrailingBracket(text: string): null | { head: string; inner: string } {
   const trimmed = text.trimEnd();
   const open = trimmed.lastIndexOf("(");
   if (open === -1 || !trimmed.endsWith(")")) return null;
@@ -13,7 +13,7 @@ function splitTrailingBracket(text: string): { head: string; inner: string } | n
   return { head: trimmed.slice(0, open).trimEnd(), inner };
 }
 
-function parseLeadingId(ref: string): ParsedReference | null {
+function parseLeadingId(ref: string): null | ParsedReference {
   const colon = ref.indexOf(":");
   const recordId = ref.slice(0, colon);
   const rest = ref.slice(colon + 1);
@@ -48,7 +48,7 @@ export function dedupeReferenceLabels(refs: string[]): string[] {
 /** A chapter and the individual source records cited from it. */
 export type ReferenceGroup = {
   label: string;
-  records: { recordId: string; raw: string }[];
+  records: { raw: string; recordId: string; }[];
 };
 
 /**

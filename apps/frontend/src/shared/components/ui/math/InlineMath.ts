@@ -2,13 +2,13 @@ import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 
 import { InlineMathView } from "./InlineMathView";
 
-type InlineMathToken = { content: string; markup: string; attrs: [string, string][] };
+type InlineMathToken = { attrs: [string, string][]; content: string; markup: string; };
 
 type InlineState = {
-  src: string;
   pos: number;
   posMax: number;
   push: (type: string, tag: string, nesting: number) => InlineMathToken;
+  src: string;
 };
 
 type MarkdownIt = {
@@ -34,7 +34,7 @@ function inlineMathRule(state: InlineState, silent: boolean): boolean {
     const token = state.push("inlineMath", "span", 0);
     Object.assign(token, { content: latex, attrs: [["latex", latex]], markup: "$" });
   }
-  // markdown-it advances through the source by mutating the state it hands each rule.
+  // Markdown-it advances through the source by mutating the state it hands each rule.
   Object.assign(state, { pos: end + 1 });
   return true;
 }

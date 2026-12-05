@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addLearner } from "../api/signIns";
 
 /** Adds a learner to a class with their sign-in; the class's list and its sign-in cards are read again. */
-export function useAddLearner(classId: string | null) {
+export function useAddLearner(classId: null | string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: { first_name: string; surname: string }) => {

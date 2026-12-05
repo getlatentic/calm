@@ -3,11 +3,11 @@ import type { ReviewNoteSection } from "@calm/react";
 /** One slide of a lesson: a section's teaching, or one of its practice questions. */
 export type LessonSlide = {
   key: string;
-  sectionIndex: number;
   part: "learn" | "practice";
-  section: ReviewNoteSection;
   /** For a practice slide, which of the section's questions it is: 1 of 4, and so on. */
   question?: { number: number; total: number };
+  section: ReviewNoteSection;
+  sectionIndex: number;
 }
 
 /**

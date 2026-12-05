@@ -1,7 +1,10 @@
-import { Link } from "@/shared/router";
+import type { RatedSet, RaterSchedule } from "@/features/study-ratings/types";
 
 import { LINK } from "@/shared/components/ui/link-style";
-import type { RatedSet, RaterSchedule } from "@/features/study-ratings/types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { Link } from "@/shared/router";
+
+import type { H2AssignmentSlot } from "../types";
 
 import { listJoiner } from "../lib/assignmentViews";
 import { learnerName, learnersByStudentId } from "../lib/slotView";
@@ -10,11 +13,10 @@ import {
   completedTitle,
   conditionHref,
   part1Grid,
+  type Part1Grid,
   part2ByLearner,
   raterLoads,
-  type Part1Grid,
 } from "../lib/studySchedule";
-import type { H2AssignmentSlot } from "../types";
 import {
   Dim,
   MutedCell,
@@ -26,9 +28,8 @@ import {
   TableScroll,
   Warning,
 } from "./ScheduleParts";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
-const SHORT: Record<RatedSet["state"], string | null> = {
+const SHORT: Record<RatedSet["state"], null | string> = {
   complete: null,
   partial: "partly answered",
   untouched: "unanswered",
@@ -40,9 +41,9 @@ function Returned({ set }: { set: RatedSet }) {
   return <Warning> · {short}</Warning>;
 }
 
-type RaterLoadRow = ReturnType<typeof raterLoads>[number] & { hasShort: boolean; completed: string };
+type RaterLoadRow = ReturnType<typeof raterLoads>[number] & { completed: string; hasShort: boolean; };
 
-function ConditionGrid({ grid, base }: { grid: Part1Grid; base: string }) {
+function ConditionGrid({ grid, base }: { base: string; grid: Part1Grid; }) {
   return (
     <TableScroll>
       <Table>
@@ -68,7 +69,7 @@ function ConditionGrid({ grid, base }: { grid: Part1Grid; base: string }) {
                       <Returned set={set} />
                     </p>
                   ))}
-                  <Link href={conditionHref(base, condition, draw)} className={LINK}>
+                  <Link className={LINK} href={conditionHref(base, condition, draw)}>
                     Read
                   </Link>
                 </TableCell>
@@ -110,7 +111,7 @@ function LoadTable({ loads }: { loads: RaterLoadRow[] }) {
 }
 
 /** Part 1: every note by condition and draw, the two raters who scored it, and each rater's load. */
-export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }) {
+export function Part1Schedule({ sets, base }: { base: string; sets: RatedSet[]; }) {
   const grid = part1Grid(sets);
   const loads = raterLoads(sets).map((load) => ({
     ...load,
@@ -119,7 +120,7 @@ export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }
   }));
   return (
     <ScheduleLayout>
-      <ConditionGrid grid={grid} base={base} />
+      <ConditionGrid base={base} grid={grid} />
       <LoadTable loads={loads} />
     </ScheduleLayout>
   );
@@ -143,9 +144,9 @@ export function Part2Schedule({
   slots,
   base,
 }: {
+  base: string;
   sets: RatedSet[];
   slots: H2AssignmentSlot[];
-  base: string;
 }) {
   const learners = part2ByLearner(sets);
   const rows = learnersByStudentId(slots).map((slot) => ({
@@ -175,7 +176,7 @@ export function Part2Schedule({
                 ))}
               </NoWrapCell>
               <TableCell className="text-right">
-                <Link href={`${base}/h2/learners/${slot.student_id}`} className={LINK}>
+                <Link className={LINK} href={`${base}/h2/learners/${slot.student_id}`}>
                   Compare
                 </Link>
               </TableCell>
@@ -201,8 +202,8 @@ export function NotInPart2({ compared }: { compared: RaterSchedule["compared_les
             <span key={lesson.experiment_id}>
               {listJoiner(index, comparedCount)}
               <Link
-                href={`/research/experiments/${lesson.experiment_id}/raters`}
                 className={`${LINK} font-mono`}
+                href={`/research/experiments/${lesson.experiment_id}/raters`}
               >
                 {lesson.experiment_code}
               </Link>

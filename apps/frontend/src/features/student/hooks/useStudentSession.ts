@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 
+import type { LearnerProfile } from "@/features/learners/types";
+
 import { apiFetch } from "@/shared/api/client";
 import { signOut as endSession } from "@/shared/auth/signOut";
 import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
-import type { LearnerProfile } from "@/features/learners/types";
 
 export type StudentSession = {
-  studentId: string | null;
-  student: LearnerProfile | null;
+  error: null | string;
   isLoading: boolean;
-  error: string | null;
   login: (code: string) => Promise<void>;
   logout: () => void;
+  student: LearnerProfile | null;
+  studentId: null | string;
 }
 
 /** The slice of /auth/me the portal needs: the signed-in student binding. */
-type AuthMeSlice = { role: string; student_id: string | null };
+type AuthMeSlice = { role: string; student_id: null | string };
 
 const STORED_ID_KEY = "plan_to_tutor_student_id";
 
@@ -24,7 +25,7 @@ const STORED_ID_KEY = "plan_to_tutor_student_id";
  * Identity comes from auth: submissions are attributed server-side to the signed-in user, so letting
  * them "act as" another learner would only misattribute their work.
  */
-async function boundStudentId(): Promise<string | null> {
+async function boundStudentId(): Promise<null | string> {
   try {
     const me = await apiFetch<AuthMeSlice>("/auth/me");
     return me.role === "student" && me.student_id ? me.student_id : null;
@@ -35,10 +36,10 @@ async function boundStudentId(): Promise<string | null> {
 
 /** The learner profile held by the portal, with the checks that set or clear it. */
 function useLearnerBinding() {
-  const [studentId, setStudentId] = useState<string | null>(null);
+  const [studentId, setStudentId] = useState<null | string>(null);
   const [student, setStudent] = useState<LearnerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<null | string>(null);
 
   const clear = useCallback(() => {
     setStudentId(null);

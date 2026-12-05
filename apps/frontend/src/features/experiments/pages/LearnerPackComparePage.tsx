@@ -1,10 +1,10 @@
-import { assertNever } from "@/shared/lib/assertNever";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Part2Review } from "@/features/study-review/Part2Review";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { useExperiment } from "../hooks/useExperiments";
 import { objectiveStates } from "../lib/learnerState";
-import { resolveLearnerCompare, type LearnerCompareView } from "./learnerPackCompare";
+import { type LearnerCompareView, resolveLearnerCompare } from "./learnerPackCompare";
 import { LearnerHeader, LearnerNotesLayout } from "./parts/LearnerNotesParts";
 import { Panel } from "./parts/Panel";
 import { MutedText, TextLink } from "./parts/Text";
@@ -12,8 +12,8 @@ import { MutedText, TextLink } from "./parts/Text";
 type ReadyCompare = Extract<LearnerCompareView, { kind: "ready" }>;
 
 type NotesReviewProps = {
-  learnerId: string;
   focalCase: ReadyCompare["focalCase"];
+  learnerId: string;
   pair: ReadyCompare["pair"];
 };
 
@@ -28,10 +28,10 @@ function NotesReview({ learnerId, focalCase, pair }: NotesReviewProps) {
   }
   return (
     <Part2Review
-      planVersionId={pair.planVersionId}
       learnerId={learnerId}
       p0Id={pair.p0Id}
       p1Id={pair.p1Id}
+      planVersionId={pair.planVersionId}
       states={objectiveStates(focalCase.learner_state_snapshot)}
     />
   );
@@ -54,7 +54,7 @@ export function LearnerPackComparePage({
 
   switch (view.kind) {
     case "loading":
-      return <ContentSkeleton label="Loading" className="py-4" />;
+      return <ContentSkeleton className="py-4" label="Loading" />;
     case "notFocal":
       return (
         <Panel className="space-y-2">
@@ -66,7 +66,7 @@ export function LearnerPackComparePage({
       return (
         <LearnerNotesLayout>
           <LearnerHeader experimentId={experimentId} focalCase={view.focalCase} />
-          <NotesReview learnerId={learnerId} focalCase={view.focalCase} pair={view.pair} />
+          <NotesReview focalCase={view.focalCase} learnerId={learnerId} pair={view.pair} />
         </LearnerNotesLayout>
       );
     default:

@@ -1,26 +1,26 @@
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { useLessonPlanPreview } from "./useLessonPlanPreview";
 import { MessagePage } from "./parts/MessagePage";
 import { PlanPreviewHeader, PlanPreviewLayout } from "./parts/PlanPreviewParts";
 import { MutedText, NoticeTitle, TextLink } from "./parts/Text";
+import { useLessonPlanPreview } from "./useLessonPlanPreview";
 
 type ReadyLessonPlanProps = {
-  planVersionId: string;
-  plan: NonNullable<ReturnType<typeof usePlanVersion>["data"]>;
   exporting: boolean;
   onExport: () => void;
+  plan: NonNullable<ReturnType<typeof usePlanVersion>["data"]>;
+  planVersionId: string;
 };
 
 function ReadyLessonPlan({ planVersionId, plan, exporting, onExport }: ReadyLessonPlanProps) {
   const versionId = plan.version_id ?? planVersionId;
   return (
     <PlanPreviewLayout>
-      <PlanPreviewHeader versionId={versionId} exporting={exporting} onExport={onExport} />
+      <PlanPreviewHeader exporting={exporting} versionId={versionId} onExport={onExport} />
       <SessionPlanView sessionPlan={plan.session_plan} />
       <LessonNoteSection planVersionId={planVersionId} steps={plan.session_plan.steps} />
     </PlanPreviewLayout>
@@ -68,9 +68,9 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
     case "ready":
       return (
         <ReadyLessonPlan
-          planVersionId={view.planVersionId}
-          plan={view.plan}
           exporting={exporting}
+          plan={view.plan}
+          planVersionId={view.planVersionId}
           onExport={exportPdf}
         />
       );

@@ -12,10 +12,10 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 type GenerationCardProps = {
+  children: ReactNode;
   hypothesis: Hypothesis;
   state: string;
   tone: Tone;
-  children: ReactNode;
 };
 
 /** The card every generation state sits in: the hypothesis, its state text, then the detail. */

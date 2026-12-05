@@ -2,9 +2,9 @@
 
 /** One server-sent event: its sequence number when the server kept it, its kind and its data. */
 export type ServerEvent = {
-  seq: number | null;
-  kind: string;
   data: Record<string, unknown>;
+  kind: string;
+  seq: null | number;
 };
 
 type Field = { name: string; value: string };
@@ -21,9 +21,9 @@ const isDigits = (value: string): boolean => /^\d+$/.test(value);
 
 /** The value of the last field called `name` that `accepts` the value. */
 const lastValue = (fields: Field[], name: string, accepts: (value: string) => boolean = () => true): string | undefined =>
-  fields.filter((field) => field.name === name && accepts(field.value)).at(-1)?.value;
+  fields.findLast((field) => field.name === name && accepts(field.value))?.value;
 
-function parseObject(text: string): Record<string, unknown> | null {
+function parseObject(text: string): null | Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(text);
     const isObject = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
@@ -33,7 +33,7 @@ function parseObject(text: string): Record<string, unknown> | null {
   }
 }
 
-function parseFrame(frame: string): ServerEvent | null {
+function parseFrame(frame: string): null | ServerEvent {
   const fields = frame.split("\n").flatMap((line) => {
     const field = fieldOf(line);
     return field ? [field] : [];

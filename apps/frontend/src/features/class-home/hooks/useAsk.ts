@@ -1,19 +1,21 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { type FormEvent, type KeyboardEvent, useState } from "react";
 
-import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
-import { askHref, resolveAsk, type LessonMatch, type Making } from "../lib/askIntent";
+import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
+
 import type { AskOutcome } from "../lib/askView";
 import type { MaterialType } from "../lib/homeIdeas";
 
+import { askHref, type LessonMatch, type Making, resolveAsk } from "../lib/askIntent";
+
 type AskInputs = {
-  weeks: WeekRow[];
-  /** The week "this week" means. */
-  teachingWeek: WeekRow | null;
-  materials: MaterialType[];
   /** Goes where the ask leads, with Home's exit. */
   leave: (href: string) => void;
+  materials: MaterialType[];
+  /** The week "this week" means. */
+  teachingWeek: null | WeekRow;
+  weeks: WeekRow[];
 };
 
 /** The ask box: what is typed, and opening the lesson it names, or asking which one. */

@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { numbered, scaleGuideView, scaleSummary } from "./instrumentView";
 import { InstrumentCriterion, StudyInstrument } from "./types";
-import { assertNever } from "@/shared/lib/assertNever";
 
 function ScaleSummary({
   instrument,
   comparative,
 }: {
-  instrument: StudyInstrument;
   comparative: boolean;
+  instrument: StudyInstrument;
 }) {
   return (
     <p className="text-xs text-muted-foreground">
@@ -24,9 +24,11 @@ function SmallNote({ children }: { children: ReactNode }) {
   return <p className="text-xs text-muted-foreground">{children}</p>;
 }
 
-function ScaleGuide({ criterion, comparative }: { criterion: InstrumentCriterion; comparative: boolean }) {
+function ScaleGuide({ criterion, comparative }: { comparative: boolean; criterion: InstrumentCriterion; }) {
   const guide = scaleGuideView(criterion, comparative);
   switch (guide.kind) {
+    case "better":
+      return <p className="text-xs">Better means: {guide.better}</p>;
     case "descriptors":
       return (
         <ol className="list-decimal pl-5 text-xs">
@@ -35,8 +37,6 @@ function ScaleGuide({ criterion, comparative }: { criterion: InstrumentCriterion
           ))}
         </ol>
       );
-    case "better":
-      return <p className="text-xs">Better means: {guide.better}</p>;
     case "none":
       return null;
     default:
@@ -49,9 +49,9 @@ function CriterionBlock({
   ordinal,
   comparative,
 }: {
+  comparative: boolean;
   criterion: InstrumentCriterion;
   ordinal: number;
-  comparative: boolean;
 }) {
   return (
     <div className="space-y-1">
@@ -59,7 +59,7 @@ function CriterionBlock({
         {ordinal}. {criterion.name}
       </p>
       <p>{criterion.question}</p>
-      <ScaleGuide criterion={criterion} comparative={comparative} />
+      <ScaleGuide comparative={comparative} criterion={criterion} />
       {criterion.notes.map((note) => (
         <SmallNote key={note}>{note}</SmallNote>
       ))}
@@ -73,9 +73,9 @@ export function InstrumentDetails({
   instrument,
   comparative,
 }: {
+  comparative: boolean;
   criteria: InstrumentCriterion[];
   instrument: StudyInstrument;
-  comparative: boolean;
 }) {
   return (
     <Collapsible className="text-sm text-muted-foreground">
@@ -83,13 +83,13 @@ export function InstrumentDetails({
         The criteria as the raters read them
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-3">
-        <ScaleSummary instrument={instrument} comparative={comparative} />
+        <ScaleSummary comparative={comparative} instrument={instrument} />
         {numbered(criteria).map(({ item, ordinal }) => (
           <CriterionBlock
             key={item.id}
+            comparative={comparative}
             criterion={item}
             ordinal={ordinal}
-            comparative={comparative}
           />
         ))}
       </CollapsibleContent>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import ManualPlanEntryPage from "./ManualPlanEntryPage";
@@ -62,7 +62,6 @@ const lesson = {
 };
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
   state.context = { isLoading: false, isError: false, data: lesson };
   state.issues = ["Add an objective."];
@@ -72,16 +71,16 @@ afterEach(() => {
 const open = (experimentId?: string) => {
   state.context = { isLoading: false, isError: false, data: lesson };
   return render(
-    <ManualPlanEntryPage initialSessionId="S-1" experimentId={experimentId} />,
+    <ManualPlanEntryPage experimentId={experimentId} initialSessionId="S-1" />,
   );
 };
 
 it("shows a skeleton while the lesson loads, and says so when it could not", () => {
   state.context = { isLoading: true, isError: false, data: undefined };
-  render(<ManualPlanEntryPage initialSessionId="S-1" />);
+  const view = render(<ManualPlanEntryPage initialSessionId="S-1" />);
   expect(screen.queryByText("Introduction")).toBeNull();
 
-  cleanup();
+  view.unmount();
   state.context = { isLoading: false, isError: true, data: undefined };
   render(<ManualPlanEntryPage initialSessionId="S-1" />);
   expect(screen.getByText("Could not load that lesson.")).toBeTruthy();
@@ -118,7 +117,7 @@ it("says why the plan could not be created", () => {
 });
 
 it("shows an experiment's lesson, lists what blocks the plan, and creates it for the experiment", () => {
-  open("E-1");
+  const view = open("E-1");
 
   expect(screen.getByText("Mixed fractions")).toBeTruthy();
   expect(screen.getByText("Maths · JSS1 · T1 · Week 2")).toBeTruthy();
@@ -130,7 +129,7 @@ it("shows an experiment's lesson, lists what blocks the plan, and creates it for
     screen.getByRole("heading", { name: "Enter a teacher-authored plan" }),
   ).toBeTruthy();
 
-  cleanup();
+  view.unmount();
   state.issues = [];
   open("E-1");
   fireEvent.click(

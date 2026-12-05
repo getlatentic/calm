@@ -6,25 +6,25 @@ import type { ActionKind, ApprovedAction } from "./catalog";
  */
 export type LessonSection = {
   id: string;
-  title: string;
   minutes: number;
+  title: string;
 }
 
 export type PracticeItemRef = {
   id: string;
-  sectionId: string;
   objectiveId: string;
+  sectionId: string;
 }
 
 export type LessonManifest = {
-  lessonId: string;
-  title: string;
-  objective: { id: string; text: string };
+  actions: ApprovedAction[];
   approved: true;
   approvedMaterialVersion: string;
-  sections: LessonSection[];
-  actions: ApprovedAction[];
+  lessonId: string;
+  objective: { id: string; text: string };
   practice: PracticeItemRef[];
+  sections: LessonSection[];
+  title: string;
 }
 
 const ACTION_KINDS: readonly ActionKind[] = ["reread", "worked_example", "practice", "hint", "recap", "extension", "noticing_support"];
@@ -77,8 +77,8 @@ export function parseManifest(raw: unknown): LessonManifest {
       ...(typeof action.body === "string" ? { body: action.body } : {}),
       approvedVersion: text(action.approvedVersion, `actions[${i}].approvedVersion`),
       status,
-      ...(sectionId !== undefined ? { sectionId: String(sectionId) } : {}),
-      ...(action.objectiveId !== undefined ? { objectiveId: String(action.objectiveId) } : {}),
+      ...(sectionId === undefined ? {} : { sectionId: String(sectionId) }),
+      ...(action.objectiveId === undefined ? {} : { objectiveId: String(action.objectiveId) }),
     } satisfies ApprovedAction;
   });
   const practice = list(m.practice, "practice").map((p, i) => {
@@ -104,8 +104,8 @@ export function plannedDurationMs(manifest: LessonManifest): number {
 }
 
 export type ItemAnsweredDetail = {
-  itemId: string;
-  correct: boolean;
   confidence: "not_very" | "somewhat" | "very" | null;
+  correct: boolean;
+  itemId: string;
   responseMs: number;
 }

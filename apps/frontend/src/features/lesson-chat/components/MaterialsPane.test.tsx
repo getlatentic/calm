@@ -1,10 +1,12 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
+
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { Material } from "../lib/attachments";
+
 import { MaterialsPane } from "./MaterialsPane";
 
 const approve = vi.hoisted(() => vi.fn());
@@ -28,7 +30,6 @@ vi.mock("../hooks/useLessonMaterials", () => ({
   }),
 }));
 
-afterEach(cleanup);
 
 const deck: Material = {
   contentId: "AT-1",
@@ -39,11 +40,11 @@ const deck: Material = {
   status: "pending",
 };
 
-type PaneInputs = ComponentProps<typeof MaterialsPane>["shown"] &
+type PaneInputs = ComponentProps<typeof MaterialsPane>["making"] &
   ComponentProps<typeof MaterialsPane>["navigate"] &
-  ComponentProps<typeof MaterialsPane>["making"];
+  ComponentProps<typeof MaterialsPane>["shown"];
 
-const pane = (open: { contentId: string; version: number } | null, over: Partial<PaneInputs> = {}) => {
+const pane = (open: null | { contentId: string; version: number }, over: Partial<PaneInputs> = {}) => {
   const inputs: PaneInputs = {
     materials: [deck],
     isLoading: false,
@@ -60,14 +61,14 @@ const pane = (open: { contentId: string; version: number } | null, over: Partial
   return render(
     <MemoryRouter>
       <MaterialsPane
-        shown={{ materials: inputs.materials, isLoading: inputs.isLoading, open: inputs.open }}
+        making={{ toMake: inputs.toMake, onMake: inputs.onMake, planState: inputs.planState }}
         navigate={{
           chatNameOf: inputs.chatNameOf,
           onOpen: inputs.onOpen,
           onClose: inputs.onClose,
           onChange: inputs.onChange,
         }}
-        making={{ toMake: inputs.toMake, onMake: inputs.onMake, planState: inputs.planState }}
+        shown={{ materials: inputs.materials, isLoading: inputs.isLoading, open: inputs.open }}
       />
     </MemoryRouter>,
   );
@@ -124,9 +125,9 @@ it("says so when nothing can be made until the plan is approved", () => {
 
 
 it("asks for the plan's approval before other materials can be made, and offers the plan's other ways", () => {
-  pane(null, { planState: "draft" });
+  const view = pane(null, { planState: "draft" });
   expect(screen.getByText(/approve it, and the other materials can be made/)).toBeTruthy();
-  cleanup();
+  view.unmount();
 
   pane(null, {
     materials: [],

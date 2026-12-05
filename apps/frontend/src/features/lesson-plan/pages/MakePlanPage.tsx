@@ -1,18 +1,18 @@
 import { LiveThread } from "@/features/content-chat/LiveWork";
 import { LessonConversations } from "@/features/lesson-home/components/LessonConversations";
-import { RightPanel } from "@/shared/components/workspace/RightPanel";
-import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Stack } from "@/shared/components/ui/Layout";
 import { BackLink, PageTitle } from "@/shared/components/ui/NarrowPage";
+import { RightPanel } from "@/shared/components/workspace/RightPanel";
+import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
-import { PlanWriting } from "../components/PlanWriting";
 import { PlanWays } from "../components/PlanWays";
+import { PlanWriting } from "../components/PlanWriting";
 import { useMakePlan } from "../hooks/useMakePlan";
 
 type MakePlan = ReturnType<typeof useMakePlan>;
 
 /** The agent at work while it drafts; the lesson's chats otherwise. */
-function MakePlanAgent({ make, lessonPeriodId }: { make: MakePlan; lessonPeriodId: string }) {
+function MakePlanAgent({ make, lessonPeriodId }: { lessonPeriodId: string; make: MakePlan; }) {
   if (make.drafting) return <LiveThread events={make.lines} />;
   return <LessonConversations lessonPeriodId={lessonPeriodId} />;
 }
@@ -31,8 +31,8 @@ function PlanChoices({
         ‹ Overview
       </BackLink>
       <PageTitle
-        title="Make the lesson plan"
         subtitle="You read and approve it before any material is made."
+        title="Make the lesson plan"
       />
       <PlanWays lessonPeriodId={lessonPeriodId} onGenerate={onGenerate} />
     </Stack>
@@ -40,8 +40,8 @@ function PlanChoices({
 }
 
 /** The plan as written so far while the agent drafts; the ways to make one otherwise. */
-function MakePlanMain({ make, lessonPeriodId }: { make: MakePlan; lessonPeriodId: string }) {
-  if (make.drafting) return <PlanWriting title={make.planTitle} outline={make.outline} />;
+function MakePlanMain({ make, lessonPeriodId }: { lessonPeriodId: string; make: MakePlan; }) {
+  if (make.drafting) return <PlanWriting outline={make.outline} title={make.planTitle} />;
   return <PlanChoices lessonPeriodId={lessonPeriodId} onGenerate={make.start} />;
 }
 
@@ -53,11 +53,11 @@ function MakePlanMain({ make, lessonPeriodId }: { make: MakePlan; lessonPeriodId
  */
 export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const make = useMakePlan(lessonPeriodId);
-  const agent = <MakePlanAgent make={make} lessonPeriodId={lessonPeriodId} />;
+  const agent = <MakePlanAgent lessonPeriodId={lessonPeriodId} make={make} />;
 
   return (
-    <WorkspacePage panel={<RightPanel needs={[]} agent={agent} />}>
-      <MakePlanMain make={make} lessonPeriodId={lessonPeriodId} />
+    <WorkspacePage panel={<RightPanel agent={agent} needs={[]} />}>
+      <MakePlanMain lessonPeriodId={lessonPeriodId} make={make} />
     </WorkspacePage>
   );
 }

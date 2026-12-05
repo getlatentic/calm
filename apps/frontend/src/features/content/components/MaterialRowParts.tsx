@@ -8,7 +8,7 @@ export function RowHeader({ children }: { children: ReactNode }) {
   return <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">{children}</header>;
 }
 
-export function RowTitle({ label, children }: { label: string; children: ReactNode }) {
+export function RowTitle({ label, children }: { children: ReactNode; label: string; }) {
   return (
     <div className="flex items-center gap-3">
       <p className="text-sm font-semibold text-foreground">{label}</p>

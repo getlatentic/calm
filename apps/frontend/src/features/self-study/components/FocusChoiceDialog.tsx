@@ -5,11 +5,11 @@ import { useFocusChoice } from "../hooks/useFocusChoice";
 import { AdultConsent, Eyebrow, SourceOption, SourceOptions } from "./FocusChoiceParts";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   onCamera: () => void;
+  onClose: () => void;
   onRecorded: () => void;
   onWithout: () => void;
+  open: boolean;
 }
 
 /**
@@ -22,7 +22,7 @@ export function FocusChoiceDialog({ open, onClose, onCamera, onRecorded, onWitho
 
   return (
     <Dialog open={open} onOpenChange={focus.changeOpen}>
-      <DialogContent data-testid="focus-choice" className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" data-testid="focus-choice">
         <DialogHeader className="items-start gap-1.5">
           <Eyebrow>Before you start</Eyebrow>
           <DialogTitle className="text-xl leading-tight">There are two ways in which you can track your gaze.</DialogTitle>
@@ -37,10 +37,10 @@ export function FocusChoiceDialog({ open, onClose, onCamera, onRecorded, onWitho
         {focus.isCamera && <AdultConsent adult={focus.adult} missing={focus.missingTick} onChange={focus.setAdult} />}
 
         <DialogFooter className="sm:justify-between">
-          <Button variant="ghost" onClick={onWithout} data-testid="focus-without">
+          <Button data-testid="focus-without" variant="ghost" onClick={onWithout}>
             Study without focus support
           </Button>
-          <Button onClick={focus.start} data-testid="focus-start">
+          <Button data-testid="focus-start" onClick={focus.start}>
             Start studying
           </Button>
         </DialogFooter>

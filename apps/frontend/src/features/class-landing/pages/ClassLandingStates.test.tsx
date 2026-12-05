@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { appendFileSync } from "node:fs";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -82,7 +82,6 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
-  cleanup();
   vi.useRealTimers();
 });
 
@@ -113,17 +112,17 @@ it("shows nothing while the classes load", () => {
 
 it("says a teacher with no class is not assigned to one", () => {
   state.currentWorkspace = null;
-  const container = page("no class");
-  expect(container.querySelector("p")?.textContent).toBe("You are not assigned to a class yet.");
+  page("no class");
+  expect(screen.getByText("You are not assigned to a class yet.", { selector: "p" })).toBeTruthy();
 });
 
 it("opens this week and says which week of the term it is, with the day each week starts", () => {
-  const container = page("current week");
+  page("current week");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("JSS1 · Mathematics");
   expect(screen.getByText("Week 2 of 2")).toBeTruthy();
   expect(screen.getByText("7 Sep")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
-  expect(container.querySelector("ul ul")?.textContent).toContain("Lesson 1");
+  expect(screen.getByRole("link", { name: /Lesson 1/ })).toBeTruthy();
 });
 
 it("names the term and the weeks when the term has no current week", () => {

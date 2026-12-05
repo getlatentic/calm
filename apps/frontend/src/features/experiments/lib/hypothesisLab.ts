@@ -4,17 +4,18 @@ import type {
   ExperimentExecution,
   Hypothesis,
 } from "./experiments";
+
 import { studyDraws, studyRunOf } from "./studyRecord";
 
 /** What fills the lab's main slot. */
 export type Lane =
-  | { kind: "concluded"; note: string | null }
-  | { kind: "planGate" }
-  | { kind: "panel" };
+  | { kind: "concluded"; note: null | string }
+  | { kind: "panel" }
+  | { kind: "planGate" };
 
 /** How the lab shows the produced condition packs. */
 export type ConditionsView =
-  | { kind: "study"; draws: ExperimentExecution[] }
+  | { draws: ExperimentExecution[]; kind: "study"; }
   | { kind: "grid" }
   | { kind: "none" };
 
@@ -42,7 +43,7 @@ function concludedNote(
   hypothesis: Hypothesis,
   latest: ExperimentExecution | null,
   experiment: ExperimentDetail,
-): string | null {
+): null | string {
   if (hypothesis !== "H2" || latest) return null;
   const fromTheStudy = (experiment.executions ?? []).some((item) => studyRunOf(item) !== null);
   return fromTheStudy ? "Not in the study's Part 2." : "H2 was not run before this experiment ended.";

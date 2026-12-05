@@ -1,7 +1,6 @@
+import { SectionCompare } from "@calm/react";
 import { useState } from "react";
 
-import { SectionCompare } from "@calm/react";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { LearnerStateTable } from "@/features/experiments/components/LearnerStateTable";
 import { StoryLessonPlan } from "@/features/experiments/components/StoryLessonPlan";
 import { useExperimentStory } from "@/features/experiments/hooks/useExperimentStory";
@@ -11,11 +10,12 @@ import { useExperimentAssignments } from "@/features/rater-assignments/hooks/use
 import { Part1Review } from "@/features/study-review/Part1Review";
 import { Part2Review } from "@/features/study-review/Part2Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
-
-import { BesideLabel, ConditionBar, PlaceSummary, StepStack } from "./StepParts";
-import { placeLine } from "./placeLine";
-import { LessonRecord, useLessonObjectives } from "./useLessonRecord";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+
+import { placeLine } from "./placeLine";
+import { BesideLabel, ConditionBar, PlaceSummary, StepStack } from "./StepParts";
+import { LessonRecord, useLessonObjectives } from "./useLessonRecord";
 
 const Waiting = () => <TableSkeleton label="Loading" />;
 
@@ -27,14 +27,14 @@ export function LessonStep({ experimentId }: { experimentId: string }) {
   const place = placeLine(curriculum);
   return (
     <StepStack gap={6}>
-      <PlaceSummary place={place} topic={curriculum?.topic} subtopic={curriculum?.subtopic} />
+      <PlaceSummary place={place} subtopic={curriculum?.subtopic} topic={curriculum?.topic} />
       <StoryLessonPlan plan={story.lesson_plan} />
     </StepStack>
   );
 }
 
 /** An ungrounded or partly grounded note beside the fully grounded C3, for the chosen draw. */
-export function GroundingStep({ record, draw }: { record: LessonRecord; draw: number }) {
+export function GroundingStep({ record, draw }: { draw: number; record: LessonRecord; }) {
   const others: string[] = record.conditions.filter((condition) => condition !== "C3");
   const [left, setLeft] = useState<string>(others[0] ?? "C0");
   const leftNote = usePackManifest(record.noteOf(left, draw)).data;
@@ -61,10 +61,10 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
         <BesideLabel>beside C3</BesideLabel>
       </ConditionBar>
       <SectionCompare
-        leftLabel={`${left} · draw ${draw}`}
-        rightLabel={`C3 · draw ${draw}`}
         left={leftNote}
+        leftLabel={`${left} · draw ${draw}`}
         right={c3}
+        rightLabel={`C3 · draw ${draw}`}
         onSurface
       />
     </StepStack>
@@ -72,28 +72,28 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
 }
 
 /** The C3 note of the chosen draw as its raters met it, objective by objective. */
-export function RatedNoteStep({ record, draw }: { record: LessonRecord; draw: number }) {
+export function RatedNoteStep({ record, draw }: { draw: number; record: LessonRecord; }) {
   const noteId = record.noteOf("C3", draw);
   const planVersionId = record.experiment?.plan_version_id;
   if (!noteId || !planVersionId) return <Waiting />;
-  return <Part1Review planVersionId={planVersionId} noteId={noteId} />;
+  return <Part1Review noteId={noteId} planVersionId={planVersionId} />;
 }
 
 /** The chosen learner's band on each objective, read from their marked class work. */
-export function LearnerStep({ record, learnerId }: { record: LessonRecord; learnerId: string }) {
+export function LearnerStep({ record, learnerId }: { learnerId: string; record: LessonRecord; }) {
   const objectives = useLessonObjectives(record.experiment?.experiment_id);
   const focalCase = record.learners.find((learner) => learner.learner_id === learnerId);
   if (!objectives) return <Waiting />;
   return (
     <LearnerStateTable
-      states={objectiveStates(focalCase?.learner_state_snapshot)}
       objectives={objectives}
+      states={objectiveStates(focalCase?.learner_state_snapshot)}
     />
   );
 }
 
 /** The chosen learner's P0 and P1 as the raters compared them, and their judgements. */
-export function ComparedStep({ record, learnerId }: { record: LessonRecord; learnerId: string }) {
+export function ComparedStep({ record, learnerId }: { learnerId: string; record: LessonRecord; }) {
   const planVersionId = record.experiment?.plan_version_id;
   const p0 = record.learnerNote(learnerId, "P0");
   const p1 = record.learnerNote(learnerId, "P1");
@@ -101,10 +101,10 @@ export function ComparedStep({ record, learnerId }: { record: LessonRecord; lear
   if (!planVersionId || !p0 || !p1) return <Waiting />;
   return (
     <Part2Review
-      planVersionId={planVersionId}
       learnerId={learnerId}
       p0Id={p0}
       p1Id={p1}
+      planVersionId={planVersionId}
       states={objectiveStates(focalCase?.learner_state_snapshot)}
     />
   );

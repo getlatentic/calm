@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { StudentPackGenerationStatusRow } from "../types";
+
 import { resolveGenerationBadge } from "./generationBadge";
 
-const row = (status: string, error_category?: string | null) =>
+const row = (status: string, error_category?: null | string) =>
   ({ student_id: "s", full_name: "S", status, attempt_number: 1, error_category }) as StudentPackGenerationStatusRow;
 
 describe("resolveGenerationBadge", () => {

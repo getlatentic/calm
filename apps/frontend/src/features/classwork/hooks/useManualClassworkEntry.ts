@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 
 import type { ClassworkCoverage, ManualClassworkContext } from "../api/manualClasswork";
+
 import {
   buildManualClassworkPayload,
+  type ClassworkDraft,
+  type ClassworkItemDraft,
   draftFromExistingItems,
   emptyClassworkDraft,
   manualClassworkIssues,
-  type ClassworkDraft,
-  type ClassworkItemDraft,
 } from "../manualClassworkDraft";
 import {
   appendItem,
-  derivableItems,
   type DerivableItem,
+  derivableItems,
   misconceptionRequest,
   removeItem,
   replaceItem,
@@ -26,28 +27,28 @@ import {
 
 /** Everything the entry form shows and does once the lesson has loaded and is still open. */
 export type ManualClassworkEditor = {
-  lesson: ManualClassworkContext;
-  draft: ClassworkDraft;
-  issues: string[];
-  objectiveText: Map<string, string | null | undefined>;
-  canSuggest: boolean;
-  isSuggesting: boolean;
-  suggestFailed: boolean;
-  isSaving: boolean;
-  saveError: string | null;
-  coverage: ClassworkCoverage | null;
   addItem: () => void;
+  canSuggest: boolean;
   changeItem: (index: number, next: ClassworkItemDraft) => void;
+  coverage: ClassworkCoverage | null;
+  draft: ClassworkDraft;
+  isSaving: boolean;
+  issues: string[];
+  isSuggesting: boolean;
+  lesson: ManualClassworkContext;
+  objectiveText: Map<string, null | string | undefined>;
   removeItem: (index: number) => void;
-  suggestMisconceptions: () => void;
   save: () => void;
+  saveError: null | string;
+  suggestFailed: boolean;
+  suggestMisconceptions: () => void;
 };
 
 export type ManualClassworkEntry =
-  | { status: "loading" }
+  | { editor: ManualClassworkEditor; status: "editing"; }
   | { status: "failed" }
-  | { status: "locked" }
-  | { status: "editing"; editor: ManualClassworkEditor };
+  | { status: "loading" }
+  | { status: "locked" };
 
 /** The draft is the teacher's edits when there are any, else the items already saved, else one blank item. */
 function useClassworkDraft(saved: ClassworkDraft | null) {

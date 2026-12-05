@@ -1,33 +1,35 @@
 import type { SessionSummary, Suggestion } from "@calm/attention";
+
 import { CheckCircle2Icon, LightbulbIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { actionsLine } from "./attentionCopy";
-import { DialogIcon, Stat, StatGrid, SuggestionCard, SuggestionList, SummaryLine } from "./AttentionParts";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 
+import { actionsLine } from "./attentionCopy";
+import { DialogIcon, Stat, StatGrid, SuggestionCard, SuggestionList, SummaryLine } from "./AttentionParts";
+
 type Props = {
-  summary: SessionSummary;
-  suggestions: readonly Suggestion[];
-  onSuggestion: (id: Suggestion["id"], accepted: boolean) => void;
-  onDownload: () => void;
   onClose: () => void;
+  onDownload: () => void;
+  onSuggestion: (id: Suggestion["id"], accepted: boolean) => void;
+  suggestions: readonly Suggestion[];
+  summary: SessionSummary;
 }
 
-function Suggestions({ suggestions, onSuggestion }: Pick<Props, "suggestions" | "onSuggestion">) {
+function Suggestions({ suggestions, onSuggestion }: Pick<Props, "onSuggestion" | "suggestions">) {
   if (suggestions.length === 0) return null;
   return (
     <SuggestionList
       heading={
         <>
-          <LightbulbIcon className="size-4 text-accent-deep" aria-hidden />
+          <LightbulbIcon aria-hidden className="size-4 text-accent-deep" />
           For next time
         </>
       }
     >
       {suggestions.map((s) => (
-        <SuggestionCard key={s.id} id={s.id} title={s.title} detail={s.detail}>
-          <Button variant="ghost" size="sm" onClick={() => onSuggestion(s.id, false)}>
+        <SuggestionCard key={s.id} detail={s.detail} id={s.id} title={s.title}>
+          <Button size="sm" variant="ghost" onClick={() => onSuggestion(s.id, false)}>
             Not now
           </Button>
           <Button size="sm" onClick={() => onSuggestion(s.id, true)}>
@@ -49,7 +51,7 @@ export function SessionReviewDialog({ summary, suggestions, onSuggestion, onDown
   };
   return (
     <Dialog open onOpenChange={handleOpenChange}>
-      <DialogContent data-testid="session-review" className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" data-testid="session-review">
         <DialogHeader className="items-start gap-3">
           <DialogIcon tone="success">
             <CheckCircle2Icon className="size-5" />
@@ -58,9 +60,9 @@ export function SessionReviewDialog({ summary, suggestions, onSuggestion, onDown
           <DialogDescription>{summary.lessonTitle}</DialogDescription>
         </DialogHeader>
         <StatGrid>
-          <Stat value={summary.selfCaught} label="moments you marked" />
-          <Stat value={summary.randomProbes} label="thought checks answered" />
-          <Stat value={summary.checkins} label="check-ins offered" />
+          <Stat label="moments you marked" value={summary.selfCaught} />
+          <Stat label="thought checks answered" value={summary.randomProbes} />
+          <Stat label="check-ins offered" value={summary.checkins} />
         </StatGrid>
         <SummaryLine>{actionsLine(summary.actionsChosen)}</SummaryLine>
         <Suggestions suggestions={suggestions} onSuggestion={onSuggestion} />

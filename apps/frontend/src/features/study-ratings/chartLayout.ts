@@ -1,8 +1,9 @@
-import { sortedUnique } from "@/shared/lib/sortedText";
 import { CHART } from "@/features/experiments/components/charts/chartTheme";
+import { sortedUnique } from "@/shared/lib/sortedText";
+
+import type { ConditionMean } from "./types";
 
 import { CONDITION_FILL } from "./chartStyle";
-import type { ConditionMean } from "./types";
 
 const ROW_HEIGHT = 44;
 const CHART_PADDING = 60;

@@ -1,7 +1,8 @@
+import type { RefObject } from "react";
+
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { RefObject } from "react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 

@@ -9,12 +9,12 @@ export function NotMade({
   toMake,
   onMake,
 }: {
-  toMake: readonly ToMake[];
   onMake: (item: ToMake) => void;
+  toMake: readonly ToMake[];
 }) {
   if (toMake.length === 0) return null;
   return (
-    <OverlineSection label="Not made" title="Not made" level="h3" className="mt-5">
+    <OverlineSection className="mt-5" label="Not made" level="h3" title="Not made">
       <ul className="flex flex-col">
         {toMake.map((item) => (
           <li
@@ -24,11 +24,11 @@ export function NotMade({
           >
             <span className="mr-auto text-sm text-foreground">{item.label}</span>
             {item.ways && (
-              <Link href={item.ways} className="text-xs text-muted-foreground hover:text-foreground">
+              <Link className="text-xs text-muted-foreground hover:text-foreground" href={item.ways}>
                 Import, write or reuse
               </Link>
             )}
-            <Button size="xs" variant="outline" onClick={() => onMake(item)} data-testid={`make-${item.type}`}>
+            <Button data-testid={`make-${item.type}`} size="xs" variant="outline" onClick={() => onMake(item)}>
               + Make
             </Button>
           </li>

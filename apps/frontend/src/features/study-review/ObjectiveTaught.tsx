@@ -1,8 +1,8 @@
-import { NoteText } from "@calm/react";
 import type { LessonNoteManifest } from "@calm/react";
 
+import { NoteText } from "@calm/react";
+
 import { LessonObjective } from "./objectives";
-import { taughtView } from "./reviewView";
 import {
   ActivityList,
   CurriculumTarget,
@@ -12,6 +12,7 @@ import {
   TaughtStep,
   TeacherNote,
 } from "./ObjectiveTaughtParts";
+import { taughtView } from "./reviewView";
 
 /**
  * What the teacher taught for one objective, as the rating documents set it out: the curriculum
@@ -22,8 +23,8 @@ export function ObjectiveTaught({
   objective,
   note,
 }: {
-  objective: LessonObjective;
   note: LessonNoteManifest | undefined;
+  objective: LessonObjective;
 }) {
   const view = taughtView(objective, note);
   return (
@@ -31,7 +32,7 @@ export function ObjectiveTaught({
       {view.hasTarget && <CurriculumTarget text={view.target} />}
       {view.steps.map((row) => (
         <TaughtStep key={row.id}>
-          <StepSummary title={row.title} content={row.content} />
+          <StepSummary content={row.content} title={row.title} />
           {row.hasActivities && (
             <ActivityList>
               {row.activities.map((activity) => (

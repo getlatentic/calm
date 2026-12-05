@@ -1,19 +1,22 @@
 import type { ReactNode } from "react";
 
-import { Section } from "@/shared/components/ui/Section";
 import { StudyLessonResults } from "@/features/study-ratings/StudyLessonResults";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
+import { Section } from "@/shared/components/ui/Section";
+import { assertNever } from "@/shared/lib/assertNever";
 
-import { ExperimentStatistics } from "../components/ExperimentStatistics";
+import type { ExperimentDetail } from "../lib/experiments";
+
 import { EvaluationCharts } from "../components/charts/EvaluationCharts";
+import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
 import { ResearchRatingsProgress } from "../components/ResearchRatingsProgress";
 import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
 import { SyntheticProxyCard } from "../components/SyntheticProxyCard";
-import { useExperiment } from "../hooks/useExperiments";
-import type { ExperimentDetail } from "../lib/experiments";
 import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
-import { assertNever } from "@/shared/lib/assertNever";
+import { useExperiment } from "../hooks/useExperiments";
+import { Stack, TabPage } from "./parts/Layout";
+import { NothingYet, NotYetEvaluated } from "./parts/ResultsParts";
 import {
   hasRun,
   isConcluded,
@@ -21,10 +24,8 @@ import {
   resolveResultsView,
   studyPlanIds,
 } from "./resultsView";
-import { Stack, TabPage } from "./parts/Layout";
-import { NotYetEvaluated, NothingYet } from "./parts/ResultsParts";
 
-type ExpertEvaluationProps = { hasExpert: boolean; concluded: boolean; children: ReactNode };
+type ExpertEvaluationProps = { children: ReactNode; concluded: boolean; hasExpert: boolean; };
 
 /** The reported figures once an expert has rated; before that, what to do next. */
 function ExpertEvaluation({ hasExpert, concluded, children }: ExpertEvaluationProps) {
@@ -37,9 +38,9 @@ function ResultsReport({
   experiment,
   concluded,
 }: {
-  experimentId: string;
-  experiment: ExperimentDetail | undefined;
   concluded: boolean;
+  experiment: ExperimentDetail | undefined;
+  experimentId: string;
 }) {
   const ratingsQuery = useExperimentRatings(experimentId);
   const statisticsQuery = useExperimentStatistics(experimentId);
@@ -54,9 +55,9 @@ function ResultsReport({
       </Section>
 
       <Section title="Expert evaluation · reported">
-        <ExpertEvaluation hasExpert={hasExpert} concluded={concluded}>
-          <ResearchRatingsProgress ratings={ratings} isLoading={ratingsQuery.isLoading} />
-          <ExperimentStatistics statistics={stats} isLoading={statisticsQuery.isLoading} />
+        <ExpertEvaluation concluded={concluded} hasExpert={hasExpert}>
+          <ResearchRatingsProgress isLoading={ratingsQuery.isLoading} ratings={ratings} />
+          <ExperimentStatistics isLoading={statisticsQuery.isLoading} statistics={stats} />
         </ExpertEvaluation>
       </Section>
 
@@ -101,14 +102,14 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
   switch (view) {
     case "nothingYet":
       return <NothingYet />;
+    case "report":
+      return <ResultsReport concluded={concluded} experiment={experiment} experimentId={experimentId} />;
     case "studyResults":
       return (
         <TabPage gap={8}>
           <StudyLessonResults experimentId={experimentId} />
         </TabPage>
       );
-    case "report":
-      return <ResultsReport experimentId={experimentId} experiment={experiment} concluded={concluded} />;
     default:
       return assertNever(view);
   }

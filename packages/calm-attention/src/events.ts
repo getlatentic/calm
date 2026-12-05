@@ -2,104 +2,104 @@
 
 /** The evidence a policy mode may read: S0 mastery only, S1 adds during-task support, S2 adds attention. */
 export type Mode = "S0" | "S1" | "S2";
-export type ProbeOrigin = "random" | "detector_triggered" | "self_caught";
+export type ProbeOrigin = "detector_triggered" | "random" | "self_caught";
 export type ThoughtState = "task_related" | "task_unrelated" | "unsure";
-export type GazeQuality = "valid" | "poor" | "missing" | "declined";
+export type GazeQuality = "declined" | "missing" | "poor" | "valid";
 export type Confidence = "not_very" | "somewhat" | "very";
-export type SupportKind = "continue" | "reread_section" | "worked_example" | "practice" | "hint" | "noticing";
+export type SupportKind = "continue" | "hint" | "noticing" | "practice" | "reread_section" | "worked_example";
 
 export type SuppressionReason =
-  | "no_consent"
-  | "camera_declined"
-  | "support_paused"
-  | "poor_quality"
-  | "tab_hidden"
-  | "section_not_visible"
   | "answer_entry"
-  | "probe_on_screen"
+  | "camera_declined"
   | "checkin_on_screen"
   | "cooldown"
-  | "rate_limit"
+  | "gaze_on_content"
   | "insufficient_samples"
-  | "gaze_on_content";
+  | "no_consent"
+  | "poor_quality"
+  | "probe_on_screen"
+  | "rate_limit"
+  | "section_not_visible"
+  | "support_paused"
+  | "tab_hidden";
 
 /** What a gaze window looked like when the controller evaluated it. */
 export type GazeFeatures = {
-  windowMs: number;
-  sampleCount: number;
-  /** Share of the window's expected samples that were valid estimates (0 to 1). */
-  validProportion: number;
+  /** Face-mesh features, present only when the sensor reports a face pose (a replay does not). */
+  face?: FaceFeatures;
   /** Share of the valid samples that fell outside the content section (0 to 1). */
   outsideProportion: number;
   quality: GazeQuality;
-  /** Face-mesh features, present only when the sensor reports a face pose (a replay does not). */
-  face?: FaceFeatures;
+  sampleCount: number;
+  /** Share of the window's expected samples that were valid estimates (0 to 1). */
+  validProportion: number;
+  windowMs: number;
 }
 
 /** What the face did over a gaze window. Every value is rounded to two decimals. */
 export type FaceFeatures = {
-  /** Share of the window's expected samples that had a face. */
-  faceProportion: number;
-  /** Mean absolute head yaw (0 faces the screen, 0.5 is profile). */
-  headTurn: number;
-  /** Mean head pitch (positive looks down). */
-  headPitch: number;
-  /** Mean eye openness over the samples with a face. */
-  eyeOpenness: number;
   /** Closing and reopening of both eyes, per minute. */
   blinksPerMin: number;
+  /** Mean eye openness over the samples with a face. */
+  eyeOpenness: number;
+  /** Share of the window's expected samples that had a face. */
+  faceProportion: number;
   /** Standard deviation of the gaze estimate over the window, in pixels. */
   gazeSpreadPx: number;
+  /** Mean head pitch (positive looks down). */
+  headPitch: number;
+  /** Mean absolute head yaw (0 faces the screen, 0.5 is profile). */
+  headTurn: number;
 }
 
 /** Which decider proposed a check-in and how strongly. */
 export type DeciderTrace = {
   id: string;
-  score: number | null;
+  score: null | number;
 }
 
 /** Why support was paused: the learner chose to, or they left the tab and the camera went off. */
-export type PauseReason = "learner" | "away";
+export type PauseReason = "away" | "learner";
 
 /**
  * What the learner did on the page besides reading: switching tabs or windows, typing an answer,
  * going quiet, or scrolling. These are recorded with the session; none of them is gaze.
  */
-export type InteractionType = "navigate" | "visibility" | "focus_answer" | "blur_answer" | "replay_started" | "window" | "idle" | "scroll";
+export type InteractionType = "blur_answer" | "focus_answer" | "idle" | "navigate" | "replay_started" | "scroll" | "visibility" | "window";
 
 export type EventPayloads = {
-  session_started: { lessonId: string; approvedMaterialVersion: string; plannedDurationMs: number; thresholdVersion: string; thresholds: Record<string, number>; decider?: string };
-  /** A pause or resume says whose it was: the learner's, or the page's while the learner was away from the tab. */
-  sensor_permission: { state: "granted" | "declined" | "unavailable" | "paused" | "resumed"; adultConfirmed?: boolean; reason?: PauseReason };
-  sensor_calibrated: { quality: GazeQuality; meanErrorPx: number | null; points: number };
-  section_entered: { sectionId: string; index: number };
-  interaction: { type: InteractionType; detail?: string };
-  self_caught_drift: Record<string, never>;
-  probe_shown: { scheduledAtMs: number | null; actualAtMs: number };
-  probe_deferred: { scheduledAtMs: number; reason: SuppressionReason };
-  probe_dismissed: Record<string, never>;
-  thought_reported: { state: ThoughtState };
-  awareness_reported: { priorAwareness: boolean; refersToEventId: string };
-  gaze_window_observed: GazeFeatures;
   /** What the learner said they were thinking, with the window it is learned against. */
-  attention_label: { thought: ThoughtState; features: GazeFeatures | null; learned: boolean };
+  attention_label: { features: GazeFeatures | null; learned: boolean; thought: ThoughtState; };
+  awareness_reported: { priorAwareness: boolean; refersToEventId: string };
+  break_response: { choice: "keep_going" | "take_break" };
   break_suggested: { afterMs: number };
-  break_response: { choice: "take_break" | "keep_going" };
-  suggestion_response: { suggestion: string; accepted: boolean };
-  checkin_considered: { features: GazeFeatures; outcome: "trigger" | "suppress"; reason: string; thresholdVersion: string; decider?: DeciderTrace };
-  checkin_triggered: { reason: string; features: GazeFeatures; thresholdVersion: string; cooldownRemainingMs: number; shown: true };
+  checkin_considered: { decider?: DeciderTrace; features: GazeFeatures; outcome: "suppress" | "trigger"; reason: string; thresholdVersion: string; };
   checkin_dismissed: { reason: "not_now" | "timeout" };
-  checkin_suppressed: { reason: SuppressionReason; features: GazeFeatures | null; thresholdVersion: string };
-  learner_response: { to: "checkin"; choice: "check_in" | "continue_learning" };
-  strategy_selected: { support: SupportKind; actionId: string | null; recommended: boolean };
-  strategy_enacted: { support: SupportKind; actionId: string | null; selectedEventId: string };
-  item_answered: { itemId: string; correct: boolean; confidence: Confidence | null; responseMs: number; followsEventId: string | null };
-  reflection: { helped: "yes" | "somewhat" | "no" | null; text: string | null; refersToEventId: string | null };
-  session_summary: { endedAtMs: number; counts: Record<string, number> };
+  checkin_suppressed: { features: GazeFeatures | null; reason: SuppressionReason; thresholdVersion: string };
+  checkin_triggered: { cooldownRemainingMs: number; features: GazeFeatures; reason: string; shown: true; thresholdVersion: string; };
+  gaze_window_observed: GazeFeatures;
   /** Legacy fields of v0.2: kept readable, never collected, never used by a decision. */
   goal_set: unknown;
+  interaction: { detail?: string; type: InteractionType; };
+  item_answered: { confidence: Confidence | null; correct: boolean; followsEventId: null | string; itemId: string; responseMs: number; };
+  learner_response: { choice: "check_in" | "continue_learning"; to: "checkin"; };
   prediction_submitted: unknown;
+  probe_deferred: { reason: SuppressionReason; scheduledAtMs: number; };
+  probe_dismissed: Record<string, never>;
+  probe_shown: { actualAtMs: number; scheduledAtMs: null | number; };
+  reflection: { helped: "no" | "somewhat" | "yes" | null; refersToEventId: null | string; text: null | string; };
+  section_entered: { index: number; sectionId: string; };
+  self_caught_drift: Record<string, never>;
+  sensor_calibrated: { meanErrorPx: null | number; points: number; quality: GazeQuality; };
+  /** A pause or resume says whose it was: the learner's, or the page's while the learner was away from the tab. */
+  sensor_permission: { adultConfirmed?: boolean; reason?: PauseReason; state: "declined" | "granted" | "paused" | "resumed" | "unavailable"; };
+  session_started: { approvedMaterialVersion: string; decider?: string; lessonId: string; plannedDurationMs: number; thresholds: Record<string, number>; thresholdVersion: string; };
+  session_summary: { counts: Record<string, number>; endedAtMs: number; };
+  strategy_enacted: { actionId: null | string; selectedEventId: string; support: SupportKind; };
   strategy_planned: unknown;
+  strategy_selected: { actionId: null | string; recommended: boolean; support: SupportKind; };
+  suggestion_response: { accepted: boolean; suggestion: string; };
+  thought_reported: { state: ThoughtState };
 }
 
 export type EventKind = keyof EventPayloads;
@@ -138,13 +138,13 @@ export const EVENT_KINDS: readonly EventKind[] = [
 
 export type SessionEvent<K extends EventKind = EventKind> = {
   eventId: string;
-  sessionId: string;
-  tsMs: number;
-  objectiveId: string;
-  sectionId?: string;
   kind: K;
+  objectiveId: string;
   origin?: ProbeOrigin;
   payload: EventPayloads[K];
+  sectionId?: string;
+  sessionId: string;
+  tsMs: number;
 }
 
 /** Any event, as a discriminated union on `kind`. */

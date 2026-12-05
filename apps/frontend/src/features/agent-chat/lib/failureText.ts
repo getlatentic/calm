@@ -17,7 +17,7 @@ const shortId = (jobId: string) => jobId.replace(/^([A-Z]+-[0-9a-f]{8})[0-9a-f]+
 const AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** The job a failure came from, as a line to quote when reporting it; null without one. */
-export function failureReference(job: Pick<JobStatus, "job_id" | "finished_at" | "created_at"> | null): string | null {
+export function failureReference(job: null | Pick<JobStatus, "created_at" | "finished_at" | "job_id">): null | string {
   if (!job) return null;
   const at = job.finished_at ?? job.created_at;
   const ref = `Ref ${shortId(job.job_id)}`;

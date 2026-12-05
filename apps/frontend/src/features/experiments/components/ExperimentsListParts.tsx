@@ -4,13 +4,14 @@ import { Input } from "@/shared/components/ui/input";
 import { Link } from "@/shared/router";
 
 import type { Hypothesis } from "../lib/experiments";
+
 import { ExperimentFilterBar } from "./ExperimentFilterBar";
 
 type FilterBarProps = Parameters<typeof ExperimentFilterBar>[0];
 
 export function NewExperimentLink() {
   return (
-    <Link href="/research/experiments/new" className={buttonVariants()}>
+    <Link className={buttonVariants()} href="/research/experiments/new">
       New experiment
     </Link>
   );
@@ -23,21 +24,21 @@ export function ExperimentsToolbar({
   filtersLabel,
   onOpenFilters,
 }: {
-  searchText: string;
-  onSearch: (text: string) => void;
   filtersLabel: string;
   onOpenFilters: () => void;
+  onSearch: (text: string) => void;
+  searchText: string;
 }) {
   return (
     <>
       <Input
         aria-label="Search experiments"
+        className="h-8 max-w-sm"
+        placeholder="Search lesson, school, teacher…"
         value={searchText}
         onChange={(event) => onSearch(event.target.value)}
-        placeholder="Search lesson, school, teacher…"
-        className="h-8 max-w-sm"
       />
-      <Button variant="outline" size="sm" onClick={onOpenFilters}>
+      <Button size="sm" variant="outline" onClick={onOpenFilters}>
         Filters{filtersLabel}
       </Button>
     </>
@@ -51,9 +52,9 @@ export function ExperimentFiltersDialog({
   lockedHypothesis,
   ...bar
 }: Pick<FilterBarProps, "filters" | "onChange" | "onReset" | "workspaces"> & {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   lockedHypothesis: Hypothesis | undefined;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

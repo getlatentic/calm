@@ -1,30 +1,30 @@
 /** What CALM has approved: the only material a recommendation may point at. */
 
 export type ActionKind =
-  | "reread"
-  | "worked_example"
-  | "practice"
-  | "hint"
-  | "recap"
   | "extension"
-  | "noticing_support";
+  | "hint"
+  | "noticing_support"
+  | "practice"
+  | "recap"
+  | "reread"
+  | "worked_example";
 
 export type ApprovedAction = {
+  /** The material version this action was approved for. */
+  approvedVersion: string;
+  /** Approved wording shown with the action, where it has any. */
+  body?: string;
   id: string;
   kind: ActionKind;
   label: string;
-  /** Approved wording shown with the action, where it has any. */
-  body?: string;
-  sectionId?: string;
   objectiveId?: string;
-  /** The material version this action was approved for. */
-  approvedVersion: string;
+  sectionId?: string;
   status: "approved" | "withdrawn";
 }
 
 export type ApprovedCatalog = {
-  materialVersion: string;
   actions: ApprovedAction[];
+  materialVersion: string;
 }
 
 /** An action may reach a learner only while approved and for the version being studied. */
@@ -34,7 +34,7 @@ export function usable(catalog: ApprovedCatalog, action: ApprovedAction): boolea
 
 export function findAction(
   catalog: ApprovedCatalog,
-  match: { kind: ActionKind | readonly ActionKind[]; sectionId?: string; objectiveId?: string },
+  match: { kind: ActionKind | readonly ActionKind[]; objectiveId?: string; sectionId?: string; },
 ): ApprovedAction | undefined {
   const kinds = Array.isArray(match.kind) ? match.kind : [match.kind];
   return catalog.actions.find(

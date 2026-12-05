@@ -1,5 +1,3 @@
-import { useSearchParams } from "@/shared/router";
-
 import { NoticeText } from "@/features/student/components/PageParts";
 import { ReviewNoteScreen } from "@/features/student/components/ReviewNoteScreen";
 import { useReviewNote } from "@/features/student/hooks/useReviewNote";
@@ -7,6 +5,7 @@ import { useReviewNotePdfExport } from "@/features/student/hooks/useReviewNotePd
 import { resolveReviewNotePage } from "@/features/student/lib/reviewNotePageView";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { assertNever } from "@/shared/lib/assertNever";
+import { useSearchParams } from "@/shared/router";
 
 /**
  * A student's personalised revision note. Shows the lesson context, then the note
@@ -21,12 +20,12 @@ export function StudentReviewNotePage() {
   const view = resolveReviewNotePage({ artefactId, isLoading, isError, manifest });
 
   switch (view.kind) {
-    case "noNoteChosen":
-      return <NoticeText>No revision note selected.</NoticeText>;
-    case "loading":
-      return <ContentSkeleton label="Loading your revision note" className="mx-auto max-w-3xl px-6 py-8" />;
     case "failed":
       return <NoticeText>We couldn&rsquo;t load your revision note right now. Please refresh in a moment.</NoticeText>;
+    case "loading":
+      return <ContentSkeleton className="mx-auto max-w-3xl px-6 py-8" label="Loading your revision note" />;
+    case "noNoteChosen":
+      return <NoticeText>No revision note selected.</NoticeText>;
     case "ready":
       return <ReviewNoteScreen artefactId={view.artefactId} manifest={view.manifest} pdf={pdf} />;
     default:

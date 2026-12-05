@@ -6,10 +6,11 @@ import type {
   KnowledgeComponentOption,
   ManualClassworkObjective,
 } from "../api/manualClasswork";
+
 import { DIFFICULTIES, knowledgeComponentOptions, objectiveOptions, selectValue, toDraft } from "../classworkChoices";
 import { labelClass } from "./classworkLabel";
 
-type FieldProps<Value> = { id: string; value: Value; onChange: (next: Value) => void };
+type FieldProps<Value> = { id: string; onChange: (next: Value) => void; value: Value; };
 
 export function ObjectiveField({
   id,
@@ -20,7 +21,7 @@ export function ObjectiveField({
   const options = objectiveOptions(objectives);
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className={labelClass}>
+      <Label className={labelClass} htmlFor={id}>
         Objective this item assesses
       </Label>
       <OptionSelect
@@ -36,14 +37,14 @@ export function ObjectiveField({
 export function QuestionField({ id, value, onChange }: FieldProps<string>) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className={labelClass}>
+      <Label className={labelClass} htmlFor={id}>
         Question
       </Label>
       <Textarea
         id={id}
+        placeholder="The classwork question as written"
         rows={2}
         value={value}
-        placeholder="The classwork question as written"
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
@@ -59,7 +60,7 @@ export function KnowledgeComponentField({
   const options = knowledgeComponentOptions(knowledgeComponents);
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className={labelClass}>
+      <Label className={labelClass} htmlFor={id}>
         Knowledge component (optional)
       </Label>
       <OptionSelect
@@ -75,7 +76,7 @@ export function KnowledgeComponentField({
 export function DifficultyField({ id, value, onChange }: FieldProps<string>) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className={labelClass}>
+      <Label className={labelClass} htmlFor={id}>
         Difficulty (optional)
       </Label>
       <OptionSelect

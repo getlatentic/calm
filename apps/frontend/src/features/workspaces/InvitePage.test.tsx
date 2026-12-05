@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import InvitePage from "./InvitePage";
 
@@ -13,7 +14,7 @@ const api = vi.hoisted(() => ({ getInvite: vi.fn(), acceptInvite: vi.fn() }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
   useParams: () => ({ token: "tok" }),
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/shared/hooks/useAuthMe", () => ({
   useAuthMe: () => ({ data: me, isLoading: false }),
@@ -32,7 +33,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   me.role = "teacher";
 });
-afterEach(cleanup);
 
 it("asks a signed-out visitor to sign in with the invited account", () => {
   me.role = "anonymous";
@@ -73,7 +73,9 @@ it("says why the wrong account cannot join", async () => {
 
   fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe(
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe(
     "this invitation is for bisi@example.org",
   );
   expect(router.push).not.toHaveBeenCalled();

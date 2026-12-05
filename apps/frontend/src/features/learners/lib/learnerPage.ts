@@ -21,11 +21,11 @@ export function learnerLine(
 }
 
 /** Each tab as a link, the open one marked. */
-export function learnerTabLinks<T extends { tab: string; label: string }>(
+export function learnerTabLinks<T extends { label: string; tab: string; }>(
   learnerId: string,
   tabs: readonly T[],
   openTab: string,
-): { href: string; label: string; active: boolean }[] {
+): { active: boolean; href: string; label: string; }[] {
   return tabs.map((each) => ({
     href: `/app/learners/${learnerId}/${each.tab}`,
     label: each.label,
@@ -34,7 +34,7 @@ export function learnerTabLinks<T extends { tab: string; label: string }>(
 }
 
 /** What the class list says of a learner: notes waiting, their name for the notes line, and their latest band. */
-export function classFacts(inClass: Pick<ClassLearner, "notes_to_review" | "full_name" | "last_test"> | undefined) {
+export function classFacts(inClass: Pick<ClassLearner, "full_name" | "last_test" | "notes_to_review"> | undefined) {
   return {
     notesToReview: inClass?.notes_to_review ?? 0,
     whose: inClass?.full_name ?? "",

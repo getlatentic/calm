@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
+
+import type { WorkspaceClass } from "@/features/workspaces/api";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import type { WorkspaceClass } from "@/features/workspaces/api";
 import { useRouter } from "@/shared/router";
 
 import { addClass, addSubject, type Curriculum } from "./api";
@@ -18,11 +19,11 @@ function useSetUpClass({
   chosenTerm,
   name,
 }: {
-  workspaceId: string;
-  classroom: WorkspaceClass | undefined;
-  curriculum: Curriculum | undefined;
   chosenTerm: string;
+  classroom: undefined | WorkspaceClass;
+  curriculum: Curriculum | undefined;
   name: string;
+  workspaceId: string;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -50,9 +51,9 @@ export function useClassSetup({
   curricula,
   classes,
 }: {
-  workspaceId: string;
-  curricula: Curriculum[];
   classes: WorkspaceClass[];
+  curricula: Curriculum[];
+  workspaceId: string;
 }) {
   const [classId, setClassId] = useState(NEW_CLASS);
   const [courseId, setCourseId] = useState(curricula[0].course_id);

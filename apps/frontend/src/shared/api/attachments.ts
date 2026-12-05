@@ -3,8 +3,8 @@ import { postForm } from "@/shared/api/multipart";
 
 export type UploadedAttachment = {
   attachment_id: string;
-  url: string;
   content_type: string;
+  url: string;
 };
 
 /** Upload a provenance image. */

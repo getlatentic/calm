@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { AdaptiveDecider } from "./adaptive";
+
 import type { GazeFeatures } from "./events";
+
+import { AdaptiveDecider } from "./adaptive";
 import { LearnerModel } from "./learner";
-import { PRIOR, featureVector, fitLogistic, probability, type LabelledWindow } from "./logistic";
+import { featureVector, fitLogistic, type LabelledWindow, PRIOR, probability } from "./logistic";
 import { emptyProfile, parseProfile } from "./profile";
 import { seeded } from "./random";
 
@@ -23,7 +25,7 @@ const faceGone = window({ validProportion: 0.1, outsideProportion: 0, quality: "
 /** Gaze stays on the lesson but the head is turned: a pattern the prior does not know. */
 const headTurnedOnly = window({ outsideProportion: 0.15 }, { headTurn: 0.42, faceProportion: 0.85 });
 
-function learnerWith(labels: [GazeFeatures, "task_unrelated" | "task_related"][]): LearnerModel {
+function learnerWith(labels: [GazeFeatures, "task_related" | "task_unrelated"][]): LearnerModel {
   const learner = new LearnerModel();
   labels.forEach(([f, thought]) => learner.observeThought(f, thought, "random"));
   return learner;
@@ -52,7 +54,7 @@ describe("the prior, before anything is learned", () => {
 });
 
 describe("learning from a learner's own probe answers", () => {
-  const labels: [GazeFeatures, "task_unrelated" | "task_related"][] = [
+  const labels: [GazeFeatures, "task_related" | "task_unrelated"][] = [
     [headTurnedOnly, "task_unrelated"],
     [window({ outsideProportion: 0.12 }, { headTurn: 0.4 }), "task_unrelated"],
     [window({ outsideProportion: 0.2 }, { headTurn: 0.45 }), "task_unrelated"],
@@ -104,7 +106,7 @@ describe("learning from a learner's own probe answers", () => {
       const turned = rand() < 0.5;
       const f = window({ outsideProportion: rand() * 0.3 }, { headTurn: turned ? 0.35 + rand() * 0.15 : rand() * 0.1 });
       const flipped = rand() < 0.1;
-      examples.push({ x: featureVector(f), y: (turned !== flipped ? 1 : 0), weight: 1 });
+      examples.push({ x: featureVector(f), y: (turned === flipped ? 0 : 1), weight: 1 });
     }
     const model = fitLogistic(examples);
     const turnedP = probability(model, featureVector(window({ outsideProportion: 0.1 }, { headTurn: 0.45 })));

@@ -31,15 +31,15 @@ export function TextButton({
   compact = false,
   className,
   ...props
-}: Omit<ComponentProps<typeof Button>, "variant" | "size"> & {
-  tone: keyof typeof TONE;
+}: Omit<ComponentProps<typeof Button>, "size" | "variant"> & {
   compact?: boolean;
+  tone: keyof typeof TONE;
 }) {
   return (
     <Button
-      variant="link"
-      size={SIZE[tone]}
       className={cn(TONE[tone], compact && COMPACT[tone], className)}
+      size={SIZE[tone]}
+      variant="link"
       {...props}
     />
   );

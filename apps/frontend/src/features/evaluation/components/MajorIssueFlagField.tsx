@@ -7,16 +7,16 @@ import { EvaluationMajorIssueFlag } from "../types";
 
 type MajorIssueFlagFieldProps = {
   flags: EvaluationMajorIssueFlag[];
-  selected: string[];
   onToggle: (key: string) => void;
-  showOther: boolean;
   otherProps: UseFormRegisterReturn;
+  selected: string[];
+  showOther: boolean;
 };
 
 type FlagOptionProps = {
   flag: EvaluationMajorIssueFlag;
-  selected: string[];
   onToggle: (key: string) => void;
+  selected: string[];
 };
 
 function FlagOption({ flag, selected, onToggle }: FlagOptionProps) {

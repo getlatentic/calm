@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
 
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
-import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
-
 import type { LessonReview } from "@/features/teaching-workspace/api/lessonReviews";
+import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 import {
   lessonCountText,
@@ -12,8 +11,8 @@ import {
   nothingPlanned,
   sinceText,
   termOptions,
-  termWithId,
   termsOf,
+  termWithId,
   waitingText,
   weekRows,
 } from "./weeks";

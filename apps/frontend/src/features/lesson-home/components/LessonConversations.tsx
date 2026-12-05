@@ -1,8 +1,9 @@
 import { OverlineSection } from "@/shared/components/ui/Overline";
 import { RuledLink, RuledList } from "@/shared/components/ui/RuledList";
 
-import { useLessonHome } from "../hooks/useLessonHome";
 import type { HomeRow } from "../lib/lessonHome";
+
+import { useLessonHome } from "../hooks/useLessonHome";
 
 /** Where a made thing opens: its page, or the page its review button goes to. Nothing for one not made. */
 const pageOf = (row: HomeRow): string | undefined =>
@@ -24,14 +25,14 @@ export function LessonConversations({
   if (made.length === 0) return null;
 
   return (
-    <OverlineSection label="Conversations" title="Conversations" level="h3">
+    <OverlineSection label="Conversations" level="h3" title="Conversations">
       <RuledList>
         {made.map((row) => (
           <RuledLink
             key={row.key}
+            hint="Open chat"
             href={pageOf(row) as string}
             title={row.title}
-            hint="Open chat"
           />
         ))}
       </RuledList>

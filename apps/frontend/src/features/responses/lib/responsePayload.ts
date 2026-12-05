@@ -1,6 +1,6 @@
 import type { OnBehalfObjective } from "../api/onBehalf";
 
-export type ScoreDraft = Record<string, { score: string; max: string }>;
+export type ScoreDraft = Record<string, { max: string; score: string; }>;
 
 /** What was typed as a number; blank is no number, not zero. */
 function numberFrom(typed: string | undefined): number {

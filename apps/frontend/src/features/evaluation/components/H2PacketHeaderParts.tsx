@@ -26,7 +26,7 @@ export function HeaderCard({ children }: { children: ReactNode }) {
   );
 }
 
-export function ProgressRow({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function ProgressRow({ children, action }: { action?: ReactNode; children: ReactNode; }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
@@ -45,7 +45,7 @@ export function ProgressItem({
   return <p className={PROGRESS_TONE[tone]}>{children}</p>;
 }
 
-export function HeaderTitle({ title, children }: { title: string; children: ReactNode }) {
+export function HeaderTitle({ title, children }: { children: ReactNode; title: string; }) {
   return (
     <div className="min-w-0">
       <h1 className="text-xl font-semibold text-foreground sm:text-2xl">{title}</h1>
@@ -68,10 +68,10 @@ export function ContextCell({
   accent = false,
   children,
 }: {
-  label: string;
-  edge: keyof typeof CELL_EDGE;
   accent?: boolean;
   children: ReactNode;
+  edge: keyof typeof CELL_EDGE;
+  label: string;
 }) {
   const textTone = accent ? "text-primary" : "text-foreground";
   return (

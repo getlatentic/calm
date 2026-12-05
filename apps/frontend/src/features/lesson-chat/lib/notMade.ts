@@ -1,18 +1,19 @@
 import type { ContentTypeInfo } from "@/features/content/types";
+
 import { materialsToMake } from "@/features/lesson-home/lib/lessonHome";
 
 import type { Material } from "./attachments";
 
 /** A material the lesson can have and has not: what the pane offers to make. */
 export type ToMake = {
-  type: string;
   label: string;
+  type: string;
   /** Other ways to make it than asking the agent, as a page: the plan can be imported or written. */
   ways?: string;
 };
 
 /** Where a lesson's plan stands: not made, waiting for review, or approved. */
-export type PlanState = "none" | "draft" | "approved";
+export type PlanState = "approved" | "draft" | "none";
 
 const PLAN = "lesson-plan";
 

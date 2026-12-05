@@ -3,18 +3,18 @@ import type { ReactNode } from "react";
 import { MutedText } from "@/shared/components/ui/Text";
 
 type Metadata = {
-  subject?: string;
   grade?: string;
-  term?: string;
-  week?: number;
-  topic?: string;
+  subject?: string;
   subtopic?: string;
+  term?: string;
+  topic?: string;
   track?: string;
+  week?: number;
 };
 
 const FACT_CLASS = "rounded-none bg-white border border-border px-3 py-1";
 
-function Fact({ strong = false, children }: { strong?: boolean; children: ReactNode }) {
+function Fact({ strong = false, children }: { children: ReactNode; strong?: boolean; }) {
   const className = strong ? `${FACT_CLASS} font-medium` : FACT_CLASS;
   return <span className={className}>{children}</span>;
 }

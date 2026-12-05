@@ -7,11 +7,11 @@ const FALLBACK_LESSONS = 6;
 
 /** What the home page says back to a learner's request. */
 export type HomeAnswer =
-  | { kind: "notAskedYet" }
-  | { kind: "matches"; asked: string; intro: string; lessons: Topic[] }
-  | { kind: "noMatch"; asked: string; intro: string; lessons: Topic[] };
+  | { asked: string; intro: string; kind: "matches"; lessons: Topic[] }
+  | { asked: string; intro: string; kind: "noMatch"; lessons: Topic[] }
+  | { kind: "notAskedYet" };
 
-export function resolveHomeAnswer(asked: string | null, topics: readonly Topic[]): HomeAnswer {
+export function resolveHomeAnswer(asked: null | string, topics: readonly Topic[]): HomeAnswer {
   if (!asked) return { kind: "notAskedYet" };
   const matched = matchTopics(asked, topics);
   if (matched.length === 0) {

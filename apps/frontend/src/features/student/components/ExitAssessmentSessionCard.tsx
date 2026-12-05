@@ -1,10 +1,11 @@
 import type { UseFormReturn } from "react-hook-form";
 
-import {
-  SurveyScaleSelect,
-  type SurveyScaleOption,
-} from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
+
+import {
+  type SurveyScaleOption,
+  SurveyScaleSelect,
+} from "@/features/student/components/SurveyScaleSelect";
 
 import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
 
@@ -41,14 +42,14 @@ export function ExitAssessmentSessionCard({
         <SurveyScaleSelect
           form={form}
           name="session.interest"
-          question="How interested were you in today's topic?"
           options={INTEREST_OPTIONS}
+          question="How interested were you in today's topic?"
         />
         <SurveyScaleSelect
           form={form}
           name="session.affect"
-          question="How did you feel at the end of the lesson?"
           options={AFFECT_OPTIONS}
+          question="How did you feel at the end of the lesson?"
         />
       </SurveyStack>
     </Panel>

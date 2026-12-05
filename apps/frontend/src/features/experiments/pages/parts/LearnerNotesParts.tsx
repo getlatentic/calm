@@ -16,8 +16,8 @@ export function LearnerHeader({
   return (
     <header className="space-y-1">
       <Link
-        href={`/research/experiments/${experimentId}/h2`}
         className="text-sm text-muted-foreground hover:text-foreground"
+        href={`/research/experiments/${experimentId}/h2`}
       >
         ← Focal learners
       </Link>

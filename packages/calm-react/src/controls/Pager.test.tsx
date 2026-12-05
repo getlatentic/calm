@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { Pager } from "./Pager";
 
-afterEach(cleanup);
 
 describe("Pager", () => {
   it("moves one part at a time and stops at the ends", () => {

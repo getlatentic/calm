@@ -1,16 +1,16 @@
 import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
 
 export type ReviewNotePageView =
-  | { kind: "noNoteChosen" }
-  | { kind: "loading" }
+  | { artefactId: string; kind: "ready"; manifest: ReviewNoteManifest }
   | { kind: "failed" }
-  | { kind: "ready"; artefactId: string; manifest: ReviewNoteManifest };
+  | { kind: "loading" }
+  | { kind: "noNoteChosen" };
 
 /** What the revision note page shows, from the note named in the address and how its load went. */
 export function resolveReviewNotePage(load: {
-  artefactId: string | null;
-  isLoading: boolean;
+  artefactId: null | string;
   isError: boolean;
+  isLoading: boolean;
   manifest: ReviewNoteManifest | undefined;
 }): ReviewNotePageView {
   if (!load.artefactId) return { kind: "noNoteChosen" };

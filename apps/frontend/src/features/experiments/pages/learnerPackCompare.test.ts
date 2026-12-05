@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentDetail } from "../lib/experiments";
+
 import { resolveLearnerCompare } from "./learnerPackCompare";
 
 function experimentWith(codes: string[]): ExperimentDetail {

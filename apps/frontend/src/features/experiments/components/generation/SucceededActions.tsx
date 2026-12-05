@@ -1,20 +1,21 @@
 import { Button } from "@/shared/components/ui/button";
 
 import type { Hypothesis } from "../../lib/experiments";
+
 import { RegenerateControl } from "./RegenerateControl";
 
 /** The packet export of a generated run: whether it is running, what it produced, and the action. */
 export type PacketExport = {
-  isExporting: boolean;
-  exportedPackets: number | null;
+  exportedPackets: null | number;
   exportFailed: boolean;
+  isExporting: boolean;
   onExport: () => void;
 };
 
 type SucceededActionsProps = {
   hypothesis: Hypothesis;
-  packets: PacketExport;
   onGenerate: () => void;
+  packets: PacketExport;
 };
 
 /** What a generated run offers: export for raters, and for H2 a guarded regenerate. */
@@ -27,7 +28,7 @@ export function SucceededActions({ hypothesis, packets, onGenerate }: SucceededA
   return (
     <div className="space-y-2 pt-1">
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={onExport} isLoading={isExporting} variant="secondary" size="sm">
+        <Button isLoading={isExporting} size="sm" variant="secondary" onClick={onExport}>
           Export packets
         </Button>
         {hasExportedPackets && <span className="text-xs text-muted-foreground">{packetsLabel}</span>}

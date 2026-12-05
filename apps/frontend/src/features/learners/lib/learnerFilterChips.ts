@@ -1,4 +1,5 @@
 import type { Standing } from "../types";
+
 import { BAND_LABEL, BAND_ORDER } from "./bands";
 
 const DOT: Record<Standing, string> = {
@@ -8,7 +9,7 @@ const DOT: Record<Standing, string> = {
   untested: "bg-border",
 };
 
-export type FilterChip = { standing: Standing; label: string; dotClass: string; count: number | undefined };
+export type FilterChip = { count: number | undefined; dotClass: string; label: string; standing: Standing; };
 
 const STANDINGS: Standing[] = [...BAND_ORDER, "untested"];
 

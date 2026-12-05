@@ -1,16 +1,16 @@
 import type { AddLessonPeriodPayload, UpdateLessonPeriodPayload } from "../hooks/useSyllabusMutations";
 
 /** A lesson of the syllabus as the edit dialog receives it. */
-export type EditableDay = { id: string; subtopic_title: string | null; period_number: number };
+export type EditableDay = { id: string; period_number: number; subtopic_title: null | string; };
 
 /** What the day dialog is for: adding to a week, or editing one lesson. */
-export type DayForm = { mode: "ADD" | "EDIT"; weekId?: string; day?: EditableDay };
+export type DayForm = { day?: EditableDay; mode: "ADD" | "EDIT"; weekId?: string; };
 
-export type DayFields = { subtopicId: string; dayNumber: number };
+export type DayFields = { dayNumber: number; subtopicId: string; };
 
 export type DaySubmission =
-  | { kind: "add"; weekId: string; payload: AddLessonPeriodPayload }
-  | { kind: "update"; dayId: string; payload: UpdateLessonPeriodPayload };
+  | { dayId: string; kind: "update"; payload: UpdateLessonPeriodPayload }
+  | { kind: "add"; payload: AddLessonPeriodPayload; weekId: string; };
 
 const UNORDERED_DAY_NUMBER = 99;
 

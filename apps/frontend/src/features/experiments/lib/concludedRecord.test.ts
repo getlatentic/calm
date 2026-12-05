@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentDetail } from "./experiments";
+
 import { concludedRecord } from "./concludedRecord";
 
-const run = (code: string, status: string, learner: string | null = null) => ({ condition_code: code, status, learner_id: learner });
+const run = (code: string, status: string, learner: null | string = null) => ({ condition_code: code, status, learner_id: learner });
 
 describe("concludedRecord", () => {
   it("counts only succeeded notes, per hypothesis", () => {

@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from calm.drafts.turn import TurnStoppedError
 from calm.engine.live import LiveConversations
-from calm.engine.loop import EngineRefusedError, Request
+from calm.engine.loop import EngineRefusedError, Request, Said
 from calm.engine.tap import tapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,8 +60,8 @@ async def test_each_message_saves_the_next_version_of_the_same_content(db: Async
     async with engine.converse(
         Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
     ) as chat:
-        first = await chat.say("Simpler s2.")
-        second = await chat.say("Clearer s1.")
+        first = await chat.say(Said("Simpler s2."))
+        second = await chat.say(Said("Clearer s1."))
 
     assert (first.saved_as, second.saved_as) == (content_id, content_id)
     assert writer.heard == ["Simpler s2.", "Clearer s1."]
@@ -79,8 +79,8 @@ async def test_a_writer_that_keeps_its_agent_is_opened_once_and_closed_with_the_
     async with engine.converse(
         Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
     ) as chat:
-        await chat.say("Simpler s2.")
-        await chat.say("Clearer s1.")
+        await chat.say(Said("Simpler s2."))
+        await chat.say(Said("Clearer s1."))
         assert writer.events == ["opened"]
 
     assert writer.events == ["opened", "closed"]
@@ -120,7 +120,7 @@ def _plan(turns: list[list[tuple[str, str]]], summaries: list[str]) -> Reply:
     return reply
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
 async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -142,8 +142,8 @@ async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
         engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         async with engine.converse(request, key="T-1") as chat:
-            first = await chat.say("Simpler s2.")
-            second = await chat.say("Clearer s1.")
+            first = await chat.say(Said("Simpler s2."))
+            second = await chat.say(Said("Clearer s1."))
 
     assert (first.summary, second.summary) == ("Simplified s2.", "Clarified s1.")
     assert opened == ["served"]
@@ -162,7 +162,7 @@ async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
     )
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
 async def test_a_conversation_opened_again_continues_the_session_the_last_one_left(
     db: AsyncSession,
 ) -> None:
@@ -176,9 +176,9 @@ async def test_a_conversation_opened_again_continues_the_session_the_last_one_le
         engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         async with engine.converse(request, key="T-1") as chat:
-            await chat.say("Simpler s2.", "1. asked: shorter")
+            await chat.say(Said("Simpler s2.", "1. asked: shorter"))
         async with engine.converse(request, key="T-1") as chat:
-            second = await chat.say("Clearer s1.", "1. asked: shorter\n2. asked: Simpler s2.")
+            second = await chat.say(Said("Clearer s1.", "1. asked: shorter\n2. asked: Simpler s2."))
 
     assert second.summary == "Clarified s1."
     assert await _titles(db, content_id) == (3, ["A, clearer", "B, simpler"])
@@ -225,7 +225,7 @@ def _creation_then_revision(body: dict[str, Any]) -> dict[str, Any]:
     return tool_call("engine_revise_part", arguments, call_id="revise-1")
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
 async def test_a_comment_under_the_key_the_content_was_made_with_goes_to_the_same_agent(
     db: AsyncSession,
 ) -> None:
@@ -238,8 +238,16 @@ async def test_a_comment_under_the_key_the_content_was_made_with_goes_to_the_sam
         )
         revised_request = Request(TYPE, plan_version_id=PLAN, content_id=made.saved_as)
         async with engine.converse(revised_request, key="new-1") as chat:
-            second = await chat.say("Clearer s1.", "1. asked: Two steps.")
+            second = await chat.say(Said("Clearer s1.", "1. asked: Two steps."))
 
+    import json as _j
+    import os as _o
+
+    _o.makedirs("/private/tmp/claude-501/probe", exist_ok=True)
+    with open(f"/private/tmp/claude-501/probe/{time.time()}.json", "w") as _f:
+        _j.dump(
+            {"titles": await _titles(db, made.saved_as), "requests": stub.requests}, _f, default=str
+        )
     assert second.summary == "Clarified s1."
     assert await _titles(db, made.saved_as) == (2, ["A, clearer", "B"])
     revising = next(
@@ -261,14 +269,14 @@ async def test_a_message_that_changes_nothing_saves_no_version(db: AsyncSession)
     async with engine.converse(
         Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
     ) as chat:
-        same = await chat.say("Leave s2.")
-        different = await chat.say("Simpler s2.")
+        same = await chat.say(Said("Leave s2."))
+        different = await chat.say(Said("Simpler s2."))
 
     assert (same.changed, different.changed) == (False, True)
     assert await _titles(db, content_id) == (2, ["A", "B, simpler"])
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
 async def test_what_an_opencode_writer_does_reaches_the_tap_of_the_message_it_answers(
     db: AsyncSession,
 ) -> None:
@@ -314,7 +322,7 @@ async def test_a_revision_is_checked_only_where_it_changed_so_asking_for_nothing
         engine = app_engine(lambda: server_over(db), lambda: writer, lambda: checker)
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         async with engine.converse(request, key="T-1") as chat:
-            return await chat.say("Look at it.")
+            return await chat.say(Said("Look at it."))
 
     same = await revise(asks_nothing)
     changed = await revise(asks_for_s2)
@@ -348,7 +356,7 @@ def _slow_then_revise(body: dict[str, Any]) -> dict[str, Any]:
     return tool_call("engine_revise_part", arguments)
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
 async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goes_on_in_its_session(
     db: AsyncSession,
 ) -> None:
@@ -363,13 +371,13 @@ async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goe
         def opener():  # type: ignore[no-untyped-def]
             return engine.converse(request, key="T-1")
 
-        slow = asyncio.create_task(live.say("T-1", opener, "Take your time."))
+        slow = asyncio.create_task(live.say("T-1", opener, Said("Take your time.")))
         await _until(lambda: bool(stub.requests))
         stopped = await live.stop("T-1")
         with pytest.raises(TurnStoppedError):
             await slow
         unchanged = await _titles(db, content_id)
-        after = await live.say("T-1", opener, "Simpler s2.")
+        after = await live.say("T-1", opener, Said("Simpler s2."))
         await live.close_all()
 
     assert stopped is True and unchanged == (1, ["A", "B"])

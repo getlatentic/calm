@@ -1,13 +1,13 @@
-import { Button } from "@/shared/components/ui/button";
-import { useRouter } from "@/shared/router";
-
 import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
+import type { ReviewNotePdfExport } from "@/features/student/hooks/useReviewNotePdfExport";
+
 import { ActionBar, BackLink, ErrorNote, Eyebrow, MutedText, PageHeading, PageMain, Title } from "@/features/student/components/PageParts";
 import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsight";
 import { ReviewNoteWithSupport } from "@/features/student/components/ReviewNoteWithSupport";
-import type { ReviewNotePdfExport } from "@/features/student/hooks/useReviewNotePdfExport";
 import { noteMeta, noteTitle, pdfButtonLabel } from "@/features/student/lib/reviewNoteHeader";
 import { normaliseBand } from "@/features/student/services/reviewNoteBand";
+import { Button } from "@/shared/components/ui/button";
+import { useRouter } from "@/shared/router";
 
 /** A loaded revision note: its heading, the PDF export, and the note paged one section at a time. */
 export function ReviewNoteScreen({
@@ -35,7 +35,7 @@ export function ReviewNoteScreen({
     <PageMain>
       <ActionBar>
         <BackLink href={lessonHref}>← Back to lesson</BackLink>
-        <Button variant="outline" size="sm" onClick={exportPdf} isLoading={pdf.downloading}>
+        <Button isLoading={pdf.downloading} size="sm" variant="outline" onClick={exportPdf}>
           {pdfLabel}
         </Button>
       </ActionBar>
@@ -50,8 +50,8 @@ export function ReviewNoteScreen({
 
       <ReviewNoteWithSupport
         note={manifest}
-        onDone={() => router.push(lessonHref)}
         renderBandInsight={renderBandInsight}
+        onDone={() => router.push(lessonHref)}
       />
     </PageMain>
   );

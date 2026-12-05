@@ -1,14 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useState } from "react";
 
-import { contentChats, type ChatSource } from "./chatApi";
+import type { ServerEvent } from "./sse";
+
+import { type ChatSource, contentChats } from "./chatApi";
 import { reactToEvent } from "./chatEvents";
 import { withoutLast } from "./queuedMessages";
 import { followWithReconnect } from "./reconnect";
-import type { ServerEvent } from "./sse";
 import { empty, reduce, type Transcript } from "./transcript";
 
-type Action = { type: "reset" } | { type: "event"; event: ServerEvent };
+type Action = { event: ServerEvent; type: "event"; } | { type: "reset" };
 
 const step = (state: Transcript, action: Action): Transcript =>
   action.type === "reset" ? empty : reduce(state, action.event);
@@ -29,7 +30,7 @@ function useQueuedMessages() {
  */
 export function useChatTranscript(
   scopeId: string,
-  chatId: string | null,
+  chatId: null | string,
   source: ChatSource = contentChats,
 ) {
   const queryClient = useQueryClient();

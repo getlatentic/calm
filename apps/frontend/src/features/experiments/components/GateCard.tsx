@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Link } from "@/shared/router";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { Link } from "@/shared/router";
 
 const CARD_TONE = {
   warning: "border border-warning/30 bg-warning/30",
@@ -28,11 +28,11 @@ export function GateCard({
   tight,
   children,
 }: {
-  tone: keyof typeof CARD_TONE;
-  eyebrowTone: keyof typeof EYEBROW_TONE;
-  eyebrow: string;
-  tight?: boolean;
   children: ReactNode;
+  eyebrow: string;
+  eyebrowTone: keyof typeof EYEBROW_TONE;
+  tight?: boolean;
+  tone: keyof typeof CARD_TONE;
 }) {
   const spacing = tight ? "tight" : "roomy";
   return (
@@ -55,9 +55,9 @@ export function GateActions({ children }: { children: ReactNode }) {
   return <div className="flex items-center gap-4">{children}</div>;
 }
 
-export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+export function TextLink({ href, children }: { children: ReactNode; href: string; }) {
   return (
-    <Link href={href} className="text-sm font-semibold text-primary hover:underline">
+    <Link className="text-sm font-semibold text-primary hover:underline" href={href}>
       {children}
     </Link>
   );

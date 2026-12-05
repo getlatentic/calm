@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { InvestigationResultsRollup } from "./experiments";
+
 import { resolveRollupView } from "./investigationRollupView";
 
 const rollup = (experiment_count: number) => ({ experiment_count }) as InvestigationResultsRollup;

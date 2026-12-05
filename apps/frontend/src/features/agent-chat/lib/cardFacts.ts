@@ -1,14 +1,14 @@
 import type { DraftEnd } from "./chatPhase";
 
-type Progress = { done: number; total: number } | null;
+type Progress = null | { done: number; total: number };
 
 /** The progress bar's numbers; null when the agent does not say how far it has come. */
-export function workBar(progress: Progress): { done: number; total: number; share: number } | null {
+export function workBar(progress: Progress): null | { done: number; share: number; total: number; } {
   if (!progress || progress.total <= 0) return null;
   return { done: progress.done, total: progress.total, share: Math.min(1, progress.done / progress.total) };
 }
 
-type Making = { noun: string; verb: "write" | "make"; doing: string };
+type Making = { doing: string; noun: string; verb: "make" | "write"; };
 
 /** What a draft that ended with nothing saved says: its role for a screen reader, its tone and its title. */
 export function endedFacts(ended: DraftEnd, making: Making) {
