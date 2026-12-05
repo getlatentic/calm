@@ -1,11 +1,6 @@
 import type { Option } from "@/shared/components/ui/option-select";
 
-import type {
-  ResearchLearner,
-  SchoolClass,
-  SchoolSetupCatalog,
-  SchoolSetupWorkspace,
-} from "../types";
+import type { ResearchLearner, SchoolClass, SchoolSetupCatalog, SchoolSetupWorkspace } from "../types";
 
 export type StepState = "current" | "done" | "todo";
 
@@ -23,7 +18,11 @@ export type SetupStep = {
 type StepInput = Omit<SetupStep, "hasArrow" | "marker">;
 
 /** The numbered steps above the school-setup tabs. Learners need a class first; only a research manager sees the experiment step. */
-export function setupSteps(input: { isResearchManager: boolean; schoolId: string; workspaceCount: number; }): SetupStep[] {
+export function setupSteps(input: {
+  isResearchManager: boolean;
+  schoolId: string;
+  workspaceCount: number;
+}): SetupStep[] {
   const { schoolId, workspaceCount, isResearchManager } = input;
   const hasWorkspace = workspaceCount > 0;
   const steps: StepInput[] = [

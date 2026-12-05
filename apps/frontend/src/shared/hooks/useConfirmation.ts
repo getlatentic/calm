@@ -5,7 +5,9 @@ export function useConfirmation<T>(onConfirm: (item: T) => void) {
   const [item, setItem] = useState<null | T>(null);
   const dismiss = () => setItem(null);
   const confirm = () => {
-    if (item !== null) onConfirm(item);
+    if (item !== null) {
+      onConfirm(item);
+    }
     dismiss();
   };
   return { item, ask: setItem, dismiss, confirm };

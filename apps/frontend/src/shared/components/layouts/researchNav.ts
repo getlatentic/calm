@@ -17,13 +17,14 @@ export const RESEARCH_NAV: ResearchNavItem[] = [
   { href: "/admin/ops", label: "Ops", owns: ["/admin/ops"] },
 ];
 
-const isUnder = (pathname: string, prefix: string): boolean =>
-  pathname === prefix || pathname.startsWith(`${prefix}/`);
+const isUnder = (pathname: string, prefix: string): boolean => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
 /** How well the tab matches the page: the longest owned prefix it is under, or 0 for none. */
 function matchLength(item: ResearchNavItem, pathname: string): number {
   // "Studies" ("/research") owns the home exactly, not every route under it by bare prefix.
-  if (item.href === "/research" && pathname === "/research") return item.href.length;
+  if (item.href === "/research" && pathname === "/research") {
+    return item.href.length;
+  }
   const hits = item.owns.filter((prefix) => isUnder(pathname, prefix));
   return Math.max(0, ...hits.map((prefix) => prefix.length));
 }
@@ -31,6 +32,9 @@ function matchLength(item: ResearchNavItem, pathname: string): number {
 /** The tab to light for the page: the best match, the earlier tab on a tie; none when nothing matches. */
 export function activeNavHref(pathname: string): null | string {
   const scored = RESEARCH_NAV.map((item) => ({ href: item.href, length: matchLength(item, pathname) }));
-  const best = scored.reduce((top, each) => (each.length > top.length ? each : top), { href: null as null | string, length: 0 });
+  const best = scored.reduce((top, each) => (each.length > top.length ? each : top), {
+    href: null as null | string,
+    length: 0,
+  });
   return best.href;
 }

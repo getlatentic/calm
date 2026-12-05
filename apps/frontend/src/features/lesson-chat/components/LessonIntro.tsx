@@ -8,13 +8,7 @@ import { IntroHeading, IntroLayout, MakeList } from "./IntroParts";
 const SHOWN = 4;
 
 /** What a new chat says before anything is said: what to ask for, and the materials to make. */
-export function LessonIntro({
-  toMake,
-  onMake,
-}: {
-  onMake: (item: ToMake) => void;
-  toMake: readonly ToMake[];
-}) {
+export function LessonIntro({ toMake, onMake }: { onMake: (item: ToMake) => void; toMake: readonly ToMake[] }) {
   const ways = toMake.find((item) => item.ways)?.ways;
   const hasThingsToMake = toMake.length > 0;
   const offered = toMake.slice(0, SHOWN);

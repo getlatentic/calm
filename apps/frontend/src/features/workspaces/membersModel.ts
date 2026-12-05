@@ -20,8 +20,7 @@ export const inviteLine = (invite: Pick<Invite, "email" | "expires_at">) =>
 /** Only an owner removes members, and never an owner. */
 export const canRemoveMember = (isOwner: boolean, member: Member) => isOwner && member.role !== "owner";
 
-export const showOpenInvitations = (isOwner: boolean, workspace: Workspace) =>
-  isOwner && workspace.invites.length > 0;
+export const showOpenInvitations = (isOwner: boolean, workspace: Workspace) => isOwner && workspace.invites.length > 0;
 
 /** True while a mutation is running for this one item. */
 export const isBusyWith = (pending: boolean, variables: unknown, id: string) => pending && variables === id;

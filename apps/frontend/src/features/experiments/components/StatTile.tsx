@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Eyebrow } from "./ExperimentText";
 
-export function StatTile({ label, children }: { children: ReactNode; label: string; }) {
+export function StatTile({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div className="rounded-2xl border border-border bg-white p-4">
       <Eyebrow tracking="wide">{label}</Eyebrow>
@@ -25,12 +25,6 @@ export function Stat({ label, value }: { label: string; value: number | string }
 
 const COLUMNS = { 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" } as const;
 
-export function TileGrid({
-  columns = 3,
-  children,
-}: {
-  children: ReactNode;
-  columns?: keyof typeof COLUMNS;
-}) {
+export function TileGrid({ columns = 3, children }: { children: ReactNode; columns?: keyof typeof COLUMNS }) {
   return <div className={`grid gap-3 ${COLUMNS[columns]}`}>{children}</div>;
 }

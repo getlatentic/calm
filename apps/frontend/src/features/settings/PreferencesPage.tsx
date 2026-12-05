@@ -10,13 +10,41 @@ import { SettingsSection } from "./components/SettingsSection";
 import { usePreferences } from "./usePreferences";
 
 /** A built-in material is always on; any other has its own switch. */
-function MaterialControl({ material, id, disabled, onSwitch }: { disabled: boolean; id: string; material: Material; onSwitch: (enabled: boolean) => void }) {
-  if (material.core) return <Badge variant="secondary">Built in</Badge>;
-  return <Switch aria-label={material.label} checked={material.enabled} disabled={disabled} id={id} onCheckedChange={onSwitch} />;
+function MaterialControl({
+  material,
+  id,
+  disabled,
+  onSwitch,
+}: {
+  disabled: boolean;
+  id: string;
+  material: Material;
+  onSwitch: (enabled: boolean) => void;
+}) {
+  if (material.core) {
+    return <Badge variant="secondary">Built in</Badge>;
+  }
+  return (
+    <Switch
+      aria-label={material.label}
+      checked={material.enabled}
+      disabled={disabled}
+      id={id}
+      onCheckedChange={onSwitch}
+    />
+  );
 }
 
 /** One material, as shadcn's switch rows: what it is on the left, its switch on the right. */
-function MaterialRow({ material, disabled, onSwitch }: { disabled: boolean; material: Material; onSwitch: (enabled: boolean) => void }) {
+function MaterialRow({
+  material,
+  disabled,
+  onSwitch,
+}: {
+  disabled: boolean;
+  material: Material;
+  onSwitch: (enabled: boolean) => void;
+}) {
   const id = `material-${material.type}`;
   return (
     <MaterialCard>

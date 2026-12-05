@@ -29,10 +29,7 @@ vi.mock("@/shared/router", async (original) => ({
 }));
 vi.mock("../components/PlanSourcePicker", () => ({
   PlanSourcePicker: ({ onChange }: { onChange: (source: unknown) => void }) => (
-    <button
-      type="button"
-      onClick={() => onChange({ kind: "version", planVersionId: "LPV-SRC" })}
-    >
+    <button type="button" onClick={() => onChange({ kind: "version", planVersionId: "LPV-SRC" })}>
       Pick a plan
     </button>
   ),
@@ -54,10 +51,7 @@ const open = () =>
 it("cannot use a plan before one is chosen", () => {
   open();
 
-  expect(
-    (screen.getByRole("button", { name: "Use this plan" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect((screen.getByRole("button", { name: "Use this plan" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("uses the chosen plan on this lesson, and opens the saved draft", () => {

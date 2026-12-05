@@ -16,7 +16,9 @@ export type RaterLoad = {
 };
 
 const compare = <T>(a: T, b: T): number => {
-  if (a < b) return -1;
+  if (a < b) {
+    return -1;
+  }
   return a > b ? 1 : 0;
 };
 
@@ -65,8 +67,12 @@ export function part2ByLearner(sets: RatedSet[]): Map<string, RatedSet[]> {
 
 /** Which note a Part 2 set showed as Candidate A and which as B, e.g. "A: P1 · B: P0". */
 export function candidateOrder(set: RatedSet): null | string {
-  if (set.condition === "P1") return "A: P1 · B: P0";
-  if (set.condition === "P0") return "A: P0 · B: P1";
+  if (set.condition === "P1") {
+    return "A: P1 · B: P0";
+  }
+  if (set.condition === "P0") {
+    return "A: P0 · B: P1";
+  }
   return null;
 }
 

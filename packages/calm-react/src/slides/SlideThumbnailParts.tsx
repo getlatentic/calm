@@ -19,7 +19,7 @@ export function ThumbnailCount({ children }: { children: ReactNode }) {
 }
 
 /** One slide as a small card: its number and title, marked when it is the one being read. */
-export function SlideThumbnail({ view, onSelect }: { onSelect: (index: number) => void; view: ThumbnailView; }) {
+export function SlideThumbnail({ view, onSelect }: { onSelect: (index: number) => void; view: ThumbnailView }) {
   const { number, current, index } = view;
   const { title, cover } = view.slide;
   const fill = cover ? "bg-primary text-white" : "bg-white text-foreground";
@@ -35,7 +35,7 @@ export function SlideThumbnail({ view, onSelect }: { onSelect: (index: number) =
         onClick={() => onSelect(index)}
       >
         <span className="text-[9px] font-semibold opacity-70">{number}</span>
-        <span className="line-clamp-2 text-[9px] font-semibold leading-tight">{title}</span>
+        <span className="line-clamp-2 text-[9px] leading-tight font-semibold">{title}</span>
       </button>
     </li>
   );

@@ -19,12 +19,7 @@ export function ReuseFeedback({
   return (
     <>
       {pending && (
-        <CurriculumChoices
-          choices={pending.choices}
-          chosen={chosen}
-          unmapped={pending.unmapped}
-          onChoose={onChoose}
-        />
+        <CurriculumChoices choices={pending.choices} chosen={chosen} unmapped={pending.unmapped} onChoose={onChoose} />
       )}
       {failure && <ErrorText role="alert">{failure.message}</ErrorText>}
     </>

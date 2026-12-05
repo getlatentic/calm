@@ -9,7 +9,7 @@ export function ItemCard({ children }: { children: ReactNode }) {
 }
 
 export function KindLabel({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
+  return <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">{children}</p>;
 }
 
 export function GroupBox({ children }: { children: ReactNode }) {
@@ -24,7 +24,7 @@ export function YesNo({ children }: { children: ReactNode }) {
   return <p className="text-sm text-foreground">{children}</p>;
 }
 
-export function FieldBox({ title, children }: { children: ReactNode; title: string; }) {
+export function FieldBox({ title, children }: { children: ReactNode; title: string }) {
   return (
     <div className="space-y-1">
       <p className="text-xs font-semibold text-muted-foreground">{title}</p>

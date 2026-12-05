@@ -30,10 +30,7 @@ describe("part1Grid", () => {
 
     expect(grid.conditions).toEqual(["C0", "C1"]);
     expect(grid.draws).toEqual([2, 3]);
-    expect(grid.ratedBy("C1", 2).map((rated) => rated.rater_name)).toEqual([
-      "Study rater 1",
-      "Study rater 3",
-    ]);
+    expect(grid.ratedBy("C1", 2).map((rated) => rated.rater_name)).toEqual(["Study rater 1", "Study rater 3"]);
     expect(grid.ratedBy("C0", 2)).toEqual([]);
   });
 
@@ -66,10 +63,7 @@ describe("part2ByLearner", () => {
     ]);
 
     expect([...learners.keys()]).toEqual(["ST-1"]);
-    expect(learners.get("ST-1")?.map((rated) => rated.rater_name)).toEqual([
-      "Study rater 2",
-      "Study rater 4",
-    ]);
+    expect(learners.get("ST-1")?.map((rated) => rated.rater_name)).toEqual(["Study rater 2", "Study rater 4"]);
   });
 });
 

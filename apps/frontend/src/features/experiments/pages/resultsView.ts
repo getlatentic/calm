@@ -1,8 +1,4 @@
-import type {
-  ExperimentDetail,
-  ExperimentRatingsSummary,
-  ExperimentStatistics,
-} from "../lib/experiments";
+import type { ExperimentDetail, ExperimentRatingsSummary, ExperimentStatistics } from "../lib/experiments";
 
 export type ResultsView = "nothingYet" | "report" | "studyResults";
 
@@ -12,13 +8,16 @@ export function resolveResultsView(input: {
   hasRun: boolean;
   hasStudyTally: boolean;
 }): ResultsView {
-  if (!input.hasRun) return "nothingYet";
-  if (input.concluded && input.hasStudyTally) return "studyResults";
+  if (!input.hasRun) {
+    return "nothingYet";
+  }
+  if (input.concluded && input.hasStudyTally) {
+    return "studyResults";
+  }
   return "report";
 }
 
-export const hasRun = (experiment: ExperimentDetail | undefined): boolean =>
-  (experiment?.executions?.length ?? 0) > 0;
+export const hasRun = (experiment: ExperimentDetail | undefined): boolean => (experiment?.executions?.length ?? 0) > 0;
 
 /** An ended experiment's lesson is concluded: nothing is rated or imported any more. */
 export const isConcluded = (experiment: ExperimentDetail | undefined): boolean =>
@@ -29,7 +28,7 @@ export const studyPlanIds = (experiment: ExperimentDetail | undefined): string[]
   return planVersionId ? [planVersionId] : [];
 };
 
-export type ReportFlags = { canImport: boolean; hasCharts: boolean; hasExpert: boolean; };
+export type ReportFlags = { canImport: boolean; hasCharts: boolean; hasExpert: boolean };
 
 /** Which parts of the report have something to show, from the ratings and statistics loaded. */
 export function reportFlags(

@@ -6,7 +6,7 @@ const versionShown = (material: Material, shown: Attached | null): number =>
   shown?.contentId === material.contentId ? shown.version : material.newestVersion;
 
 /** What a page the chat shows sends the chat as a message: its text and what it is about. */
-export type PagedMessage = { attached: Attached[]; text: string; };
+export type PagedMessage = { attached: Attached[]; text: string };
 
 /**
  * A comment from a page of the chat, as the message to send: about the material it shows, at the
@@ -19,7 +19,9 @@ export function commentAsMessage(
   shown: Attached | null = null,
 ): null | PagedMessage {
   const material = materials.find((m) => m.contentId === comment.contentId);
-  if (!material) return null;
+  if (!material) {
+    return null;
+  }
   const quoted = comment.highlight?.selected_text;
   return {
     text: quoted ? `About "${quoted}": ${comment.text}` : comment.text,

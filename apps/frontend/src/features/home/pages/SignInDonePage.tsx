@@ -35,7 +35,9 @@ function ErrorAlert({ children }: { children: ReactNode }) {
 }
 
 function HandoffStatus({ failed }: { failed: boolean }) {
-  if (!failed) return <WaitText>Signing in…</WaitText>;
+  if (!failed) {
+    return <WaitText>Signing in…</WaitText>;
+  }
   return (
     <>
       <ErrorAlert>This sign-in expired.</ErrorAlert>

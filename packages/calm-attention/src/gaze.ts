@@ -3,14 +3,14 @@ import type { FacePose } from "./pose";
 export type Point = {
   x: number;
   y: number;
-}
+};
 
 export type Rect = {
   bottom: number;
   left: number;
   right: number;
   top: number;
-}
+};
 
 /** One screen-gaze estimate, in viewport coordinates. Webcam gaze is an imperfect proxy. */
 export type GazeSample = {
@@ -23,7 +23,7 @@ export type GazeSample = {
   valid: boolean;
   x: number;
   y: number;
-}
+};
 
 /** A sample as the session keeps it: classified against the content bounds when it arrived. */
 export type ClassifiedSample = {
@@ -41,7 +41,7 @@ export type ClassifiedSample = {
   valid: boolean;
   x: number;
   y: number;
-}
+};
 
 /**
  * A face turned at least this far from the screen is looking away, even when the gaze estimate is
@@ -62,7 +62,9 @@ function headTurnedAway(sample: GazeSample, content: null | Rect): boolean {
 }
 
 function gazeOnContent(sample: GazeSample, content: null | Rect): boolean | null {
-  if (!sample.valid || content === null) return null;
+  if (!sample.valid || content === null) {
+    return null;
+  }
   return contains(content, sample);
 }
 
@@ -102,7 +104,7 @@ export type GazeSensor = {
   start(): Promise<void>;
   stop(): void;
   subscribe(listener: (sample: GazeSample) => void): () => void;
-}
+};
 
 /** A sensor that never produces a sample, for a learner who declined the camera. */
 export const noopSensor: GazeSensor = {

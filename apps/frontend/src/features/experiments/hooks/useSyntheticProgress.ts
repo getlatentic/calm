@@ -42,7 +42,9 @@ export const useSyntheticProgress = (experimentId: null | string) => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!experimentId) return undefined;
+    if (!experimentId) {
+      return undefined;
+    }
     const socket = new WebSocket(syntheticProgressWsUrl(experimentId));
 
     socket.onopen = () => setState((prev) => ({ ...prev, connected: true }));
@@ -50,9 +52,13 @@ export const useSyntheticProgress = (experimentId: null | string) => {
     socket.onerror = () => setState((prev) => ({ ...prev, connected: false }));
 
     socket.onmessage = (event) => {
-      if (typeof event.data !== "string") return;
+      if (typeof event.data !== "string") {
+        return;
+      }
       const payload = parse(event.data);
-      if (!payload?.flow) return;
+      if (!payload?.flow) {
+        return;
+      }
       setState((prev) => ({ ...prev, [payload.flow]: payload }));
       // A flow ends in exactly one terminal event: "done" when it succeeded, "error"
       // when it did not. A partially failed generation still wrote packs, so both

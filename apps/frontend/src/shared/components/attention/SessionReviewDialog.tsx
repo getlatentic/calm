@@ -3,7 +3,14 @@ import type { SessionSummary, Suggestion } from "@calm/attention";
 import { CheckCircle2Icon, LightbulbIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 
 import { actionsLine } from "./attentionCopy";
 import { DialogIcon, Stat, StatGrid, SuggestionCard, SuggestionList, SummaryLine } from "./AttentionParts";
@@ -14,15 +21,17 @@ type Props = {
   onSuggestion: (id: Suggestion["id"], accepted: boolean) => void;
   suggestions: readonly Suggestion[];
   summary: SessionSummary;
-}
+};
 
 function Suggestions({ suggestions, onSuggestion }: Pick<Props, "onSuggestion" | "suggestions">) {
-  if (suggestions.length === 0) return null;
+  if (suggestions.length === 0) {
+    return null;
+  }
   return (
     <SuggestionList
       heading={
         <>
-          <LightbulbIcon aria-hidden className="size-4 text-accent-deep" />
+          <LightbulbIcon aria-hidden className="text-accent-deep size-4" />
           For next time
         </>
       }
@@ -47,7 +56,9 @@ function Suggestions({ suggestions, onSuggestion }: Pick<Props, "onSuggestion" |
  */
 export function SessionReviewDialog({ summary, suggestions, onSuggestion, onDownload, onClose }: Props) {
   const handleOpenChange = (open: boolean) => {
-    if (!open) onClose();
+    if (!open) {
+      onClose();
+    }
   };
   return (
     <Dialog open onOpenChange={handleOpenChange}>

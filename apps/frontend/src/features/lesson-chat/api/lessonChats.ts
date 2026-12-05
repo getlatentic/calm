@@ -22,8 +22,7 @@ const chat = (lessonId: string, chatId: string) => `${chats(lessonId)}/${encodeU
 
 export const lessonChatsKey = (lessonId: string) => ["lessonChats", lessonId] as const;
 
-export const listLessonChats = (lessonId: string): Promise<LessonChat[]> =>
-  apiFetch<LessonChat[]>(chats(lessonId));
+export const listLessonChats = (lessonId: string): Promise<LessonChat[]> => apiFetch<LessonChat[]>(chats(lessonId));
 
 export const startLessonChat = (lessonId: string, title?: string): Promise<LessonChat> =>
   apiFetch<LessonChat>(chats(lessonId), { method: "POST", body: JSON.stringify({ title }) });
@@ -41,11 +40,8 @@ export const sendLessonMessage = (
   });
 
 /** Stops what the chat's agent is doing and drops the messages waiting. What it saved stays. */
-export const stopLessonChat = (
-  lessonId: string,
-  chatId: string,
-): Promise<{ dropped: number; stopped: boolean; }> =>
-  apiFetch<{ dropped: number; stopped: boolean; }>(`${chat(lessonId, chatId)}/stop`, {
+export const stopLessonChat = (lessonId: string, chatId: string): Promise<{ dropped: number; stopped: boolean }> =>
+  apiFetch<{ dropped: number; stopped: boolean }>(`${chat(lessonId, chatId)}/stop`, {
     method: "POST",
   });
 

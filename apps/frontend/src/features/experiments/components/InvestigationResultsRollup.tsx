@@ -64,21 +64,13 @@ function RollupSummary({ rollup }: { rollup: Rollup }) {
 }
 
 /** Rolled-up rater results across an investigation's experiments. */
-export function InvestigationResultsRollup({
-  rollup,
-  isLoading,
-}: {
-  isLoading: boolean;
-  rollup: Rollup | undefined;
-}) {
+export function InvestigationResultsRollup({ rollup, isLoading }: { isLoading: boolean; rollup: Rollup | undefined }) {
   const view = resolveRollupView(rollup, isLoading);
   switch (view.kind) {
     case "loading":
       return <TableSkeleton label="Loading results" />;
     case "missing":
-      return (
-        <EmptyNotice>No experiments with results yet — create experiments for the scoped lessons.</EmptyNotice>
-      );
+      return <EmptyNotice>No experiments with results yet — create experiments for the scoped lessons.</EmptyNotice>;
     case "ready":
       return <RollupSummary rollup={view.data} />;
     default:

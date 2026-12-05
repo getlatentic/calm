@@ -23,7 +23,13 @@ export function filterEvidence(learners: ClassLearner[], filter: EvidenceFilter)
 
 /** How many learners each filter would show. */
 export function evidenceCounts(learners: ClassLearner[]): Record<EvidenceFilter, number> {
-  const counts: Record<EvidenceFilter, number> = { all: learners.length, remediate: 0, reinforce: 0, extend: 0, none: 0 };
+  const counts: Record<EvidenceFilter, number> = {
+    all: learners.length,
+    remediate: 0,
+    reinforce: 0,
+    extend: 0,
+    none: 0,
+  };
   learners.forEach((learner) => {
     counts[filterKeyOf(learner)] += 1;
   });
@@ -31,7 +37,7 @@ export function evidenceCounts(learners: ClassLearner[]): Record<EvidenceFilter,
 }
 
 /** One filter button: what it says, how many it would show, and whether it is the one chosen. */
-export type FilterChoice = { count: number; isSelected: boolean; key: EvidenceFilter; label: string; };
+export type FilterChoice = { count: number; isSelected: boolean; key: EvidenceFilter; label: string };
 
 export function filterChoices(selected: EvidenceFilter, counts: Record<EvidenceFilter, number>): FilterChoice[] {
   return FILTERS.map(({ key, label }) => ({ key, label, count: counts[key], isSelected: key === selected }));
@@ -48,7 +54,9 @@ export function evidenceRowFacts(learner: ClassLearner, lessonPeriodId: string) 
 }
 
 /** The class learners the stand-ins pair up: who has answered the class test and who has not. */
-export function answeredLearners(learners: ClassLearner[]): { answered: boolean; full_name: string; student_id: string; }[] {
+export function answeredLearners(
+  learners: ClassLearner[],
+): { answered: boolean; full_name: string; student_id: string }[] {
   return learners.map((learner) => ({
     student_id: learner.student_id,
     full_name: learner.full_name,

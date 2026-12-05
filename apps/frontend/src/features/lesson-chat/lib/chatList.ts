@@ -13,9 +13,15 @@ const HOUR = 60 * MINUTE;
 /** When, as a person says it: now, minutes or hours ago, else the day. */
 export function ago(at: string, now: number): string {
   const elapsed = now - Date.parse(at);
-  if (elapsed < MINUTE) return "now";
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
-  if (elapsed < 24 * HOUR) return `${Math.floor(elapsed / HOUR)} h ago`;
+  if (elapsed < MINUTE) {
+    return "now";
+  }
+  if (elapsed < HOUR) {
+    return `${Math.floor(elapsed / MINUTE)} min ago`;
+  }
+  if (elapsed < 24 * HOUR) {
+    return `${Math.floor(elapsed / HOUR)} h ago`;
+  }
   return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 

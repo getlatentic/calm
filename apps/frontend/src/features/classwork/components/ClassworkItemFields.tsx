@@ -2,15 +2,12 @@ import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import type {
-  KnowledgeComponentOption,
-  ManualClassworkObjective,
-} from "../api/manualClasswork";
+import type { KnowledgeComponentOption, ManualClassworkObjective } from "../api/manualClasswork";
 
 import { DIFFICULTIES, knowledgeComponentOptions, objectiveOptions, selectValue, toDraft } from "../classworkChoices";
 import { labelClass } from "./classworkLabel";
 
-type FieldProps<Value> = { id: string; onChange: (next: Value) => void; value: Value; };
+type FieldProps<Value> = { id: string; onChange: (next: Value) => void; value: Value };
 
 export function ObjectiveField({
   id,

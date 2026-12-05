@@ -5,7 +5,11 @@ export function SignInPage({ children }: { children: ReactNode }) {
 }
 
 export function SignInTopBar({ children }: { children: ReactNode }) {
-  return <header className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-6 sm:px-8">{children}</header>;
+  return (
+    <header className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-6 sm:px-8">
+      {children}
+    </header>
+  );
 }
 
 export function SignInBody({ children }: { children: ReactNode }) {

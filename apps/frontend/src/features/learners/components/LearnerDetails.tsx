@@ -60,7 +60,9 @@ function LearnerRecord({ learner }: { learner: LearnerProfile }) {
   const [editing, setEditing] = useState(false);
   const startEditing = () => setEditing(true);
   const stopEditing = () => setEditing(false);
-  if (editing) return <LearnerEdit learnerId={learner.student_id} onDone={stopEditing} />;
+  if (editing) {
+    return <LearnerEdit learnerId={learner.student_id} onDone={stopEditing} />;
+  }
   return (
     <LabelledSection gap={4} label="Record">
       <SectionHeader>

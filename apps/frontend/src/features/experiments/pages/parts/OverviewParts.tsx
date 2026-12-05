@@ -36,7 +36,7 @@ export function DetailSections({ children }: { children: ReactNode }) {
   return <div className="mt-6 space-y-8">{children}</div>;
 }
 
-type Signal = { key: string; title?: string; value: string; };
+type Signal = { key: string; title?: string; value: string };
 
 /** The signals, each marked with whether a dot follows it: every one but the last. */
 function withSeparators(signals: Signal[]) {
@@ -45,13 +45,7 @@ function withSeparators(signals: Signal[]) {
 }
 
 /** Who, which baseline and when approved, with when the experiment last did something. */
-export function SetupSignals({
-  signals,
-  lastActivity,
-}: {
-  lastActivity: string | undefined;
-  signals: Signal[];
-}) {
+export function SetupSignals({ signals, lastActivity }: { lastActivity: string | undefined; signals: Signal[] }) {
   const separated = withSeparators(signals);
   const activityLabel = lastActivity ? `Last activity ${lastActivity}` : "No activity yet";
   return (
@@ -76,8 +70,8 @@ function StreamCard({ stream }: { stream: Stream }) {
       href={stream.href}
     >
       <header className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-[0.16em] text-primary">{stream.letter}</span>
-        <span className="font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <span className="font-semibold tracking-[0.16em] text-primary uppercase">{stream.letter}</span>
+        <span className="font-semibold tracking-[0.14em] text-muted-foreground uppercase">
           {STREAM_STATUS_LABEL[stream.status]}
         </span>
       </header>
@@ -101,11 +95,13 @@ export function StreamGrid({ streams }: { streams: Stream[] }) {
   );
 }
 
-type NextStepProps = { base: string; next: Extract<NextActionView, { kind: "pending" }>["next"]; };
+type NextStepProps = { base: string; next: Extract<NextActionView, { kind: "pending" }>["next"] };
 
 /** The suggested next action with a link to it, or a line saying there is none. */
 function NextStep({ next, base }: NextStepProps) {
-  if (!next) return <MutedText>No clear next action.</MutedText>;
+  if (!next) {
+    return <MutedText>No clear next action.</MutedText>;
+  }
   const href = next.href ? base + next.href : null;
   return (
     <p className="text-sm text-foreground">
@@ -120,7 +116,9 @@ function NextStep({ next, base }: NextStepProps) {
 }
 
 function AttentionNote({ count }: { count: number }) {
-  if (count === 0) return null;
+  if (count === 0) {
+    return null;
+  }
   const plural = count === 1 ? "" : "s";
   return (
     <p className="text-sm font-semibold text-rose-700">
@@ -133,21 +131,13 @@ function AttentionNote({ count }: { count: number }) {
  * The single suggested next action, plus a count of items needing attention. Both come straight
  * from the `/workflow` snapshot.
  */
-export function NextActionBanner({
-  base,
-  snapshot,
-}: {
-  base: string;
-  snapshot: undefined | WorkflowSnapshot;
-}) {
+export function NextActionBanner({ base, snapshot }: { base: string; snapshot: undefined | WorkflowSnapshot }) {
   const view = resolveNextAction(snapshot);
   switch (view.kind) {
     case "allClear":
       return (
         <Panel className="flex flex-wrap items-baseline gap-2">
-          <p className="text-sm font-semibold text-emerald-700">
-            ✓ Every workflow step is in progress or complete.
-          </p>
+          <p className="text-sm font-semibold text-emerald-700">✓ Every workflow step is in progress or complete.</p>
         </Panel>
       );
     case "hidden":
@@ -165,13 +155,7 @@ export function NextActionBanner({
 }
 
 /** Researcher toggle: mark the experiment as a throwaway sandbox. */
-export function SandboxToggle({
-  experimentId,
-  isSandbox,
-}: {
-  experimentId: string;
-  isSandbox: boolean;
-}) {
+export function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSandbox: boolean }) {
   const mutation = useSetExperimentSandbox(experimentId);
   return (
     <label className="flex cursor-pointer items-start gap-2 text-sm">
@@ -184,8 +168,8 @@ export function SandboxToggle({
       <span>
         <span className="font-semibold text-foreground">Sandbox (test) experiment</span>
         <span className="block text-xs text-muted-foreground">
-          A throwaway run — excluded from the investigation tally and real reporting, and badged
-          “Sandbox”. Use for dev/demo experiments that must never count.
+          A throwaway run — excluded from the investigation tally and real reporting, and badged “Sandbox”. Use for
+          dev/demo experiments that must never count.
         </span>
       </span>
     </label>

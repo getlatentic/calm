@@ -19,7 +19,10 @@ export function gapsText(gaps: number): string {
 }
 
 /** How an objective is named in the report: its text, else its id. */
-export function objectiveLabel(objectiveText: Map<string, null | string | undefined>, objective: ClassworkObjectiveCoverage): string {
+export function objectiveLabel(
+  objectiveText: Map<string, null | string | undefined>,
+  objective: ClassworkObjectiveCoverage,
+): string {
   return objectiveText.get(objective.lesson_objective_id) ?? objective.lesson_objective_id;
 }
 

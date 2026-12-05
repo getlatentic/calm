@@ -7,13 +7,14 @@ import { MutedText } from "./parts/Text";
 /** Run tab: the synthetic test harness (the "do" surface). Progress streams to Live. */
 export default function ExperimentRunPage({ experimentId }: { experimentId: string }) {
   const { data: experiment } = useExperiment(experimentId);
-  if (experiment?.lifecycle_status === "ended") return <EndedNotice />;
+  if (experiment?.lifecycle_status === "ended") {
+    return <EndedNotice />;
+  }
 
   return (
     <TabPage gap={4}>
       <MutedText>
-        A dry run with a synthetic teacher, class and raters. It streams on Live; ratings land on
-        Results.
+        A dry run with a synthetic teacher, class and raters. It streams on Live; ratings land on Results.
       </MutedText>
       <SyntheticTestPanel
         context={{

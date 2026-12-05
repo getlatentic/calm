@@ -6,11 +6,7 @@ import { PickerColumn } from "./StepParts";
 import { pickerChoices } from "./walkthroughOptions";
 
 /** The pickers beside the steps: lesson, then draw and learner when the lesson has several. */
-export function WalkthroughControls({
-  example,
-}: {
-  example: WalkthroughExample;
-}) {
+export function WalkthroughControls({ example }: { example: WalkthroughExample }) {
   const { lesson, draw, learner, update } = example;
   const choices = pickerChoices(example);
   const drawValue = String(draw);

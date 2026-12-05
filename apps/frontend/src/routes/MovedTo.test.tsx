@@ -5,7 +5,6 @@ import { expect, it } from "vitest";
 
 import { MovedTo } from "./redirects";
 
-
 function Where() {
   const { pathname, search, hash } = useLocation();
   return <p data-testid="where">{`${pathname}${search}${hash}`}</p>;

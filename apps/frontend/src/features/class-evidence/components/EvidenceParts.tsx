@@ -9,7 +9,7 @@ export function EvidenceLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }
 
-export function EvidenceHeader({ title, subtitle }: { subtitle: ReactNode; title: ReactNode; }) {
+export function EvidenceHeader({ title, subtitle }: { subtitle: ReactNode; title: ReactNode }) {
   return (
     <header className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
@@ -18,7 +18,7 @@ export function EvidenceHeader({ title, subtitle }: { subtitle: ReactNode; title
   );
 }
 
-export function BlockSection({ label, children }: { children: ReactNode; label: string; }) {
+export function BlockSection({ label, children }: { children: ReactNode; label: string }) {
   return (
     <section aria-label={label} className="flex flex-col gap-3">
       {children}
@@ -46,7 +46,7 @@ export function ControlRow({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
 
-export function ButtonGroup({ label, children }: { children: ReactNode; label: string; }) {
+export function ButtonGroup({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div aria-label={label} className="flex flex-wrap gap-2" role="group">
       {children}
@@ -62,7 +62,7 @@ export function Row({ children }: { children: ReactNode }) {
   return <li className={ROW_CLASS}>{children}</li>;
 }
 
-export function LinkRow({ href, children }: { children: ReactNode; href: string; }) {
+export function LinkRow({ href, children }: { children: ReactNode; href: string }) {
   return (
     <li>
       <Link className={`${ROW_CLASS} hover:bg-muted`} href={href}>
@@ -72,7 +72,7 @@ export function LinkRow({ href, children }: { children: ReactNode; href: string;
   );
 }
 
-export function CardRow({ label, children }: { children: ReactNode; label: string; }) {
+export function CardRow({ label, children }: { children: ReactNode; label: string }) {
   return (
     <section aria-label={label} className="flex items-center gap-4 border border-border bg-card px-4 py-3">
       {children}
@@ -112,7 +112,7 @@ export function AgentHint({ children }: { children: ReactNode }) {
   return <p className="text-xs text-muted-foreground/70">{children}</p>;
 }
 
-export function BackLink({ href, children }: { children: ReactNode; href: string; }) {
+export function BackLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link className="text-sm text-muted-foreground hover:text-foreground" href={href}>
       {children}
@@ -120,7 +120,7 @@ export function BackLink({ href, children }: { children: ReactNode; href: string
   );
 }
 
-export function FooterLink({ href, children }: { children: ReactNode; href: string; }) {
+export function FooterLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link className="self-start text-xs text-muted-foreground underline hover:text-foreground" href={href}>
       {children}
@@ -132,7 +132,7 @@ export function Strong({ children }: { children: ReactNode }) {
   return <span className="font-semibold">{children}</span>;
 }
 
-export function ScoreLine({ score, band }: { band: ReactNode; score: ReactNode; }) {
+export function ScoreLine({ score, band }: { band: ReactNode; score: ReactNode }) {
   return (
     <Body>
       <Strong>{score}</Strong>
@@ -163,7 +163,7 @@ export function Dim({ children }: { children: ReactNode }) {
   return <span className="text-muted-foreground">{children}</span>;
 }
 
-export function MarksToggle({ summary, open }: { open: boolean; summary: string; }) {
+export function MarksToggle({ summary, open }: { open: boolean; summary: string }) {
   const action = open ? "Hide" : "Show their marks";
   return (
     <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-foreground">
@@ -189,7 +189,7 @@ export function SmallMutedText({ children }: { children: ReactNode }) {
   return <span className="text-xs text-muted-foreground">{children}</span>;
 }
 
-export function UnderlinedLink({ href, children }: { children: ReactNode; href: string; }) {
+export function UnderlinedLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link className="underline" href={href}>
       {children}

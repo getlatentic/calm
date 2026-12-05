@@ -1,10 +1,5 @@
 // @vitest-environment jsdom
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
@@ -38,20 +33,11 @@ vi.mock("@/features/experiments/hooks/useExperiments", () => ({
   }),
 }));
 
-
 it("offers another lesson's plan first and a plan file as the other choice", () => {
   render(<PlanSourcePicker onChange={vi.fn()} />);
 
-  expect(
-    screen
-      .getByRole("button", { name: /Another lesson's plan/ })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
-  expect(
-    screen
-      .getByRole("button", { name: /A plan file/ })
-      .getAttribute("aria-pressed"),
-  ).toBe("false");
+  expect(screen.getByRole("button", { name: /Another lesson's plan/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: /A plan file/ }).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByLabelText("Class")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Choose a file" })).toBeNull();
 });
@@ -88,23 +74,15 @@ it("gives the plan file as the source and names it", async () => {
     }),
   );
   expect(screen.getByText("study-week9-plan.json")).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Choose another file" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Choose another file" })).toBeTruthy();
 });
 
 it("gives the chosen lesson's approved plan version as the source", async () => {
   const onChange = vi.fn();
   render(<PlanSourcePicker onChange={onChange} />);
 
-  await pickOption(
-    screen.getByRole("combobox", { name: "Class" }),
-    /JSS1 · Mathematics/,
-  );
-  await pickOption(
-    screen.getByRole("combobox", { name: "Lesson" }),
-    "Week 9, period 3: Coefficients",
-  );
+  await pickOption(screen.getByRole("combobox", { name: "Class" }), /JSS1 · Mathematics/);
+  await pickOption(screen.getByRole("combobox", { name: "Lesson" }), "Week 9, period 3: Coefficients");
 
   expect(onChange).toHaveBeenLastCalledWith({
     kind: "version",

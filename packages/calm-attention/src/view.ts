@@ -9,7 +9,7 @@ export type { Mode };
 export type ViewS0 = {
   mode: "S0";
   objectives: ObjectiveEvidence[];
-}
+};
 
 /** S1: S0 plus during-task evidence: practice, confidence and strategy. No attention fields. */
 export type ViewS1 = {
@@ -17,7 +17,7 @@ export type ViewS1 = {
   mode: "S1";
   objectives: ObjectiveEvidence[];
   strategies: StrategyEvidence;
-}
+};
 
 /** S2: S1 plus thought reports, meta-awareness and gaze check-in context. */
 export type ViewS2 = {
@@ -26,7 +26,7 @@ export type ViewS2 = {
   mode: "S2";
   objectives: ObjectiveEvidence[];
   strategies: StrategyEvidence;
-}
+};
 
 export type View = ViewS0 | ViewS1 | ViewS2;
 

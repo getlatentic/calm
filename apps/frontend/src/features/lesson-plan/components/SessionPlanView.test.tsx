@@ -6,12 +6,7 @@ import { expect, it } from "vitest";
 
 import { type SessionPlanData, SessionPlanView } from "./SessionPlanView";
 
-
-const step = (
-  id: string,
-  title: string,
-  teacher: string,
-): LessonStepStructured =>
+const step = (id: string, title: string, teacher: string): LessonStepStructured =>
   ({
     step_id: id,
     title,
@@ -21,16 +16,8 @@ const step = (
 
 const plan: SessionPlanData = {
   steps: [
-    step(
-      "intro01",
-      "Activating prior knowledge",
-      "Prompt students to recall fractions.",
-    ),
-    step(
-      "step01",
-      "Convert improper fractions",
-      "Explain the four-step algorithm.",
-    ),
+    step("intro01", "Activating prior knowledge", "Prompt students to recall fractions."),
+    step("step01", "Convert improper fractions", "Explain the four-step algorithm."),
     step("step02", "Convert mixed fractions", "Demonstrate the short method."),
   ],
   lesson_plan_objectives: [
@@ -62,9 +49,7 @@ it("shows every step open, with what the teacher does, and no paging", () => {
 it("shows the objectives and the basis for the plan, with nothing folded away", () => {
   const { container } = render(<SessionPlanView sessionPlan={plan} />);
 
-  expect(
-    screen.getByText("Convert improper fractions to mixed fractions."),
-  ).toBeTruthy();
+  expect(screen.getByText("Convert improper fractions to mixed fractions.")).toBeTruthy();
   expect(container.innerHTML).not.toContain("<details");
   const basis = screen.getByRole("region", { name: "Basis for the plan" });
   expect(basis.textContent).toContain("Students already know");
@@ -74,7 +59,5 @@ it("shows the objectives and the basis for the plan, with nothing folded away", 
 it("says how many steps there are", () => {
   render(<SessionPlanView sessionPlan={plan} />);
 
-  expect(screen.getByRole("heading", { name: /Steps/ }).textContent).toContain(
-    "3",
-  );
+  expect(screen.getByRole("heading", { name: /Steps/ }).textContent).toContain("3");
 });

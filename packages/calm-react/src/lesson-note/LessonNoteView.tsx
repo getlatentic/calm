@@ -1,15 +1,22 @@
 import { useState } from "react";
 
-import type {
-  LessonStepStructured,
-  StepActivity,
-} from "../blocks/lesson-schema";
+import type { LessonStepStructured, StepActivity } from "../blocks/lesson-schema";
 
 import { LessonNoteManifest } from "../content-types";
 import { Pager } from "../controls/Pager";
 import { SectionItem, SectionLabel, SectionList } from "../layout/NoteParts";
 import { NoteText } from "../text/NoteText";
-import { Activity, NoteColumn, PagedNote, StepActivities, StepBody, StepCard, SwitchBar, SwitchButton, SwitchGroup } from "./LessonNoteParts";
+import {
+  Activity,
+  NoteColumn,
+  PagedNote,
+  StepActivities,
+  StepBody,
+  StepCard,
+  SwitchBar,
+  SwitchButton,
+  SwitchGroup,
+} from "./LessonNoteParts";
 import { layoutOptions, type NoteLayout, type NoteSectionView, noteSectionViews } from "./noteSections";
 
 const WHO: Record<StepActivity["who"], string> = {
@@ -19,7 +26,9 @@ const WHO: Record<StepActivity["who"], string> = {
 
 /** What happens in the step, in the teacher's words: the plan's activities, in order. */
 function StepProse({ step }: { step: LessonStepStructured }) {
-  if (!step.activities?.length) return null;
+  if (!step.activities?.length) {
+    return null;
+  }
   return (
     <StepActivities>
       {step.activities.map((activity, index) => (

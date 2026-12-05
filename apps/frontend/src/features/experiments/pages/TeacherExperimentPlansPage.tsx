@@ -38,9 +38,9 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
     <TeacherPage>
       <IntroHeader eyebrow="Teacher" title={title}>
         <MutedText>
-          Each lesson goes through a few steps: author and accept its plan, review and
-          accept the class revision note built from it, then accept each student&apos;s
-          personalised revision note once they&apos;ve taken the assessment.
+          Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note
+          built from it, then accept each student&apos;s personalised revision note once they&apos;ve taken the
+          assessment.
         </MutedText>
         <BackLink className="inline-block pt-1" href="/app">
           ← Back to workspace

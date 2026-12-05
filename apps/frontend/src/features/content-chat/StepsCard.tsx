@@ -10,23 +10,14 @@ import { Chevron, Mark, Part, Row, StepDetail, StepDetails, StepList, StepsItem,
 import { runningLine } from "./toolLine";
 
 /** A step with something to open: the title, and in a click what came before it and what it found. */
-function Detailed({
-  title,
-  said,
-  found,
-  failed,
-}: {
-  failed: boolean;
-  found?: string;
-  said?: string;
-  title: string;
-}) {
+function Detailed({ title, said, found, failed }: { failed: boolean; found?: string; said?: string; title: string }) {
   const [open, setOpen] = useState(false);
   const tone = failed ? "text-destructive" : "text-foreground";
   const foundLabel = failed ? "Why it failed" : "Found";
   const toggle = () => setOpen(!open);
-  if (!said && !found)
-    {return <StepText tone={tone}>{title}</StepText>;}
+  if (!said && !found) {
+    return <StepText tone={tone}>{title}</StepText>;
+  }
   return (
     <>
       <Button
@@ -108,9 +99,7 @@ export function StepsCard({
         onClick={toggle}
       >
         <Mark state={markState} />
-        <span className="text-[13px] font-medium text-foreground">
-          {title}
-        </span>
+        <span className="text-[13px] font-medium text-foreground">{title}</span>
         <span className="text-muted-foreground">
           {count} {stepWord}
         </span>

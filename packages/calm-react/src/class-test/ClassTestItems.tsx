@@ -38,9 +38,7 @@ function DiagnosticItemBody({
   return (
     <>
       <ItemHeader>
-        <ItemTitle>
-          {itemTitle({ item, index, objectives, showObjective })}
-        </ItemTitle>
+        <ItemTitle>{itemTitle({ item, index, objectives, showObjective })}</ItemTitle>
         <Tag tone="outline">{item.difficulty}</Tag>
       </ItemHeader>
       <ItemStem>

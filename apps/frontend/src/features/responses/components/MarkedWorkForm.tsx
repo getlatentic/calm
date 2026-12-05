@@ -5,28 +5,16 @@ import { Textarea } from "@/shared/components/ui/textarea";
 
 import type { Mark } from "../api/onBehalf";
 
-import {
-  NOT_MARKED,
-  type WorkedQuestion,
-  type WorkMark,
-} from "../lib/markedWork";
+import { NOT_MARKED, type WorkedQuestion, type WorkMark } from "../lib/markedWork";
 import { MistakeFields, Notice, QuestionBox, Stack } from "./ResponseParts";
 
-const MARKS: { label: string; value: Mark; }[] = [
+const MARKS: { label: string; value: Mark }[] = [
   { value: "correct", label: "Correct" },
   { value: "incorrect", label: "Incorrect" },
   { value: "unmarked", label: "Not marked" },
 ];
 
-function MarkChoice({
-  number,
-  mark,
-  onMark,
-}: {
-  mark: Mark;
-  number: number;
-  onMark: (mark: Mark) => void;
-}) {
+function MarkChoice({ number, mark, onMark }: { mark: Mark; number: number; onMark: (mark: Mark) => void }) {
   return (
     <RadioGroup
       aria-label={`Mark for question ${number}`}

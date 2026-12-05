@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EvaluationRating, H1PacketDetail } from "../types";
-import {
-  canSaveH1,
-  h1DefaultValues,
-  h1NotesPayload,
-  h1ScoresPayload,
-  h1View,
-  toggled,
-} from "./h1Rating";
+import { canSaveH1, h1DefaultValues, h1NotesPayload, h1ScoresPayload, h1View, toggled } from "./h1Rating";
 
 const rating = (extra: Partial<EvaluationRating>): EvaluationRating => ({
   rating_id: "R-1",
@@ -75,9 +68,10 @@ describe("h1NotesPayload", () => {
 
 describe("h1ScoresPayload", () => {
   it("lists every criterion's score", () => {
-    expect(
-      h1ScoresPayload(detail(), { rubric_scores: { accuracy: 4, clarity: 2 }, notes: {} })
-    ).toEqual({ accuracy: 4, clarity: 2 });
+    expect(h1ScoresPayload(detail(), { rubric_scores: { accuracy: 4, clarity: 2 }, notes: {} })).toEqual({
+      accuracy: 4,
+      clarity: 2,
+    });
   });
 });
 
@@ -95,8 +89,8 @@ describe("h1DefaultValues", () => {
         rating({
           rubric_scores: { accuracy: 4 },
           notes: { strengths: "ok", major_issues: ["wrong"] },
-        })
-      )
+        }),
+      ),
     );
     expect(values.rubric_scores.accuracy).toBe(4);
     expect(values.notes.strengths).toBe("ok");

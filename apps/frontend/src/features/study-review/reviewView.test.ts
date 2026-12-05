@@ -40,7 +40,9 @@ describe("objectiveSections", () => {
 
 describe("stateAside", () => {
   it("joins capitalised band and mastery, or is null", () => {
-    expect(stateAside({ objectiveId: "o", band: "extend", mastery: "3 of 4 correct", misconception: null })).toBe("Extend · 3 of 4 correct");
+    expect(stateAside({ objectiveId: "o", band: "extend", mastery: "3 of 4 correct", misconception: null })).toBe(
+      "Extend · 3 of 4 correct",
+    );
     expect(stateAside(undefined)).toBeNull();
   });
 });

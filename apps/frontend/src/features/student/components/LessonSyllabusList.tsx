@@ -6,14 +6,7 @@ import { resolveSyllabusList } from "@/features/student/lib/syllabusListView";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Badge } from "@/shared/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "@/shared/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/shared/components/ui/item";
 import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
@@ -24,7 +17,7 @@ type LessonSyllabusListProps = {
 
 const LESSON_STATUS: Record<
   LessonStatus,
-  { hint: string; label: string; variant: "outline" | "secondary" | "success"; }
+  { hint: string; label: string; variant: "outline" | "secondary" | "success" }
 > = {
   not_released: { label: "Not open yet", variant: "outline", hint: "Your teacher opens its test after the lesson." },
   open: { label: "Test open", variant: "secondary", hint: "Take the test to get your revision note." },
@@ -36,7 +29,12 @@ const LESSON_STATUS: Record<
 export const lessonHref = (lesson: SyllabusLesson) => `/learn/lesson/${lesson.versionId}`;
 
 function LessonRows({ lessons }: { lessons: SyllabusLesson[] }) {
-  const rows = lessons.map((lesson) => ({ lesson, status: LESSON_STATUS[lesson.status], week: weekLabel(lesson), href: lessonHref(lesson) }));
+  const rows = lessons.map((lesson) => ({
+    lesson,
+    status: LESSON_STATUS[lesson.status],
+    week: weekLabel(lesson),
+    href: lessonHref(lesson),
+  }));
   return (
     <ItemGroup className="gap-2">
       {rows.map(({ lesson, status, week, href }) => (

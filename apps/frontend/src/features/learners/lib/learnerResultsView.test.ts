@@ -12,11 +12,16 @@ describe("resolveLearnerResultsView", () => {
   });
 
   it("is loading until results arrive", () => {
-    expect(resolveLearnerResultsView({ tab: "overview", isError: false, results: undefined })).toEqual({ kind: "loading" });
+    expect(resolveLearnerResultsView({ tab: "overview", isError: false, results: undefined })).toEqual({
+      kind: "loading",
+    });
   });
 
   it("shows the lessons on the lessons tab", () => {
-    expect(resolveLearnerResultsView({ tab: "lessons", isError: false, results })).toEqual({ kind: "lessons", lessons: [] });
+    expect(resolveLearnerResultsView({ tab: "lessons", isError: false, results })).toEqual({
+      kind: "lessons",
+      lessons: [],
+    });
   });
 
   it("shows the overview on the overview tab", () => {

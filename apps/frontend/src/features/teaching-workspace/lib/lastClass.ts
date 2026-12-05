@@ -5,7 +5,9 @@
 const keyOf = (userId: string) => `teaching.lastWorkspace.${userId}`;
 
 export function readLastWorkspace(userId: null | string): null | string {
-  if (!userId) return null;
+  if (!userId) {
+    return null;
+  }
   try {
     return window.localStorage.getItem(keyOf(userId));
   } catch {
@@ -13,11 +15,10 @@ export function readLastWorkspace(userId: null | string): null | string {
   }
 }
 
-export function rememberWorkspace(
-  userId: null | string,
-  workspaceId: string,
-): void {
-  if (!userId) return;
+export function rememberWorkspace(userId: null | string, workspaceId: string): void {
+  if (!userId) {
+    return;
+  }
   try {
     window.localStorage.setItem(keyOf(userId), workspaceId);
   } catch {

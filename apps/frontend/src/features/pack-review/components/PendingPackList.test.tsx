@@ -7,7 +7,6 @@ import type { PackArtefact } from "../types";
 
 import { PendingPackList } from "./PendingPackList";
 
-
 const pack = {
   artefact_id: "A-1",
   learner_name: "Adaeze O.",
@@ -26,9 +25,7 @@ it("opens a note from the button on its learner's line", () => {
 
   expect(screen.getByText("Adaeze O.")).toBeTruthy();
   expect(screen.getByText("Week 9 · Mixed fractions · Mathematics · JSS1")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe(
-    "/app/pack-reviews/A-1",
-  );
+  expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe("/app/pack-reviews/A-1");
 });
 
 it("says no notes are waiting, and when they arrive", () => {

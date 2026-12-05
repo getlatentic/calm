@@ -12,9 +12,7 @@ function BandHeader({ band }: { band: RatingBandModel }) {
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
       <div>
         <h2 className="text-sm font-semibold text-foreground">Section rating</h2>
-        <p className="mt-0.5 text-sm leading-6 text-muted-foreground">
-          {prompt}
-        </p>
+        <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{prompt}</p>
       </div>
       <p className="text-xs font-medium text-primary">{band.status}</p>
     </header>
@@ -38,8 +36,7 @@ function SkipWarning({ band }: { band: RatingBandModel }) {
   return (
     <div className="mb-4 rounded-none border border-border bg-muted px-4 py-3">
       <p className="text-sm leading-6 text-muted-foreground">
-        This section is not fully rated yet. Rate it now or skip it and return before the final
-        save.
+        This section is not fully rated yet. Rate it now or skip it and return before the final save.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" type="button" onClick={band.onRateNow}>
@@ -57,13 +54,7 @@ function StepButtons({ band }: { band: RatingBandModel }) {
   const cannotGoPrevious = !band.canGoPrevious;
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <Button
-        disabled={cannotGoPrevious}
-        size="sm"
-        type="button"
-        variant="outline"
-        onClick={band.onPrevious}
-      >
+      <Button disabled={cannotGoPrevious} size="sm" type="button" variant="outline" onClick={band.onPrevious}>
         Previous
       </Button>
       <Button size="sm" type="button" onClick={band.onNext}>
@@ -92,22 +83,12 @@ export function H2RatingBand({ band, children }: { band: RatingBandModel; childr
 }
 
 /** One candidate's rating strip with its label and progress line. */
-export function RatingGroup({
-  title,
-  status,
-  children,
-}: {
-  children: ReactNode;
-  status: string;
-  title: string;
-}) {
+export function RatingGroup({ title, status, children }: { children: ReactNode; status: string; title: string }) {
   return (
     <div className="space-y-2 rounded-none border border-border bg-card p-3">
       <div className="space-y-1">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">{title}</h3>
-        <p className="text-xs leading-5 text-muted-foreground">
-          Score {title}&apos;s version of this section.
-        </p>
+        <h3 className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{title}</h3>
+        <p className="text-xs leading-5 text-muted-foreground">Score {title}&apos;s version of this section.</p>
         <p className="text-[11px] font-medium text-primary">{status}</p>
       </div>
       {children}

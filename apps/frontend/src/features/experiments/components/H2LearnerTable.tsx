@@ -18,7 +18,7 @@ function LearnerName({ row }: { row: H2LearnerRow }) {
   );
 }
 
-function CompareCell({ row, href }: { href: string; row: H2LearnerRow; }) {
+function CompareCell({ row, href }: { href: string; row: H2LearnerRow }) {
   if (!row.canCompare) {
     return <span className="text-muted-foreground">{row.unmadeLabel}</span>;
   }
@@ -29,7 +29,7 @@ function CompareCell({ row, href }: { href: string; row: H2LearnerRow; }) {
   );
 }
 
-function LearnerRow({ row, experimentBaseHref }: { experimentBaseHref: string; row: H2LearnerRow; }) {
+function LearnerRow({ row, experimentBaseHref }: { experimentBaseHref: string; row: H2LearnerRow }) {
   const compareHref = `${experimentBaseHref}/h2/learners/${encodeURIComponent(row.learnerId)}`;
   return (
     <TableRow>
@@ -38,9 +38,7 @@ function LearnerRow({ row, experimentBaseHref }: { experimentBaseHref: string; r
       </TableCell>
       <TableCell className="capitalize">
         {row.focalType}
-        {row.bands && (
-          <span className="ml-2 text-xs normal-case text-muted-foreground">{row.bands}</span>
-        )}
+        {row.bands && <span className="ml-2 text-xs text-muted-foreground normal-case">{row.bands}</span>}
       </TableCell>
       <TableCell className="text-right">
         <CompareCell href={compareHref} row={row} />
@@ -75,7 +73,7 @@ export function H2LearnerTable({
             <TableRow>
               <TableHead>Learner</TableHead>
               <TableHead>Case</TableHead>
-              <TableHead  />
+              <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>

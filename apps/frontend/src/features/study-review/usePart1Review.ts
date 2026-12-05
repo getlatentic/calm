@@ -33,8 +33,12 @@ export function usePart1Review(planVersionId: string, noteId: string): Part1View
   const instrument = useStudyInstrument();
 
   const loading = [plan, manifest, ratings, instrument].some((query) => query.isLoading);
-  if (loading || note.isLoading) return { kind: "loading" };
-  if (!plan.data || !manifest.data || !ratings.data || !instrument.data) return { kind: "failed" };
+  if (loading || note.isLoading) {
+    return { kind: "loading" };
+  }
+  if (!plan.data || !manifest.data || !ratings.data || !instrument.data) {
+    return { kind: "failed" };
+  }
   return {
     kind: "ready",
     objectives: lessonObjectives(plan.data.session_plan),

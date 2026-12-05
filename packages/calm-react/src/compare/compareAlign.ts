@@ -17,10 +17,7 @@ const keyOf = (step: ComparePackStep, index: number) =>
  * Aligns two packs section-by-section (by lesson objective) so the same section can
  * be compared left-vs-right. Left order leads; right-only sections are appended.
  */
-export function alignSections(
-  left: ComparePackManifest | null,
-  right: ComparePackManifest | null
-): AlignedSection[] {
+export function alignSections(left: ComparePackManifest | null, right: ComparePackManifest | null): AlignedSection[] {
   const leftSteps = left?.steps ?? [];
   const rightSteps = right?.steps ?? [];
   const rightByKey = new Map<string, ComparePackStep>();
@@ -42,7 +39,9 @@ export function alignSections(
   });
   rightSteps.forEach((step, index) => {
     const key = keyOf(step, index);
-    if (seen.has(key)) return;
+    if (seen.has(key)) {
+      return;
+    }
     rows.push({
       key,
       title: nonEmpty(step.title, "Section"),

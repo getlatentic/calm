@@ -8,17 +8,13 @@ import { RichText } from "../text/RichText";
 import { FigureSourcesProvider } from "./FigureSources";
 import { TextbookImage } from "./TextbookImage";
 
-
-const BOOK =
-  "https://electricbookworks.github.io/siyavula-open-textbooks-images/items/images/web/ebw-jss1-01-001.png";
+const BOOK = "https://electricbookworks.github.io/siyavula-open-textbooks-images/items/images/web/ebw-jss1-01-001.png";
 const COPY = "https://api.example.org/textbook-images/ebw-jss1-01-001.png";
 
 /** A host that serves its own copy of each textbook image. */
 function Host({ children }: { children: ReactNode }) {
   const copy = (url: string) =>
-    url.includes("electricbookworks")
-      ? `https://api.example.org/textbook-images/${url.split("/").pop()}`
-      : url;
+    url.includes("electricbookworks") ? `https://api.example.org/textbook-images/${url.split("/").pop()}` : url;
   return <FigureSourcesProvider sources={{ textbookImage: copy }}>{children}</FigureSourcesProvider>;
 }
 

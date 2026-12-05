@@ -22,11 +22,15 @@ function listenToView(bridge: AppBridge, view: LoadedView, life: Lifecycle, even
     life.markStarted();
     void bridge.sendToolInput({ arguments: view.input });
     void bridge.sendToolResult(view.result).then(() => {
-      if (life.isLive()) events.onShown();
+      if (life.isLive()) {
+        events.onShown();
+      }
     });
   });
   bridge.addEventListener("sizechange", ({ height }) => {
-    if (height && life.isLive()) events.onHeight(Math.ceil(height));
+    if (height && life.isLive()) {
+      events.onHeight(Math.ceil(height));
+    }
   });
 }
 
@@ -40,7 +44,9 @@ function requestHandlers(view: LoadedView): Pick<AppBridge, "onmessage" | "onope
       return Promise.resolve(comment && deliverComment(comment) ? {} : { isError: true });
     },
     onopenlink: ({ url }) => {
-      if (!isOpenableLink(url)) return Promise.resolve({ isError: true });
+      if (!isOpenableLink(url)) {
+        return Promise.resolve({ isError: true });
+      }
       window.open(url, "_blank", "noopener,noreferrer");
       return Promise.resolve({});
     },
@@ -81,7 +87,9 @@ export function startBridge(target: Window, view: LoadedView, events: BridgeEven
   Object.assign(bridge, requestHandlers(view));
   // The listener is attached before the page is loaded, so its first message is heard.
   void bridge.connect(new PostMessageTransport(target, target)).then(() => {
-    if (live) events.onDocument(viewDocument(view.html, view.csp));
+    if (live) {
+      events.onDocument(viewDocument(view.html, view.csp));
+    }
   });
   const stop = () => {
     live = false;

@@ -1,8 +1,8 @@
 import type { ConcludedRecord } from "./concludedRecord";
 
-export type Count = { unit: string; value: number; };
+export type Count = { unit: string; value: number };
 
-type RatingsTally = undefined | { judgements: number; scores: number; };
+type RatingsTally = undefined | { judgements: number; scores: number };
 
 export type ConcludedParts = {
   classNotes: {

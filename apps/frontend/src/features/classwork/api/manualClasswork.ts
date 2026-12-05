@@ -76,7 +76,7 @@ export type DeriveMisconceptionsResponse = {
 
 export const fetchClassworkContext = (planVersionId: string): Promise<ManualClassworkContext> =>
   apiFetch<ManualClassworkContext>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/classwork/context`
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/classwork/context`,
   );
 
 /**
@@ -85,19 +85,19 @@ export const fetchClassworkContext = (planVersionId: string): Promise<ManualClas
  */
 export const createExperimentManualClasswork = (
   experimentId: string,
-  items: ClassworkItemPayload[]
+  items: ClassworkItemPayload[],
 ): Promise<ClassworkCoverage> =>
-  apiFetch<ClassworkCoverage>(
-    `/experiments/${encodeURIComponent(experimentId)}/classwork/manual`,
-    { method: "POST", body: JSON.stringify({ items }) }
-  );
+  apiFetch<ClassworkCoverage>(`/experiments/${encodeURIComponent(experimentId)}/classwork/manual`, {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });
 
 /** Suggest a misconception code per wrong option for the entered items (FD-03). */
 export const deriveMisconceptions = (
   planVersionId: string,
-  items: DeriveMisconceptionsItem[]
+  items: DeriveMisconceptionsItem[],
 ): Promise<DeriveMisconceptionsResponse> =>
   apiFetch<DeriveMisconceptionsResponse>(
     `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/classwork/derive-misconceptions`,
-    { method: "POST", body: JSON.stringify({ items }) }
+    { method: "POST", body: JSON.stringify({ items }) },
   );

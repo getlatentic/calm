@@ -21,15 +21,19 @@ function ListRow({ item, onEdit, onRemove }: { item: string; onEdit: (text: stri
 }
 
 /** The field a new line is typed in, added with the button or Enter. */
-function AddRow({ placeholder, onAdd }: { onAdd: (text: string) => void; placeholder: string; }) {
+function AddRow({ placeholder, onAdd }: { onAdd: (text: string) => void; placeholder: string }) {
   const [draftNew, setDraftNew] = useState("");
   const add = () => {
-    if (!draftNew.trim()) return;
+    if (!draftNew.trim()) {
+      return;
+    }
     onAdd(draftNew.trim());
     setDraftNew("");
   };
   const addOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (!isEnter(event)) return;
+    if (!isEnter(event)) {
+      return;
+    }
     event.preventDefault();
     add();
   };

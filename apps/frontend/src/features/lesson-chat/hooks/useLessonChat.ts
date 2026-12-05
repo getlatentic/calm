@@ -12,12 +12,7 @@ import { useTakeViewComments } from "./useTakeViewComments";
  * One chat about a lesson: what is said in it, what is attached to the next message, and a way
  * to say something. A version chosen in a page the chat shows is a message like one typed.
  */
-export function useLessonChat(
-  lessonId: string,
-  chatId: string,
-  materials: readonly Material[],
-  open: Attached | null,
-) {
+export function useLessonChat(lessonId: string, chatId: string, materials: readonly Material[], open: Attached | null) {
   const { transcript, queued, addQueued, dropQueued, clearQueued } = useChatTranscript(
     lessonId,
     chatId,
@@ -30,7 +25,9 @@ export function useLessonChat(
 
   const submit = async (text: string): Promise<boolean> => {
     const message = text.trim();
-    if (!message) return false;
+    if (!message) {
+      return false;
+    }
     try {
       await say(message, picks.attached);
       followOpen();

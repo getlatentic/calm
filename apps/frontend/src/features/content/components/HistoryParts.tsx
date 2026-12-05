@@ -4,7 +4,7 @@ export function HistoryList({ children }: { children: ReactNode }) {
   return <ul className="mt-2 space-y-2">{children}</ul>;
 }
 
-export function HistoryEntry({ label, children }: { children: ReactNode; label: string; }) {
+export function HistoryEntry({ label, children }: { children: ReactNode; label: string }) {
   return (
     <li>
       <span className="font-semibold">{label}</span> {children}

@@ -1,20 +1,35 @@
 import type { ContentItem, Origin } from "./types";
 
 /** What the review page shows: loading, no such material, or the material. */
-export type ReviewPageView = { item: ContentItem; kind: "ready"; } | { kind: "loading" } | { kind: "notFound" };
+export type ReviewPageView = { item: ContentItem; kind: "ready" } | { kind: "loading" } | { kind: "notFound" };
 
-export function reviewPageView(query: { data: ContentItem | undefined; isError: boolean; isLoading: boolean; }): ReviewPageView {
-  if (query.isLoading) return { kind: "loading" };
-  if (query.isError || !query.data) return { kind: "notFound" };
+export function reviewPageView(query: {
+  data: ContentItem | undefined;
+  isError: boolean;
+  isLoading: boolean;
+}): ReviewPageView {
+  if (query.isLoading) {
+    return { kind: "loading" };
+  }
+  if (query.isError || !query.data) {
+    return { kind: "notFound" };
+  }
   return { kind: "ready", item: query.data };
 }
 
 /** What sits beside a note on the review page: the lesson plan it is built from, once it is read. */
 export type PlanBesideView<Plan> = { kind: "failed" } | { kind: "loading" } | { kind: "plan"; plan: Plan };
 
-export function planBesideView<Plan>(query: { data: null | Plan | undefined; isLoading: boolean; }): PlanBesideView<Plan> {
-  if (query.isLoading) return { kind: "loading" };
-  if (query.data) return { kind: "plan", plan: query.data };
+export function planBesideView<Plan>(query: {
+  data: null | Plan | undefined;
+  isLoading: boolean;
+}): PlanBesideView<Plan> {
+  if (query.isLoading) {
+    return { kind: "loading" };
+  }
+  if (query.data) {
+    return { kind: "plan", plan: query.data };
+  }
   return { kind: "failed" };
 }
 
@@ -22,8 +37,12 @@ export function planBesideView<Plan>(query: { data: null | Plan | undefined; isL
 export type AgentNoteView = { kind: "chat" } | { kind: "concluded" } | { kind: "sent" };
 
 export function agentNoteView(item: ContentItem): AgentNoteView {
-  if (item.read_only) return { kind: "concluded" };
-  if (item.type === "class-test" && item.review_status === "approved") return { kind: "sent" };
+  if (item.read_only) {
+    return { kind: "concluded" };
+  }
+  if (item.type === "class-test" && item.review_status === "approved") {
+    return { kind: "sent" };
+  }
   return { kind: "chat" };
 }
 

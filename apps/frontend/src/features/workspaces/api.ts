@@ -21,7 +21,7 @@ export type Invite = {
   invited_by: string;
 };
 
-export type Workspace = WorkspaceSummary & { invites: Invite[]; members: Member[]; };
+export type Workspace = WorkspaceSummary & { invites: Invite[]; members: Member[] };
 
 export type InviteSent = { invite: Invite; link: string };
 
@@ -48,8 +48,7 @@ export const revokeInvite = (id: string, inviteId: string) =>
 export const removeMember = (id: string, userId: string) =>
   apiFetch<undefined>(`/workspaces/${id}/members/${userId}`, { method: "DELETE" });
 
-export const getInvite = (token: string) =>
-  apiFetch<InvitePreview>(`/invites/${encodeURIComponent(token)}`);
+export const getInvite = (token: string) => apiFetch<InvitePreview>(`/invites/${encodeURIComponent(token)}`);
 
 export const acceptInvite = (token: string) =>
   apiFetch<{ workspace_id: string }>(`/invites/${encodeURIComponent(token)}/accept`, {
@@ -66,7 +65,7 @@ export type WorkspacePlugin = {
   version: string;
 };
 
-export type WorkspacePlugins = { can_change: boolean; plugins: WorkspacePlugin[]; };
+export type WorkspacePlugins = { can_change: boolean; plugins: WorkspacePlugin[] };
 
 const pluginsOf = (id: string) => `/workspaces/${id}/plugins`;
 
@@ -78,7 +77,7 @@ export const addWorkspacePlugin = (id: string, folder: string) =>
 export const removeWorkspacePlugin = (id: string, folder: string) =>
   apiFetch<WorkspacePlugins>(`${pluginsOf(id)}/${encodeURIComponent(folder)}`, { method: "DELETE" });
 
-type SubjectTeacher = { name: string; user_id: string; };
+type SubjectTeacher = { name: string; user_id: string };
 
 /** ``name`` is the course, such as "JSS1 Mathematics"; ``subject`` is the subject, "Mathematics". */
 export type ClassSubject = { course_id: string; name: string; subject: string; teachers: SubjectTeacher[] };
@@ -93,17 +92,16 @@ export type WorkspaceClass = {
 };
 
 /** A workspace's classes and who teaches each subject; its owner assigns the teachers. */
-export type WorkspaceTeaching = { can_change: boolean; classes: WorkspaceClass[]; };
+export type WorkspaceTeaching = { can_change: boolean; classes: WorkspaceClass[] };
 
 export const getTeaching = (id: string) => apiFetch<WorkspaceTeaching>(`/workspaces/${id}/teaching`);
 
 export const renameClass = (id: string, classId: string, name: string) =>
   apiFetch<undefined>(`/workspaces/${id}/classes/${classId}`, { method: "PATCH", body: JSON.stringify({ name }) });
 
-export type Assignment = { classId: string; courseId: string; teaches: boolean; userId: string; };
+export type Assignment = { classId: string; courseId: string; teaches: boolean; userId: string };
 
 export const setTeaching = (id: string, { classId, courseId, userId, teaches }: Assignment) =>
-  apiFetch<WorkspaceTeaching>(
-    `/workspaces/${id}/classes/${classId}/subjects/${courseId}/teachers/${userId}`,
-    { method: teaches ? "PUT" : "DELETE" },
-  );
+  apiFetch<WorkspaceTeaching>(`/workspaces/${id}/classes/${classId}/subjects/${courseId}/teachers/${userId}`, {
+    method: teaches ? "PUT" : "DELETE",
+  });

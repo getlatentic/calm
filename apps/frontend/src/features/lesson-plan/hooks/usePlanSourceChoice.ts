@@ -1,9 +1,6 @@
 import { useRef, useState } from "react";
 
-import {
-  useExperimentWorkspaceLessons,
-  useExperimentWorkspaces,
-} from "@/features/experiments/hooks/useExperiments";
+import { useExperimentWorkspaceLessons, useExperimentWorkspaces } from "@/features/experiments/hooks/useExperiments";
 
 import type { PlanSource } from "../api/reusePlan";
 
@@ -35,7 +32,9 @@ function useSourceFile(onChange: (source: null | PlanSource) => void) {
   const reset = () => {
     setName(null);
     setError(null);
-    if (input.current) input.current.value = "";
+    if (input.current) {
+      input.current.value = "";
+    }
   };
   return { name, error, input, pick, reset };
 }
@@ -57,12 +56,13 @@ export function usePlanSourceChoice({
 
   const withPlans = (lessons.data ?? []).filter(
     (lesson) =>
-      lesson.latest_approved_version_id &&
-      bareLessonId(lesson.lesson_period_id) !== bareLessonId(exceptLessonId),
+      lesson.latest_approved_version_id && bareLessonId(lesson.lesson_period_id) !== bareLessonId(exceptLessonId),
   );
 
   const chooseMode = (next: SourceMode) => {
-    if (next === mode) return;
+    if (next === mode) {
+      return;
+    }
     setMode(next);
     setLessonId("");
     resetFile();

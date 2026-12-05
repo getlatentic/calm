@@ -31,10 +31,38 @@ function Identity({ actor, name }: { actor: AuthMe; name: string }) {
   );
 }
 
-/** The signed-in person at the foot of the sidebar, as shadcn's sidebar shows them: their menu opens from it. */
-export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onSignOut: () => void; settingsHref: string }) {
-  const { isMobile } = useSidebar();
+function AccountActions({ onSignOut, settingsHref }: { onSignOut: () => void; settingsHref: string }) {
   const router = useRouter();
+  return (
+    <>
+      <DropdownMenuItem onClick={() => router.push(`${settingsHref}/account`)}>
+        <UserIcon />
+        Account
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => router.push(`${settingsHref}/preferences`)}>
+        <SettingsIcon />
+        Settings
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={onSignOut}>
+        <LogOutIcon />
+        Sign out
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+/** The signed-in person at the foot of the sidebar, as shadcn's sidebar shows them: their menu opens from it. */
+export function NavUser({
+  actor,
+  onSignOut,
+  settingsHref,
+}: {
+  actor: AuthMe;
+  onSignOut: () => void;
+  settingsHref: string;
+}) {
+  const { isMobile } = useSidebar();
   const name = actor.full_name ?? actor.email ?? actor.auth_id;
   const identity = <Identity actor={actor} name={name} />;
   const menuSide = isMobile ? "bottom" : "right";
@@ -43,29 +71,25 @@ export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onS
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<SidebarMenuButton aria-label={`Account menu — ${name}`} className="data-popup-open:bg-sidebar-accent" size="lg" />}
+            render={
+              <SidebarMenuButton
+                aria-label={`Account menu — ${name}`}
+                className="data-popup-open:bg-sidebar-accent"
+                size="lg"
+              />
+            }
           >
             {identity}
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-56" side={menuSide} sideOffset={4}>
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="flex items-center gap-2 font-normal text-foreground">{identity}</DropdownMenuLabel>
+              <DropdownMenuLabel className="flex items-center gap-2 font-normal text-foreground">
+                {identity}
+              </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push(`${settingsHref}/account`)}>
-              <UserIcon />
-              Account
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(`${settingsHref}/preferences`)}>
-              <SettingsIcon />
-              Settings
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onSignOut}>
-              <LogOutIcon />
-              Sign out
-            </DropdownMenuItem>
+            <AccountActions settingsHref={settingsHref} onSignOut={onSignOut} />
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

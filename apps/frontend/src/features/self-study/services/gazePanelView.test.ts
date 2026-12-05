@@ -20,7 +20,9 @@ function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] | null = Arr
 
 it("names what gaze is doing, with a pause taking priority over the last slot", () => {
   expect(lookOf(state(), "away").label).toBe("Looking away from the lesson");
-  expect(lookOf(state({ sensor: { kind: "camera", consent: "paused", calibration: "valid" } }), "away").label).toBe("Focus support paused");
+  expect(lookOf(state({ sensor: { kind: "camera", consent: "paused", calibration: "valid" } }), "away").label).toBe(
+    "Focus support paused",
+  );
   expect(lookOf(state({ phase: "review" }), "on").label).toBe("Focus support stopped");
 });
 

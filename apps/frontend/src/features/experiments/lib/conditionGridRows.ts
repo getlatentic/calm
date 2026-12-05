@@ -9,7 +9,7 @@ type BadgeVariant = "default" | "destructive" | "secondary" | "success";
 
 export type ConditionGridRow = {
   artefactId: null | string;
-  badge: { label: string; variant: BadgeVariant; };
+  badge: { label: string; variant: BadgeVariant };
   code: string;
   failed: boolean;
   isC4: boolean;
@@ -20,14 +20,22 @@ export type ConditionGridRow = {
 /** A run's status as a badge: failed, finished, or still to do (running, queued, at the teacher's gate). */
 function statusVariant(status: string, gated: boolean): BadgeVariant {
   const value = status.toLowerCase();
-  if (gated || value.includes("run") || value.includes("queue")) return "default";
-  if (value.includes("fail")) return "destructive";
-  if (value.includes("succeed") || value.includes("complete")) return "success";
+  if (gated || value.includes("run") || value.includes("queue")) {
+    return "default";
+  }
+  if (value.includes("fail")) {
+    return "destructive";
+  }
+  if (value.includes("succeed") || value.includes("complete")) {
+    return "success";
+  }
   return "secondary";
 }
 
 function badgeLabel(status: string, isC4: boolean, atTheGate: boolean, c4Approved: boolean): string {
-  if (atTheGate) return "Teacher gate";
+  if (atTheGate) {
+    return "Teacher gate";
+  }
   return isC4 && c4Approved ? "Teacher approved" : status;
 }
 
@@ -47,7 +55,7 @@ const drawQuery = (draw?: number): string => (draw ? `?draw=${draw}` : "");
 
 function toRow(
   run: ExperimentConditionRun,
-  context: { c4Approved: boolean; draw?: number; experimentBaseHref: string; },
+  context: { c4Approved: boolean; draw?: number; experimentBaseHref: string },
 ): ConditionGridRow {
   const code = run.condition_code;
   const isC4 = code.toUpperCase() === "C4";
@@ -73,7 +81,7 @@ function toRow(
 /** The condition table's rows, one per condition code, in code order. */
 export function conditionGridRows(
   runs: readonly ExperimentConditionRun[],
-  context: { c4Approved: boolean; draw?: number; experimentBaseHref: string; },
+  context: { c4Approved: boolean; draw?: number; experimentBaseHref: string },
 ): ConditionGridRow[] {
   return runPerCondition(runs).map((run) => toRow(run, context));
 }

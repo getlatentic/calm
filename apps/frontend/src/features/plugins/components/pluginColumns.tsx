@@ -76,7 +76,7 @@ const statusColumn: Column = {
 };
 
 /** Update a plugin from its folder, or remove it after a second click. */
-function PluginActions({ plugin, onProblems }: { onProblems: (problems: string[]) => void; plugin: PluginRevision; }) {
+function PluginActions({ plugin, onProblems }: { onProblems: (problems: string[]) => void; plugin: PluginRevision }) {
   const actions = usePluginActions(plugin, onProblems);
 
   return (

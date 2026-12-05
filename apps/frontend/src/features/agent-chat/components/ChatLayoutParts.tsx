@@ -4,7 +4,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui
 
 export function ChatSection({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Chat with the agent" className="flex min-h-0 flex-1 flex-col [--chat-surface:var(--background)] lg:border-r">
+    <section
+      aria-label="Chat with the agent"
+      className="flex min-h-0 flex-1 flex-col [--chat-surface:var(--background)] lg:border-r"
+    >
       {children}
     </section>
   );
@@ -28,7 +31,7 @@ function StickyComposer({ children }: { children: ReactNode }) {
 }
 
 /** The foot of the chat: before anything is said, the intro with the composer in the middle; after, the composer alone. */
-export function ChatFoot({ intro, composer }: { composer: ReactNode; intro?: ReactNode; }) {
+export function ChatFoot({ intro, composer }: { composer: ReactNode; intro?: ReactNode }) {
   if (intro) {
     return (
       <ChatIntro>
@@ -40,15 +43,19 @@ export function ChatFoot({ intro, composer }: { composer: ReactNode; intro?: Rea
   return <StickyComposer>{composer}</StickyComposer>;
 }
 
-export function PaneSection({ label, children }: { children: ReactNode; label: string; }) {
+export function PaneSection({ label, children }: { children: ReactNode; label: string }) {
   return (
-    <section aria-label={label} className="min-h-0 flex-1 overflow-y-auto bg-card px-4 py-5 sm:px-6 lg:py-6" data-chat="pane">
+    <section
+      aria-label={label}
+      className="min-h-0 flex-1 overflow-y-auto bg-card px-4 py-5 sm:px-6 lg:py-6"
+      data-chat="pane"
+    >
       {children}
     </section>
   );
 }
 
-export function SideBySide({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement>; }) {
+export function SideBySide({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement> }) {
   return (
     <div ref={scope} className="grid min-h-0 flex-1 grid-cols-[minmax(22rem,1fr)_minmax(0,1.15fr)]">
       {children}
@@ -75,7 +82,12 @@ export function TwoTabs({
   value: "chat" | "pane";
 }) {
   return (
-    <Tabs ref={scope} className="min-h-0 flex-1 gap-0" value={value} onValueChange={(next) => onChange(next as "chat" | "pane")}>
+    <Tabs
+      ref={scope}
+      className="min-h-0 flex-1 gap-0"
+      value={value}
+      onValueChange={(next) => onChange(next as "chat" | "pane")}
+    >
       <TabsList className="mx-4 mt-3 grid h-9 w-auto grid-cols-2">
         <TabsTrigger value="chat">Chat</TabsTrigger>
         <TabsTrigger data-testid="chat-pane-tab" value="pane">

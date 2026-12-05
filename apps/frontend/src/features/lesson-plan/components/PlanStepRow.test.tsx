@@ -6,7 +6,6 @@ import { expect, it } from "vitest";
 
 import { PlanStepRow } from "./PlanStepRow";
 
-
 const step = {
   step_id: "S3",
   type: "core",
@@ -16,9 +15,7 @@ const step = {
 } as LessonStepStructured;
 
 const open = (mark?: "changed" | "revising") =>
-  render(
-    <PlanStepRow open={false} row={{ step, number: 3, share: 40, mark }} onToggle={() => undefined} />,
-  );
+  render(<PlanStepRow open={false} row={{ step, number: 3, share: 40, mark }} onToggle={() => undefined} />);
 
 it("says nothing more about a step the agent has not touched", () => {
   open();

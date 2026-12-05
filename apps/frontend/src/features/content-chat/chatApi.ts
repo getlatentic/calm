@@ -24,11 +24,9 @@ export type ChatHighlight = {
   unit_id?: string;
 };
 
-const chats = (contentId: string) =>
-  `/content/${encodeURIComponent(contentId)}/chats`;
+const chats = (contentId: string) => `/content/${encodeURIComponent(contentId)}/chats`;
 
-export const listChats = (contentId: string): Promise<Chat[]> =>
-  apiFetch<Chat[]>(chats(contentId));
+export const listChats = (contentId: string): Promise<Chat[]> => apiFetch<Chat[]>(chats(contentId));
 
 export const startChat = (contentId: string, title?: string): Promise<Chat> =>
   apiFetch<Chat>(chats(contentId), {
@@ -49,23 +47,16 @@ export const sendMessage = (
   chatId: string,
   { text, highlight, baseVersion }: OutgoingMessage,
 ): Promise<{ waiting: number }> =>
-  apiFetch<{ waiting: number }>(
-    `${chats(contentId)}/${encodeURIComponent(chatId)}/messages`,
-    {
-      method: "POST",
-      body: JSON.stringify({ text, ...highlight, base_version: baseVersion ?? undefined }),
-    },
-  );
+  apiFetch<{ waiting: number }>(`${chats(contentId)}/${encodeURIComponent(chatId)}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ text, ...highlight, base_version: baseVersion ?? undefined }),
+  });
 
 /** Stops what the chat's agent is doing and drops the messages waiting. Nothing is saved. */
-export const stopChat = (
-  contentId: string,
-  chatId: string,
-): Promise<{ dropped: number; stopped: boolean; }> =>
-  apiFetch<{ dropped: number; stopped: boolean; }>(
-    `${chats(contentId)}/${encodeURIComponent(chatId)}/stop`,
-    { method: "POST" },
-  );
+export const stopChat = (contentId: string, chatId: string): Promise<{ dropped: number; stopped: boolean }> =>
+  apiFetch<{ dropped: number; stopped: boolean }>(`${chats(contentId)}/${encodeURIComponent(chatId)}/stop`, {
+    method: "POST",
+  });
 
 /**
  * Follows the stream of events at `path` (a chat's `/events` address) from the event after
@@ -83,8 +74,9 @@ export async function followEvents(
     headers: authHeaders(),
     signal,
   });
-  if (!response.ok || !response.body)
-    {throw new Error(`The chat could not be followed: ${response.status}`);}
+  if (!response.ok || !response.body) {
+    throw new Error(`The chat could not be followed: ${response.status}`);
+  }
   const parser = new SseParser();
   const intoEvents = new WritableStream<string>({
     write: (chunk) => {

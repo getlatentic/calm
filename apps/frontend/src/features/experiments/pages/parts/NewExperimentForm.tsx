@@ -6,17 +6,8 @@ import { Link } from "@/shared/router";
 
 import type { NewExperimentForm as PageState } from "../useNewExperimentForm";
 
-import {
-  STEPS_PREFILLED_STUDY,
-  STEPS_WITH_STUDY,
-} from "../newExperimentOptions";
-import {
-  ChosenStudy,
-  LessonChoice,
-  SchoolChoice,
-  StudyChoice,
-  WorkspaceChoice,
-} from "./NewExperimentFields";
+import { STEPS_PREFILLED_STUDY, STEPS_WITH_STUDY } from "../newExperimentOptions";
+import { ChosenStudy, LessonChoice, SchoolChoice, StudyChoice, WorkspaceChoice } from "./NewExperimentFields";
 import { Panel } from "./Panel";
 import { ErrorText, Eyebrow, TextLink } from "./Text";
 
@@ -27,7 +18,9 @@ export function NewExperimentLayout({ children }: { children: ReactNode }) {
 
 /** The chosen study when one was passed in; otherwise the select that picks it. */
 function StudyField({ page }: { page: PageState }) {
-  if (page.studyIsPrefilled) return <ChosenStudy page={page} />;
+  if (page.studyIsPrefilled) {
+    return <ChosenStudy page={page} />;
+  }
   return <StudyChoice page={page} />;
 }
 
@@ -38,9 +31,7 @@ function StepCards({ steps }: { steps: string[] }) {
       {numbered(steps).map(({ item: step, number }) => (
         <li key={step}>
           <Panel size="sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Step {number}
-            </p>
+            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">Step {number}</p>
             <p className="mt-2 text-sm font-semibold text-foreground">{step}</p>
           </Panel>
         </li>
@@ -53,9 +44,8 @@ function LessonNote({ noLessons }: { noLessons: boolean }) {
   if (noLessons) {
     return (
       <ErrorText className="md:col-span-2">
-        This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to
-        study. Pick a workspace with a mapped curriculum (e.g. a JSS1 Mathematics research
-        class), or map subtopics to its scheme of work in{" "}
+        This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to study. Pick a workspace with a
+        mapped curriculum (e.g. a JSS1 Mathematics research class), or map subtopics to its scheme of work in{" "}
         <Link className="font-semibold underline" href="/admin/schools">
           Setup
         </Link>
@@ -65,8 +55,8 @@ function LessonNote({ noLessons }: { noLessons: boolean }) {
   }
   return (
     <p className="text-xs text-muted-foreground md:col-span-2">
-      The experiment is created against this lesson. The assigned teacher then authors and
-      freezes the experiment&apos;s own plan — that freeze triggers C0–C3.
+      The experiment is created against this lesson. The assigned teacher then authors and freezes the experiment&apos;s
+      own plan — that freeze triggers C0–C3.
     </p>
   );
 }
@@ -78,9 +68,12 @@ export function NewExperimentForm({ page }: { page: PageState }) {
   return (
     <Panel className="space-y-5">
       <StepCards steps={steps} />
-      <form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => {
+      <form
+        className="grid gap-4 md:grid-cols-2"
+        onSubmit={(event) => {
           void page.submit(event);
-        }}>
+        }}
+      >
         <StudyField page={page} />
         <SchoolChoice page={page} />
         <WorkspaceChoice page={page} />
@@ -107,8 +100,8 @@ export function NewExperimentHeader() {
         Create a lesson-scoped experiment container.
       </h1>
       <p className="text-base leading-relaxed text-muted-foreground">
-        Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes
-        the experiment&apos;s own plan next; hypothesis choice (H1 / H2) happens later in the lab.
+        Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes the experiment&apos;s
+        own plan next; hypothesis choice (H1 / H2) happens later in the lab.
       </p>
     </header>
   );

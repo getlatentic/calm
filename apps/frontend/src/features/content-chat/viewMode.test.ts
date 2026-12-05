@@ -17,8 +17,15 @@ const base = { open: true, shown: false, name: "Slides", canOpenBeside: false };
 
 describe("viewMode", () => {
   it("is a card that opens the content when the page shows content beside the chat", () => {
-    expect(viewMode({ ...base, line: line(), canOpenBeside: true })).toEqual({ kind: "card", contentId: "A", version: 3, name: "Slides" });
-    expect(viewMode({ ...base, line: line(), canOpenBeside: true, name: undefined })).toMatchObject({ name: "Material" });
+    expect(viewMode({ ...base, line: line(), canOpenBeside: true })).toEqual({
+      kind: "card",
+      contentId: "A",
+      version: 3,
+      name: "Slides",
+    });
+    expect(viewMode({ ...base, line: line(), canOpenBeside: true, name: undefined })).toMatchObject({
+      name: "Material",
+    });
   });
   it("keeps the version picker a page even beside the chat", () => {
     expect(viewMode({ ...base, line: line({ tool: "choose_version" }), canOpenBeside: true })).toEqual({
@@ -28,7 +35,10 @@ describe("viewMode", () => {
   });
   it("is a button for an earlier view until it is shown", () => {
     expect(viewMode({ ...base, line: line(), open: false })).toEqual({ kind: "collapsed", label: "Show Slides" });
-    expect(viewMode({ ...base, line: line(), open: false, name: undefined })).toEqual({ kind: "collapsed", label: "Show the content" });
+    expect(viewMode({ ...base, line: line(), open: false, name: undefined })).toEqual({
+      kind: "collapsed",
+      label: "Show the content",
+    });
     expect(viewMode({ ...base, line: line({ tool: "choose_version" }), open: false })).toEqual({
       kind: "collapsed",
       label: "Show the versions",
@@ -36,7 +46,12 @@ describe("viewMode", () => {
     expect(viewMode({ ...base, line: line(), open: false, shown: true })).toMatchObject({ kind: "content" });
   });
   it("names the content and its version in the open view", () => {
-    expect(viewMode({ ...base, line: line() })).toEqual({ kind: "content", heading: "Slides now · version 3", contentId: "A", version: 3 });
+    expect(viewMode({ ...base, line: line() })).toEqual({
+      kind: "content",
+      heading: "Slides now · version 3",
+      contentId: "A",
+      version: 3,
+    });
     expect(viewMode({ ...base, line: line({ version: null, input: { content_id: "A" } }), name: undefined })).toEqual({
       kind: "content",
       heading: "The content now",
@@ -45,7 +60,11 @@ describe("viewMode", () => {
     });
   });
   it("reads only a whole version number from the input", () => {
-    expect(viewMode({ ...base, line: line({ input: { content_id: "A", version: 0 } }) })).toMatchObject({ version: null });
-    expect(viewMode({ ...base, line: line({ input: { content_id: "A", version: 1.5 } }) })).toMatchObject({ version: null });
+    expect(viewMode({ ...base, line: line({ input: { content_id: "A", version: 0 } }) })).toMatchObject({
+      version: null,
+    });
+    expect(viewMode({ ...base, line: line({ input: { content_id: "A", version: 1.5 } }) })).toMatchObject({
+      version: null,
+    });
   });
 });

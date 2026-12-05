@@ -1,7 +1,4 @@
-import type {
-  DeriveMisconceptionsItem,
-  DeriveMisconceptionsResponse,
-} from "./api/manualClasswork";
+import type { DeriveMisconceptionsItem, DeriveMisconceptionsResponse } from "./api/manualClasswork";
 
 import {
   type ClassworkDraft,
@@ -19,11 +16,7 @@ export const appendItem = (draft: ClassworkDraft): ClassworkDraft => ({
   items: [...draft.items, emptyClassworkItem()],
 });
 
-export const replaceItem = (
-  draft: ClassworkDraft,
-  index: number,
-  next: ClassworkItemDraft
-): ClassworkDraft => ({
+export const replaceItem = (draft: ClassworkDraft, index: number, next: ClassworkItemDraft): ClassworkDraft => ({
   items: draft.items.map((item, i) => (i === index ? next : item)),
 });
 
@@ -32,14 +25,12 @@ export const removeItem = (draft: ClassworkDraft, index: number): ClassworkDraft
 });
 
 /** An item a misconception can be derived for: a question, a correct option and two filled options. */
-export type DerivableItem = { index: number; item: ClassworkItemDraft; };
+export type DerivableItem = { index: number; item: ClassworkItemDraft };
 
 export function derivableItems(draft: ClassworkDraft): DerivableItem[] {
   return draft.items
     .map((item, index) => ({ item, index }))
-    .filter(
-      ({ item }) => item.stem.trim() && item.correctOption && filledOptions(item).length >= 2
-    );
+    .filter(({ item }) => item.stem.trim() && item.correctOption && filledOptions(item).length >= 2);
 }
 
 export const misconceptionRequest = (derivable: DerivableItem[]): DeriveMisconceptionsItem[] =>
@@ -57,12 +48,14 @@ export const misconceptionRequest = (derivable: DerivableItem[]): DeriveMisconce
 export function withSuggestedMisconceptions(
   draft: ClassworkDraft,
   derivable: DerivableItem[],
-  response: DeriveMisconceptionsResponse
+  response: DeriveMisconceptionsResponse,
 ): ClassworkDraft {
   const items = [...draft.items];
   derivable.forEach(({ index }, sentIndex) => {
     const target = items.at(index);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     const suggested = response.items[sentIndex]?.option_misconceptions ?? {};
     items[index] = {
       ...target,
@@ -80,20 +73,12 @@ export const canRemoveOption = (item: ClassworkItemDraft) => item.options.length
 export const asksMisconception = (item: ClassworkItemDraft, option: OptionDraft) =>
   option.key !== item.correctOption && option.text.trim() !== "";
 
-export const withOptionText = (
-  item: ClassworkItemDraft,
-  key: string,
-  text: string
-): ClassworkItemDraft => ({
+export const withOptionText = (item: ClassworkItemDraft, key: string, text: string): ClassworkItemDraft => ({
   ...item,
   options: item.options.map((option) => (option.key === key ? { ...option, text } : option)),
 });
 
-export const withMisconception = (
-  item: ClassworkItemDraft,
-  key: string,
-  code: string
-): ClassworkItemDraft => ({
+export const withMisconception = (item: ClassworkItemDraft, key: string, code: string): ClassworkItemDraft => ({
   ...item,
   distractorMisconceptions: { ...item.distractorMisconceptions, [key]: code },
 });

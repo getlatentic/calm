@@ -101,26 +101,30 @@ const tree = (path: string) => (
   </MemoryRouter>
 );
 
-const SIDEBAR_WRAPPER_CONTENT = /^<div[^>]*data-slot="sidebar-wrapper"[^>]*>([\s\S]*)<\/div><output[^>]*>[^<]*<\/output>$/;
+const SIDEBAR_WRAPPER_CONTENT =
+  /^<div[^>]*data-slot="sidebar-wrapper"[^>]*>([\s\S]*)<\/div><output[^>]*>[^<]*<\/output>$/;
 
 /** The sidebar's markup, written to MARKUP_OUT when set so a refactor can be diffed against it. */
 function markup(name: string, container: HTMLElement): string {
-  const html = (SIDEBAR_WRAPPER_CONTENT.exec(container.innerHTML)?.[1] ?? "").replace(/id="[^"]*"/g, 'id=""').replace(/aria-controls="[^"]*"/g, "");
-  if (process.env.MARKUP_OUT) appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${html}\n`);
+  const html = (SIDEBAR_WRAPPER_CONTENT.exec(container.innerHTML)?.[1] ?? "")
+    .replace(/id="[^"]*"/g, 'id=""')
+    .replace(/aria-controls="[^"]*"/g, "");
+  if (process.env.MARKUP_OUT) {
+    appendFileSync(process.env.MARKUP_OUT, `## ${name}\n${html}\n`);
+  }
   return html;
 }
-
 
 it("shows nothing while the classes load", () => {
   state.isLoading = true;
   const { container } = render(tree("/app/home"));
-  expect((markup("loading", container))).toBe("");
+  expect(markup("loading", container)).toBe("");
 });
 
 it("shows nothing for a teacher with no class", () => {
   state.currentWorkspace = null;
   const { container } = render(tree("/app/home"));
-  expect((markup("no class, teacher", container))).toBe("");
+  expect(markup("no class, teacher", container)).toBe("");
 });
 
 it("shows an admin with no class the admin pages, open", () => {
@@ -135,7 +139,7 @@ it("shows an admin with no class the admin pages, open", () => {
 it("shows nothing while a lesson is found if no lesson was open before", () => {
   state.scope = { lessonPeriodId: null, resolving: true };
   const { container } = render(tree("/app/lesson-plan/X"));
-  expect((markup("resolving, no last lesson", container))).toBe("");
+  expect(markup("resolving, no last lesson", container)).toBe("");
 });
 
 it("keeps the last lesson's sidebar while the next page's lesson is found", () => {
@@ -174,9 +178,7 @@ it("lists the class's chats, other classes and, for an admin, the admin pages", 
   const { container } = render(tree("/app/home"));
   markup("class full", container);
   expect(screen.getByText("Chats")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Fractions chat" }).getAttribute("href")).toBe(
-    "/app/lessons/P1/chat",
-  );
+  expect(screen.getByRole("link", { name: "Fractions chat" }).getAttribute("href")).toBe("/app/lessons/P1/chat");
   expect(screen.getByText("Other classes")).toBeTruthy();
   expect(screen.getByRole("button", { name: /JSS1 · English/ }).parentElement?.textContent).toContain("2");
   expect(screen.queryByRole("button", { name: /Second Term/ })).toBeNull();
@@ -189,9 +191,7 @@ it("keeps the class around a lesson's chat, with the chat as the open row", () =
   const { container } = render(tree("/app/lessons/P1/chat"));
   markup("in chat", container);
   expect(screen.queryByTestId("lesson-sidebar")).toBeNull();
-  expect(screen.getByRole("link", { name: "Fractions chat" }).getAttribute("aria-current")).toBe(
-    "page",
-  );
+  expect(screen.getByRole("link", { name: "Fractions chat" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("link", { name: "Lessons" }).getAttribute("aria-current")).toBeNull();
 });
 

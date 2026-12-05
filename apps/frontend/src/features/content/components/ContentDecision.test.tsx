@@ -9,13 +9,22 @@ import { decisionOf } from "./ContentDecision";
 
 vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
 
-
 const item = (over: Partial<ContentItem>): ContentItem =>
-  ({ id: "C-1", type: "lesson-note", level: "class", version: 2, review_status: "pending", read_only: false, ...over }) as ContentItem;
+  ({
+    id: "C-1",
+    type: "lesson-note",
+    level: "class",
+    version: 2,
+    review_status: "pending",
+    read_only: false,
+    ...over,
+  }) as ContentItem;
 
 const decisionFor = (...args: Parameters<typeof decisionOf>) => {
   const decision = decisionOf(...args);
-  if (!decision) throw new Error("Expected something to decide.");
+  if (!decision) {
+    throw new Error("Expected something to decide.");
+  }
   return decision;
 };
 

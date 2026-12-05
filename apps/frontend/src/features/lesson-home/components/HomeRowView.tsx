@@ -9,22 +9,11 @@ import { Link } from "@/shared/router";
 
 import type { HomeRow } from "../lib/lessonHome";
 
-import {
-  homeRowDrawingOf,
-  makingDetailOf,
-  makingProgressOf,
-  makingStatusOf,
-} from "../lib/homeRowView";
-import {
-  AlternativeLink,
-  HomeRowActions,
-  HomeRowItem,
-  HomeRowLink,
-  HomeRowText,
-} from "./HomeRowParts";
+import { homeRowDrawingOf, makingDetailOf, makingProgressOf, makingStatusOf } from "../lib/homeRowView";
+import { AlternativeLink, HomeRowActions, HomeRowItem, HomeRowLink, HomeRowText } from "./HomeRowParts";
 
 /** A material not made yet: its row carries the button that makes it, and follows the job. */
-function CreateRow({ row, planVersionId }: { planVersionId: string; row: HomeRow; }) {
+function CreateRow({ row, planVersionId }: { planVersionId: string; row: HomeRow }) {
   const type = row.create?.type ?? row.key;
   const generate = useGenerateContent(planVersionId, type);
   const progress = makingProgressOf(generate.isPending, generate.failure !== null || generate.isError);
@@ -47,7 +36,7 @@ function CreateRow({ row, planVersionId }: { planVersionId: string; row: HomeRow
   );
 }
 
-function ActionRow({ row, action, body }: { action: NonNullable<HomeRow["action"]>; body: ReactNode; row: HomeRow; }) {
+function ActionRow({ row, action, body }: { action: NonNullable<HomeRow["action"]>; body: ReactNode; row: HomeRow }) {
   const linkClass = buttonVariants({ variant: action.primary ? "default" : "secondary", size: "sm" });
   return (
     <HomeRowItem>
@@ -63,7 +52,7 @@ function ActionRow({ row, action, body }: { action: NonNullable<HomeRow["action"
 }
 
 /** One line of a lesson's home. A line shows a button or a chevron, never both. */
-export function HomeRowView({ row, planVersionId }: { planVersionId: null | string; row: HomeRow; }) {
+export function HomeRowView({ row, planVersionId }: { planVersionId: null | string; row: HomeRow }) {
   const drawing = homeRowDrawingOf(row, planVersionId);
   const isLocked = row.status === "locked";
   const body = (

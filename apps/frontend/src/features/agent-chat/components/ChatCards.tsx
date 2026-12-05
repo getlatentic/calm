@@ -9,7 +9,17 @@ const CHEVRON_CLASS: Record<"closed" | "open", string> = {
   closed: "size-3.5 transition-transform",
 };
 
-export function Disclosure({ open, onToggle, show, hide }: { hide: string; onToggle: () => void; open: boolean; show: string; }) {
+export function Disclosure({
+  open,
+  onToggle,
+  show,
+  hide,
+}: {
+  hide: string;
+  onToggle: () => void;
+  open: boolean;
+  show: string;
+}) {
   const label = open ? hide : show;
   const chevronClass = CHEVRON_CLASS[open ? "open" : "closed"];
   return (
@@ -29,7 +39,7 @@ export function WorkCard({ children }: { children: ReactNode }) {
   return <section className="flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3">{children}</section>;
 }
 
-export function WorkTitle({ title, children }: { children: ReactNode; title: string; }) {
+export function WorkTitle({ title, children }: { children: ReactNode; title: string }) {
   return (
     <p className="flex items-center gap-2 text-sm">
       <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-primary" />
@@ -41,7 +51,17 @@ export function WorkTitle({ title, children }: { children: ReactNode; title: str
 
 const MIN_BAR_PERCENT = 4;
 
-export function WorkProgressBar({ title, done, total, share }: { done: number; share: number; title: string; total: number; }) {
+export function WorkProgressBar({
+  title,
+  done,
+  total,
+  share,
+}: {
+  done: number;
+  share: number;
+  title: string;
+  total: number;
+}) {
   const barStyle = { width: `${Math.max(share * 100, MIN_BAR_PERCENT)}%` };
   return (
     <div className="flex flex-col gap-1.5">
@@ -86,7 +106,15 @@ const NOTICE_ICON: Record<NoticeTone, string> = {
   accent: "bg-accent text-accent-foreground",
 };
 
-export function NoticeLayout({ part, role, children }: { children: ReactNode; part: string; role?: "alert" | "status"; }) {
+export function NoticeLayout({
+  part,
+  role,
+  children,
+}: {
+  children: ReactNode;
+  part: string;
+  role?: "alert" | "status";
+}) {
   return (
     <div className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs" data-chat={part} role={role}>
       {children}
@@ -94,7 +122,7 @@ export function NoticeLayout({ part, role, children }: { children: ReactNode; pa
   );
 }
 
-export function NoticeIcon({ tone, children }: { children: ReactNode; tone: NoticeTone; }) {
+export function NoticeIcon({ tone, children }: { children: ReactNode; tone: NoticeTone }) {
   return (
     <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full ${NOTICE_ICON[tone]}`}>
       {children}
@@ -106,7 +134,7 @@ export function NoticeBody({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">{children}</div>;
 }
 
-export function NoticeHeading({ title, note }: { note: string; title: string; }) {
+export function NoticeHeading({ title, note }: { note: string; title: string }) {
   return (
     <div>
       <p className="font-semibold">{title}</p>
@@ -133,7 +161,11 @@ export function HeldItem({ children }: { children: ReactNode }) {
 
 export function HeldCancelButton({ onCancel }: { onCancel: () => void }) {
   return (
-    <button className="font-medium text-foreground/80 underline-offset-2 hover:underline" type="button" onClick={onCancel}>
+    <button
+      className="font-medium text-foreground/80 underline-offset-2 hover:underline"
+      type="button"
+      onClick={onCancel}
+    >
       Cancel
     </button>
   );
@@ -206,7 +238,7 @@ export function MadePaneLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }
 
-export function EmptyPane({ title, description }: { description: string; title: string; }) {
+export function EmptyPane({ title, description }: { description: string; title: string }) {
   return (
     <Empty>
       <EmptyHeader>

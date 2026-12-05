@@ -1,5 +1,5 @@
 type LessonLike = { experiment_code: string; plan_version_id?: null | string };
-type TallyLike = { judgements: number; plan_version_id?: null | string; };
+type TallyLike = { judgements: number; plan_version_id?: null | string };
 
 export function sortLessons<T extends LessonLike>(lessons: readonly T[] | undefined): T[] {
   return [...(lessons ?? [])].sort((a, b) => a.experiment_code.localeCompare(b.experiment_code));
@@ -16,12 +16,8 @@ export function pickLesson<T extends LessonLike>(
   tallies: readonly TallyLike[],
 ): T | undefined {
   const inPart2 = (lesson: T) =>
-    tallies.some(
-      (tally) => tally.plan_version_id === lesson.plan_version_id && tally.judgements > 0,
-    );
-  return (
-    lessons.find((each) => each.experiment_code === code) ?? lessons.find(inPart2) ?? lessons[0]
-  );
+    tallies.some((tally) => tally.plan_version_id === lesson.plan_version_id && tally.judgements > 0);
+  return lessons.find((each) => each.experiment_code === code) ?? lessons.find(inPart2) ?? lessons[0];
 }
 
 export function pickLearner<T extends { learner_id: string }>(

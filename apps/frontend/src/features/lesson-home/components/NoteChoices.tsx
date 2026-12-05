@@ -17,26 +17,14 @@ export function NoteChoices({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-semibold text-foreground">{legend}</legend>
-      <RadioGroup
-        className="gap-2"
-        value={chosen}
-        onValueChange={(value) => onChoose(value as string)}
-      >
+      <RadioGroup className="gap-2" value={chosen} onValueChange={(value) => onChoose(value as string)}>
         {children}
       </RadioGroup>
     </fieldset>
   );
 }
 
-export function NoteChoice({
-  id,
-  title,
-  hint,
-}: {
-  hint: string;
-  id: string;
-  title: string;
-}) {
+export function NoteChoice({ id, title, hint }: { hint: string; id: string; title: string }) {
   return (
     <label className="flex items-center gap-3 border border-border bg-card px-3 py-2 text-sm">
       <RadioGroupItem value={id} />

@@ -5,14 +5,26 @@ import type { GeneratorRow, PluginRevision } from "../types";
 import { frozenReason, generatorCells, madeWithLine, pluginStatus, SHIPS_WITH_APP, startsPluginGroup } from "./rowView";
 
 const generator = (over: Partial<GeneratorRow>) =>
-  ({ status: "available", locked: false, harness: "dspy-pipeline", schema_source: "code", spec_revision: null, ...over }) as GeneratorRow;
+  ({
+    status: "available",
+    locked: false,
+    harness: "dspy-pipeline",
+    schema_source: "code",
+    spec_revision: null,
+    ...over,
+  }) as GeneratorRow;
 const plugin = (over: Partial<PluginRevision>) =>
   ({ plugin: "a", status: "installed", system: false, ...over }) as PluginRevision;
 
 describe("generatorCells", () => {
   it("marks the default and disables nothing for it", () => {
     const cells = generatorCells(generator({ status: "default" }), false);
-    expect(cells).toMatchObject({ statusLabel: "Default", statusVariant: "success", isDefault: true, chooseDisabled: false });
+    expect(cells).toMatchObject({
+      statusLabel: "Default",
+      statusVariant: "success",
+      isDefault: true,
+      chooseDisabled: false,
+    });
   });
   it("disables a retired, locked or busy generator", () => {
     expect(generatorCells(generator({ status: "retired" }), false).chooseDisabled).toBe(true);

@@ -11,12 +11,7 @@ import {
   listResearchLearnerSchools,
   listResearchLearnerWorkspaces,
 } from "../api";
-import {
-  chooseWorkspace,
-  type DirectoryChoices,
-  NO_CHOICES,
-  resolveDirectoryFilters,
-} from "../lib/directoryDefaults";
+import { chooseWorkspace, type DirectoryChoices, NO_CHOICES, resolveDirectoryFilters } from "../lib/directoryDefaults";
 
 function useDirectoryChoices() {
   const [choices, setChoices] = useState<DirectoryChoices>(NO_CHOICES);
@@ -65,10 +60,19 @@ export function useResearchLearnerDirectory({
   const context = experimentContextQuery.data;
   const { schoolId } = resolveDirectoryFilters({ choices, context, workspaces: [], workspaceParam: workspaceId });
   const lists = useFilterLists(schoolId);
-  const filters = resolveDirectoryFilters({ choices, context, workspaces: lists.workspaces, workspaceParam: workspaceId });
+  const filters = resolveDirectoryFilters({
+    choices,
+    context,
+    workspaces: lists.workspaces,
+    workspaceParam: workspaceId,
+  });
   const { workspaceId: selectedWorkspaceId, grade, classId } = filters;
 
-  const { query: learnersQuery, page, setPage } = usePagedQuery({
+  const {
+    query: learnersQuery,
+    page,
+    setPage,
+  } = usePagedQuery({
     queryKey: ["researchLearnerList"],
     filters: [grade, classId],
     fetchPage: (next) => listResearchLearners({ grade, classId, page: next, pageSize: PAGE_SIZE }),

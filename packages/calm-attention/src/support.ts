@@ -11,7 +11,7 @@ export type SupportOption = {
   sectionId: null | string;
   support: SupportKind;
   title: string;
-}
+};
 
 const SUPPORT_FOR_RECOMMENDATION: Partial<Record<Recommendation["kind"], SupportKind>> = {
   offer_section_recap: "reread_section",
@@ -47,10 +47,38 @@ function actionOptions(catalog: ApprovedCatalog, sectionId: string, decision: De
   const practice = findAction(catalog, { kind: ["practice", "hint"] });
   const noticing = offersNoticing ? findAction(catalog, { kind: "noticing_support" }) : undefined;
   return [
-    ...ifApproved(reread, (a) => ({ support: "reread_section", actionId: a.id, sectionId, title: a.label, detail: "Revisit the key ideas and examples from this section at your own pace.", recommended: false })),
-    ...ifApproved(example, (a) => ({ support: "worked_example", actionId: a.id, sectionId: a.sectionId ?? null, title: a.label, detail: "Go through a full example step by step, with explanations.", recommended: false })),
-    ...ifApproved(practice, (a) => ({ support: a.kind === "hint" ? "hint" : "practice", actionId: a.id, sectionId: a.sectionId ?? null, title: a.label, detail: "Check your understanding with a short practice.", recommended: false })),
-    ...ifApproved(noticing, (a) => ({ support: "noticing", actionId: a.id, sectionId: null, title: a.label, detail: "A short pause to notice where your attention goes.", recommended: false })),
+    ...ifApproved(reread, (a) => ({
+      support: "reread_section",
+      actionId: a.id,
+      sectionId,
+      title: a.label,
+      detail: "Revisit the key ideas and examples from this section at your own pace.",
+      recommended: false,
+    })),
+    ...ifApproved(example, (a) => ({
+      support: "worked_example",
+      actionId: a.id,
+      sectionId: a.sectionId ?? null,
+      title: a.label,
+      detail: "Go through a full example step by step, with explanations.",
+      recommended: false,
+    })),
+    ...ifApproved(practice, (a) => ({
+      support: a.kind === "hint" ? "hint" : "practice",
+      actionId: a.id,
+      sectionId: a.sectionId ?? null,
+      title: a.label,
+      detail: "Check your understanding with a short practice.",
+      recommended: false,
+    })),
+    ...ifApproved(noticing, (a) => ({
+      support: "noticing",
+      actionId: a.id,
+      sectionId: null,
+      title: a.label,
+      detail: "A short pause to notice where your attention goes.",
+      recommended: false,
+    })),
   ];
 }
 
@@ -66,11 +94,18 @@ export type SupportFocus = {
  * The options the learner is shown after a check-in or a self-caught drift. Each one points at an
  * approved action; an option with no approved action is left out, and "continue" is always there.
  */
-export function supportOptions(manifest: LessonManifest, catalog: ApprovedCatalog, { sectionId, decision, ranking = [] }: SupportFocus): SupportOption[] {
+export function supportOptions(
+  manifest: LessonManifest,
+  catalog: ApprovedCatalog,
+  { sectionId, decision, ranking = [] }: SupportFocus,
+): SupportOption[] {
   const section = manifest.sections.find((s) => s.id === sectionId) ?? manifest.sections[0];
-  if (section === undefined) return [continueOption(null)];
+  if (section === undefined) {
+    return [continueOption(null)];
+  }
   const options = [...actionOptions(catalog, section.id, decision), continueOption(section.id)];
-  const wanted = ranking.find((kind) => options.some((o) => o.support === kind)) ?? recommendedKind(decision, section.id);
+  const wanted =
+    ranking.find((kind) => options.some((o) => o.support === kind)) ?? recommendedKind(decision, section.id);
   const marked = options.some((o) => o.support === wanted) ? wanted : options[0]?.support;
   return options.map((o) => ({ ...o, recommended: o.support === marked && o.support !== "continue" }));
 }

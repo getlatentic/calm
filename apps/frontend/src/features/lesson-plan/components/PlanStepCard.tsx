@@ -13,13 +13,7 @@ import {
 } from "./StepCardParts";
 
 /** Renders a single instructional step with its metadata and content blocks. */
-export function PlanStepCard({
-  step,
-  index,
-}: {
-  index: number;
-  step: LessonStepStructured;
-}) {
+export function PlanStepCard({ step, index }: { index: number; step: LessonStepStructured }) {
   const facts = stepFactsOf(step);
   const kind = step.instructional_type ?? step.step_kind ?? step.type;
   const number = index + 1;

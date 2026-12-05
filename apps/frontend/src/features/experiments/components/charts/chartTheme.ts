@@ -33,8 +33,7 @@ export const AUDIT_CRITERION_LABELS: Record<string, string> = {
 };
 
 /** A readable label for any id, falling back to a title-cased form. */
-export const labelFor = (map: Record<string, string>, id: string): string =>
-  map[id] ?? id.replace(/_/g, " ");
+export const labelFor = (map: Record<string, string>, id: string): string => map[id] ?? id.replace(/_/g, " ");
 
 /** A tooltip value to two digits. */
 export const formatTooltipValue = (value: unknown): string => Number(value).toFixed(2);

@@ -9,17 +9,13 @@ import { useRouter } from "@/shared/router";
 type SignedIn = {
   role: string;
   session_token: string;
-}
+};
 
 /** The one-time code Google sign-in left in the address, taken out of it at once. */
 function takeHandoffCode(): null | string {
   const code = new URLSearchParams(window.location.hash.slice(1)).get("code");
   if (window.location.hash) {
-    window.history.replaceState(
-      window.history.state,
-      "",
-      window.location.pathname + window.location.search,
-    );
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   }
   return code;
 }
@@ -44,7 +40,9 @@ export function useSignInHandoff(next: string): { failed: boolean } {
   });
 
   useEffect(() => {
-    if (!handoff.data) return;
+    if (!handoff.data) {
+      return;
+    }
     setSessionToken(handoff.data.session_token);
     refreshAuthMe();
     router.replace(next);

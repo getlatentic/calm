@@ -10,15 +10,28 @@ vi.mock("../hooks/useStudyResults", () => ({
   useLearnerAnswers: () => ({ data: state.data, isLoading: false, isError: false }),
 }));
 
-
 const open = () => render(<LearnerAnswersSection lessonPeriodId="P-1" studentId="S-1" />);
 
 it("shows what the learner answered, what was right, and the mistake", () => {
   state.data = {
     source: "marked_work",
     answers: [
-      { objective_text: "Order of operations", question: "6 + 2 x 3", student_answer: "24", correct_answer: "12", correct: false, misconception: "ADD_FIRST" },
-      { objective_text: "Coefficients", question: "Coefficient of 5x", student_answer: "5", correct_answer: "5", correct: true, misconception: null },
+      {
+        objective_text: "Order of operations",
+        question: "6 + 2 x 3",
+        student_answer: "24",
+        correct_answer: "12",
+        correct: false,
+        misconception: "ADD_FIRST",
+      },
+      {
+        objective_text: "Coefficients",
+        question: "Coefficient of 5x",
+        student_answer: "5",
+        correct_answer: "5",
+        correct: true,
+        misconception: null,
+      },
     ],
   };
   open();
@@ -34,7 +47,16 @@ it("shows what the learner answered, what was right, and the mistake", () => {
 it("says only the missed questions were kept when that is all there is", () => {
   state.data = {
     source: "missed_only",
-    answers: [{ objective_text: "O", question: "Q", student_answer: "B. x", correct_answer: "A. y", correct: false, misconception: null }],
+    answers: [
+      {
+        objective_text: "O",
+        question: "Q",
+        student_answer: "B. x",
+        correct_answer: "A. y",
+        correct: false,
+        misconception: null,
+      },
+    ],
   };
   open();
 

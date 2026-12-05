@@ -47,7 +47,9 @@ describe("loadView", () => {
     const state = await loadView("show_content", { content_id: "c1" });
 
     expect(state.status).toBe("ready");
-    if (state.status !== "ready") return;
+    if (state.status !== "ready") {
+      return;
+    }
     expect(state.view.html).toBe("<html></html>");
     expect(state.view.csp.resourceDomains).toEqual(["https://cdn.jsdelivr.net"]);
     expect(state.view.input).toEqual({ content_id: "c1" });

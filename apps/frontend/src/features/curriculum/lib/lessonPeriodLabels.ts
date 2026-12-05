@@ -4,13 +4,16 @@ import type { LessonPeriod } from "../hooks/useSchemeOfWork";
 
 type Labelled = Pick<LessonPeriod, "subtopic_id" | "subtopic_title" | "title">;
 
-const sameText = (a: string, b: string) =>
-  a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
 /** A lesson period's name: its own title, else its curriculum subtopic's title, else the subtopic's id. */
 export function lessonPeriodName(period: Labelled): null | string {
-  if (period.title) return period.title;
-  if (period.subtopic_title) return period.subtopic_title;
+  if (period.title) {
+    return period.title;
+  }
+  if (period.subtopic_title) {
+    return period.subtopic_title;
+  }
   return period.subtopic_id;
 }
 

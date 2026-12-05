@@ -5,15 +5,12 @@ import { humaniseMisconceptionCode } from "./misconception";
 import { objectiveLabel } from "./objectiveLabel";
 
 export type ObjectiveGroup = {
-  entries: { index: number; item: DiagnosticItem; }[];
+  entries: { index: number; item: DiagnosticItem }[];
   objectiveId: string;
-}
+};
 
 /** How the class test is laid out: nothing yet, every item in a list, or an objective at a time. */
-export type ClassTestView =
-  | { groups: ObjectiveGroup[]; kind: "paged"; }
-  | { kind: "empty" }
-  | { kind: "list" };
+export type ClassTestView = { groups: ObjectiveGroup[]; kind: "paged" } | { kind: "empty" } | { kind: "list" };
 
 export function groupByObjective(items: readonly DiagnosticItem[]): ObjectiveGroup[] {
   const groups = new Map<string, ObjectiveGroup>();
@@ -27,8 +24,12 @@ export function groupByObjective(items: readonly DiagnosticItem[]): ObjectiveGro
 }
 
 export function classTestView(items: readonly DiagnosticItem[], paged: boolean): ClassTestView {
-  if (items.length === 0) return { kind: "empty" };
-  if (paged) return { kind: "paged", groups: groupByObjective(items) };
+  if (items.length === 0) {
+    return { kind: "empty" };
+  }
+  if (paged) {
+    return { kind: "paged", groups: groupByObjective(items) };
+  }
   return { kind: "list" };
 }
 

@@ -28,7 +28,7 @@ export function lessonPlanView(plan: Plan): LessonPlanView {
   };
 }
 
-export type StepBlock = { block: Block; key: string; };
+export type StepBlock = { block: Block; key: string };
 
 /** A step's blocks, each with a stable key: its own id when it has one, else its place in the step. */
 export function stepBlocks(step: PlanStep): StepBlock[] {

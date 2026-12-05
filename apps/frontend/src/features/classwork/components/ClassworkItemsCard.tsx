@@ -46,13 +46,11 @@ export function ClassworkItemsCard({ editor }: { editor: ManualClassworkEditor }
           </HeaderButtons>
         </ItemsHeader>
         {editor.suggestFailed && (
-          <p className="text-sm text-destructive">
-            Could not suggest misconceptions — please try again.
-          </p>
+          <p className="text-sm text-destructive">Could not suggest misconceptions — please try again.</p>
         )}
         <p className="text-xs text-muted-foreground">
-          &ldquo;Suggest misconceptions&rdquo; uses AI to propose a tag for each wrong option —
-          review and edit them; they only save when you save the classwork.
+          &ldquo;Suggest misconceptions&rdquo; uses AI to propose a tag for each wrong option — review and edit them;
+          they only save when you save the classwork.
         </p>
         {editor.draft.items.map((item, index) => (
           <ManualClassworkItemCard key={index} {...itemProps(item, index)} />

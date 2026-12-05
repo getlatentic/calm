@@ -36,13 +36,21 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
         <Avatar aria-hidden="true" size="sm">
           <AvatarFallback>{initialsOf(row.original.full_name)}</AvatarFallback>
         </Avatar>
-        <Link className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary" href={`/app/learners/${row.original.student_id}`}>
+        <Link
+          className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
+          href={`/app/learners/${row.original.student_id}`}
+        >
           {row.original.full_name}
         </Link>
       </span>
     ),
   },
-  { id: "standing", header: "Standing", meta: { cellClassName: "whitespace-nowrap" }, cell: ({ row }) => <StandingBadge learner={row.original} /> },
+  {
+    id: "standing",
+    header: "Standing",
+    meta: { cellClassName: "whitespace-nowrap" },
+    cell: ({ row }) => <StandingBadge learner={row.original} />,
+  },
   {
     id: "weakest",
     header: "Weakest objective",
@@ -60,7 +68,12 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
     id: "last-test",
     header: "Last test",
     meta: { cellClassName: "whitespace-nowrap" },
-    cell: ({ row }) => (row.original.last_test ? <ScoreBar score={row.original.last_test} /> : <span className="text-muted-foreground">—</span>),
+    cell: ({ row }) =>
+      row.original.last_test ? (
+        <ScoreBar score={row.original.last_test} />
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
   },
   {
     id: "recent",
@@ -68,6 +81,15 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
     meta: { className: "max-xl:hidden", cellClassName: "whitespace-nowrap" },
     cell: ({ row }) => <RecentTrend recent={row.original.recent} />,
   },
-  { id: "notes", header: "Notes", meta: { className: "max-sm:hidden", cellClassName: "whitespace-nowrap text-muted-foreground" }, cell: ({ row }) => <Notes learner={row.original} /> },
-  { id: "open", meta: { className: "w-10" }, cell: () => <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" /> },
+  {
+    id: "notes",
+    header: "Notes",
+    meta: { className: "max-sm:hidden", cellClassName: "whitespace-nowrap text-muted-foreground" },
+    cell: ({ row }) => <Notes learner={row.original} />,
+  },
+  {
+    id: "open",
+    meta: { className: "w-10" },
+    cell: () => <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />,
+  },
 ];

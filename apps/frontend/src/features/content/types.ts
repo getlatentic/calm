@@ -49,7 +49,7 @@ export type ContentSummary = {
       schema: string;
       spec_revision?: number;
     };
-    lesson_note?: null | { id: string; origin: null | Origin; version: number; };
+    lesson_note?: null | { id: string; origin: null | Origin; version: number };
     origin?: Origin;
     pipeline?: string;
     specification?: { kind: string; revision: number };

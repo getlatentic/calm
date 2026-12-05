@@ -9,9 +9,7 @@ export function runSucceeded(status: string): boolean {
 
 /** Condition codes that failed and have no succeeded run of the same code, sorted. */
 export function failedConditionCodes(runs: readonly ExperimentConditionRun[]): string[] {
-  const succeeded = new Set(
-    runs.filter((run) => runSucceeded(run.status)).map((run) => run.condition_code),
-  );
+  const succeeded = new Set(runs.filter((run) => runSucceeded(run.status)).map((run) => run.condition_code));
   const failed = new Set(
     runs
       .filter((run) => !runSucceeded(run.status) && run.status.toLowerCase().includes("fail"))
@@ -20,16 +18,13 @@ export function failedConditionCodes(runs: readonly ExperimentConditionRun[]): s
   return [...failed].filter((code) => !succeeded.has(code)).sort((a, b) => a.localeCompare(b));
 }
 
-export type PackDraw = { artefactId: string; attempt: number; };
+export type PackDraw = { artefactId: string; attempt: number };
 
 /**
  * Every succeeded run of one H1 condition that has a pack, one per execution
  * (a study's draws), oldest first. `conditionCode` is compared without case.
  */
-export function packDraws(
-  executions: readonly ExperimentExecution[],
-  conditionCode: string,
-): PackDraw[] {
+export function packDraws(executions: readonly ExperimentExecution[], conditionCode: string): PackDraw[] {
   const wanted = conditionCode.toLowerCase();
   return executions
     .filter((execution) => execution.hypothesis === "H1")

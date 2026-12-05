@@ -25,21 +25,13 @@ export function ExperimentLessonSection({
     <>
       <ManualCard spacing={1}>
         <FieldLabel>Lesson</FieldLabel>
-        <h2 className="text-lg font-semibold text-foreground">
-          {lesson.subtopic}
-        </h2>
+        <h2 className="text-lg font-semibold text-foreground">{lesson.subtopic}</h2>
         <MutedText>{lessonFacts(lesson)}</MutedText>
         <MutedText>Topic: {lesson.topic}</MutedText>
-        <MutedText size="xs">
-          {objectivesToMapNote(lesson.curriculum_objectives.length)}
-        </MutedText>
+        <MutedText size="xs">{objectivesToMapNote(lesson.curriculum_objectives.length)}</MutedText>
       </ManualCard>
 
-      <ImportFromDocument
-        experimentId={experimentId}
-        sessionId={lesson.session_id}
-        onImported={onImported}
-      />
+      <ImportFromDocument experimentId={experimentId} sessionId={lesson.session_id} onImported={onImported} />
 
       <ManualCard spacing={2}>
         <AttachmentField

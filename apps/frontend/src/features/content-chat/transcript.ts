@@ -25,7 +25,7 @@ export type Line =
       tool: string;
       unit?: string;
     }
-  | { from: "agent"; id: string; minor?: boolean; text: string; }
+  | { from: "agent"; id: string; minor?: boolean; text: string }
   | { from: "error"; id: string; text: string }
   | { from: "note"; id: string; text: string }
   | { from: "thinking"; id: string; text: string }
@@ -64,13 +64,10 @@ export const empty: Transcript = {
   version: null,
 };
 
-const text = (value: unknown): string =>
-  typeof value === "string" ? value : "";
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
 const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 /** The agent's own way of returning a structured answer: not something a person reads. */
 const HIDDEN_TOOLS = new Set(["StructuredOutput"]);
@@ -85,9 +82,7 @@ function attachedIn(value: unknown): Attached[] {
   return (Array.isArray(value) ? value : []).flatMap((item) => {
     const given = record(item);
     const version = whole(given.version);
-    return text(given.content_id) && version !== null
-      ? [{ contentId: text(given.content_id), version }]
-      : [];
+    return text(given.content_id) && version !== null ? [{ contentId: text(given.content_id), version }] : [];
   });
 }
 
@@ -130,7 +125,9 @@ const onWorkingOn: Handler = (state, _id, data) => ({ ...state, working: true, w
  */
 function takeSaid(lines: readonly Line[]): { kept: Line[]; said: string } {
   let start = lines.length;
-  while (start > 0 && lines[start - 1].from === "thinking") start -= 1;
+  while (start > 0 && lines[start - 1].from === "thinking") {
+    start -= 1;
+  }
   const said = lines
     .slice(start)
     .map((line) => ("text" in line ? line.text : ""))
@@ -167,9 +164,7 @@ function mutedBeforeTheLast(lines: readonly Line[]): Line[] {
   const turn = lines.map((line) => line.from).lastIndexOf("teacher") + 1;
   const last = lines.map((line) => line.from).lastIndexOf("agent");
   return lines.map((line, index) =>
-    index >= turn && index < last && line.from === "agent"
-      ? { ...line, minor: true }
-      : line,
+    index >= turn && index < last && line.from === "agent" ? { ...line, minor: true } : line,
   );
 }
 
@@ -196,22 +191,19 @@ const onView: Handler = (state, id, data) => {
 };
 
 function savedNote(changed: boolean, version: null | number): string {
-  if (!changed) return "No change was made.";
+  if (!changed) {
+    return "No change was made.";
+  }
   return version === null ? "Saved." : `Saved as version ${version}.`;
 }
 
-function finished(
-  state: Transcript,
-  id: string,
-  data: Record<string, unknown>,
-): Transcript {
+function finished(state: Transcript, id: string, data: Record<string, unknown>): Transcript {
   const spoken = [...state.lines];
   if (!state.wrote && text(data.summary)) {
     spoken.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
   }
   const lines = mutedBeforeTheLast(spoken);
-  const version =
-    typeof data.version === "number" ? data.version : state.version;
+  const version = typeof data.version === "number" ? data.version : state.version;
   lines.push({ id, from: "note", text: savedNote(data.changed !== false, version) });
   return { ...state, lines, version, wrote: false, ...idle };
 }
@@ -236,14 +228,17 @@ const isHiddenCall = (event: ServerEvent): boolean =>
 
 /** The transcript after one more event; a kept event already seen is ignored. */
 export function reduce(state: Transcript, event: ServerEvent): Transcript {
-  if (event.seq !== null && event.seq <= state.lastSeq) return state;
+  if (event.seq !== null && event.seq <= state.lastSeq) {
+    return state;
+  }
   const next = event.seq === null ? state : { ...state, lastSeq: event.seq };
   const id = event.seq === null ? `l${state.lines.length}` : `e${event.seq}`;
-  if (isHiddenCall(event)) return next;
+  if (isHiddenCall(event)) {
+    return next;
+  }
   const handler = HANDLERS.get(event.kind);
   return handler ? handler(next, id, event.data) : next;
 }
 
 /** The transcript of a chat made of these events, in order. */
-export const transcriptOf = (events: readonly ServerEvent[]): Transcript =>
-  events.reduce(reduce, empty);
+export const transcriptOf = (events: readonly ServerEvent[]): Transcript => events.reduce(reduce, empty);

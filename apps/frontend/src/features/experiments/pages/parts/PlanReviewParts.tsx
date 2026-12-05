@@ -21,9 +21,7 @@ export function EditorHeader() {
   return (
     <header className="flex items-center justify-between border-b border-border pb-3">
       <h3 className="text-base font-semibold text-foreground">Editing the plan</h3>
-      <span className="text-xs text-muted-foreground">
-        Edits save as a new draft you can still refine or accept.
-      </span>
+      <span className="text-xs text-muted-foreground">Edits save as a new draft you can still refine or accept.</span>
     </header>
   );
 }
@@ -58,15 +56,12 @@ export function UnmetRequirements({ items }: { items: readonly string[] }) {
 function AcceptMessage({ isAccepted }: { isAccepted: boolean }) {
   if (isAccepted) {
     return (
-      <p className="text-sm font-medium text-foreground">
-        Accepted — study packs are now preparing for your students.
-      </p>
+      <p className="text-sm font-medium text-foreground">Accepted — study packs are now preparing for your students.</p>
     );
   }
   return (
     <p className="text-sm text-foreground">
-      Once accepted, the plan locks in and study packs start preparing for your
-      students.
+      Once accepted, the plan locks in and study packs start preparing for your students.
     </p>
   );
 }

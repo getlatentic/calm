@@ -59,6 +59,9 @@ describe("objectives and questions", () => {
   });
   it("removes and changes a question by id", () => {
     expect(withoutQuestion([question("a"), question("b")], "a").map((q) => q.id)).toEqual(["b"]);
-    expect(withQuestionChanged([question("a"), question("b")], "b", { question: "x" }).map((q) => q.question)).toEqual(["q", "x"]);
+    expect(withQuestionChanged([question("a"), question("b")], "b", { question: "x" }).map((q) => q.question)).toEqual([
+      "q",
+      "x",
+    ]);
   });
 });

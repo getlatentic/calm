@@ -18,13 +18,21 @@ import {
   QuestionRow,
   QuestionText,
 } from "./ExamParts";
-import { type ExamQuestion, groupSummary, marksLabel, type ObjectiveQuestions, questionsByObjective } from "./examQuestions";
+import {
+  type ExamQuestion,
+  groupSummary,
+  marksLabel,
+  type ObjectiveQuestions,
+  questionsByObjective,
+} from "./examQuestions";
 
 function Answers({ question }: { question: ExamQuestion }) {
   const hasAnswer = question.answer !== "";
   const hasScheme = question.markingScheme !== "";
   const hasDetails = hasAnswer || hasScheme;
-  if (!hasDetails) return null;
+  if (!hasDetails) {
+    return null;
+  }
   return (
     <AnswerDetails>
       {hasAnswer && (
@@ -41,7 +49,7 @@ function Answers({ question }: { question: ExamQuestion }) {
   );
 }
 
-function Question({ question, position }: { position: number; question: ExamQuestion; }) {
+function Question({ question, position }: { position: number; question: ExamQuestion }) {
   const marks = marksLabel(question);
   const hasMarks = marks !== null;
   return (
@@ -77,7 +85,9 @@ function ObjectivePage({ group }: { group: ObjectiveQuestions }) {
 /** Exam questions, an objective at a time: each question numbered, with its marks; the answer on request. */
 export function ExamQuestionsView({ manifest }: { manifest: EngineManifest }) {
   const groups = questionsByObjective(manifest);
-  if (groups.length === 0) return <EmptyNote>There are no exam questions yet.</EmptyNote>;
+  if (groups.length === 0) {
+    return <EmptyNote>There are no exam questions yet.</EmptyNote>;
+  }
 
   return (
     <Pager count={groups.length} label="Objective">

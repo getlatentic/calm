@@ -4,7 +4,7 @@ import type { LoadedView, McpViewState } from "./useMcpView";
 
 /** What an MCP app view draws: the server's frame, a placeholder while it loads, or the page's own drawing. */
 export type McpAppMode =
-  | { explained: boolean; kind: "fallback"; marker: "failed" | "none"; }
+  | { explained: boolean; kind: "fallback"; marker: "failed" | "none" }
   | { kind: "frame"; view: LoadedView }
   | { kind: "loading" };
 

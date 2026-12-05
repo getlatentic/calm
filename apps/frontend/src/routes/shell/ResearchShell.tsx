@@ -29,18 +29,22 @@ function ImmersiveLayout({ children }: { children: ReactNode }) {
 
 /** The signed-in person's menu at the foot of the teacher sidebar; none when nobody is signed in. */
 function teacherUserMenu(actor: AuthMe | null, onSignOut: () => void) {
-  if (!actor) return null;
+  if (!actor) {
+    return null;
+  }
   return <NavUser actor={actor} settingsHref="/app/settings" onSignOut={onSignOut} />;
 }
 
 /** The page, inside the class-setup prompt while the teacher has no class yet. */
-function ClassPrompt({ needsAClass, children }: { children: ReactNode; needsAClass: boolean; }) {
-  if (needsAClass) return <NeedsAClass>{children}</NeedsAClass>;
+function ClassPrompt({ needsAClass, children }: { children: ReactNode; needsAClass: boolean }) {
+  if (needsAClass) {
+    return <NeedsAClass>{children}</NeedsAClass>;
+  }
   return <>{children}</>;
 }
 
 /** The research workspace: the header on top, and the page scrolling under it. */
-function ResearchLayout({ header, children }: { children: ReactNode; header: ReactNode; }) {
+function ResearchLayout({ header, children }: { children: ReactNode; header: ReactNode }) {
   return (
     <div className="flex h-screen flex-col bg-background">
       <div className="mx-auto w-full max-w-[1200px] shrink-0 px-4 pt-4 sm:px-6">{header}</div>
@@ -76,7 +80,14 @@ export function ResearchShell({ children }: { children: ReactNode }) {
     case "research":
       return (
         <ResearchLayout
-          header={<ResearchHeader actor={shell.actor} isManager={shell.isManager} pathname={shell.pathname} onSignOut={shell.signOut} />}
+          header={
+            <ResearchHeader
+              actor={shell.actor}
+              isManager={shell.isManager}
+              pathname={shell.pathname}
+              onSignOut={shell.signOut}
+            />
+          }
         >
           <Guarded>{children}</Guarded>
         </ResearchLayout>

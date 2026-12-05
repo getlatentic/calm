@@ -5,7 +5,7 @@
  */
 import { chatStoreKey } from "./chatPaths";
 
-export type ChatRequest = { start: boolean; text: string; };
+export type ChatRequest = { start: boolean; text: string };
 
 function store(): null | Storage {
   try {
@@ -36,7 +36,9 @@ export function readAsk(lessonId: string, type?: string): ChatRequest | null {
 /** The draft has been asked for: keep her words, drop the request to start. */
 export function markStarted(lessonId: string, type?: string): void {
   const found = readAsk(lessonId, type);
-  if (!found) return;
+  if (!found) {
+    return;
+  }
   try {
     store()?.setItem(chatStoreKey(lessonId, type), JSON.stringify({ ...found, start: false }));
   } catch {

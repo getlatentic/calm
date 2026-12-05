@@ -11,10 +11,12 @@ import { NotePane } from "./NotePane";
 import { PanelBox } from "./SessionPageParts";
 
 /** The lesson note: what the lesson covers before it starts, then the gaze panel above its slides. */
-export function ReadingNote({ session, screen }: { screen: ReadingScreen; session: StudySession; }) {
+export function ReadingNote({ session, screen }: { screen: ReadingScreen; session: StudySession }) {
   const { reading, actions, paneRef, panelRef } = screen;
   const { helper, state, sessionData } = reading;
-  const before = reading.started ? undefined : <LessonStart steps={session.steps} onStart={() => reading.setChoosing(true)} />;
+  const before = reading.started ? undefined : (
+    <LessonStart steps={session.steps} onStart={() => reading.setChoosing(true)} />
+  );
   const gazeActions: GazeActions = {
     onOpenData: actions.toggleSessionData,
     onShowCheckin: () => reading.setChatOpen(true),
@@ -38,7 +40,11 @@ export function ReadingNote({ session, screen }: { screen: ReadingScreen; sessio
     >
       <LessonSlides
         lesson={{ slides: reading.slides, sections: session.steps.length }}
-        marks={{ lastRead: reading.lastRead, strategy: reading.strategy, onFinishStrategy: () => helper.finishStrategy() }}
+        marks={{
+          lastRead: reading.lastRead,
+          strategy: reading.strategy,
+          onFinishStrategy: () => helper.finishStrategy(),
+        }}
         slide={{ index: reading.slide, onIndexChange: reading.showSlide }}
       />
     </NotePane>

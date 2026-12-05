@@ -22,7 +22,6 @@ vi.mock("../hooks/useInvestigations", () => ({
   }),
 }));
 
-
 const MISSING = /experiment data was not fetched/;
 
 it("says the study is not loaded when the server has no experiment data", () => {

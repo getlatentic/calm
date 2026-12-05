@@ -31,7 +31,9 @@ export function ContentHistory({ contentId }: { contentId: string }) {
           {revisionList.map((revision) => (
             <HistoryEntry key={`r${revision.turn_number}`} label={`Revision ${revision.turn_number}:`}>
               {revision.feedback}
-              {revision.summary && <RevisionSummary className="text-xs text-muted-foreground" text={revision.summary} />}
+              {revision.summary && (
+                <RevisionSummary className="text-xs text-muted-foreground" text={revision.summary} />
+              )}
             </HistoryEntry>
           ))}
           {approvalRows.map((approval) => (

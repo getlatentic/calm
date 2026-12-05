@@ -26,7 +26,9 @@ export function useWithdrawApproval({
     reasonTooShort: reasonIsTooShort(reason),
     withdraw: () => onWithdraw(reasonTextOf(reason)),
     closeWhenShut: (open: boolean) => {
-      if (!open) onClose();
+      if (!open) {
+        onClose();
+      }
     },
   };
 }

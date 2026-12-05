@@ -5,10 +5,13 @@ import type { ClassifiedSample } from "./gaze";
 type WindowConfig = Pick<TriggerConfig, "expectedSampleIntervalMs" | "minValidProportion" | "offContentDwellMs">;
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
-const mean = (values: readonly number[]): number => (values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length);
+const mean = (values: readonly number[]): number =>
+  values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length;
 
 function spreadPx(samples: readonly ClassifiedSample[]): number {
-  if (samples.length === 0) return 0;
+  if (samples.length === 0) {
+    return 0;
+  }
   const mx = mean(samples.map((s) => s.x));
   const my = mean(samples.map((s) => s.y));
   return Math.sqrt(mean(samples.map((s) => (s.x - mx) ** 2 + (s.y - my) ** 2)));
@@ -28,7 +31,9 @@ function median(values: readonly number[]): number {
 function countBlinks(withPose: readonly ClassifiedSample[]): number {
   const openness = withPose.map((s) => s.pose?.eyeOpenness ?? 0);
   const baseline = median(openness);
-  if (baseline < MIN_BASELINE) return 0;
+  if (baseline < MIN_BASELINE) {
+    return 0;
+  }
   const closed = openness.map((value) => value < baseline * BLINK_RATIO);
   return closed.filter((isClosed, i) => !isClosed && closed[i - 1] === true).length;
 }
@@ -36,7 +41,9 @@ function countBlinks(withPose: readonly ClassifiedSample[]): number {
 /** Null when no sample in the window carried a face pose. */
 function faceFeatures(window: readonly ClassifiedSample[], expected: number, windowMs: number): FaceFeatures | null {
   const withPose = window.filter((s) => s.pose !== undefined);
-  if (withPose.length === 0) return null;
+  if (withPose.length === 0) {
+    return null;
+  }
   const poses = withPose.flatMap((s) => (s.pose === undefined ? [] : [s.pose]));
   return {
     faceProportion: round2(Math.min(1, withPose.length / expected)),
@@ -59,8 +66,18 @@ export function featuresOf(samples: readonly ClassifiedSample[], nowMs: number, 
   const outside = valid.filter((s) => s.inContent === false).length;
   const outsideProportion = valid.length === 0 ? 0 : outside / valid.length;
   let quality: GazeQuality = "valid";
-  if (inWindow.length === 0) quality = "missing";
-  else if (validProportion < config.minValidProportion) quality = "poor";
+  if (inWindow.length === 0) {
+    quality = "missing";
+  } else if (validProportion < config.minValidProportion) {
+    quality = "poor";
+  }
   const face = faceFeatures(inWindow, expected, windowMs);
-  return { windowMs, sampleCount: inWindow.length, validProportion, outsideProportion, quality, ...(face === null ? {} : { face }) };
+  return {
+    windowMs,
+    sampleCount: inWindow.length,
+    validProportion,
+    outsideProportion,
+    quality,
+    ...(face === null ? {} : { face }),
+  };
 }

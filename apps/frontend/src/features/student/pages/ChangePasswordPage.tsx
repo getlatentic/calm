@@ -36,7 +36,7 @@ function NotYou({ name }: { name: null | string }) {
 type PasswordFieldProps = {
   onChange: (value: string) => void;
   value: string;
-}
+};
 
 const CARD_PASSWORD = {
   required: true,
@@ -108,7 +108,13 @@ export default function ChangePasswordPage() {
         <CardPasswordField value={current} onChange={setCurrent} />
         <NewPasswordField value={next} onChange={setNext} />
         <RepeatPasswordField value={again} onChange={setAgain} />
-        <Button className="h-12 w-full text-base" data-testid="save-password" isLoading={change.isPending} size="lg" type="submit">
+        <Button
+          className="h-12 w-full text-base"
+          data-testid="save-password"
+          isLoading={change.isPending}
+          size="lg"
+          type="submit"
+        >
           Save and continue
         </Button>
         {mismatch && <ErrorAlert>The two new passwords are not the same.</ErrorAlert>}

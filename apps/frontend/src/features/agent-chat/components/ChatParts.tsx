@@ -46,7 +46,15 @@ export type WorkProgress = null | { done: number; total: number };
  * The agent at work, in a teacher's terms: what it is making, how far it has come, and for how
  * long. What it thought and did is folded under Show details.
  */
-export function WorkingMessage({ title, lines, progress }: { lines: ProgressLine[]; progress: WorkProgress; title: string; }) {
+export function WorkingMessage({
+  title,
+  lines,
+  progress,
+}: {
+  lines: ProgressLine[];
+  progress: WorkProgress;
+  title: string;
+}) {
   const [open, setOpen] = useState(false);
   const bar = workBar(progress);
   const hasLines = lines.length > 0;
@@ -103,7 +111,7 @@ function FailureDetails({ detail, reference }: { detail: string; reference: null
 }
 
 /** What a chat makes, for its words: "plan" is written, "slides" are made. */
-export type Making = { doing: string; noun: string; verb: "make" | "write"; };
+export type Making = { doing: string; noun: string; verb: "make" | "write" };
 
 const ENDED_ICON: Record<DraftEnd, ReactNode> = {
   failed: <CircleAlertIcon className="size-4" />,
@@ -150,8 +158,18 @@ export function EndedCard({
 }
 
 /** What she typed while it was written: queued until it is, each one hers to take back. */
-export function HeldMessages({ held, making, onCancel }: { held: string[]; making: Making; onCancel: (index: number) => void }) {
-  if (held.length === 0) return null;
+export function HeldMessages({
+  held,
+  making,
+  onCancel,
+}: {
+  held: string[];
+  making: Making;
+  onCancel: (index: number) => void;
+}) {
+  if (held.length === 0) {
+    return null;
+  }
   return (
     <HeldList>
       {held.map((text, index) => (
@@ -232,7 +250,9 @@ export type MadeApproval = {
 function ApproveControl({ approval }: { approval: MadeApproval }) {
   const { approved, label, isApproving, canApprove, onApprove } = approval;
   const cannotApprove = !canApprove;
-  if (approved) return <Badge variant="success">Approved</Badge>;
+  if (approved) {
+    return <Badge variant="success">Approved</Badge>;
+  }
   return (
     <Button data-testid="made-approve" disabled={cannotApprove} isLoading={isApproving} size="sm" onClick={onApprove}>
       {label}
@@ -244,7 +264,15 @@ function ApproveControl({ approval }: { approval: MadeApproval }) {
  * The head of what was made, beside the chat: its title and state, a way to open it on its own
  * page, and Approve, the one primary action, where she reads it.
  */
-export function MadeHeader({ title, approval, openHref }: { approval: MadeApproval; openHref: string; title: ReactNode; }) {
+export function MadeHeader({
+  title,
+  approval,
+  openHref,
+}: {
+  approval: MadeApproval;
+  openHref: string;
+  title: ReactNode;
+}) {
   const stateText = madeStateText(approval.approved);
   return (
     <MadeHeaderLayout>

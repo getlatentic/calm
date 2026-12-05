@@ -12,11 +12,14 @@ import { Panel } from "./ExitAssessmentParts";
 
 type AnswerField = ControllerRenderProps<AssessmentFormValues, `answers.${number}.selected_option`>;
 
-function Choice({ optionKey, text, selected }: { optionKey: string; selected: boolean; text: string; }) {
+function Choice({ optionKey, text, selected }: { optionKey: string; selected: boolean; text: string }) {
   const outline = selected ? "border-primary bg-accent" : "border-border";
   const radioId = useId();
   return (
-    <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${outline}`} htmlFor={radioId}>
+    <label
+      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${outline}`}
+      htmlFor={radioId}
+    >
       <RadioGroupItem className="mt-0.5" id={radioId} value={optionKey} />
       <span className="flex gap-1 text-foreground">
         <span className="font-semibold">{optionKey}.</span>
@@ -30,7 +33,12 @@ function AnswerChoices({ field, options }: { field: AnswerField; options: readon
   const choices = options.map(([key, text]) => ({ key, text, selected: field.value === key }));
   const chosen = field.value || null;
   return (
-    <RadioGroup className="mt-2 flex flex-col gap-1" name={field.name} value={chosen} onValueChange={(value) => field.onChange(value)}>
+    <RadioGroup
+      className="mt-2 flex flex-col gap-1"
+      name={field.name}
+      value={chosen}
+      onValueChange={(value) => field.onChange(value)}
+    >
       {choices.map((choice) => (
         <Choice key={choice.key} optionKey={choice.key} selected={choice.selected} text={choice.text} />
       ))}

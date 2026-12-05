@@ -27,10 +27,7 @@ type Deciding = {
 };
 
 /** The agent's checks, then the way to decide. Approving also queues the class test. */
-function decisionOf(
-  plan: PlanGenerationResponse,
-  { approve, isApproving, closing }: Deciding,
-): NeedsItem {
+function decisionOf(plan: PlanGenerationResponse, { approve, isApproving, closing }: Deciding): NeedsItem {
   return {
     id: "approve",
     title: "Approve the plan?",
@@ -77,20 +74,12 @@ function whatNextOf(
   const withdrawn = standing === "withdrawn";
   return {
     id: "what-next",
-    title: withdrawn
-      ? "Approval withdrawn. What next?"
-      : "Plan rejected. What next?",
+    title: withdrawn ? "Approval withdrawn. What next?" : "Plan rejected. What next?",
     detail: `${withdrawn ? "Withdrawn" : "Rejected"}${dayOf(plan.closed_at)}`,
-    body: plan.closed_reason ? (
-      <BodyText className="bg-muted px-3 py-2">{plan.closed_reason}</BodyText>
-    ) : null,
+    body: plan.closed_reason ? <BodyText className="bg-muted px-3 py-2">{plan.closed_reason}</BodyText> : null,
     actions: sessionId ? (
       <>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => go(writePlanPath(sessionId))}
-        >
+        <Button size="sm" variant="secondary" onClick={() => go(writePlanPath(sessionId))}>
           Write it by hand
         </Button>
         <Button size="sm" onClick={() => go(makePlanPath(sessionId))}>
@@ -102,11 +91,7 @@ function whatNextOf(
 }
 
 /** What waits for the teacher beside the plan: a decision, the way on, or nothing once approved. */
-export function planNeeds(
-  plan: PlanGenerationResponse,
-  standing: PlanStanding,
-  deciding: Deciding,
-): NeedsItem[] {
+export function planNeeds(plan: PlanGenerationResponse, standing: PlanStanding, deciding: Deciding): NeedsItem[] {
   switch (standing) {
     case "approved":
       return [];

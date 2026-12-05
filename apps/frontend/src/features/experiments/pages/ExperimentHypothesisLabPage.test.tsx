@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 vi.mock("../hooks/useExperiments", () => ({
   useExperiment: () => state.experiment,
@@ -149,7 +149,10 @@ it("reads an ended experiment without the intro, the generation panel or the pic
 });
 
 it("tells H2 apart in an ended study that had no Part 2", () => {
-  load({ lifecycle_status: "ended", executions: [execution(1, "succeeded", { runtime_snapshot: { study_run: "S1" } })] });
+  load({
+    lifecycle_status: "ended",
+    executions: [execution(1, "succeeded", { runtime_snapshot: { study_run: "S1" } })],
+  });
   open("H2");
   expect(screen.getByText("Not in the study's Part 2.")).toBeTruthy();
 });

@@ -2,12 +2,7 @@ import { expect, it } from "vitest";
 
 import type { HomeRow } from "./lessonHome";
 
-import {
-  homeRowDrawingOf,
-  makingDetailOf,
-  makingProgressOf,
-  makingStatusOf,
-} from "./homeRowView";
+import { homeRowDrawingOf, makingDetailOf, makingProgressOf, makingStatusOf } from "./homeRowView";
 
 const base: HomeRow = { key: "k", title: "T", status: "notStarted" };
 const action = { label: "Go", href: "/go" };

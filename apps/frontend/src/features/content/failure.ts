@@ -12,7 +12,9 @@ export function failureLine(error: string): string {
         return issue === undefined ? [] : [issue];
       })
     : [];
-  if (issues.length === 0) return error;
+  if (issues.length === 0) {
+    return error;
+  }
   const more = issues.length > 1 ? ` (and ${issues.length - 1} more)` : "";
   return `The checks still found: ${issues[0]}${more}`;
 }

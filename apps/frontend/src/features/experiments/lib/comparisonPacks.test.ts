@@ -9,7 +9,7 @@ import { artefactIdsOf, h1Packs, h2Bands } from "./comparisonPacks";
 const run = (condition_code: string, artefact_id: null | string, learner_id?: string) =>
   ({ condition_code, artefact_id, learner_id }) as unknown as ExperimentConditionRun;
 
-const manifestOf = (id: null | string | undefined) => (id ? ({ id }) as unknown as ComparePackManifest : null);
+const manifestOf = (id: null | string | undefined) => (id ? ({ id } as unknown as ComparePackManifest) : null);
 
 describe("artefactIdsOf", () => {
   it("lists each pack once and skips runs without one", () => {

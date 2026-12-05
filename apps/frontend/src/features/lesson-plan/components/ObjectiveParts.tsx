@@ -9,13 +9,7 @@ export function ObjectiveBox({ children }: { children: ReactNode }) {
 }
 
 /** An objective's number, and the button that removes it. */
-export function ObjectiveHeading({
-  number,
-  onRemove,
-}: {
-  number: number;
-  onRemove: () => void;
-}) {
+export function ObjectiveHeading({ number, onRemove }: { number: number; onRemove: () => void }) {
   return (
     <Row between className="border-b border-border pb-2">
       <p className="text-sm font-semibold text-foreground">Objective {number}</p>

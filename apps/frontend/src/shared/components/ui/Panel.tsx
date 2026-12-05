@@ -19,10 +19,7 @@ export function Panel({
   label?: string;
 }) {
   return (
-    <Tag
-      aria-label={label}
-      className={cn("flex flex-col border border-border bg-card p-4", GAP[gap], className)}
-    >
+    <Tag aria-label={label} className={cn("flex flex-col border border-border bg-card p-4", GAP[gap], className)}>
       {children}
     </Tag>
   );

@@ -24,7 +24,5 @@ export function Eyebrow({
   size?: keyof typeof SIZE;
   tone?: keyof typeof TONE;
 }) {
-  return (
-    <p className={cn("font-semibold uppercase", SIZE[size], TONE[tone])}>{children}</p>
-  );
+  return <p className={cn("font-semibold uppercase", SIZE[size], TONE[tone])}>{children}</p>;
 }

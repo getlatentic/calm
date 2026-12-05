@@ -23,7 +23,7 @@ export type ChatChoices = {
   selected: null | string;
 };
 
-type MenuRow = { chat: LessonChat; hint: string; isSelected: boolean; title: string; };
+type MenuRow = { chat: LessonChat; hint: string; isSelected: boolean; title: string };
 
 const NEW_CHAT_BUTTON = {
   variant: "ghost",
@@ -34,7 +34,7 @@ const NEW_CHAT_BUTTON = {
   "data-testid": "new-chat",
 } as const;
 
-function CurrentChat({ title, isWorking }: { isWorking: boolean; title: string; }) {
+function CurrentChat({ title, isWorking }: { isWorking: boolean; title: string }) {
   return (
     <DropdownMenuTrigger
       render={
@@ -53,7 +53,7 @@ function CurrentChat({ title, isWorking }: { isWorking: boolean; title: string; 
   );
 }
 
-function ChatMenuItem({ row, onSelect }: { onSelect: (chatId: string) => void; row: MenuRow; }) {
+function ChatMenuItem({ row, onSelect }: { onSelect: (chatId: string) => void; row: MenuRow }) {
   const { chat, title, hint, isSelected } = row;
   return (
     <DropdownMenuItem

@@ -20,12 +20,14 @@ import "./styles/globals.css";
 const router = createBrowserRouter(routes);
 
 const root = document.getElementById("root");
-if (root === null) throw new Error("index.html has no #root element");
+if (root === null) {
+  throw new Error("index.html has no #root element");
+}
 
 createRoot(root).render(
   <StrictMode>
     <FiguresProvider>
       <RouterProvider router={router} />
     </FiguresProvider>
-  </StrictMode>
+  </StrictMode>,
 );

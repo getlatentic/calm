@@ -1,14 +1,11 @@
-import type {
-  ContentBlock,
-  LessonStepStructured,
-} from "@calm/react";
+import type { ContentBlock, LessonStepStructured } from "@calm/react";
 
 import { assertNever } from "@/shared/lib/assertNever";
 
 import type { SessionPlanData } from "../components/SessionPlanView";
 
 /** One thing that differs between two versions, as the words each version has. */
-export type FieldChange = { after: string; before: string; label: string; };
+export type FieldChange = { after: string; before: string; label: string };
 
 type StepChange = {
   changes: FieldChange[];
@@ -19,8 +16,7 @@ type StepChange = {
 
 export type PlanDiff = { overall: FieldChange[]; steps: StepChange[] };
 
-const bullets = (lines: string[]): string =>
-  lines.map((line) => `• ${line}`).join("\n");
+const bullets = (lines: string[]): string => lines.map((line) => `• ${line}`).join("\n");
 
 function describeBlock(block: ContentBlock): string {
   switch (block.type) {
@@ -44,21 +40,14 @@ function stepFields(step: LessonStepStructured): Record<string, string> {
   return {
     Title: step.title,
     Time: minutes === undefined ? "" : `${minutes} min`,
-    Teacher: bullets(
-      activities.filter((a) => a.who === "teacher").map((a) => a.what),
-    ),
-    Students: bullets(
-      activities.filter((a) => a.who === "student").map((a) => a.what),
-    ),
+    Teacher: bullets(activities.filter((a) => a.who === "teacher").map((a) => a.what)),
+    Students: bullets(activities.filter((a) => a.who === "student").map((a) => a.what)),
     Notes: step.content ?? "",
     Content: (step.blocks ?? []).map(describeBlock).join("\n"),
   };
 }
 
-function changedFields(
-  before: Record<string, string>,
-  after: Record<string, string>,
-): FieldChange[] {
+function changedFields(before: Record<string, string>, after: Record<string, string>): FieldChange[] {
   return Object.keys(after)
     .filter((label) => (before[label] ?? "") !== after[label])
     .map((label) => ({
@@ -70,11 +59,7 @@ function changedFields(
 
 function planFields(plan: SessionPlanData): Record<string, string> {
   return {
-    Objectives: bullets(
-      (plan.lesson_plan_objectives ?? []).map(
-        (objective) => objective.objective_text,
-      ),
-    ),
+    Objectives: bullets((plan.lesson_plan_objectives ?? []).map((objective) => objective.objective_text)),
     "Students already know": bullets(plan.entry_behaviour ?? []),
     Materials: bullets(plan.instructional_materials ?? []),
     Sources: bullets(plan.references ?? []),
@@ -93,10 +78,7 @@ function stepChange(was: LessonStepStructured | undefined, step: LessonStepStruc
 }
 
 /** What changed from one version of a plan to another: the plan's basis, then step by step. */
-export function diffPlans(
-  before: SessionPlanData,
-  after: SessionPlanData,
-): PlanDiff {
+export function diffPlans(before: SessionPlanData, after: SessionPlanData): PlanDiff {
   const beforeSteps = new Map(before.steps.map((step) => [step.step_id, step]));
   const afterIds = new Set(after.steps.map((step) => step.step_id));
   const kept = after.steps.flatMap((step) => stepChange(beforeSteps.get(step.step_id), step));
@@ -109,5 +91,4 @@ export function diffPlans(
   };
 }
 
-export const isUnchanged = (diff: PlanDiff): boolean =>
-  diff.overall.length === 0 && diff.steps.length === 0;
+export const isUnchanged = (diff: PlanDiff): boolean => diff.overall.length === 0 && diff.steps.length === 0;

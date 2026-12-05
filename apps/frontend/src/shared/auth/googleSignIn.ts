@@ -16,6 +16,8 @@ export function signInPath(next: string): string {
 
 /** A page of this site to open after sign-in; anything else opens the default. */
 export function safeNext(next: null | string, fallback = "/app"): string {
-  if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
+  if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+    return fallback;
+  }
   return next;
 }

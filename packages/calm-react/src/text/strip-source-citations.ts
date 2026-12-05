@@ -45,8 +45,12 @@ function withoutSourceLines(text: string): string {
   const kept: string[] = [];
   let sealed = 0;
   const dropBlankTail = (): void => {
-    while (kept.length > sealed && kept[kept.length - 1]?.trim() === "") kept.pop();
-    if (kept.length > sealed && UNDERSCORE_LINE_RE.test(kept[kept.length - 1] ?? "")) kept.pop();
+    while (kept.length > sealed && kept[kept.length - 1]?.trim() === "") {
+      kept.pop();
+    }
+    if (kept.length > sealed && UNDERSCORE_LINE_RE.test(kept[kept.length - 1] ?? "")) {
+      kept.pop();
+    }
   };
   text.split("\n").forEach((line) => {
     if (SOURCES_LINE_RE.test(line)) {
@@ -74,14 +78,18 @@ function removeWithLeadingSpace(text: string, pattern: RegExp): string {
 
 function trimBlanksEnd(text: string): string {
   let end = text.length;
-  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) end -= 1;
+  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) {
+    end -= 1;
+  }
   return text.slice(0, end);
 }
 
 /** Drops the spaces and tabs in front of each punctuation mark. */
 function withoutSpaceBeforePunctuation(text: string): string {
   const pieces = text.split(PUNCTUATION_RE);
-  return pieces.map((piece, index) => (index % 2 === 0 && index < pieces.length - 1 ? trimBlanksEnd(piece) : piece)).join("");
+  return pieces
+    .map((piece, index) => (index % 2 === 0 && index < pieces.length - 1 ? trimBlanksEnd(piece) : piece))
+    .join("");
 }
 
 /**
@@ -102,9 +110,7 @@ export function stripSourceCitations(text: string): string {
   return tidied
     .split("\n")
     .map((line) =>
-      line.length > 0 && (line.startsWith(" ") || line.startsWith("\t"))
-        ? line
-        : line.replace(MULTISPACE_RE, " "),
+      line.length > 0 && (line.startsWith(" ") || line.startsWith("\t")) ? line : line.replace(MULTISPACE_RE, " "),
     )
     .join("\n");
 }

@@ -43,11 +43,8 @@ function TodoLessons({ rows }: { rows: TodoRow[] }) {
  * prioritise the ones a researcher has scoped into an investigation.
  */
 export default function TeacherTodoPage() {
-  const { currentWorkspace, isLoading: workspaceLoading } =
-    useTeachingWorkspace();
-  const { todo, lessons, isLoading, isError } = useWorkspaceLessons(
-    currentWorkspace?.id ?? null,
-  );
+  const { currentWorkspace, isLoading: workspaceLoading } = useTeachingWorkspace();
+  const { todo, lessons, isLoading, isError } = useWorkspaceLessons(currentWorkspace?.id ?? null);
 
   const view = resolveTodoView({
     workspace: currentWorkspace,
@@ -72,9 +69,8 @@ export default function TeacherTodoPage() {
 
       {view.showNoWorkspace && (
         <EmptyNotice>
-          You aren&apos;t assigned to a workspace yet. Ask a researcher to
-          assign your class — subjects, term and the scheme of work are
-          configured under Setup.
+          You aren&apos;t assigned to a workspace yet. Ask a researcher to assign your class — subjects, term and the
+          scheme of work are configured under Setup.
         </EmptyNotice>
       )}
       {view.showError && <LoadError>Couldn&apos;t load lessons.</LoadError>}

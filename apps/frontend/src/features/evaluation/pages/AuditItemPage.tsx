@@ -2,19 +2,8 @@ import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { assertNever } from "@/shared/lib/assertNever";
 import { Link, useRouter } from "@/shared/router";
 
-import {
-  ExcerptCard,
-  ObjectiveCard,
-  ScoreCard,
-  SourceCard,
-} from "../components/AuditItemPanels";
-import {
-  AuditLayout,
-  BackBar,
-  BackLink,
-  GroupStack,
-  SideBySide,
-} from "../components/AuditParts";
+import { ExcerptCard, ObjectiveCard, ScoreCard, SourceCard } from "../components/AuditItemPanels";
+import { AuditLayout, BackBar, BackLink, GroupStack, SideBySide } from "../components/AuditParts";
 import { AuditRatingForm } from "../components/AuditRatingForm";
 import { Notice } from "../components/Notice";
 import { useAuditItem, useAuditQueue, useSaveAuditRating } from "../hooks/useEvaluation";
@@ -25,7 +14,7 @@ import { SourceAuditItemDetail, SourceAuditRatingSaveRequest } from "../types";
 const QUEUE_HREF = "/research/rater/audit";
 
 type ItemView =
-  | { detail: SourceAuditItemDetail; kind: "ready"; }
+  | { detail: SourceAuditItemDetail; kind: "ready" }
   | { kind: "loading" }
   | { kind: "restoring" }
   | { kind: "signed-out" };
@@ -36,9 +25,15 @@ function itemView(
   detail: SourceAuditItemDetail | undefined,
   isLoading: boolean,
 ): ItemView {
-  if (!isHydrated) return { kind: "restoring" };
-  if (!signedIn) return { kind: "signed-out" };
-  if (isLoading || !detail) return { kind: "loading" };
+  if (!isHydrated) {
+    return { kind: "restoring" };
+  }
+  if (!signedIn) {
+    return { kind: "signed-out" };
+  }
+  if (isLoading || !detail) {
+    return { kind: "loading" };
+  }
   return { kind: "ready", detail };
 }
 
@@ -72,7 +67,11 @@ function ItemBody({
     case "signed-out":
       return (
         <Notice>
-          Open the <Link className="underline" href={QUEUE_HREF}>audit queue</Link> to sign in first.
+          Open the{" "}
+          <Link className="underline" href={QUEUE_HREF}>
+            audit queue
+          </Link>{" "}
+          to sign in first.
         </Notice>
       );
     default:
@@ -89,9 +88,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
   const saveMutation = useSaveAuditRating(auditItemId, session?.rater_id);
   const view = itemView(isHydrated, session !== null, itemQuery.data, itemQuery.isLoading);
 
-  const nextItem = (queueQuery.data ?? []).find(
-    (item) => item.audit_item_id !== auditItemId && !item.rated,
-  );
+  const nextItem = (queueQuery.data ?? []).find((item) => item.audit_item_id !== auditItemId && !item.rated);
   const goToNext = () => {
     router.push(nextItem ? `${QUEUE_HREF}/${nextItem.audit_item_id}` : QUEUE_HREF);
   };

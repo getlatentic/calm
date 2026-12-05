@@ -10,17 +10,14 @@ const CHECK_LABELS: Record<string, string> = {
   no_added_objectives: "No objective added to the class note",
   practice_is_checkable: "Every section has practice, each with an answer",
   explanation_present: "Every section explains the idea in full",
-  adaptation_limits:
-    "The class note's drawings kept, and only what may adapt changed",
-  misconception_repair:
-    "A misconception repaired where the learner's state names one",
+  adaptation_limits: "The class note's drawings kept, and only what may adapt changed",
+  misconception_repair: "A misconception repaired where the learner's state names one",
   note_substance: "Every step's note holds enough to teach from",
   no_second_thoughts: "No second thought left in the text",
   size_rule_correct: "No false rule about which number is larger",
   rounding_correct: "Every rounding in the text is right",
   distinct_questions: "No step repeats another step's question",
-  rounding_taught:
-    "Rounding the class is asked for is shown and practised first",
+  rounding_taught: "Rounding the class is asked for is shown and practised first",
   question_shape:
     "Each question has one correct option, distinct options, its numbers in the stem and a misconception code for each wrong option",
   distinct_stems: "No two questions of an objective share a stem",
@@ -41,10 +38,7 @@ export function checkLabel(check: string): string {
  * plugin's spec is stored under the plugin, and the type's when the pipeline wrote it.
  */
 export function specRevisionOf(item: ContentItem): number | undefined {
-  return (
-    item.provenance.generator?.spec_revision ??
-    item.provenance.specification?.revision
-  );
+  return item.provenance.generator?.spec_revision ?? item.provenance.specification?.revision;
 }
 
 export type SectionCitations = {
@@ -62,11 +56,7 @@ export function sectionCitations(item: ContentItem): SectionCitations[] {
   const steps = (item.content as { steps?: StoredStep[] }).steps ?? [];
   return steps.map((step, index) => ({
     title: nonEmpty(step.title?.trim()) ?? `Section ${index + 1}`,
-    refs: [
-      ...new Set(
-        (step.blocks ?? []).flatMap((block) => block.source_refs ?? []),
-      ),
-    ],
+    refs: [...new Set((step.blocks ?? []).flatMap((block) => block.source_refs ?? []))],
   }));
 }
 

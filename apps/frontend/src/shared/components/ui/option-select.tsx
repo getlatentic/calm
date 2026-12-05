@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
-export type Option = { disabled?: boolean; label: ReactNode; value: string; };
+export type Option = { disabled?: boolean; label: ReactNode; value: string };
 
 type SelectChoice = {
   disabled?: boolean;
@@ -40,7 +40,9 @@ export function OptionSelect({
 }: OptionSelectProps) {
   const chosen = value ?? null;
   const pick = (next: unknown) => {
-    if (typeof next === "string") onValueChange(next);
+    if (typeof next === "string") {
+      onValueChange(next);
+    }
   };
   return (
     <Select

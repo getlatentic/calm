@@ -10,7 +10,7 @@ import { BlockSection, CardRow, RowDetail, RowText, RowTitle, ScoreLine, SmallMu
 import { ResultObjectives } from "./ResultObjectives";
 
 /** The learner's score, band and objectives on one lesson. */
-export function LearnerResultBlock({ test, objectives }: { objectives: LearnerObjectiveResult[]; test: LearnerTest; }) {
+export function LearnerResultBlock({ test, objectives }: { objectives: LearnerObjectiveResult[]; test: LearnerTest }) {
   const score = `Scored ${scoreText(test.correct, test.out_of)}`;
   const band = BAND_LABEL[test.band];
   const hasObjectives = objectives.length > 0;

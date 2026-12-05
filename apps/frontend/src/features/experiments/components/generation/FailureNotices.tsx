@@ -10,11 +10,8 @@ export function PartialFailureNotice({ failedConditions }: { failedConditions: s
   const pronoun = failedConditions.length === 1 ? "it" : "them";
   return (
     <p className="border border-destructive/30 bg-destructive/40 px-3 py-2 text-sm text-foreground">
-      <span className="font-semibold text-destructive">
-        {names} failed to generate
-      </span>{" "}
-      — retry {pronoun} in the conditions table below. The
-      other conditions succeeded and are frozen, so the whole set is not re-run.
+      <span className="font-semibold text-destructive">{names} failed to generate</span> — retry {pronoun} in the
+      conditions table below. The other conditions succeeded and are frozen, so the whole set is not re-run.
     </p>
   );
 }
@@ -26,11 +23,7 @@ type FailedNoticeProps = {
   onGenerate: () => void;
 };
 
-function FailedRecovery({
-  hypothesis,
-  isGenerating,
-  onGenerate,
-}: Omit<FailedNoticeProps, "message">) {
+function FailedRecovery({ hypothesis, isGenerating, onGenerate }: Omit<FailedNoticeProps, "message">) {
   if (teacherOwns(hypothesis)) {
     return (
       <p className="text-xs text-muted-foreground">

@@ -28,10 +28,7 @@ export default function InvestigationResultsPage({ investigationId }: { investig
       {hasStudyRatings && <StudyWideResults investigationId={investigationId} />}
       {showRollup && (
         <Section title="Ratings made in the app">
-          <InvestigationResultsRollup
-            isLoading={resultsQuery.isLoading}
-            rollup={resultsQuery.data}
-          />
+          <InvestigationResultsRollup isLoading={resultsQuery.isLoading} rollup={resultsQuery.data} />
         </Section>
       )}
     </>

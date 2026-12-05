@@ -45,7 +45,10 @@ beforeEach(() => {
     term: "Term 1",
     year: "2026",
     weeks: [
-      week(1, "Fractions", [["d-halves", "Halves"], ["d-thirds", "Thirds"]]),
+      week(1, "Fractions", [
+        ["d-halves", "Halves"],
+        ["d-thirds", "Thirds"],
+      ]),
       week(2, "Decimals", [["d-tenths", "Tenths"]]),
     ],
   };
@@ -110,7 +113,7 @@ it("edits a lesson from its row or its pencil, and deletes it only once confirme
       onEditDay={edit}
       onEditWeek={noop}
       onSessionSelect={noop}
-    />
+    />,
   );
   const [halves] = screen.getAllByTestId("session-item");
 
@@ -130,15 +133,7 @@ it("edits a lesson from its row or its pencil, and deletes it only once confirme
 it("adds a session to a week and edits a week without toggling it", () => {
   const add = vi.fn();
   const editWeek = vi.fn();
-  render(
-    <SyllabusBrowser
-      isEditable
-      onAddDay={add}
-      onEditDay={noop}
-      onEditWeek={editWeek}
-      onSessionSelect={noop}
-    />
-  );
+  render(<SyllabusBrowser isEditable onAddDay={add} onEditDay={noop} onEditWeek={editWeek} onSessionSelect={noop} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Add Session to Week 1" }));
   fireEvent.click(screen.getAllByTestId("week-edit-btn")[0]);

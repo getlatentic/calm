@@ -14,13 +14,19 @@ export const READABLE_DOCUMENTS = ".txt,.md,.docx,.pdf";
  */
 export function importPlanFromDocument(
   sessionId: string,
-  document: { file?: File; text?: string; },
+  document: { file?: File; text?: string },
   experimentId?: string,
 ): Promise<JobAccepted> {
   const form = new FormData();
   form.append("session_id", sessionId);
-  if (document.text) form.append("text", document.text);
-  if (document.file) form.append("file", document.file);
-  if (experimentId) form.append("experiment_id", experimentId);
+  if (document.text) {
+    form.append("text", document.text);
+  }
+  if (document.file) {
+    form.append("file", document.file);
+  }
+  if (experimentId) {
+    form.append("experiment_id", experimentId);
+  }
   return postForm<JobAccepted>("/plan-imports", form);
 }

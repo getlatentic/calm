@@ -7,26 +7,19 @@ import { Muted, RecordCard, SetupList, SetupPanel, SetupStep } from "./SetupPart
 type SchoolWorkspacesTabProps = {
   catalog?: SchoolSetupCatalog;
   isLoading: boolean;
-  onCreate: (
-    values: {
-      academic_year: string;
-      class_name: string;
-      grade_level_name: string;
-      subject_code: string;
-      teacher_id: string;
-      term: string;
-    }
-  ) => Promise<void>;
+  onCreate: (values: {
+    academic_year: string;
+    class_name: string;
+    grade_level_name: string;
+    subject_code: string;
+    teacher_id: string;
+    term: string;
+  }) => Promise<void>;
   workspaces: SchoolSetupWorkspace[];
 };
 
 /** Renders the workspace management tab for a selected school. */
-export function SchoolWorkspacesTab({
-  catalog,
-  isLoading,
-  workspaces,
-  onCreate,
-}: SchoolWorkspacesTabProps) {
+export function SchoolWorkspacesTab({ catalog, isLoading, workspaces, onCreate }: SchoolWorkspacesTabProps) {
   const hasNoWorkspaces = workspaces.length === 0;
   return (
     <SetupPanel

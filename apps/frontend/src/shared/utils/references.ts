@@ -7,9 +7,13 @@ const RECORD_ID = /^[a-z]{2,}\d+-[\w-]+$/i;
 function splitTrailingBracket(text: string): null | { head: string; inner: string } {
   const trimmed = text.trimEnd();
   const open = trimmed.lastIndexOf("(");
-  if (open === -1 || !trimmed.endsWith(")")) return null;
+  if (open === -1 || !trimmed.endsWith(")")) {
+    return null;
+  }
   const inner = trimmed.slice(open + 1, -1);
-  if (inner.includes(")")) return null;
+  if (inner.includes(")")) {
+    return null;
+  }
   return { head: trimmed.slice(0, open).trimEnd(), inner };
 }
 
@@ -17,7 +21,9 @@ function parseLeadingId(ref: string): null | ParsedReference {
   const colon = ref.indexOf(":");
   const recordId = ref.slice(0, colon);
   const rest = ref.slice(colon + 1);
-  if (colon === -1 || !RECORD_ID.test(recordId) || rest === rest.trimStart()) return null;
+  if (colon === -1 || !RECORD_ID.test(recordId) || rest === rest.trimStart()) {
+    return null;
+  }
   const label = splitTrailingBracket(rest)?.head ?? rest;
   return { label: label.trim(), recordId };
 }
@@ -30,16 +36,20 @@ function parseLeadingId(ref: string): null | ParsedReference {
  */
 export function parseReference(ref: string): ParsedReference {
   const leading = parseLeadingId(ref);
-  if (leading) return leading;
+  if (leading) {
+    return leading;
+  }
   const bracket = splitTrailingBracket(ref);
-  if (bracket && bracket.inner.length > 0) return { label: bracket.head.trim(), recordId: bracket.inner.trim() };
+  if (bracket && bracket.inner.length > 0) {
+    return { label: bracket.head.trim(), recordId: bracket.inner.trim() };
+  }
   return { label: ref.trim(), recordId: null };
 }
 
 /** A chapter and the individual source records cited from it. */
 export type ReferenceGroup = {
   label: string;
-  records: { raw: string; recordId: string; }[];
+  records: { raw: string; recordId: string }[];
 };
 
 /**

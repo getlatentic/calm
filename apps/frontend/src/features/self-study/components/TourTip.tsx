@@ -19,7 +19,7 @@ type Props = {
   content: TipContent;
   onDone: () => void;
   target: RefObject<HTMLElement | null>;
-}
+};
 
 /**
  * One step of the guided tour: everything but the target is dimmed, and a short tip sits beside it.
@@ -29,7 +29,9 @@ export function TourTip({ target, content, onDone }: Props) {
   const { title, body, count, place } = content;
   const box = useTargetBox(target);
 
-  if (box === null) return null;
+  if (box === null) {
+    return null;
+  }
   const position = tipPlacement(box, place, { width: window.innerWidth, height: window.innerHeight });
 
   return (

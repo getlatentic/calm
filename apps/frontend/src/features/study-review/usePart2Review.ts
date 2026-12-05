@@ -33,7 +33,7 @@ export type Part2View =
   | { kind: "loading" };
 
 /** Which lesson, learner and pair of notes a Part 2 review is of. */
-export type Part2Ids = { learnerId: string; p0Id: string; p1Id: string; planVersionId: string; };
+export type Part2Ids = { learnerId: string; p0Id: string; p1Id: string; planVersionId: string };
 
 /**
  * What a Part 2 review shows: loading, failed, or the lesson's objectives split into those the
@@ -52,7 +52,9 @@ export function usePart2Review(
   const instrument = useStudyInstrument();
 
   const loading = [plan, classwork, p0, p1, ratings, instrument].some((query) => query.isLoading);
-  if (loading || note.isLoading) return { kind: "loading" };
+  if (loading || note.isLoading) {
+    return { kind: "loading" };
+  }
   if (!plan.data || !classwork.data || !p0.data || !p1.data || !ratings.data || !instrument.data) {
     return { kind: "failed" };
   }

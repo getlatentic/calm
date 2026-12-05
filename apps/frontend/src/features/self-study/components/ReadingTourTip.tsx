@@ -31,7 +31,9 @@ export function ReadingTourTip({
   panel: RefObject<HTMLElement | null>;
   tip: null | TourStep;
 }) {
-  if (tip === null) return null;
+  if (tip === null) {
+    return null;
+  }
   const targets: Record<TourStep, RefObject<HTMLElement | null>> = { panel, checkin: launcher };
   return <TourTip content={TIPS[tip]} target={targets[tip]} onDone={() => onDone(tip)} />;
 }

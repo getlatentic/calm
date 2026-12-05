@@ -53,7 +53,9 @@ export function TeacherCrumbs() {
   const { currentWorkspace } = useTeachingWorkspace();
   const { lessonPeriodId } = useLessonScope();
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
-  if (!currentWorkspace) return null;
+  if (!currentWorkspace) {
+    return null;
+  }
 
   const lesson = lessonPeriodId ? lessonOf(scheme.data, lessonPeriodId) : null;
   const crumbs = resolveCrumbs(currentWorkspace, lesson);

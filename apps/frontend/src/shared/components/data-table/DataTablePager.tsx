@@ -20,7 +20,10 @@ export function DataTablePager({
   const previousPage = page - 1;
   const nextPage = page + 1;
   return (
-    <nav aria-label="Pages" className="mt-auto flex shrink-0 items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
+    <nav
+      aria-label="Pages"
+      className="mt-auto flex shrink-0 items-center justify-between gap-3 pt-3 text-sm text-muted-foreground"
+    >
       <span className="whitespace-nowrap">
         {first}–{last} of {total}
       </span>

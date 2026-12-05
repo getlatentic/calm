@@ -22,7 +22,9 @@ export function useWalkthroughExample(investigationId: string) {
   const learner = pickLearner(record.learners, state.learner);
   const draw = pickDraw(record.draws, state.draw);
 
-  if (!investigation || !lesson) return { kind: "loading" as const };
+  if (!investigation || !lesson) {
+    return { kind: "loading" as const };
+  }
   return {
     kind: "ready" as const,
     investigation,

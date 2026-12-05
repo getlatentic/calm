@@ -1,6 +1,15 @@
 import { type ReactNode, useId } from "react";
 
-import { EmptyNeeds, NeedsActions, NeedsHeading, NeedsLayout, PanelLayout, PanelTab, TabBar, TabPanel } from "./PanelParts";
+import {
+  EmptyNeeds,
+  NeedsActions,
+  NeedsHeading,
+  NeedsLayout,
+  PanelLayout,
+  PanelTab,
+  TabBar,
+  TabPanel,
+} from "./PanelParts";
 import { panelTabs } from "./panelTabs";
 import { OPEN_AGENT_EVENT, type PanelTabName, useRightPanelTab } from "./useRightPanelTab";
 
@@ -16,13 +25,7 @@ export type NeedsItem = {
   title: string;
 };
 
-function NeedsCard({
-  item,
-  openAgent,
-}: {
-  item: NeedsItem;
-  openAgent: () => void;
-}) {
+function NeedsCard({ item, openAgent }: { item: NeedsItem; openAgent: () => void }) {
   const hasActions = Boolean(item.actions);
   const actions = typeof item.actions === "function" ? item.actions({ openAgent }) : item.actions;
   return (
@@ -35,11 +38,29 @@ function NeedsCard({
 }
 
 function NeedsList({ needs, openAgent }: { needs: NeedsItem[]; openAgent: () => void }) {
-  if (needs.length === 0) return <EmptyNeeds>Nothing is waiting for you here.</EmptyNeeds>;
-  return <>{needs.map((item) => <NeedsCard key={item.id} item={item} openAgent={openAgent} />)}</>;
+  if (needs.length === 0) {
+    return <EmptyNeeds>Nothing is waiting for you here.</EmptyNeeds>;
+  }
+  return (
+    <>
+      {needs.map((item) => (
+        <NeedsCard key={item.id} item={item} openAgent={openAgent} />
+      ))}
+    </>
+  );
 }
 
-function TabContent({ name, agent, needs, openAgent }: { agent: ReactNode; name: PanelTabName; needs: NeedsItem[]; openAgent: () => void }) {
+function TabContent({
+  name,
+  agent,
+  needs,
+  openAgent,
+}: {
+  agent: ReactNode;
+  name: PanelTabName;
+  needs: NeedsItem[];
+  openAgent: () => void;
+}) {
   return name === "agent" ? agent : <NeedsList needs={needs} openAgent={openAgent} />;
 }
 
@@ -66,7 +87,13 @@ export function RightPanel({
     <PanelLayout>
       <TabBar>
         {tabs.map((item) => (
-          <PanelTab key={item.name} controls={item.panelId} id={item.tabId} selected={item.selected} onSelect={() => setTab(item.name)}>
+          <PanelTab
+            key={item.name}
+            controls={item.panelId}
+            id={item.tabId}
+            selected={item.selected}
+            onSelect={() => setTab(item.name)}
+          >
             {item.label}
           </PanelTab>
         ))}

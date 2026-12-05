@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 
 export function EmptyTest({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">{children}</p>
+    <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+      {children}
+    </p>
   );
 }
 
@@ -15,7 +17,11 @@ export function ObjectivePage({ children }: { children: ReactNode }) {
 }
 
 export function ObjectiveHeading({ children }: { children: ReactNode }) {
-  return <p className="sticky top-0 z-10 -mx-4 border-b border-border bg-white px-4 py-3 text-xs font-semibold text-primary">{children}</p>;
+  return (
+    <p className="sticky top-0 z-10 -mx-4 border-b border-border bg-white px-4 py-3 text-xs font-semibold text-primary">
+      {children}
+    </p>
+  );
 }
 
 export function ItemDivider({ children }: { children: ReactNode }) {
@@ -50,13 +56,9 @@ export function OptionList({ children }: { children: ReactNode }) {
   return <ul className="mt-3 space-y-1">{children}</ul>;
 }
 
-export function OptionRow({ correct, children }: { children: ReactNode; correct: boolean; }) {
+export function OptionRow({ correct, children }: { children: ReactNode; correct: boolean }) {
   const tone = correct ? "bg-success/10 text-success" : "text-foreground";
-  return (
-    <li className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${tone}`}>
-      {children}
-    </li>
-  );
+  return <li className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${tone}`}>{children}</li>;
 }
 
 export function OptionKey({ children }: { children: ReactNode }) {

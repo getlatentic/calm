@@ -49,7 +49,9 @@ export function MathField({
 }) {
   const { ref, ready } = useMathField({ initialLatex, onChange, focusOnMount });
 
-  if (!ready) return <MathFieldPlaceholder inline={inline} />;
+  if (!ready) {
+    return <MathFieldPlaceholder inline={inline} />;
+  }
   return createElement("math-field", {
     ref,
     className: inline ? "lp-inline-math" : undefined,

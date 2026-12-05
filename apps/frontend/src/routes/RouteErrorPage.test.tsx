@@ -31,10 +31,7 @@ function loadEntryScript(name: string) {
 }
 
 function publishIndex(entry: string) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue(new Response(`<script src="/assets/${entry}"></script>`)),
-  );
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(`<script src="/assets/${entry}"></script>`)));
 }
 
 beforeEach(() => {
@@ -58,16 +55,12 @@ it("shows a plain message, the technical error under Details, and a lesson link"
   expect(screen.getByText("boom").matches("[hidden], [hidden] *")).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Details" }));
   expect(screen.getByText("boom").matches("[hidden], [hidden] *")).toBe(false);
-  expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe(
-    "/app/content/C-1",
-  );
+  expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe("/app/content/C-1");
 });
 
 it("links to the workspace when the failing page is not a lesson", () => {
   renderCrash(new Error("boom"), "/somewhere-else");
-  expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe(
-    "/app",
-  );
+  expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe("/app");
 });
 
 it("reloads the page when Reload is pressed", () => {

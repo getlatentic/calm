@@ -37,8 +37,7 @@ export const useInvestigationPage = () =>
   usePagedQuery({ queryKey: ["investigations", "page"], filters: [], fetchPage: (page) => listInvestigations(page) });
 
 /** Whether the study from the published datasets is imported on this server. */
-export const usePublishedStudy = () =>
-  useQuery({ queryKey: ["publishedStudy"], queryFn: () => getPublishedStudy() });
+export const usePublishedStudy = () => useQuery({ queryKey: ["publishedStudy"], queryFn: () => getPublishedStudy() });
 
 /** Fetches one investigation with its member experiments. */
 export const useInvestigation = (investigationId: null | string) =>

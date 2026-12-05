@@ -41,13 +41,18 @@ it("writes a score, or says the test was taken without one", () => {
 
 describe("revisionNoteView", () => {
   it("offers a review only when the note exists", () => {
-    expect(revisionNoteView({ revision_note: "to_review", revision_note_id: "n1" })).toEqual({ kind: "to_review", noteId: "n1" });
+    expect(revisionNoteView({ revision_note: "to_review", revision_note_id: "n1" })).toEqual({
+      kind: "to_review",
+      noteId: "n1",
+    });
     expect(revisionNoteView({ revision_note: "to_review", revision_note_id: null })).toEqual({ kind: "none" });
   });
 
   it("names the other states", () => {
     expect(revisionNoteView({ revision_note: "approved", revision_note_id: "n1" })).toEqual({ kind: "approved" });
-    expect(revisionNoteView({ revision_note: "waiting_for_test", revision_note_id: null })).toEqual({ kind: "waiting_for_test" });
+    expect(revisionNoteView({ revision_note: "waiting_for_test", revision_note_id: null })).toEqual({
+      kind: "waiting_for_test",
+    });
     expect(revisionNoteView({ revision_note: "not_made", revision_note_id: null })).toEqual({ kind: "none" });
   });
 });

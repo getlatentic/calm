@@ -4,15 +4,7 @@ import type { ReactNode } from "react";
  * A titled block of a page: a quiet heading, an optional muted aside on the right, and its
  * content. Sections are set apart by space, not boxes.
  */
-export function Section({
-  title,
-  aside,
-  children,
-}: {
-  aside?: ReactNode;
-  children: ReactNode;
-  title: ReactNode;
-}) {
+export function Section({ title, aside, children }: { aside?: ReactNode; children: ReactNode; title: ReactNode }) {
   const hasAside = Boolean(aside);
   return (
     <section className="space-y-3">

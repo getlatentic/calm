@@ -13,5 +13,5 @@ export function NoteSectionLayout({ children }: { children: ReactNode }) {
 }
 
 export function NoteLabel({ children }: { children: ReactNode }) {
-  return <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{children}</p>;
+  return <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">{children}</p>;
 }

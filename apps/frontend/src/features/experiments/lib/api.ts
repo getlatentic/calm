@@ -7,7 +7,34 @@ import { approveContent, findContent } from "@/features/content/api/content";
 import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
 import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
-import { buildExperimentQuery, DiagnosticQuestions, EvaluationPacket, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFilters, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults } from "./experiments";
+import {
+  buildExperimentQuery,
+  DiagnosticQuestions,
+  EvaluationPacket,
+  ExperimentConditionRun,
+  ExperimentCreateRequest,
+  ExperimentDetail,
+  ExperimentExecution,
+  ExperimentExecutionCreateRequest,
+  ExperimentFilters,
+  ExperimentFocalCase,
+  ExperimentFocalLearnerOption,
+  ExperimentLessonOption,
+  ExperimentPacketExportResponse,
+  ExperimentRatingsSummary,
+  ExperimentStatistics,
+  ExperimentStory,
+  ExperimentSummary,
+  ExperimentWorkspaceOption,
+  InvestigationCreateRequest,
+  InvestigationDetail,
+  InvestigationResultsRollup,
+  InvestigationSummary,
+  PublishedStudy,
+  RatingImportResult,
+  RatingImportRow,
+  ResearchDefaults,
+} from "./experiments";
 
 type ExperimentConditionRunPayload = {
   artefact_build_job_id?: null | string;
@@ -40,10 +67,7 @@ type EvaluationPacketPayload = {
   status: string;
 };
 
-type ExperimentExecutionPayload = Omit<
-  ExperimentExecution,
-  "condition_runs" | "focal_cases" | "packets"
-> & {
+type ExperimentExecutionPayload = Omit<ExperimentExecution, "condition_runs" | "focal_cases" | "packets"> & {
   condition_runs?: ExperimentConditionRunPayload[];
   focal_cases?: ExperimentFocalCasePayload[];
   packets?: EvaluationPacketPayload[];
@@ -69,10 +93,7 @@ type ExperimentPacketExportPayload = {
   packets?: EvaluationPacketPayload[];
 };
 
-const normalizeConditionRun = (
-  executionId: string,
-  run: ExperimentConditionRunPayload
-): ExperimentConditionRun => ({
+const normalizeConditionRun = (executionId: string, run: ExperimentConditionRunPayload): ExperimentConditionRun => ({
   condition_run_id: run.experiment_condition_run_id,
   execution_id: executionId,
   condition_code: run.condition_code,
@@ -86,10 +107,7 @@ const normalizeConditionRun = (
   error_message: run.error_message ?? null,
 });
 
-const normalizeFocalCase = (
-  executionId: string,
-  focalCase: ExperimentFocalCasePayload
-): ExperimentFocalCase => ({
+const normalizeFocalCase = (executionId: string, focalCase: ExperimentFocalCasePayload): ExperimentFocalCase => ({
   focal_case_id: focalCase.experiment_focal_case_id,
   execution_id: executionId,
   learner_id: focalCase.learner_id,
@@ -98,10 +116,7 @@ const normalizeFocalCase = (
   selection_metadata: focalCase.selection_metadata ?? null,
 });
 
-const normalizePacket = (
-  executionId: string,
-  packet: EvaluationPacketPayload
-): EvaluationPacket => ({
+const normalizePacket = (executionId: string, packet: EvaluationPacketPayload): EvaluationPacket => ({
   packet_id: packet.evaluation_packet_id,
   packet_code: packet.packet_code,
   execution_id: executionId,
@@ -114,19 +129,11 @@ const normalizePacket = (
   artefact_ids: null,
 });
 
-const normalizeExecution = (
-  execution: ExperimentExecutionPayload
-): ExperimentExecution => ({
+const normalizeExecution = (execution: ExperimentExecutionPayload): ExperimentExecution => ({
   ...execution,
-  condition_runs: (execution.condition_runs ?? []).map((run) =>
-    normalizeConditionRun(execution.execution_id, run)
-  ),
-  focal_cases: (execution.focal_cases ?? []).map((focalCase) =>
-    normalizeFocalCase(execution.execution_id, focalCase)
-  ),
-  packets: (execution.packets ?? []).map((packet) =>
-    normalizePacket(execution.execution_id, packet)
-  ),
+  condition_runs: (execution.condition_runs ?? []).map((run) => normalizeConditionRun(execution.execution_id, run)),
+  focal_cases: (execution.focal_cases ?? []).map((focalCase) => normalizeFocalCase(execution.execution_id, focalCase)),
+  packets: (execution.packets ?? []).map((packet) => normalizePacket(execution.execution_id, packet)),
 });
 
 /** One page of the experiments matching the filters, newest first. */
@@ -163,15 +170,10 @@ export const authorExperimentPlan = async (experimentId: string) =>
  * Freeze the experiment's plan (the teacher's acceptance) — triggers generation.
  *  ``acceptedVersionId`` re-binds to a revised head version from the feedback loop.
  */
-export const freezeExperimentPlan = async (
-  experimentId: string,
-  acceptedVersionId?: null | string
-) =>
+export const freezeExperimentPlan = async (experimentId: string, acceptedVersionId?: null | string) =>
   apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan/freeze`, {
     method: "POST",
-    body: JSON.stringify(
-      acceptedVersionId ? { accepted_version_id: acceptedVersionId } : {}
-    ),
+    body: JSON.stringify(acceptedVersionId ? { accepted_version_id: acceptedVersionId } : {}),
   });
 
 /** Fetches a single experiment detail payload. */
@@ -198,30 +200,23 @@ export const getExperimentSummary = async (experimentId: string) =>
   apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/summary`);
 
 /** Launches an experiment execution. */
-export const launchExperimentExecution = async (
-  experimentId: string,
-  payload: ExperimentExecutionCreateRequest
-) =>
+export const launchExperimentExecution = async (experimentId: string, payload: ExperimentExecutionCreateRequest) =>
   apiFetch<ExperimentExecution>(`/experiments/${experimentId}/executions`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
 
 /** Exports evaluation packets for an execution. */
-export const exportExperimentPackets = async (
-  executionId: string
-): Promise<ExperimentPacketExportResponse> => {
+export const exportExperimentPackets = async (executionId: string): Promise<ExperimentPacketExportResponse> => {
   const response = await apiFetch<ExperimentPacketExportPayload>(
     `/experiments/executions/${executionId}/packets/export`,
-    { method: "POST" }
+    { method: "POST" },
   );
   return {
     execution_id: response.execution_id,
     hypothesis: response.hypothesis,
     packet_count: response.packet_count,
-    packets: (response.packets ?? []).map((packet) =>
-      normalizePacket(response.execution_id, packet)
-    ),
+    packets: (response.packets ?? []).map((packet) => normalizePacket(response.execution_id, packet)),
   };
 };
 
@@ -229,28 +224,18 @@ const schoolQuery = (schoolId?: string): string => (schoolId ? `?school_id=${sch
 
 /** Lists researcher-facing workspace options. */
 export const listExperimentWorkspaces = async (schoolId?: string) =>
-  apiFetch<ExperimentWorkspaceOption[]>(
-    `/experiments/workspaces${schoolQuery(schoolId)}`
-  );
+  apiFetch<ExperimentWorkspaceOption[]>(`/experiments/workspaces${schoolQuery(schoolId)}`);
 
 /** Lists lessons available inside a selected workspace. */
 export const listExperimentWorkspaceLessons = async (workspaceId: string) =>
-  apiFetch<ExperimentLessonOption[]>(
-    `/experiments/workspaces/${workspaceId}/lessons`
-  );
+  apiFetch<ExperimentLessonOption[]>(`/experiments/workspaces/${workspaceId}/lessons`);
 
 /** Persists focal learners for H2 generation. */
-export const updateExperimentFocalLearners = async (
-  experimentId: string,
-  learnerIds: string[]
-) =>
-  apiFetch<ExperimentFocalLearnerSelectionPayload>(
-    `/experiments/${experimentId}/focal-learners`,
-    {
-      method: "PUT",
-      body: JSON.stringify({ learner_ids: learnerIds }),
-    }
-  );
+export const updateExperimentFocalLearners = async (experimentId: string, learnerIds: string[]) =>
+  apiFetch<ExperimentFocalLearnerSelectionPayload>(`/experiments/${experimentId}/focal-learners`, {
+    method: "PUT",
+    body: JSON.stringify({ learner_ids: learnerIds }),
+  });
 
 /** Ends a study (research-manager action); returns the updated experiment. */
 export const endExperiment = async (experimentId: string, endedBy = "researcher") =>
@@ -268,35 +253,25 @@ export const setExperimentSandbox = async (experimentId: string, isSandbox: bool
 
 /** Retries one FAILED H1 condition (research-admin) — regenerates just that pack. */
 export const retryExperimentCondition = async (experimentId: string, conditionCode: string) =>
-  apiFetch<ExperimentExecution>(
-    `/experiments/${experimentId}/conditions/${encodeURIComponent(conditionCode)}/retry`,
-    { method: "POST" }
-  );
+  apiFetch<ExperimentExecution>(`/experiments/${experimentId}/conditions/${encodeURIComponent(conditionCode)}/retry`, {
+    method: "POST",
+  });
 
 /** Fetches rater-rating progress for a study (results dashboard). */
 export const getExperimentRatings = async (experimentId: string) =>
-  apiFetch<ExperimentRatingsSummary>(
-    `/evaluation/experiments/${experimentId}/ratings`
-  );
+  apiFetch<ExperimentRatingsSummary>(`/evaluation/experiments/${experimentId}/ratings`);
 
 /** Fetches H1/H2 hypothesis tests + inter-rater reliability for a study. */
 export const getExperimentStatistics = async (experimentId: string) =>
-  apiFetch<ExperimentStatistics>(
-    `/evaluation/experiments/${experimentId}/statistics`
-  );
+  apiFetch<ExperimentStatistics>(`/evaluation/experiments/${experimentId}/statistics`);
 
 /** Fetches the 7-phase / 18-row workflow snapshot (the Overview read model). */
 export const getExperimentWorkflow = async (experimentId: string) =>
-  apiFetch<import("./workflow").WorkflowSnapshot>(
-    `/experiments/${experimentId}/workflow`
-  );
+  apiFetch<import("./workflow").WorkflowSnapshot>(`/experiments/${experimentId}/workflow`);
 
 /** Queues N synthetic LLM students to answer the lesson's diagnostic (seeds H2). */
 export const triggerSyntheticStudents = async (experimentId: string, n: number) =>
-  apiFetch<{ n: number; status: string; }>(
-    `/experiments/${experimentId}/synthetic-students?n=${n}`,
-    { method: "POST" }
-  );
+  apiFetch<{ n: number; status: string }>(`/experiments/${experimentId}/synthetic-students?n=${n}`, { method: "POST" });
 
 /** Queues synthetic expert-teacher raters to score every packet of the experiment. */
 export const triggerSyntheticRate = async (experimentId: string) =>
@@ -305,8 +280,7 @@ export const triggerSyntheticRate = async (experimentId: string) =>
   });
 
 /** The configured default lesson context for the synthetic harness (a 3rd-term subtopic). */
-export const getResearchDefaults = async () =>
-  apiFetch<ResearchDefaults>("/experiments/research-defaults");
+export const getResearchDefaults = async () => apiFetch<ResearchDefaults>("/experiments/research-defaults");
 
 /** Queues the synthetic teacher to review/approve every pending pack (clears the C4 gate). */
 export const triggerSyntheticTeacher = async (experimentId: string) =>
@@ -338,8 +312,7 @@ export const listInvestigations = async (page: number, pageSize = PAGE_SIZE) =>
   apiFetch<Page<InvestigationSummary>>(`/experiments/investigations?page=${page}&page_size=${pageSize}`);
 
 /** Whether the study from the published datasets is imported on this server. */
-export const getPublishedStudy = async () =>
-  apiFetch<PublishedStudy>("/experiments/investigations/published-study");
+export const getPublishedStudy = async () => apiFetch<PublishedStudy>("/experiments/investigations/published-study");
 
 /** Fetches one investigation with its scope lessons resolved. */
 export const getInvestigation = async (investigationId: string) =>
@@ -354,9 +327,7 @@ export const endInvestigation = async (investigationId: string, endedBy = "resea
 
 /** Rolled-up rater results across an investigation's experiments. */
 export const getInvestigationResults = async (investigationId: string) =>
-  apiFetch<InvestigationResultsRollup>(
-    `/evaluation/investigations/${investigationId}/results`
-  );
+  apiFetch<InvestigationResultsRollup>(`/evaluation/investigations/${investigationId}/results`);
 
 /** Bulk-imports offline rater ratings (research-manager action). */
 export const importRatings = async (rows: RatingImportRow[]) =>
@@ -366,40 +337,29 @@ export const importRatings = async (rows: RatingImportRow[]) =>
   });
 
 /** Fetches a study-pack manifest by artefact id (for the comparison view). */
-export const getReviewPackManifest = async (
-  artefactId: string
-): Promise<ComparePackManifest> => {
+export const getReviewPackManifest = async (artefactId: string): Promise<ComparePackManifest> => {
   const response = await apiFetch<{ manifest: ComparePackManifest }>(
-    `/artefacts/post-class-review-packs/${artefactId}`
+    `/artefacts/post-class-review-packs/${artefactId}`,
   );
   return response.manifest;
 };
 
 /** Fetches one of an experiment's revision notes, by artefact id. */
-export const getExperimentNote = async (
-  experimentId: string,
-  artefactId: string
-): Promise<ComparePackManifest> => {
+export const getExperimentNote = async (experimentId: string, artefactId: string): Promise<ComparePackManifest> => {
   const response = await apiFetch<{ manifest: ComparePackManifest }>(
-    `/experiments/${encodeURIComponent(experimentId)}/notes/${encodeURIComponent(artefactId)}`
+    `/experiments/${encodeURIComponent(experimentId)}/notes/${encodeURIComponent(artefactId)}`,
   );
   return response.manifest;
 };
 
 /** Fetches a lesson's MCQ diagnostic (the questions the student took). */
-export const getDiagnosticQuestions = async (
-  planVersionId: string
-): Promise<DiagnosticQuestions> =>
-  apiFetch<DiagnosticQuestions>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`
-  );
+export const getDiagnosticQuestions = async (planVersionId: string): Promise<DiagnosticQuestions> =>
+  apiFetch<DiagnosticQuestions>(`/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`);
 
 /** Downloads the lesson plan as a WeasyPrint-rendered PDF (researcher export). */
-export const downloadLessonPlanPdf = async (
-  planVersionId: string
-): Promise<{ blob: Blob; filename: string }> => {
+export const downloadLessonPlanPdf = async (planVersionId: string): Promise<{ blob: Blob; filename: string }> => {
   const { blob, response } = await apiFetchBlob(
-    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}/lesson-plan.pdf`
+    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}/lesson-plan.pdf`,
   );
   const disposition = response.headers.get("content-disposition") ?? "";
   const match = /filename="?([^"]+)"?/.exec(disposition);
@@ -407,11 +367,9 @@ export const downloadLessonPlanPdf = async (
 };
 
 /** Downloads one review pack (C0–C4 / P0–P1) as a WeasyPrint-rendered PDF. */
-export const downloadPackPdf = async (
-  artefactId: string
-): Promise<{ blob: Blob; filename: string }> => {
+export const downloadPackPdf = async (artefactId: string): Promise<{ blob: Blob; filename: string }> => {
   const { blob, response } = await apiFetchBlob(
-    `/artefacts/post-class-review-packs/${encodeURIComponent(artefactId)}/pack.pdf`
+    `/artefacts/post-class-review-packs/${encodeURIComponent(artefactId)}/pack.pdf`,
   );
   const disposition = response.headers.get("content-disposition") ?? "";
   const match = /filename="?([^"]+)"?/.exec(disposition);
@@ -419,9 +377,7 @@ export const downloadPackPdf = async (
 };
 
 /** Fetches an experiment's pipeline as an ordered, log-traceable story. */
-export const getExperimentStory = async (
-  experimentId: string
-): Promise<ExperimentStory> =>
+export const getExperimentStory = async (experimentId: string): Promise<ExperimentStory> =>
   apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);
 
 /**
@@ -429,10 +385,7 @@ export const getExperimentStory = async (
  * off the background build). Returns the refreshed experiment view.
  */
 export const createReviewNote = async (experimentId: string): Promise<ExperimentSummary> =>
-  apiFetch<ExperimentSummary>(
-    `/experiments/${encodeURIComponent(experimentId)}/review-note`,
-    { method: "POST" },
-  );
+  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/review-note`, { method: "POST" });
 
 /** Per-lesson assessment state for the lesson-prep queue. */
 export type AssessmentStatus = {
@@ -445,10 +398,10 @@ export type AssessmentStatus = {
  * Per-lesson assessment state (created? sent to students?) — one batched call,
  * so the lesson-prep queue can drive the create + send steps.
  */
-export const listAssessmentStatus = async (
-  planVersionIds: string[],
-): Promise<AssessmentStatus[]> => {
-  if (planVersionIds.length === 0) return [];
+export const listAssessmentStatus = async (planVersionIds: string[]): Promise<AssessmentStatus[]> => {
+  if (planVersionIds.length === 0) {
+    return [];
+  }
   const params = new URLSearchParams(planVersionIds.map((id) => ["plan_version_ids", id]));
   return apiFetch<AssessmentStatus[]>(`/assessments/exit-assessment/status?${params.toString()}`);
 };
@@ -461,7 +414,9 @@ export const listAssessmentStatus = async (
 export const sendAssessment = async (planVersionId: string): Promise<ContentItem> => {
   const contents = await findContent(planVersionId);
   const classTest = contents.find((item) => item.type === "class-test");
-  if (!classTest) throw new Error("This lesson has no class test to send.");
+  if (!classTest) {
+    throw new Error("This lesson has no class test to send.");
+  }
   return approveContent(classTest.id, classTest.version);
 };
 
@@ -479,4 +434,3 @@ export type PendingStudentNote = {
  */
 export const listPendingStudentNotes = async (): Promise<PendingStudentNote[]> =>
   apiFetch<PendingStudentNote[]>("/artefacts/post-class-review-packs/pending");
-

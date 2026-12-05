@@ -6,25 +6,15 @@ import { assertNever } from "@/shared/lib/assertNever";
 import { numbered, scaleGuideView, scaleSummary } from "./instrumentView";
 import { InstrumentCriterion, StudyInstrument } from "./types";
 
-function ScaleSummary({
-  instrument,
-  comparative,
-}: {
-  comparative: boolean;
-  instrument: StudyInstrument;
-}) {
-  return (
-    <p className="text-xs text-muted-foreground">
-      {scaleSummary(instrument, comparative)}
-    </p>
-  );
+function ScaleSummary({ instrument, comparative }: { comparative: boolean; instrument: StudyInstrument }) {
+  return <p className="text-xs text-muted-foreground">{scaleSummary(instrument, comparative)}</p>;
 }
 
 function SmallNote({ children }: { children: ReactNode }) {
   return <p className="text-xs text-muted-foreground">{children}</p>;
 }
 
-function ScaleGuide({ criterion, comparative }: { comparative: boolean; criterion: InstrumentCriterion; }) {
+function ScaleGuide({ criterion, comparative }: { comparative: boolean; criterion: InstrumentCriterion }) {
   const guide = scaleGuideView(criterion, comparative);
   switch (guide.kind) {
     case "better":
@@ -85,12 +75,7 @@ export function InstrumentDetails({
       <CollapsibleContent className="mt-2 space-y-3">
         <ScaleSummary comparative={comparative} instrument={instrument} />
         {numbered(criteria).map(({ item, ordinal }) => (
-          <CriterionBlock
-            key={item.id}
-            comparative={comparative}
-            criterion={item}
-            ordinal={ordinal}
-          />
+          <CriterionBlock key={item.id} comparative={comparative} criterion={item} ordinal={ordinal} />
         ))}
       </CollapsibleContent>
     </Collapsible>

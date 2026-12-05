@@ -38,7 +38,9 @@ export function LearnerAdded({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{learner.full_name} is in {className}</DialogTitle>
+        <DialogTitle>
+          {learner.full_name} is in {className}
+        </DialogTitle>
         <DialogDescription>Give them this card to sign in with.</DialogDescription>
       </DialogHeader>
       <SignInCardView fullName={learner.full_name} password={learner.password} username={learner.username} />
@@ -73,11 +75,22 @@ export function AddLearnerForm({ adding, onCancel }: { adding: Adding; onCancel:
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="learner-first-name">First name</FieldLabel>
-          <Input ref={firstNameRef} required id="learner-first-name" value={adding.firstName} onChange={(event) => adding.setFirstName(event.target.value)} />
+          <Input
+            ref={firstNameRef}
+            required
+            id="learner-first-name"
+            value={adding.firstName}
+            onChange={(event) => adding.setFirstName(event.target.value)}
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="learner-surname">Surname</FieldLabel>
-          <Input required id="learner-surname" value={adding.surname} onChange={(event) => adding.setSurname(event.target.value)} />
+          <Input
+            required
+            id="learner-surname"
+            value={adding.surname}
+            onChange={(event) => adding.setSurname(event.target.value)}
+          />
         </Field>
       </FieldGroup>
       {adding.isError && <AddLearnerFailure error={adding.error} />}

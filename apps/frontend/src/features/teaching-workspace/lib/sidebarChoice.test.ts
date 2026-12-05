@@ -14,9 +14,9 @@ const FACTS: SidebarFacts = {
 const choose = (facts: Partial<SidebarFacts>) => chooseSidebar({ ...FACTS, ...facts });
 
 it("shows nothing while the classes load, whatever else holds", () => {
-  expect(
-    choose({ classesLoading: true, isAdmin: true, lessonPeriodId: "P1", hasClass: false }),
-  ).toEqual({ kind: "empty" });
+  expect(choose({ classesLoading: true, isAdmin: true, lessonPeriodId: "P1", hasClass: false })).toEqual({
+    kind: "empty",
+  });
 });
 
 it("gives a person with no class the admin pages if they are an admin, else nothing", () => {

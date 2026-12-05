@@ -51,7 +51,9 @@ function useOpenWeek(thisWeek: undefined | WeekRow) {
     isOpen: (week: WeekRow) => openWeek === week.id,
     toggle: (week: WeekRow) => setChosenWeek(openWeek === week.id ? null : week.id),
     goToThisWeek: () => {
-      if (!thisWeek) return;
+      if (!thisWeek) {
+        return;
+      }
       setChosenWeek(thisWeek.id);
       document.getElementById(`week-${thisWeek.id}`)?.scrollIntoView({ block: "center" });
     },
@@ -69,8 +71,12 @@ export function useClassLanding(): ClassLandingView {
   const thisWeek = weeks.find((week) => week.current);
   const openWeek = useOpenWeek(thisWeek);
 
-  if (isLoading) return { kind: "loading" };
-  if (!currentWorkspace) return { kind: "no-class" };
+  if (isLoading) {
+    return { kind: "loading" };
+  }
+  if (!currentWorkspace) {
+    return { kind: "no-class" };
+  }
 
   const waitingMost = longestWaiting(weeks, reviews, new Date());
   return {
@@ -84,7 +90,9 @@ export function useClassLanding(): ClassLandingView {
     goToThisWeek: openWeek.goToThisWeek,
     nothingPlanned: nothingPlanned(lessons.lessons.length, lessons.todo.length),
     waitingMost,
-    toStart: waitingMost ? null : lessonToStart(weeks, new Set(lessons.todo.map((lesson) => lesson.lesson_period_id)), reviews),
+    toStart: waitingMost
+      ? null
+      : lessonToStart(weeks, new Set(lessons.todo.map((lesson) => lesson.lesson_period_id)), reviews),
     schemeFailed: scheme.isError,
     schemeLoading: scheme.isLoading,
     weeks,

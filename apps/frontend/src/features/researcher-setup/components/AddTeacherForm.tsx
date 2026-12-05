@@ -38,18 +38,9 @@ export function AddTeacherForm() {
         void submit(event);
       }}
     >
-      <Input
-        placeholder="Teacher full name"
-        {...form.register("full_name")}
-      />
-      <Input
-        placeholder="Email"
-        {...form.register("email")}
-      />
-      <Input
-        placeholder="Login code e.g. mrs-okoro"
-        {...form.register("code")}
-      />
+      <Input placeholder="Teacher full name" {...form.register("full_name")} />
+      <Input placeholder="Email" {...form.register("email")} />
+      <Input placeholder="Login code e.g. mrs-okoro" {...form.register("code")} />
       <Button isLoading={create.isPending} type="submit">
         Add teacher
       </Button>

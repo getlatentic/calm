@@ -1,12 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "@/shared/components/ui/item";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/shared/components/ui/item";
 import { Link } from "@/shared/router";
 
 import type { WaitingItem } from "../lib/waitingItems";
@@ -15,7 +9,9 @@ import { HomeSection } from "./HomeParts";
 
 /** What waits for the teacher to review, once there is any. */
 export function WaitingList({ items }: { items: WaitingItem[] }) {
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return null;
+  }
   return (
     <HomeSection heading="Needs your review" name="waiting">
       <ItemGroup className="gap-2">

@@ -7,7 +7,7 @@ export type FacePose = {
   pitch: number;
   /** Nose offset from the face midline as a share of face width: 0 faces the screen, ±0.5 is a full profile. */
   yaw: number;
-}
+};
 
 type Landmark = readonly number[];
 
@@ -39,18 +39,22 @@ function eyeRatio(points: readonly Landmark[], [upper, lower, outer, inner]: Eye
   const l = at(points, lower);
   const a = at(points, outer);
   const b = at(points, inner);
-  if (u === null || l === null || a === null || b === null) return null;
+  if (u === null || l === null || a === null || b === null) {
+    return null;
+  }
   const width = Math.abs(a.x - b.x);
   return width === 0 ? null : Math.abs(u.y - l.y) / width;
 }
 
 function eyeOpenness(points: readonly Landmark[]): null | number {
   const ratios = EYES.map((eye) => eyeRatio(points, eye)).filter((ratio): ratio is number => ratio !== null);
-  if (ratios.length < EYES.length) return null;
+  if (ratios.length < EYES.length) {
+    return null;
+  }
   return ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length;
 }
 
-type FaceMarks = { bottom: Point; left: Point; nose: Point; right: Point; top: Point; };
+type FaceMarks = { bottom: Point; left: Point; nose: Point; right: Point; top: Point };
 
 function faceMarks(points: readonly Landmark[]): FaceMarks | null {
   const nose = at(points, NOSE_TIP);
@@ -58,20 +62,28 @@ function faceMarks(points: readonly Landmark[]): FaceMarks | null {
   const right = at(points, FACE_RIGHT);
   const top = at(points, FOREHEAD);
   const bottom = at(points, CHIN);
-  if (nose === null || left === null || right === null || top === null || bottom === null) return null;
+  if (nose === null || left === null || right === null || top === null || bottom === null) {
+    return null;
+  }
   return { nose, left, right, top, bottom };
 }
 
 /** Null when the mesh is missing a point or the face has no extent: the sample then carries no pose. */
 export function poseFromLandmarks(points: null | readonly Landmark[] | undefined): FacePose | null {
-  if (points === null || points === undefined || points.length < MESH_LANDMARKS) return null;
+  if (points === null || points === undefined || points.length < MESH_LANDMARKS) {
+    return null;
+  }
   const marks = faceMarks(points);
   const openness = eyeOpenness(points);
-  if (marks === null || openness === null) return null;
+  if (marks === null || openness === null) {
+    return null;
+  }
   const { nose, left, right, top, bottom } = marks;
   const faceWidth = Math.abs(right.x - left.x);
   const faceHeight = Math.abs(bottom.y - top.y);
-  if (faceWidth === 0 || faceHeight === 0) return null;
+  if (faceWidth === 0 || faceHeight === 0) {
+    return null;
+  }
   return {
     yaw: (nose.x - (left.x + right.x) / 2) / faceWidth,
     pitch: (nose.y - (top.y + bottom.y) / 2) / faceHeight,

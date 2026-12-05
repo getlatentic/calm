@@ -6,7 +6,7 @@ import { ReviewPackStepCard } from "./ReviewPackStepCard";
 function LearnerContext({ profile }: { profile: string }) {
   return (
     <div className="rounded-none border border-border bg-white px-3 py-3">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
         Learner context in view
       </p>
       <p className="mt-2 text-sm font-semibold text-foreground">{profile}</p>
@@ -25,15 +25,7 @@ function MissingSection({ label }: { label: string }) {
   );
 }
 
-function PaneFrame({
-  title,
-  headerDetail,
-  children,
-}: {
-  children: ReactNode;
-  headerDetail: ReactNode;
-  title: string;
-}) {
+function PaneFrame({ title, headerDetail, children }: { children: ReactNode; headerDetail: ReactNode; title: string }) {
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-border bg-muted">
       <header className="shrink-0 border-b border-border px-4 py-3">

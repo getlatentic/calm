@@ -9,7 +9,9 @@ describe("materialPaneView", () => {
   });
   it("says nothing was saved after a draft that ended", () => {
     (["stopped", "failed"] as const).forEach((phase) => {
-      expect(materialPaneView({ phase, label: "Slides", item: null, made: null })).toMatchObject({ title: "Nothing saved" });
+      expect(materialPaneView({ phase, label: "Slides", item: null, made: null })).toMatchObject({
+        title: "Nothing saved",
+      });
     });
   });
   it("says what is happening or will happen otherwise", () => {
@@ -21,7 +23,9 @@ describe("materialPaneView", () => {
     expect(materialPaneView({ phase: "idle", label: "Slides", item: null, made: null })).toMatchObject({
       description: "Slides will appear here once made.",
     });
-    expect(materialPaneView({ phase: "done", label: "Slides", item: null, made: null })).toMatchObject({ title: "No slides yet" });
+    expect(materialPaneView({ phase: "done", label: "Slides", item: null, made: null })).toMatchObject({
+      title: "No slides yet",
+    });
   });
 });
 
@@ -33,7 +37,10 @@ describe("planPaneView", () => {
     expect(planPaneView("done", { id: 1 })).toEqual({ kind: "made", plan: { id: 1 } });
   });
   it("is empty otherwise, with a word for how it ended", () => {
-    expect(planPaneView("failed", null)).toMatchObject({ title: "No plan saved", description: "Try again from the chat." });
+    expect(planPaneView("failed", null)).toMatchObject({
+      title: "No plan saved",
+      description: "Try again from the chat.",
+    });
     expect(planPaneView("idle", null)).toMatchObject({ title: "The plan will show here" });
     expect(planPaneView("done", null)).toMatchObject({ title: "The plan will show here" });
   });

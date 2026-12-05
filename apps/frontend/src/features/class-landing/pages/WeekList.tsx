@@ -17,7 +17,7 @@ function WaitingDot({ count }: { count: number }) {
   );
 }
 
-function WeekButton({ week, open, onToggle }: { onToggle: () => void; open: boolean; week: WeekRow; }) {
+function WeekButton({ week, open, onToggle }: { onToggle: () => void; open: boolean; week: WeekRow }) {
   const hasWaiting = week.waiting > 0;
   return (
     <Button
@@ -42,10 +42,7 @@ function WeekButton({ week, open, onToggle }: { onToggle: () => void; open: bool
 function LessonLink({ lesson }: { lesson: WeekRow["lessons"][number] }) {
   return (
     <li className="border-t border-border">
-      <Link
-        className="flex items-center gap-4 py-2.5 pl-20 pr-4 hover:bg-border/40"
-        href={`/app/lessons/${lesson.id}`}
-      >
+      <Link className="flex items-center gap-4 py-2.5 pr-4 pl-20 hover:bg-border/40" href={`/app/lessons/${lesson.id}`}>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-sm text-foreground">{lesson.title}</span>
           {lesson.waiting && (
@@ -62,7 +59,7 @@ function LessonLink({ lesson }: { lesson: WeekRow["lessons"][number] }) {
 }
 
 /** One week: its number, topic and lesson count, opening to its lessons. */
-function Week({ week, open, onToggle }: { onToggle: () => void; open: boolean; week: WeekRow; }) {
+function Week({ week, open, onToggle }: { onToggle: () => void; open: boolean; week: WeekRow }) {
   return (
     <li className="border-t border-border first:border-t-0" id={`week-${week.id}`}>
       <WeekButton open={open} week={week} onToggle={onToggle} />
@@ -83,7 +80,7 @@ function WeekTable({ children }: { children: ReactNode }) {
 
 function WeekTableHeader() {
   return (
-    <div className="flex gap-4 bg-muted px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground/70">
+    <div className="flex gap-4 bg-muted px-4 py-2 text-[11px] tracking-[0.12em] text-muted-foreground/70 uppercase">
       <span className="w-12">Week</span>
       <span>Topic</span>
     </div>

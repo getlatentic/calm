@@ -2,14 +2,18 @@ const GENERATED_ID = /(?:^(?:«|base-ui|radix))|:/;
 const ID_ATTRIBUTES = ["id", "for", "aria-labelledby", "aria-controls", "aria-describedby"];
 
 const byCodeUnit = (a: string, b: string): number => {
-  if (a === b) return 0;
+  if (a === b) {
+    return 0;
+  }
   return a < b ? -1 : 1;
 };
 
 function stripGeneratedIds(element: HTMLElement): void {
   ID_ATTRIBUTES.forEach((attribute) => {
     const value = element.getAttribute(attribute);
-    if (value && GENERATED_ID.test(value)) element.removeAttribute(attribute);
+    if (value && GENERATED_ID.test(value)) {
+      element.removeAttribute(attribute);
+    }
   });
 }
 

@@ -5,14 +5,14 @@ export const CLICKS_PER_POINT = 4;
 export type Point = {
   x: number;
   y: number;
-}
+};
 
 /** What the calibration screen is asking for: clicks on a dot, or a steady look at one. */
 export type CalibrationView =
-  | { clicksLeft: number; dot: number; dots: number; kind: "training"; point: Point | undefined; }
-  | { dot: number; dots: number; kind: "verifying"; point: Point | undefined; };
+  | { clicksLeft: number; dot: number; dots: number; kind: "training"; point: Point | undefined }
+  | { dot: number; dots: number; kind: "verifying"; point: Point | undefined };
 
-export function calibrationCopy(view: CalibrationView): { text: string; title: string; } {
+export function calibrationCopy(view: CalibrationView): { text: string; title: string } {
   switch (view.kind) {
     case "training":
       return {

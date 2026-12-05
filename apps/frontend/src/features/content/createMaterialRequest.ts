@@ -11,7 +11,7 @@ export function createMaterialRequest({
   instructions: string;
   sources: ExpertSources;
   takesInstructions: boolean;
-}): { instructions?: string; sources?: ExpertSources; } {
+}): { instructions?: string; sources?: ExpertSources } {
   const trimmed = instructions.trim();
   return {
     sources: choosesSources ? sources : undefined,

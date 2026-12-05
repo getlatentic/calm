@@ -6,7 +6,14 @@ import type { CameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 
 import { Button } from "@/shared/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 
 import type { SetupReady } from "./setupCopy";
 
@@ -33,8 +40,14 @@ type SetupDialogState = {
 };
 
 const PROMISES = [
-  { icon: EyeIcon, text: "With the camera on, your browser estimates where you are looking and how your head is turned. Only those numbers are used, on this device." },
-  { icon: ShieldCheckIcon, text: "No picture or video is stored or sent anywhere. It never judges what you are thinking." },
+  {
+    icon: EyeIcon,
+    text: "With the camera on, your browser estimates where you are looking and how your head is turned. Only those numbers are used, on this device.",
+  },
+  {
+    icon: ShieldCheckIcon,
+    text: "No picture or video is stored or sent anywhere. It never judges what you are thinking.",
+  },
   { icon: HandIcon, text: "You choose what to do next, and you can pause or stop at any time." },
 ] as const;
 
@@ -42,7 +55,7 @@ const PROMISES = [
 function HowItWorks() {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group inline-flex items-center gap-1 text-[13px] font-medium text-accent-deep hover:underline">
+      <CollapsibleTrigger className="group text-accent-deep inline-flex items-center gap-1 text-[13px] font-medium hover:underline">
         How it works
         <ChevronRightIcon aria-hidden className="size-3.5 transition-transform group-data-panel-open:rotate-90" />
       </CollapsibleTrigger>
@@ -50,7 +63,7 @@ function HowItWorks() {
         <PromiseList>
           {PROMISES.map(({ icon: Icon, text }) => (
             <PromiseItem key={text}>
-              <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-deep" />
+              <Icon aria-hidden className="text-accent-deep mt-0.5 size-4 shrink-0" />
               {text}
             </PromiseItem>
           ))}
@@ -67,7 +80,9 @@ function SetupHeader() {
         <SproutIcon className="size-5" />
       </DialogIcon>
       <DialogTitle className="text-lg leading-tight">Set up learning support</DialogTitle>
-      <DialogDescription className="text-[15px] text-ink">Your camera checks where you’re looking. No video is saved.</DialogDescription>
+      <DialogDescription className="text-ink text-[15px]">
+        Your camera checks where you’re looking. No video is saved.
+      </DialogDescription>
     </DialogHeader>
   );
 }
@@ -130,7 +145,9 @@ export function AttentionSetupDialog({ open, setup, ready, actions }: SetupDialo
     setFocus("adult");
   };
   const handleOpenChange = (next: boolean) => {
-    if (!next) actions.onCancel();
+    if (!next) {
+      actions.onCancel();
+    }
   };
 
   return (
@@ -147,7 +164,11 @@ export function AttentionSetupDialog({ open, setup, ready, actions }: SetupDialo
         {view.isReady && <SummaryLine>{view.summary}</SummaryLine>}
 
         {view.choosing && (
-          <RecordedGazeChoice detail="A recording looks away so you can see a check-in." title="No camera? Watch recorded gaze." onChoose={actions.onRecordedGaze} />
+          <RecordedGazeChoice
+            detail="A recording looks away so you can see a check-in."
+            title="No camera? Watch recorded gaze."
+            onChoose={actions.onRecordedGaze}
+          />
         )}
 
         <SetupFooter actions={actions} view={view} onUseCamera={useCamera} />

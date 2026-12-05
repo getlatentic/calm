@@ -14,14 +14,9 @@ export type Slide = {
 type Row = Record<string, unknown>;
 
 const rows = (value: unknown): Row[] =>
-  Array.isArray(value)
-    ? value.filter(
-        (item): item is Row => typeof item === "object" && item !== null,
-      )
-    : [];
+  Array.isArray(value) ? value.filter((item): item is Row => typeof item === "object" && item !== null) : [];
 
-const text = (value: unknown): string =>
-  typeof value === "string" ? value.trim() : "";
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 const coverSlide = (cover: EngineManifest["cover"]): Slide[] =>
   cover?.title

@@ -57,7 +57,9 @@ export function ReviewNoteReader({
   const total = sections.length;
   const { index, goTo } = useKeptIndex({ count: total, controlled, onChange: onSectionChange });
   const current = sections.at(index);
-  if (!current) return <EmptyNote>This revision note has no sections yet.</EmptyNote>;
+  if (!current) {
+    return <EmptyNote>This revision note has no sections yet.</EmptyNote>;
+  }
 
   const atFirst = isFirstIndex(index);
   const atLast = isLastIndex(index, total);
@@ -74,12 +76,7 @@ export function ReviewNoteReader({
         </ProgressDots>
       </ReaderProgress>
 
-      <ReviewNoteSectionCard
-        bandInsight={bandInsight}
-        index={index}
-        section={current}
-        showBand={showBand}
-      />
+      <ReviewNoteSectionCard bandInsight={bandInsight} index={index} section={current} showBand={showBand} />
 
       <ReaderControls>
         <StepButton disabled={atFirst} variant="back" onClick={() => goTo(previousIndex(index))}>

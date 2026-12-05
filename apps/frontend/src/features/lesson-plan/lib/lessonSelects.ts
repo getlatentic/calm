@@ -16,7 +16,7 @@ type Lesson = {
   week_number: number;
 };
 
-type Option = { label: string; value: string; };
+type Option = { label: string; value: string };
 
 export type LessonSelectsInput = {
   lessonId: string;

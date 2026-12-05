@@ -14,7 +14,9 @@ function lessonPagePath(pathname: string): string {
 }
 
 function technicalMessage(error: unknown): string {
-  if (isRouteErrorResponse(error)) return `${error.status} ${error.statusText}`;
+  if (isRouteErrorResponse(error)) {
+    return `${error.status} ${error.statusText}`;
+  }
   return error instanceof Error ? error.message : String(error);
 }
 

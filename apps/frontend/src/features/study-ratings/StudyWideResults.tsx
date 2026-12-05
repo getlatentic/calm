@@ -49,29 +49,17 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
   );
 }
 
-function StudyResultSections({
-  results,
-  instrument,
-}: {
-  instrument: StudyInstrument;
-  results: StudyWideData;
-}) {
+function StudyResultSections({ results, instrument }: { instrument: StudyInstrument; results: StudyWideData }) {
   const series = objectiveSeries(results.objectives);
   const showPart2 = results.part_2.length > 0;
   return (
     <>
-      <Section
-        aside="Every lesson, rater and draw pooled; descriptive only"
-        title="Class revision notes"
-      >
+      <Section aside="Every lesson, rater and draw pooled; descriptive only" title="Class revision notes">
         <ChartPair>
           <FigureCard filename="study-part1-pooled" title="Mean score by criterion and condition">
             <Part1Chart criteria={instrument.part_1} results={results} />
           </FigureCard>
-          <FigureCard
-            filename="study-part1-objectives"
-            title="Each objective across the conditions"
-          >
+          <FigureCard filename="study-part1-objectives" title="Each objective across the conditions">
             <ObjectiveLinesChart series={series} />
           </FigureCard>
         </ChartPair>

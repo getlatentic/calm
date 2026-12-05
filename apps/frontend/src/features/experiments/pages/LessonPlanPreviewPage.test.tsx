@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>

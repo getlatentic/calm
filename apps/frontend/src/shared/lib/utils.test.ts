@@ -4,7 +4,9 @@ import { expect, it } from "vitest";
 
 import { cn, THEME_COLORS } from "./utils";
 
-const theme = readFileSync(resolve(__dirname, "../../styles/globals.css"), "utf8").split("@theme inline {")[1].split("\n}")[0];
+const theme = readFileSync(resolve(__dirname, "../../styles/globals.css"), "utf8")
+  .split("@theme inline {")[1]
+  .split("\n}")[0];
 
 it("knows every colour the theme names", () => {
   expect(THEME_COLORS).toEqual([...theme.matchAll(/--color-([\w-]+):/g)].map((match) => match[1]));

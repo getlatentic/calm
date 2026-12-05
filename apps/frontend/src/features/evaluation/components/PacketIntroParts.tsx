@@ -20,9 +20,7 @@ export function IntroCard({ children }: { children: ReactNode }) {
 }
 
 export function StatusRow({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">{children}</div>
-  );
+  return <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">{children}</div>;
 }
 
 export function StatusPill({ children }: { children: ReactNode }) {
@@ -35,9 +33,7 @@ export function StatusPill({ children }: { children: ReactNode }) {
 
 export function IntroColumns({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-6 pt-6 min-[1200px]:[grid-template-columns:minmax(0,1fr)_22rem_18rem]">
-      {children}
-    </div>
+    <div className="grid gap-6 pt-6 min-[1200px]:[grid-template-columns:minmax(0,1fr)_22rem_18rem]">{children}</div>
   );
 }
 
@@ -46,17 +42,11 @@ export function WelcomeColumn({ children }: { children: ReactNode }) {
 }
 
 export function SideColumn({ children }: { children: ReactNode }) {
-  return (
-    <div className="space-y-4 min-[1200px]:border-l min-[1200px]:border-border min-[1200px]:pl-6">
-      {children}
-    </div>
-  );
+  return <div className="space-y-4 min-[1200px]:border-l min-[1200px]:border-border min-[1200px]:pl-6">{children}</div>;
 }
 
 export function WelcomeHeading({ name }: { name: string }) {
-  return (
-    <h1 className="text-3xl font-semibold leading-tight text-foreground">Welcome, {name}</h1>
-  );
+  return <h1 className="text-3xl leading-tight font-semibold text-foreground">Welcome, {name}</h1>;
 }
 
 export function Headline({ children }: { children: ReactNode }) {
@@ -90,7 +80,7 @@ export function IntroActions({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap justify-end gap-2">{children}</div>;
 }
 
-export function LabelledBlock({ label, children }: { children: ReactNode; label: string; }) {
+export function LabelledBlock({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div className="space-y-2">
       <Eyebrow>{label}</Eyebrow>
@@ -100,7 +90,7 @@ export function LabelledBlock({ label, children }: { children: ReactNode; label:
 }
 
 export function FocusTitle({ children }: { children: ReactNode }) {
-  return <p className="text-2xl font-semibold leading-snug text-foreground">{children}</p>;
+  return <p className="text-2xl leading-snug font-semibold text-foreground">{children}</p>;
 }
 
 export function FocusMeta({ children }: { children: ReactNode }) {
@@ -111,9 +101,7 @@ export function ObjectivesHeading({ count }: { count: number }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <Eyebrow>Lesson objectives</Eyebrow>
-      <p className="text-sm font-medium text-primary">
-        {objectiveCount(count)} in scope
-      </p>
+      <p className="text-sm font-medium text-primary">{objectiveCount(count)} in scope</p>
     </div>
   );
 }

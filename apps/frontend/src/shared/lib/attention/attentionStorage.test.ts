@@ -17,7 +17,15 @@ function memory(): KeyValueStore & { keys(): string[] } {
   };
 }
 
-const event = (n: number) => ({ eventId: `e${n}`, sessionId: "s", tsMs: n, objectiveId: "o", kind: "self_caught_drift", payload: {} }) as unknown as AnySessionEvent;
+const event = (n: number) =>
+  ({
+    eventId: `e${n}`,
+    sessionId: "s",
+    tsMs: n,
+    objectiveId: "o",
+    kind: "self_caught_drift",
+    payload: {},
+  }) as unknown as AnySessionEvent;
 
 describe("profile storage", () => {
   it("starts empty, round-trips, and keeps each learner's profile apart", () => {
@@ -55,7 +63,12 @@ describe("session storage", () => {
       events.append(id, event(1));
       events.flush();
     });
-    expect(store.keys().filter((k) => k.startsWith("calm:attention:session:")).sort((a, b) => a.localeCompare(b))).toEqual(["calm:attention:session:b", "calm:attention:session:c", "calm:attention:session:d"]);
+    expect(
+      store
+        .keys()
+        .filter((k) => k.startsWith("calm:attention:session:"))
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(["calm:attention:session:b", "calm:attention:session:c", "calm:attention:session:d"]);
   });
 
   it("keeps rewriting one session as it grows without duplicating it in the index", () => {

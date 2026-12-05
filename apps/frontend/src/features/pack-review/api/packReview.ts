@@ -1,20 +1,12 @@
 import { apiFetch } from "@/shared/api/client";
 
-import {
-  MissingPackStudent,
-  PackArtefact,
-  StudentPackGenerationStatusRow,
-} from "../types";
+import { MissingPackStudent, PackArtefact, StudentPackGenerationStatusRow } from "../types";
 
 const REVIEW_PACK = "/artefacts/post-class-review-packs";
 
 /** List students who submitted this lesson's exit assessment but have no pack yet. */
-export const listMissingPacks = (
-  planVersionId: string,
-): Promise<MissingPackStudent[]> =>
-  apiFetch<MissingPackStudent[]>(
-    `${REVIEW_PACK}/missing?plan_version_id=${encodeURIComponent(planVersionId)}`,
-  );
+export const listMissingPacks = (planVersionId: string): Promise<MissingPackStudent[]> =>
+  apiFetch<MissingPackStudent[]>(`${REVIEW_PACK}/missing?plan_version_id=${encodeURIComponent(planVersionId)}`);
 
 /**
  * (Re)generate packs via the same worker that runs on submit. With a studentId,
@@ -33,9 +25,7 @@ export const regenerateStudentPack = (
   });
 
 /** The teacher's generation queue: each student's current attempt (queued/running/failed). */
-export const listGenerationStatuses = (
-  planVersionId: string,
-): Promise<StudentPackGenerationStatusRow[]> =>
+export const listGenerationStatuses = (planVersionId: string): Promise<StudentPackGenerationStatusRow[]> =>
   apiFetch<StudentPackGenerationStatusRow[]>(
     `${REVIEW_PACK}/generation-statuses?plan_version_id=${encodeURIComponent(planVersionId)}`,
   );
@@ -46,8 +36,12 @@ export const listPendingPacks = (
   status: "approved" | "pending" = "pending",
 ): Promise<PackArtefact[]> => {
   const params = new URLSearchParams();
-  if (planVersionId) params.set("plan_version_id", planVersionId);
-  if (status !== "pending") params.set("status", status);
+  if (planVersionId) {
+    params.set("plan_version_id", planVersionId);
+  }
+  if (status !== "pending") {
+    params.set("status", status);
+  }
   const query = params.toString();
   const search = query ? `?${query}` : "";
   return apiFetch<PackArtefact[]>(`${REVIEW_PACK}/pending${search}`);
@@ -64,14 +58,8 @@ export const getPackArtefact = (artefactId: string): Promise<PackArtefact> =>
  * reviewed; if the pack was revised since, the server rejects the approve with
  * 409 (``artefact_changed``) so they re-review rather than bless unseen content.
  */
-export const approvePack = (
-  artefactId: string,
-  expectedVersion?: null | number,
-): Promise<PackArtefact> =>
-  apiFetch<PackArtefact>(
-    `${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`,
-    {
-      method: "POST",
-      body: JSON.stringify({ expected_version: expectedVersion ?? null }),
-    },
-  );
+export const approvePack = (artefactId: string, expectedVersion?: null | number): Promise<PackArtefact> =>
+  apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ expected_version: expectedVersion ?? null }),
+  });

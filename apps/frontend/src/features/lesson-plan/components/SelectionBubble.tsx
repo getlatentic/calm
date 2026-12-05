@@ -53,7 +53,9 @@ function BubbleBody({
   onDismiss: () => void;
   onEdit?: () => void;
 }) {
-  if (bubble.asking) return <RequestBox bubble={bubble} onDismiss={onDismiss} />;
+  if (bubble.asking) {
+    return <RequestBox bubble={bubble} onDismiss={onDismiss} />;
+  }
   return (
     <ChoiceBar>
       <ChoiceButton strong onClick={bubble.startAsking}>

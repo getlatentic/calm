@@ -21,6 +21,15 @@ export type PlanDecisions = Pick<
 
 type Deciding = Parameters<typeof planNeeds>[2];
 
+/** Closing the plan with a reason, as the page's decision controls take it. */
+function closingOf(generator: PlanDecisions, versionId: string) {
+  return {
+    run: (reason: string) => generator.close({ versionId, reason }),
+    isPending: generator.isClosing,
+    error: closingError(generator.closeError),
+  };
+}
+
 /** A loaded plan's page: where the plan stands, what the teacher is doing on it, and the ways to decide it. */
 export function useLoadedPlan(planId: string, plan: PlanGenerationResponse, generator: PlanDecisions) {
   const router = useRouter();
@@ -29,11 +38,7 @@ export function useLoadedPlan(planId: string, plan: PlanGenerationResponse, gene
   const interaction = usePlanInteraction(plan.plan_id);
   const standing = standingOf(plan.version_status);
   const sessionId = plan.session_id;
-  const closing = {
-    run: (reason: string) => generator.close({ versionId: plan.version_id, reason }),
-    isPending: generator.isClosing,
-    error: closingError(generator.closeError),
-  };
+  const closing = closingOf(generator, plan.version_id);
   const deciding: Deciding = {
     approve: () => generator.approve(plan.version_id),
     isApproving: generator.isApproving,
@@ -60,14 +65,18 @@ export function useLoadedPlan(planId: string, plan: PlanGenerationResponse, gene
     approveError: generator.approveError,
     undoError: manualEdit.isError ? "Couldn't undo. Nothing was changed." : null,
     undo: () => {
-      if (view.banner) manualEdit.mutate(view.banner.previous);
+      if (view.banner) {
+        manualEdit.mutate(view.banner.previous);
+      }
     },
     onEdit: view.canEdit ? interaction.startEditing : undefined,
     onEditSelection: view.canEditSelection ? interaction.editSelection : undefined,
     menu: planMenuItems(standing, Boolean(sessionId), {
       withdraw: interaction.startWithdrawing,
       rewrite: () => {
-        if (sessionId) router.push(makePlanPath(sessionId));
+        if (sessionId) {
+          router.push(makePlanPath(sessionId));
+        }
       },
     }),
   };

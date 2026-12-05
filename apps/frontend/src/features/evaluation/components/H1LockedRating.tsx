@@ -12,8 +12,8 @@ function LockedBanner() {
     <div className="rounded-none border border-border bg-accent px-4 py-3">
       <p className="text-sm font-semibold text-primary">Score locked ✓</p>
       <p className="mt-1 text-sm leading-6 text-foreground">
-        You have scored this candidate. Scores lock on submission so each candidate is rated
-        independently — continue to the next one.
+        You have scored this candidate. Scores lock on submission so each candidate is rated independently — continue to
+        the next one.
       </p>
     </div>
   );

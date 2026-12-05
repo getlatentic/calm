@@ -18,24 +18,22 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const text = (value: unknown): null | string =>
-  typeof value === "string" && value.trim() ? value : null;
+const text = (value: unknown): null | string => (typeof value === "string" && value.trim() ? value : null);
 
 const idText = (value: unknown): string =>
   typeof value === "string" || typeof value === "number" ? String(value) : "";
 
 function misconception(value: unknown): null | string {
-  if (isObject(value)) return text(value.description) ?? text(value.code);
+  if (isObject(value)) {
+    return text(value.description) ?? text(value.code);
+  }
   return text(value);
 }
 
 function fromAppState(state: Json): ObjectiveStateRow {
   const correct = state.questions_correct;
   const total = state.questions_total;
-  const mastery =
-    typeof correct === "number" && typeof total === "number"
-      ? `${correct} of ${total} correct`
-      : null;
+  const mastery = typeof correct === "number" && typeof total === "number" ? `${correct} of ${total} correct` : null;
   return {
     objectiveId: idText(state.lesson_objective_id),
     band: text(state.band),
@@ -54,7 +52,9 @@ function fromStudyState(objectiveId: string, state: Json): ObjectiveStateRow {
 }
 
 export function objectiveStates(snapshot: unknown): ObjectiveStateRow[] {
-  if (!isObject(snapshot)) return [];
+  if (!isObject(snapshot)) {
+    return [];
+  }
   if (Array.isArray(snapshot.objective_states)) {
     return snapshot.objective_states.filter(isObject).map(fromAppState);
   }

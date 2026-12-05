@@ -23,15 +23,17 @@ import { useLessonScope } from "./useLessonScope";
 import { useWaitingByClass } from "./useWaitingByClass";
 
 export type SidebarView =
-  | { groups: NavGroup[]; kind: "admin"; }
-  | { groups: NavGroup[]; kind: "class"; }
+  | { groups: NavGroup[]; kind: "admin" }
+  | { groups: NavGroup[]; kind: "class" }
   | { kind: "empty" }
   | { kind: "lesson"; lessonPeriodId: string };
 
 /** The lesson the teacher was last in; it stays while the next page's lesson is found. */
 function useLastLesson(lessonPeriodId: null | string): null | string {
   const [lastLesson, setLastLesson] = useState<null | string>(null);
-  if (lessonPeriodId && lessonPeriodId !== lastLesson) setLastLesson(lessonPeriodId);
+  if (lessonPeriodId && lessonPeriodId !== lastLesson) {
+    setLastLesson(lessonPeriodId);
+  }
   return lastLesson;
 }
 
@@ -44,13 +46,17 @@ function useClassGroups(isAdmin: boolean, inChat: boolean): NavGroup[] | null {
   const others = otherClasses(workspaces, currentWorkspace);
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
   const chats = useClassChats(currentWorkspace?.id ?? null);
-  if (!currentWorkspace) return null;
+  if (!currentWorkspace) {
+    return null;
+  }
   return [
     pageGroup(currentWorkspace, pathname, inChat, learners.data?.learners.length),
     chatGroup(chats.data ?? [], pathname),
     otherClassesGroup(others, waiting, pathname, (workspace, stayOn) => {
       setWorkspace(workspace);
-      if (stayOn) router.replace(stayOn);
+      if (stayOn) {
+        router.replace(stayOn);
+      }
     }),
     isAdmin ? adminGroup(pathname) : null,
   ].filter((group): group is NavGroup => group !== null);
@@ -76,7 +82,11 @@ export function useTeacherSidebar(): SidebarView {
     lastLesson,
     inChat,
   });
-  if (choice.kind === "admin") return { kind: "admin", groups: adminOnlyGroups(pathname) };
-  if (choice.kind !== "class") return choice;
+  if (choice.kind === "admin") {
+    return { kind: "admin", groups: adminOnlyGroups(pathname) };
+  }
+  if (choice.kind !== "class") {
+    return choice;
+  }
   return groups ? { kind: "class", groups } : { kind: "empty" };
 }

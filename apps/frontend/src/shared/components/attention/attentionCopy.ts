@@ -11,7 +11,9 @@ export function breakDescription(afterMs: number): string {
 
 /** The session summary's line about what the learner chose to do. */
 export function actionsLine(actionsChosen: readonly string[]): string {
-  if (actionsChosen.length === 0) return "You carried on with the note.";
+  if (actionsChosen.length === 0) {
+    return "You carried on with the note.";
+  }
   return `Actions you chose: ${actionsChosen.join(", ")}.`;
 }
 

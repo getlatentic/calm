@@ -15,14 +15,15 @@ const PAGES_WITH_PANEL = [
   /^\/app\/learners(?:\/(?!new$)[^/]+(?:\/(?:overview|lessons|progress|details))?)?$/,
 ];
 
-export const hasPanel = (pathname: string): boolean =>
-  PAGES_WITH_PANEL.some((page) => page.test(pathname));
+export const hasPanel = (pathname: string): boolean => PAGES_WITH_PANEL.some((page) => page.test(pathname));
 
 /** How the frame holds a page: beside the agent panel, filling it alone, or padded in a column. */
 export type PageFrame = "full" | "padded" | "panel";
 
 export function frameOf(pathname: string): PageFrame {
   // A lesson's chat with the agent fills the frame with its own columns, and no agent panel.
-  if (isChatPath(pathname)) return "full";
+  if (isChatPath(pathname)) {
+    return "full";
+  }
   return hasPanel(pathname) ? "panel" : "padded";
 }

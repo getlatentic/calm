@@ -6,7 +6,7 @@ const OUTLINE = {
 } as const;
 
 /** A small bordered label, such as a count or a condition code. */
-export function Chip({ tone, children }: { children: ReactNode; tone: keyof typeof OUTLINE; }) {
+export function Chip({ tone, children }: { children: ReactNode; tone: keyof typeof OUTLINE }) {
   return <span className={`rounded-none ${OUTLINE[tone]}`}>{children}</span>;
 }
 

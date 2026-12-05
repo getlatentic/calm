@@ -7,28 +7,19 @@ import type { SessionPlanData } from "./SessionPlanView";
 import { planBasisOf } from "../lib/planBasis";
 
 function ListHeading({ children }: { children: ReactNode }) {
-  return (
-    <h3 className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-2">
-      {children}
-    </h3>
-  );
+  return <h3 className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground/70 uppercase">{children}</h3>;
 }
 
 /** The curriculum's objectives and the plan's own, in a box with room for two columns. */
 function ObjectivesBox({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-x-6 gap-y-4 rounded-xl border border-border bg-white p-4 sm:grid-cols-2">
-      {children}
-    </div>
+    <div className="grid gap-x-6 gap-y-4 rounded-xl border border-border bg-white p-4 sm:grid-cols-2">{children}</div>
   );
 }
 
 function BasisBox({ children }: { children: ReactNode }) {
   return (
-    <section
-      aria-label="Basis for the plan"
-      className="rounded-xl border border-border bg-white p-4"
-    >
+    <section aria-label="Basis for the plan" className="rounded-xl border border-border bg-white p-4">
       <div className="space-y-4">{children}</div>
     </section>
   );
@@ -38,26 +29,14 @@ function TwoColumns({ children }: { children: ReactNode }) {
   return <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{children}</div>;
 }
 
-function ListSection({
-  label,
-  items,
-  ids,
-}: {
-  ids?: (string | undefined)[];
-  items: string[];
-  label: string;
-}) {
+function ListSection({ label, items, ids }: { ids?: (string | undefined)[]; items: string[]; label: string }) {
   return (
     <div>
       <ListHeading>{label}</ListHeading>
       <ul className="space-y-1">
         {items.map((item, i) => (
-          <li
-            key={i}
-            className="text-sm text-muted-foreground flex gap-2"
-            data-objective-id={ids?.[i]}
-          >
-            <span className="text-muted-foreground/70 shrink-0">&#8226;</span>
+          <li key={i} className="flex gap-2 text-sm text-muted-foreground" data-objective-id={ids?.[i]}>
+            <span className="shrink-0 text-muted-foreground/70">&#8226;</span>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item}</span>
           </li>
         ))}
@@ -72,15 +51,12 @@ export function PlanObjectives({ sessionPlan }: { sessionPlan: SessionPlanData }
   const lesson = sessionPlan.lesson_plan_objectives ?? [];
   const hasCurriculum = curriculum.length > 0;
   const hasLesson = lesson.length > 0;
-  if (!hasCurriculum && !hasLesson) return null;
+  if (!hasCurriculum && !hasLesson) {
+    return null;
+  }
   return (
     <ObjectivesBox>
-      {hasCurriculum && (
-        <ListSection
-          items={curriculum.map((o) => o.objective_text)}
-          label="Curriculum Objectives"
-        />
-      )}
+      {hasCurriculum && <ListSection items={curriculum.map((o) => o.objective_text)} label="Curriculum Objectives" />}
       {hasLesson && (
         <ListSection
           ids={lesson.map((o) => o.lesson_objective_id)}
@@ -95,16 +71,14 @@ export function PlanObjectives({ sessionPlan }: { sessionPlan: SessionPlanData }
 /** What the lesson draws on: what students already know, the materials and the sources. */
 export function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   const basis = planBasisOf(sessionPlan);
-  if (basis.isEmpty) return null;
+  if (basis.isEmpty) {
+    return null;
+  }
   return (
     <BasisBox>
       <TwoColumns>
-        {basis.hasEntry && (
-          <ListSection items={basis.entry} label="Students already know" />
-        )}
-        {basis.hasMaterials && (
-          <ListSection items={basis.materials} label="Materials" />
-        )}
+        {basis.hasEntry && <ListSection items={basis.entry} label="Students already know" />}
+        {basis.hasMaterials && <ListSection items={basis.materials} label="Materials" />}
       </TwoColumns>
       {basis.hasReferences && (
         <div>

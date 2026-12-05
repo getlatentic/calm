@@ -10,7 +10,11 @@ export function useAttentionModalActions(agent: AttentionAgentHandle) {
     setupOpen: state.phase === "setup",
     calibrationSensor: camera.setup.step === "calibrating" ? camera.sensor : null,
     useRecordedGaze: () =>
-      session.useSensor(sampleGazeSensor(() => agent.content.current), SAMPLE_CALIBRATION, false),
+      session.useSensor(
+        sampleGazeSensor(() => agent.content.current),
+        SAMPLE_CALIBRATION,
+        false,
+      ),
     skipCamera: () => {
       camera.reset();
       session.declineSensor();

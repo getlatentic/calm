@@ -1,7 +1,12 @@
 import { MoreHorizontalIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 
 import type { UserSummary } from "../types";
 
@@ -18,7 +23,9 @@ export function UserActions({
   onChangeRole: (user: UserSummary) => void;
   user: UserSummary;
 }) {
-  if (!canChangeRole(user, currentUserId)) return null;
+  if (!canChangeRole(user, currentUserId)) {
+    return null;
+  }
   const label = `Actions for ${userName(user)}`;
   return (
     <DropdownMenu>

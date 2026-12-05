@@ -12,7 +12,7 @@ import { LearnerBands } from "../components/landing/LearnerBands";
 import { StudyTeaser } from "../components/landing/StudyTeaser";
 import { useLandingMotion } from "../motion/useLandingMotion";
 
-function PageBackground({ pageRef, children }: { children: ReactNode; pageRef: RefObject<HTMLDivElement | null>; }) {
+function PageBackground({ pageRef, children }: { children: ReactNode; pageRef: RefObject<HTMLDivElement | null> }) {
   return (
     <div ref={pageRef} className="min-h-screen bg-background">
       {children}
@@ -32,7 +32,9 @@ export default function HomePage() {
   useLandingMotion(page);
 
   useEffect(() => {
-    if (me && me.role !== "anonymous") router.replace("/app");
+    if (me && me.role !== "anonymous") {
+      router.replace("/app");
+    }
   }, [me, router]);
 
   return (

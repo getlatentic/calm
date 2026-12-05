@@ -27,11 +27,15 @@ type Following = {
 export function followWithReconnect({ follow, signal, onEvent }: Following): void {
   let last = 0;
   const seen = (event: ServerEvent) => {
-    if (event.seq !== null) last = Math.max(last, event.seq);
+    if (event.seq !== null) {
+      last = Math.max(last, event.seq);
+    }
     onEvent(event);
   };
   const attempt = async (): Promise<void> => {
-    if (signal.aborted) return;
+    if (signal.aborted) {
+      return;
+    }
     try {
       await follow(last, seen);
     } catch {

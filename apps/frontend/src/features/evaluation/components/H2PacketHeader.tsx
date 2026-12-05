@@ -46,7 +46,7 @@ function HeaderProgress({
   );
 }
 
-function HeaderContext({ view, copy }: { copy: H2HeaderCopy; view: H2HeaderView; }) {
+function HeaderContext({ view, copy }: { copy: H2HeaderCopy; view: H2HeaderView }) {
   return (
     <ContextGrid>
       <ContextCell edge="first" label="Lesson focus">

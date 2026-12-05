@@ -3,10 +3,9 @@ import type { ReactNode } from "react";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const CENTERED = "mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10";
-const STACKED =
-  "mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center gap-3 px-6 py-10";
+const STACKED = "mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center gap-3 px-6 py-10";
 
-function MessageScreen({ className = CENTERED, children }: { children: ReactNode; className?: string; }) {
+function MessageScreen({ className = CENTERED, children }: { children: ReactNode; className?: string }) {
   return <main className={className}>{children}</main>;
 }
 
@@ -21,9 +20,7 @@ export function RestoringWorkspace() {
 export function SignedOutNotice() {
   return (
     <MessageScreen>
-      <p className="text-sm text-muted-foreground">
-        Sign in with your rater account to review this note.
-      </p>
+      <p className="text-sm text-muted-foreground">Sign in with your rater account to review this note.</p>
     </MessageScreen>
   );
 }

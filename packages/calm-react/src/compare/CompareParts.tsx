@@ -4,7 +4,7 @@ export function CompareLayout({ children }: { children: ReactNode }) {
   return <div className="space-y-8">{children}</div>;
 }
 
-export function LabelRow({ onSurface, children }: { children: ReactNode; onSurface: boolean; }) {
+export function LabelRow({ onSurface, children }: { children: ReactNode; onSurface: boolean }) {
   const backing = onSurface ? "bg-card" : "bg-background";
   return (
     <div className={`sticky top-0 z-10 hidden grid-cols-2 gap-8 border-b border-border py-2 md:grid ${backing}`}>
@@ -13,7 +13,7 @@ export function LabelRow({ onSurface, children }: { children: ReactNode; onSurfa
   );
 }
 
-export function CompareRow({ title, children }: { children: ReactNode; title: string; }) {
+export function CompareRow({ title, children }: { children: ReactNode; title: string }) {
   return (
     <section className="space-y-3">
       <h3 className="font-semibold text-foreground">{title}</h3>
@@ -30,7 +30,7 @@ export function NarrowLabel({ children }: { children: ReactNode }) {
   return <p className="text-xs text-muted-foreground md:hidden">{children}</p>;
 }
 
-export function ColumnLabel({ text, badge }: { badge?: string; text: string; }) {
+export function ColumnLabel({ text, badge }: { badge?: string; text: string }) {
   const hasBadge = Boolean(badge);
   return (
     <p className="text-sm font-medium text-foreground">

@@ -15,8 +15,7 @@ import {
 const set = (part: number) => ({ part }) as RatedSet;
 const slot = {} as H2AssignmentSlot;
 const assignments = (h2: H2AssignmentSlot[]) => ({ h1: null, h2, audit: [] }) as unknown as ExperimentAssignments;
-const schedule = (parts: number[]) =>
-  ({ sets: parts.map(set), compared_lessons: [] }) as unknown as RaterSchedule;
+const schedule = (parts: number[]) => ({ sets: parts.map(set), compared_lessons: [] }) as unknown as RaterSchedule;
 
 describe("resolveLearnerRaterView", () => {
   it("prefers the study's Part 2 sets", () => {
@@ -36,11 +35,22 @@ describe("resolveLearnerRaterView", () => {
 describe("resolveAssignmentsPageView", () => {
   const view = assignments([]);
   it("orders loading, failed, ended and open", () => {
-    expect(resolveAssignmentsPageView({ isLoading: true, isError: true, assignments: view, lifecycleEnded: true }).kind).toBe("loading");
-    expect(resolveAssignmentsPageView({ isLoading: false, isError: false, assignments: undefined, lifecycleEnded: false }).kind).toBe("failed");
-    expect(resolveAssignmentsPageView({ isLoading: false, isError: true, assignments: view, lifecycleEnded: false }).kind).toBe("failed");
-    expect(resolveAssignmentsPageView({ isLoading: false, isError: false, assignments: view, lifecycleEnded: true }).kind).toBe("ended");
-    expect(resolveAssignmentsPageView({ isLoading: false, isError: false, assignments: view, lifecycleEnded: false }).kind).toBe("open");
+    expect(
+      resolveAssignmentsPageView({ isLoading: true, isError: true, assignments: view, lifecycleEnded: true }).kind,
+    ).toBe("loading");
+    expect(
+      resolveAssignmentsPageView({ isLoading: false, isError: false, assignments: undefined, lifecycleEnded: false })
+        .kind,
+    ).toBe("failed");
+    expect(
+      resolveAssignmentsPageView({ isLoading: false, isError: true, assignments: view, lifecycleEnded: false }).kind,
+    ).toBe("failed");
+    expect(
+      resolveAssignmentsPageView({ isLoading: false, isError: false, assignments: view, lifecycleEnded: true }).kind,
+    ).toBe("ended");
+    expect(
+      resolveAssignmentsPageView({ isLoading: false, isError: false, assignments: view, lifecycleEnded: false }).kind,
+    ).toBe("open");
   });
 });
 

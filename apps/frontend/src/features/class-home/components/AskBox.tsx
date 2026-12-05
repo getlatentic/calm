@@ -5,12 +5,7 @@ import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/shared/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/shared/components/ui/input-group";
 
 import type { LessonMatch, Making } from "../lib/askIntent";
 import type { MaterialType } from "../lib/homeIdeas";

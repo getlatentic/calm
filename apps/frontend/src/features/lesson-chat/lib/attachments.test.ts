@@ -18,7 +18,13 @@ const deck: Material = {
   newestVersion: 3,
   status: "pending",
 };
-const note: Material = { ...deck, contentId: "AT-2", label: "Worked examples", approvedVersion: null, newestVersion: 1 };
+const note: Material = {
+  ...deck,
+  contentId: "AT-2",
+  label: "Worked examples",
+  approvedVersion: null,
+  newestVersion: 1,
+};
 
 describe("toggled", () => {
   it("adds a version and takes it off when it is chosen again", () => {
@@ -53,9 +59,7 @@ describe("effectiveAttached", () => {
 
   it("is what she picked, even nothing, whatever is open", () => {
     expect(effectiveAttached([], open)).toEqual([]);
-    expect(effectiveAttached([{ contentId: "AT-2", version: 1 }], open)).toEqual([
-      { contentId: "AT-2", version: 1 },
-    ]);
+    expect(effectiveAttached([{ contentId: "AT-2", version: 1 }], open)).toEqual([{ contentId: "AT-2", version: 1 }]);
   });
 });
 

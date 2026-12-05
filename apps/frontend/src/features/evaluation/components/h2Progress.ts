@@ -22,30 +22,26 @@ export const orderedCandidates = (detail: H2PacketDetail): H2Candidate[] =>
 export const draftOf = (
   drafts: H2CandidateDrafts | undefined,
   candidateKey: string,
-  sectionKey: string
+  sectionKey: string,
 ): H2SectionDraft | undefined => {
   const sparse: Partial<Record<string, Partial<Record<string, H2SectionDraft>>>> | undefined = drafts;
   return sparse?.[candidateKey]?.[sectionKey];
 };
 
 /** A section is finished only once every candidate's strip is fully scored. */
-export const isSectionAllRated = (
-  candidates: H2Candidate[],
-  drafts: H2CandidateDrafts,
-  sectionKey: string
-): boolean =>
+export const isSectionAllRated = (candidates: H2Candidate[], drafts: H2CandidateDrafts, sectionKey: string): boolean =>
   candidates.every((candidate) =>
-    isSectionComplete(draftOf(drafts, candidateFormKey(candidate.display_order), sectionKey))
+    isSectionComplete(draftOf(drafts, candidateFormKey(candidate.display_order), sectionKey)),
   );
 
 /** The rater resumes at the first section that is not fully rated, else at the first. */
 export const firstUnratedIndex = (
   sections: H2Section[],
   candidates: H2Candidate[],
-  drafts: H2CandidateDrafts
+  drafts: H2CandidateDrafts,
 ): number => {
   const index = sections.findIndex(
-    (_section, position) => !isSectionAllRated(candidates, drafts, sectionFormKey(position))
+    (_section, position) => !isSectionAllRated(candidates, drafts, sectionFormKey(position)),
   );
   return index >= 0 ? index : 0;
 };
@@ -54,15 +50,15 @@ export const firstUnratedIndex = (
 export const initiallyRevealed = (
   sections: H2Section[],
   candidates: H2Candidate[],
-  drafts: H2CandidateDrafts
+  drafts: H2CandidateDrafts,
 ): Partial<Record<string, boolean>> =>
   Object.fromEntries(
     sections.map((section, index) => [
       section.section_id,
       candidates.some((candidate) =>
-        isSectionStarted(draftOf(drafts, candidateFormKey(candidate.display_order), sectionFormKey(index)))
+        isSectionStarted(draftOf(drafts, candidateFormKey(candidate.display_order), sectionFormKey(index))),
       ),
-    ])
+    ]),
   );
 
 /** Steps are the sections in order, then one final step to review and save. */
@@ -71,22 +67,15 @@ export const stepAt = (sections: H2Section[], index: number): H2Step => {
   return section ? { kind: "section", index, section } : { kind: "final" };
 };
 
-export const nextStepIndex = (index: number, sectionCount: number): number =>
-  Math.min(sectionCount, index + 1);
+export const nextStepIndex = (index: number, sectionCount: number): number => Math.min(sectionCount, index + 1);
 
 export const previousStepIndex = (index: number): number => Math.max(0, index - 1);
 
 export const nextStepLabel = (index: number, sectionCount: number): string =>
   index === sectionCount - 1 ? "Finalize rating" : "Next section";
 
-export const completion = (
-  sections: H2Section[],
-  candidates: H2Candidate[],
-  drafts: H2CandidateDrafts
-) => {
-  const missing = sections.filter(
-    (_section, index) => !isSectionAllRated(candidates, drafts, sectionFormKey(index))
-  );
+export const completion = (sections: H2Section[], candidates: H2Candidate[], drafts: H2CandidateDrafts) => {
+  const missing = sections.filter((_section, index) => !isSectionAllRated(candidates, drafts, sectionFormKey(index)));
   return {
     ratedCount: sections.length - missing.length,
     missing,
@@ -94,10 +83,7 @@ export const completion = (
   };
 };
 
-export const sectionRowTitle = (section: H2Section, index: number): string =>
-  section.title ?? `Section ${index + 1}`;
+export const sectionRowTitle = (section: H2Section, index: number): string => section.title ?? `Section ${index + 1}`;
 
 export const missingSectionNames = (missing: H2Section[]): string =>
-  missing
-    .map((section) => section.title ?? section.objective_text ?? section.section_id)
-    .join(", ");
+  missing.map((section) => section.title ?? section.objective_text ?? section.section_id).join(", ");

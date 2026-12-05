@@ -46,14 +46,10 @@ export function useSyntheticHarness(experimentId: string, readiness: ExperimentR
     answering: students.isPending,
     rating: rate.isPending,
     looping: loop.isPending,
-    generateH1: () =>
-      launch.mutate({ hypothesis: "H1" }, callbacks("H1 queued — compiling C0–C3 (C4 staged).")),
+    generateH1: () => launch.mutate({ hypothesis: "H1" }, callbacks("H1 queued — compiling C0–C3 (C4 staged).")),
     reviewC3: () => teacher.mutate(undefined, callbacks(`Synthetic teacher review queued. ${LIVE}`)),
     answerDiagnostic: () =>
-      students.mutate(
-        SYNTHETIC_CLASS_SIZE,
-        callbacks(`${SYNTHETIC_CLASS_SIZE} synthetic students queued. ${LIVE}`),
-      ),
+      students.mutate(SYNTHETIC_CLASS_SIZE, callbacks(`${SYNTHETIC_CLASS_SIZE} synthetic students queued. ${LIVE}`)),
     runH2: () => launch.mutate({ hypothesis: "H2" }, callbacks("H2 execution queued.")),
     rateAll: () => rate.mutate(undefined, callbacks(`Synthetic rating queued. ${LIVE}`)),
     runFullLoop: () => loop.mutate(undefined, callbacks(`Full synthetic loop queued. ${LIVE}`)),

@@ -3,7 +3,7 @@ import { type RefObject, useEffect } from "react";
 type MathJaxGlobal = {
   startup?: { promise?: Promise<unknown> };
   typesetPromise?: (elements?: Element[]) => Promise<unknown>;
-}
+};
 
 /**
  * Typesets the math in `box` when `content` arrives. Source content loads after the page's one-shot
@@ -14,7 +14,9 @@ export function useMathTypeset(box: RefObject<HTMLElement | null>, content: unkn
   useEffect(() => {
     const element = box.current;
     const mathJax = (window as unknown as { MathJax?: MathJaxGlobal }).MathJax;
-    if (!content || !element || !mathJax?.typesetPromise) return;
+    if (!content || !element || !mathJax?.typesetPromise) {
+      return;
+    }
     void (async () => {
       try {
         await mathJax.startup?.promise;

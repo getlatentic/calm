@@ -24,7 +24,7 @@ export function GenerationCard({ hypothesis, state, tone, children }: Generation
     <Card>
       <CardContent className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
             {hypothesis} generation
           </p>
           <p className={`text-sm font-semibold ${TONE_CLASS[tone]}`}>{state}</p>

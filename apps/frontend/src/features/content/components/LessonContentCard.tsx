@@ -37,20 +37,10 @@ function ContentRow({
     </Link>
   ) : null;
   if (!item && !madeElsewhere && info.made_from_a_plan_version) {
-    return (
-      <CreateMaterial
-        info={info}
-        noteApproved={creation.noteApproved}
-        planVersionId={creation.planVersionId}
-      />
-    );
+    return <CreateMaterial info={info} noteApproved={creation.noteApproved} planVersionId={creation.planVersionId} />;
   }
   return (
-    <MaterialRow
-      action={action}
-      info={info}
-      status={contentStatus(item)}
-    >
+    <MaterialRow action={action} info={info} status={contentStatus(item)}>
       {showNote && <MutedText size="xs">{madeElsewhere}</MutedText>}
     </MaterialRow>
   );

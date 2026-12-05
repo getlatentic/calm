@@ -4,7 +4,7 @@ import type { TeachingWorkspace } from "../types";
 export type PickedWorkspace = {
   userId: string;
   workspaceId: string;
-}
+};
 
 /** The pick of this person in this tab, else the class they last used. */
 export function selectedWorkspaceId(
@@ -16,7 +16,10 @@ export function selectedWorkspaceId(
 }
 
 /** The selected class; the primary class when it is not among the listed ones, else the first. */
-export function currentWorkspaceOf(workspaces: TeachingWorkspace[], selectedId: null | string): null | TeachingWorkspace {
+export function currentWorkspaceOf(
+  workspaces: TeachingWorkspace[],
+  selectedId: null | string,
+): null | TeachingWorkspace {
   return (
     workspaces.find((workspace) => workspace.id === selectedId) ??
     workspaces.find((workspace) => workspace.is_primary) ??

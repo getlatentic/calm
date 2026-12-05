@@ -37,7 +37,12 @@ export function ResearchLandingPage() {
         />
       }
     >
-      <DataTable columns={INVESTIGATION_COLUMNS} getRowId={(study) => study.investigation_id} label="Studies" view={view} />
+      <DataTable
+        columns={INVESTIGATION_COLUMNS}
+        getRowId={(study) => study.investigation_id}
+        label="Studies"
+        view={view}
+      />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </ListPage>
   );

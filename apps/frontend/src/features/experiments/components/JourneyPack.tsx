@@ -23,8 +23,7 @@ function StepHeading({ step }: { step: Step }) {
   );
 }
 
-const blockKey = (step: Step, block: Step["blocks"][number], index: number) =>
-  block.id ?? `${step.step_id}-${index}`;
+const blockKey = (step: Step, block: Step["blocks"][number], index: number) => block.id ?? `${step.step_id}-${index}`;
 
 function StepBlocks({ step }: { step: Step }) {
   return (

@@ -19,11 +19,13 @@ function RunError({ run }: { run: ExecutionRow }) {
   const title = run.error_message ?? undefined;
   const category = run.error_category ?? "—";
   return (
-    <span className="text-xs text-muted-foreground" title={title}>{category}</span>
+    <span className="text-xs text-muted-foreground" title={title}>
+      {category}
+    </span>
   );
 }
 
-function RunActions({ run, actions }: { actions: RunActionHandlers; run: ExecutionRow; }) {
+function RunActions({ run, actions }: { actions: RunActionHandlers; run: ExecutionRow }) {
   const canRedispatch = canRedispatchRun(run.status);
   const canCancel = canCancelRun(run.status);
   return (

@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent } from "@/shared/components/ui/card";
 
-const LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
+const LABEL = "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 /** The small uppercase name of a block of a manual form. */
 export function FieldLabel({ children }: { children: ReactNode }) {
@@ -16,7 +15,7 @@ export function FieldName({ children }: { children: ReactNode }) {
 }
 
 /** The name of a field that is a control of its own, joined to it by id. */
-export function FieldLabelFor({ htmlFor, children }: { children: ReactNode; htmlFor: string; }) {
+export function FieldLabelFor({ htmlFor, children }: { children: ReactNode; htmlFor: string }) {
   return (
     <label className={LABEL} htmlFor={htmlFor}>
       {children}
@@ -48,13 +47,7 @@ const SPACING = {
 } as const;
 
 /** One card of the manual form, its fields a fixed space apart. */
-export function ManualCard({
-  spacing,
-  children,
-}: {
-  children: ReactNode;
-  spacing: keyof typeof SPACING;
-}) {
+export function ManualCard({ spacing, children }: { children: ReactNode; spacing: keyof typeof SPACING }) {
   return (
     <Card>
       <CardContent className={SPACING[spacing]}>{children}</CardContent>

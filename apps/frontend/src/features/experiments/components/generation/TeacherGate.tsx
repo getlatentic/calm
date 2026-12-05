@@ -20,8 +20,8 @@ export function TeacherGate({ accepted, baseHref }: TeacherGateProps) {
   return (
     <GateBox>
       <p className="text-foreground">
-        <span className="font-semibold text-primary">Teacher gate (C4):</span>{" "}
-        the class-level pack is awaiting teacher review.{" "}
+        <span className="font-semibold text-primary">Teacher gate (C4):</span> the class-level pack is awaiting teacher
+        review.{" "}
         <Link className="font-semibold text-primary hover:underline" href={`${baseHref}/results`}>
           Open review →
         </Link>

@@ -18,13 +18,18 @@ export function useOpenLessonChat(lessonId: string, chatId: null | string) {
   const request = useSearchParams().get(ASK);
 
   useEffect(() => {
-    if (chatId !== null || known === undefined || handled.current) return;
+    if (chatId !== null || known === undefined || handled.current) {
+      return;
+    }
     handled.current = true;
     const to = (id: string) =>
       lessonChatsPath(lessonId, id) + (request === null ? "" : `?${ASK}=${encodeURIComponent(request)}`);
     const latest = known.at(-1);
-    if (latest && request === null) router.replace(to(latest.chat_id));
-    else start.mutate(undefined, { onSuccess: (made) => router.replace(to(made.chat_id)) });
+    if (latest && request === null) {
+      router.replace(to(latest.chat_id));
+    } else {
+      start.mutate(undefined, { onSuccess: (made) => router.replace(to(made.chat_id)) });
+    }
   }, [chatId, known, lessonId, request, router, start]);
 
   return { isError: chats.isError };

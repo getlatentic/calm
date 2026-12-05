@@ -4,14 +4,7 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 /** The one status vocabulary. Colour carries meaning only for the two dots. */
 export type StatusKind =
-  | "complete"
-  | "inProgress"
-  | "locked"
-  | "needsYou"
-  | "notStarted"
-  | "rejected"
-  | "waiting"
-  | "withdrawn";
+  "complete" | "inProgress" | "locked" | "needsYou" | "notStarted" | "rejected" | "waiting" | "withdrawn";
 
 const NAMES: Record<StatusKind, string> = {
   needsYou: "Needs you",
@@ -92,7 +85,7 @@ export function StatusMark({ kind, label }: { kind: StatusKind; label?: string }
 }
 
 /** Mark and word together, for list rows. The word names the state, so the mark is decorative. */
-export function Status({ kind, children }: { children: ReactNode; kind: StatusKind; }) {
+export function Status({ kind, children }: { children: ReactNode; kind: StatusKind }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
       <Mark kind={kind} />

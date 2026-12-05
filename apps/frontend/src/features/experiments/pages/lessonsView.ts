@@ -1,7 +1,7 @@
 import type { LessonProgress } from "./parts/LessonList";
 
 export type LessonsView =
-  | { all: boolean; kind: "empty"; }
+  | { all: boolean; kind: "empty" }
   | { kind: "lessons"; lessons: LessonProgress[] }
   | { kind: "loading" }
   | { kind: "signed-out" };
@@ -18,9 +18,15 @@ export function lessonsView({
   loading: boolean;
   signedOut: boolean;
 }): LessonsView {
-  if (signedOut) return { kind: "signed-out" };
-  if (loading) return { kind: "loading" };
-  if (lessons.length === 0) return { kind: "empty", all };
+  if (signedOut) {
+    return { kind: "signed-out" };
+  }
+  if (loading) {
+    return { kind: "loading" };
+  }
+  if (lessons.length === 0) {
+    return { kind: "empty", all };
+  }
   return { kind: "lessons", lessons };
 }
 

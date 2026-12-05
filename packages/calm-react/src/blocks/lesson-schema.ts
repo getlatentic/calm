@@ -1,8 +1,4 @@
-type ContentBlockType =
-  | "explanation"
-  | "practice"
-  | "visual"
-  | "worked_example";
+type ContentBlockType = "explanation" | "practice" | "visual" | "worked_example";
 
 /** One action in a lesson-plan sequence, mirroring the backend `StepActivity`. */
 export type StepActivity = {
@@ -10,19 +6,19 @@ export type StepActivity = {
   sets_work?: boolean;
   what: string;
   who: "student" | "teacher";
-}
+};
 
 type BaseContentBlock = {
   // Generated UUID for keying; blocks saved before ids existed lack it
   id?: string;
   type: ContentBlockType;
-}
+};
 
 export type ExplanationBlock = BaseContentBlock & {
   // Markdown supported
   content: string;
   type: "explanation";
-}
+};
 
 export type VisualBlock = BaseContentBlock & {
   caption?: string;
@@ -37,7 +33,7 @@ export type VisualBlock = BaseContentBlock & {
   // For static images
   url?: string;
   variant: "diagram_clock" | "diagram_number_line" | "diagram_tikz" | "image";
-}
+};
 
 export type WorkedExampleBlock = BaseContentBlock & {
   final_answer: string;
@@ -48,7 +44,7 @@ export type WorkedExampleBlock = BaseContentBlock & {
     label: string;
   }[];
   type: "worked_example";
-}
+};
 
 export type PracticeBlock = BaseContentBlock & {
   answer: string;
@@ -56,13 +52,9 @@ export type PracticeBlock = BaseContentBlock & {
   lesson_objective_id?: null | string;
   question: string;
   type: "practice";
-}
+};
 
-export type ContentBlock =
-  | ExplanationBlock
-  | PracticeBlock
-  | VisualBlock
-  | WorkedExampleBlock;
+export type ContentBlock = ExplanationBlock | PracticeBlock | VisualBlock | WorkedExampleBlock;
 
 export type LessonStepStructured = {
   /** What happens in this step, in the order it runs. */
@@ -92,4 +84,4 @@ export type LessonStepStructured = {
   step_role?: "core" | "evaluation" | "intro";
   title: string;
   type: string;
-}
+};

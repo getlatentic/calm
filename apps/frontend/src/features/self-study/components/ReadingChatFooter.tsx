@@ -20,7 +20,7 @@ export function ReadingChatFooter({
     <>
       {refocusable && (
         <Button
-          className="justify-self-end rounded-full text-accent-deep"
+          className="text-accent-deep justify-self-end rounded-full"
           data-testid="self-caught"
           size="sm"
           variant="outline"

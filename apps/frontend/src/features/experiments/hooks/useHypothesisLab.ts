@@ -1,10 +1,5 @@
 import type { GenerationPanelProps } from "../components/generation/types";
-import type {
-  ExperimentConditionRun,
-  ExperimentDetail,
-  ExperimentExecution,
-  Hypothesis,
-} from "../lib/experiments";
+import type { ExperimentConditionRun, ExperimentDetail, ExperimentExecution, Hypothesis } from "../lib/experiments";
 
 import { failedConditionCodes } from "../lib/conditionRuns";
 import { type ConditionsView, conditionsViewOf, executionsOf, type Lane, laneOf } from "../lib/hypothesisLab";
@@ -35,7 +30,7 @@ export type HypothesisLab =
       lane: Lane;
       latest: ExperimentExecution | null;
       packs: { exportingArtefactId: null | string; exportPack: (artefactId: string) => void };
-      retry: { retry: (code: string) => void; retryingCode: null | string; };
+      retry: { retry: (code: string) => void; retryingCode: null | string };
     }
   | { kind: "loading" }
   | { kind: "missing" };
@@ -106,8 +101,12 @@ export function useHypothesisLab(experimentId: string, hypothesis: Hypothesis): 
   const baseHref = `/research/experiments/${experimentId}`;
   const actions = useLabActions(experimentId, hypothesis, latest, baseHref);
 
-  if (experimentQuery.isLoading) return { kind: "loading" };
-  if (experimentQuery.isError || !experiment) return { kind: "missing" };
+  if (experimentQuery.isLoading) {
+    return { kind: "loading" };
+  }
+  if (experimentQuery.isError || !experiment) {
+    return { kind: "missing" };
+  }
 
   const conditionRuns = latest?.condition_runs ?? [];
   return {

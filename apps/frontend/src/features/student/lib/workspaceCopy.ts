@@ -1,4 +1,4 @@
-export type WorkspaceHeading = { lede: string; title: string; };
+export type WorkspaceHeading = { lede: string; title: string };
 
 const RETURNING_HEADING: WorkspaceHeading = {
   title: "Your lessons",
@@ -7,7 +7,9 @@ const RETURNING_HEADING: WorkspaceHeading = {
 
 /** The heading: a welcome until the learner has taken a test, then their lessons. */
 export function workspaceHeading(firstVisit: boolean, name: null | string, className: null | string): WorkspaceHeading {
-  if (!firstVisit) return RETURNING_HEADING;
+  if (!firstVisit) {
+    return RETURNING_HEADING;
+  }
   const classLine = className ? `You're in ${className}. ` : "";
   return {
     title: name ? `Welcome, ${name}` : "Welcome",

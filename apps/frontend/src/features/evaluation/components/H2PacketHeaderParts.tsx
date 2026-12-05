@@ -9,8 +9,7 @@ const PROGRESS_TONE = {
 } as const;
 
 const CELL_EDGE = {
-  first:
-    "border-b border-border sm:border-r sm:last:border-r-0 min-[1200px]:border-b-0 min-[1200px]:border-r",
+  first: "border-b border-border sm:border-r sm:last:border-r-0 min-[1200px]:border-b-0 min-[1200px]:border-r",
   second: "border-b border-border min-[1200px]:border-b-0 min-[1200px]:border-r",
   third: "border-b border-border sm:border-r sm:border-b-0 min-[1200px]:border-r",
   last: undefined,
@@ -26,7 +25,7 @@ export function HeaderCard({ children }: { children: ReactNode }) {
   );
 }
 
-export function ProgressRow({ children, action }: { action?: ReactNode; children: ReactNode; }) {
+export function ProgressRow({ children, action }: { action?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
@@ -35,17 +34,11 @@ export function ProgressRow({ children, action }: { action?: ReactNode; children
   );
 }
 
-export function ProgressItem({
-  children,
-  tone,
-}: {
-  children: ReactNode;
-  tone: keyof typeof PROGRESS_TONE;
-}) {
+export function ProgressItem({ children, tone }: { children: ReactNode; tone: keyof typeof PROGRESS_TONE }) {
   return <p className={PROGRESS_TONE[tone]}>{children}</p>;
 }
 
-export function HeaderTitle({ title, children }: { children: ReactNode; title: string; }) {
+export function HeaderTitle({ title, children }: { children: ReactNode; title: string }) {
   return (
     <div className="min-w-0">
       <h1 className="text-xl font-semibold text-foreground sm:text-2xl">{title}</h1>
@@ -57,7 +50,7 @@ export function HeaderTitle({ title, children }: { children: ReactNode; title: s
 export function ContextGrid({ children }: { children: ReactNode }) {
   return (
     <div className="min-w-0 rounded-none border border-border bg-muted">
-      <div className="grid gap-0 sm:grid-cols-2 min-[1200px]:grid-cols-4">{children}</div>
+      <div className="grid gap-0 min-[1200px]:grid-cols-4 sm:grid-cols-2">{children}</div>
     </div>
   );
 }
@@ -92,16 +85,8 @@ export function CellTitle({ children }: { children: ReactNode }) {
   return <p className="font-semibold text-foreground">{children}</p>;
 }
 
-export function CellNote({
-  children,
-  offset = "none",
-}: {
-  children: ReactNode;
-  offset?: keyof typeof NOTE_OFFSET;
-}) {
-  return (
-    <p className={`${NOTE_OFFSET[offset]}text-xs leading-5 text-muted-foreground`}>{children}</p>
-  );
+export function CellNote({ children, offset = "none" }: { children: ReactNode; offset?: keyof typeof NOTE_OFFSET }) {
+  return <p className={`${NOTE_OFFSET[offset]}text-xs leading-5 text-muted-foreground`}>{children}</p>;
 }
 
 export function CellText({ children }: { children: ReactNode }) {

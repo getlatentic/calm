@@ -7,7 +7,9 @@ import { expect, it, vi } from "vitest";
 
 import { useResearchLearnerDirectory } from "./useResearchLearnerDirectory";
 
-const listResearchLearners = vi.fn((_filters: unknown) => Promise.resolve({ items: [], total: 0, page: 1, page_size: 50 }));
+const listResearchLearners = vi.fn((_filters: unknown) =>
+  Promise.resolve({ items: [], total: 0, page: 1, page_size: 50 }),
+);
 
 vi.mock("../api", () => ({
   getResearchLearnerExperimentContext: () =>
@@ -29,7 +31,9 @@ vi.mock("../api", () => ({
 
 function renderDirectory() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
   return renderHook(() => useResearchLearnerDirectory({ experimentId: "EXP-1" }), { wrapper });
 }
 
@@ -52,5 +56,9 @@ it("takes the class and year of the workspace chosen, then keeps the admin's own
 
   act(() => result.current.chooseGrade("SS3"));
   expect(result.current.grade).toBe("SS3");
-  await waitFor(() => expect(listResearchLearners).toHaveBeenLastCalledWith(expect.objectContaining({ grade: "SS3", classId: "class-2", page: 1 })));
+  await waitFor(() =>
+    expect(listResearchLearners).toHaveBeenLastCalledWith(
+      expect.objectContaining({ grade: "SS3", classId: "class-2", page: 1 }),
+    ),
+  );
 });

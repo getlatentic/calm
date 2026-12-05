@@ -31,22 +31,17 @@ export function RaterIconRail({
         <Button aria-expanded={isDrawerOpen} aria-label={toggleLabel} onClick={onToggleDrawer} {...ICON_BUTTON}>
           ≡
         </Button>
-        <Link
-          className={buttonVariants({ variant: "outline", size: "icon", className: ICON_CLASS })}
-          href={backHref}
-        >
+        <Link className={buttonVariants({ variant: "outline", size: "icon", className: ICON_CLASS })} href={backHref}>
           ←
         </Link>
       </div>
 
       <div className="space-y-2 text-center">
-        <span className="inline-flex rounded-none border border-border bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="inline-flex rounded-none border border-border bg-white px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           {laneBadge[hypothesis]}
         </span>
         {positionLabel && (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            {positionLabel}
-          </p>
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">{positionLabel}</p>
         )}
       </div>
     </div>

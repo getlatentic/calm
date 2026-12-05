@@ -18,7 +18,9 @@ const AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ho
 
 /** The job a failure came from, as a line to quote when reporting it; null without one. */
 export function failureReference(job: null | Pick<JobStatus, "created_at" | "finished_at" | "job_id">): null | string {
-  if (!job) return null;
+  if (!job) {
+    return null;
+  }
   const at = job.finished_at ?? job.created_at;
   const ref = `Ref ${shortId(job.job_id)}`;
   return at ? `${ref} · ${AT.format(new Date(at))}` : ref;

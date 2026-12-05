@@ -35,7 +35,9 @@ export function toMake(
   made: readonly Material[],
   plansPage: string,
 ): ToMake[] {
-  if (state === "none") return [{ type: PLAN, label: "Lesson plan", ways: plansPage }];
+  if (state === "none") {
+    return [{ type: PLAN, label: "Lesson plan", ways: plansPage }];
+  }
   return state === "draft" ? [] : notMade(types, made);
 }
 

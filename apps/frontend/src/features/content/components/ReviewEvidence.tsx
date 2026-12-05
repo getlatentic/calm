@@ -2,12 +2,7 @@ import { RichText } from "@calm/react";
 
 import { ContentItem } from "@/features/content/types";
 
-import {
-  checkLabel,
-  passageFor,
-  sectionCitations,
-  specRevisionOf,
-} from "../evidence";
+import { checkLabel, passageFor, sectionCitations, specRevisionOf } from "../evidence";
 import { useSpec } from "../hooks/useContent";
 import {
   CheckList,
@@ -24,7 +19,9 @@ import {
 
 function Checks({ item }: { item: ContentItem }) {
   const record = item.review;
-  if (!record || record.checks.length === 0) return null;
+  if (!record || record.checks.length === 0) {
+    return null;
+  }
   const total = record.checks.length;
   const passed = record.checks.filter((check) => check.passed).length;
   const aside = `· ${passed} of ${total} passed`;
@@ -49,7 +46,9 @@ function Checks({ item }: { item: ContentItem }) {
 }
 
 function PassageBody({ excerpt }: { excerpt: null | string }) {
-  if (excerpt === null) return <p>The passage was not recorded.</p>;
+  if (excerpt === null) {
+    return <p>The passage was not recorded.</p>;
+  }
   return <RichText tables text={excerpt} />;
 }
 
@@ -61,7 +60,9 @@ function passageLabel(ref: string, title: null | string | undefined): string {
 function Passages({ item, section }: { item: ContentItem; section: number }) {
   const record = item.review;
   const cited = sectionCitations(item).at(section);
-  if (!record || !cited) return null;
+  if (!record || !cited) {
+    return null;
+  }
   const citesNothing = cited.refs.length === 0;
   const aside = `· ${citesNothing ? "none" : cited.refs.length}`;
   const passages = cited.refs.map((ref) => {
@@ -92,7 +93,9 @@ function Passages({ item, section }: { item: ContentItem; section: number }) {
 function WrittenTo({ item }: { item: ContentItem }) {
   const spec = useSpec(item.type, specRevisionOf(item));
   const requirements = spec.data?.requirements ?? [];
-  if (requirements.length === 0) return null;
+  if (requirements.length === 0) {
+    return null;
+  }
   return (
     <EvidenceGroup title={`What it was written to (${requirements.length})`}>
       <EvidenceNote>
@@ -109,7 +112,9 @@ function WrittenTo({ item }: { item: ContentItem }) {
 
 /** The evidence beside content: the checks, for a note what the section being read cites, and what it was written to. */
 export function ReviewEvidence({ item, section = 0 }: { item: ContentItem; section?: number }) {
-  if (!item.review) return null;
+  if (!item.review) {
+    return null;
+  }
   const showPassages = item.type === "revision-note";
   return (
     <EvidencePanel>

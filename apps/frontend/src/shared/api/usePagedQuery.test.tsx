@@ -10,7 +10,9 @@ import { usePagedQuery } from "./usePagedQuery";
 it("asks the API for the page shown and returns to the first page when a filter changes", async () => {
   const fetchPage = vi.fn((page: number) => Promise.resolve({ items: [page], total: 120, page, page_size: 50 }));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
   const { result, rerender } = renderHook(
     ({ state }: { state: string }) => usePagedQuery({ queryKey: ["fruit"], filters: [state], fetchPage }),
     { wrapper, initialProps: { state: "all" } },

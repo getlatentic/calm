@@ -4,4 +4,4 @@ export type StudyStory = {
   lesson_title: string;
   term: null | string;
   week: null | number;
-}
+};

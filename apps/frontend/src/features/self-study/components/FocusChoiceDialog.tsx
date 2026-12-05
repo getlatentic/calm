@@ -10,7 +10,7 @@ type Props = {
   onRecorded: () => void;
   onWithout: () => void;
   open: boolean;
-}
+};
 
 /**
  * How focus support follows the learner's eyes: the live camera (the default, adults only), a
@@ -25,7 +25,9 @@ export function FocusChoiceDialog({ open, onClose, onCamera, onRecorded, onWitho
       <DialogContent className="sm:max-w-lg" data-testid="focus-choice">
         <DialogHeader className="items-start gap-1.5">
           <Eyebrow>Before you start</Eyebrow>
-          <DialogTitle className="text-xl leading-tight">There are two ways in which you can track your gaze.</DialogTitle>
+          <DialogTitle className="text-xl leading-tight">
+            There are two ways in which you can track your gaze.
+          </DialogTitle>
         </DialogHeader>
 
         <SourceOptions>

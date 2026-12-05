@@ -2,17 +2,19 @@ import type { Origin } from "./types";
 
 /** What the lesson note section shows: loading, no note, or the note with its summary. */
 export type LessonNoteView<Summary, Manifest> =
-  | { kind: "loading" }
-  | { kind: "missing" }
-  | { kind: "ready"; manifest: Manifest; summary: Summary; };
+  { kind: "loading" } | { kind: "missing" } | { kind: "ready"; manifest: Manifest; summary: Summary };
 
 export function lessonNoteView<Summary, Manifest>(
   summary: Summary | undefined,
   manifest: Manifest | undefined,
   isLoading: boolean,
 ): LessonNoteView<Summary, Manifest> {
-  if (isLoading) return { kind: "loading" };
-  if (!summary || !manifest) return { kind: "missing" };
+  if (isLoading) {
+    return { kind: "loading" };
+  }
+  if (!summary || !manifest) {
+    return { kind: "missing" };
+  }
   return { kind: "ready", summary, manifest };
 }
 

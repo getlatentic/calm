@@ -9,8 +9,16 @@ import { sectionName } from "../components/checkin/copy";
 
 /** One line of the chat, with what its row needs to be drawn. */
 export type TimelineEntry =
-  | { at: number; exchange: Exchange; key: string; kind: "question"; }
-  | { at: number; key: string; kind: "checkin"; number: number; record: CheckinRecord; underway: boolean; where: null | string; };
+  | { at: number; exchange: Exchange; key: string; kind: "question" }
+  | {
+      at: number;
+      key: string;
+      kind: "checkin";
+      number: number;
+      record: CheckinRecord;
+      underway: boolean;
+      where: null | string;
+    };
 
 /**
  * The questions about the note and the finished check-ins, in the order they happened.
@@ -30,11 +38,24 @@ export function chatTimeline(input: {
     return sectionName(sectionIds, manifest.actions.find((action) => action.id === actionId)?.sectionId ?? null);
   };
   const entries: TimelineEntry[] = [
-    ...exchanges.map((exchange, index): TimelineEntry => ({ kind: "question", key: `q${index}`, at: exchange.logLength - 0.5, exchange })),
+    ...exchanges.map((exchange, index): TimelineEntry => ({
+      kind: "question",
+      key: `q${index}`,
+      at: exchange.logLength - 0.5,
+      exchange,
+    })),
     ...checkins.map((record, index): TimelineEntry => {
       const latest = index === checkins.length - 1;
       const underway = latest && strategy !== null && (reflecting || !strategy.finished);
-      return { kind: "checkin", key: record.id, at: record.logIndex, record, number: index + 1, where: whereOf(record), underway };
+      return {
+        kind: "checkin",
+        key: record.id,
+        at: record.logIndex,
+        record,
+        number: index + 1,
+        where: whereOf(record),
+        underway,
+      };
     }),
   ];
   return entries.sort((a, b) => a.at - b.at);

@@ -24,7 +24,7 @@ type AssessmentSurveyField = {
 export type AssessmentFormValues = {
   answers: AssessmentAnswerField[];
   /** Session-level Interest + Affect (asked once for the whole session). */
-  session: { affect: null | SurveyScale; interest: null | SurveyScale; };
+  session: { affect: null | SurveyScale; interest: null | SurveyScale };
   survey: AssessmentSurveyField[];
 };
 
@@ -79,8 +79,15 @@ type PhaseInput = {
  * Questions -> (answers graded) -> survey -> done. The survey only appears after the score is
  * submitted so it can't colour how students answer.
  */
-export function assessmentPhase({ diagnosticId, surveyDone, alreadySubmitted, surveyPending }: PhaseInput): ExitAssessmentPhase {
-  if (!diagnosticId) return "questions";
+export function assessmentPhase({
+  diagnosticId,
+  surveyDone,
+  alreadySubmitted,
+  surveyPending,
+}: PhaseInput): ExitAssessmentPhase {
+  if (!diagnosticId) {
+    return "questions";
+  }
   return surveyDone || (alreadySubmitted && !surveyPending) ? "done" : "survey";
 }
 

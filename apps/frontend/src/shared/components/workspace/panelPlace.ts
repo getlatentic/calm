@@ -2,6 +2,8 @@
 export type PanelPlace = { kind: "frameColumn"; slot: HTMLElement | null } | { kind: "ownColumn" };
 
 export function resolvePanelPlace(slot: HTMLElement | null | undefined): PanelPlace {
-  if (slot === undefined) return { kind: "ownColumn" };
+  if (slot === undefined) {
+    return { kind: "ownColumn" };
+  }
   return { kind: "frameColumn", slot };
 }

@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from "react";
 
 const mediaList = (query: string): MediaQueryList | null => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   const matchMedia: unknown = Reflect.get(window, "matchMedia");
   return typeof matchMedia === "function" ? window.matchMedia(query) : null;
 };
@@ -11,7 +13,9 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
       const list = mediaList(query);
-      if (list === null) return () => undefined;
+      if (list === null) {
+        return () => undefined;
+      }
       list.addEventListener("change", onChange);
       return () => list.removeEventListener("change", onChange);
     },

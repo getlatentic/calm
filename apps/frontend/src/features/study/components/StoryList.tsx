@@ -11,12 +11,10 @@ import { useStudyStories } from "../hooks/useStudyStories";
 import { CardGrid, ErrorNote, LinkedCard, MutedNote } from "./StudyParts";
 
 function place(story: StudyStory): string {
-  return [story.term, story.week == null ? null : `Week ${story.week}`]
-    .filter(Boolean)
-    .join(" · ");
+  return [story.term, story.week == null ? null : `Week ${story.week}`].filter(Boolean).join(" · ");
 }
 
-function StoryLink({ experimentId, children }: { children: ReactNode; experimentId: string; }) {
+function StoryLink({ experimentId, children }: { children: ReactNode; experimentId: string }) {
   return (
     <Link className="group block h-full no-underline" href={`/study/stories/${experimentId}`}>
       {children}

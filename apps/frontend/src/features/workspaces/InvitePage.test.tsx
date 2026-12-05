@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({ getInvite: vi.fn(), acceptInvite: vi.fn() }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
   useParams: () => ({ token: "tok" }),
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/shared/hooks/useAuthMe", () => ({
   useAuthMe: () => ({ data: me, isLoading: false }),
@@ -66,17 +66,13 @@ it("says why the wrong account cannot join", async () => {
     email: "bisi@example.org",
     status: "pending",
   });
-  api.acceptInvite.mockRejectedValue(
-    new Error(JSON.stringify({ detail: "this invitation is for bisi@example.org" })),
-  );
+  api.acceptInvite.mockRejectedValue(new Error(JSON.stringify({ detail: "this invitation is for bisi@example.org" })));
   render(<InvitePage />, { wrapper });
 
   fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
   const alertBox = await screen.findByRole("alert");
 
-  expect(alertBox.textContent).toBe(
-    "this invitation is for bisi@example.org",
-  );
+  expect(alertBox.textContent).toBe("this invitation is for bisi@example.org");
   expect(router.push).not.toHaveBeenCalled();
 });

@@ -7,8 +7,10 @@ export function noteCounts(
   madeByVersion: MadeByVersion,
   pending: Pending,
   planVersionId: null | string,
-): { awaiting: number; made: number; } {
-  if (planVersionId === null) return { made: 0, awaiting: 0 };
+): { awaiting: number; made: number } {
+  if (planVersionId === null) {
+    return { made: 0, awaiting: 0 };
+  }
   return {
     made: madeByVersion?.get(planVersionId) ?? 0,
     awaiting: (pending ?? []).filter((note) => note.plan_version_id === planVersionId).length,

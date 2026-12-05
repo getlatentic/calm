@@ -4,7 +4,7 @@ import { FEATURE_NAMES, type LabelledWindow } from "./logistic";
 
 /** What the extension has learned about one learner. It lives on their device and nowhere else. */
 export type LearnerProfile = {
-  checkins: { confirmed: number; shown: number; };
+  checkins: { confirmed: number; shown: number };
   /** When drift was first evidenced in each of the last sessions, in ms from the lesson start. */
   driftOnsetsMs: number[];
   /** The learner's own probe answers with the window each was given for. Oldest are dropped first. */
@@ -13,9 +13,9 @@ export type LearnerProfile = {
   selfCaught: number;
   sessions: number;
   /** Per support kind: how often it was chosen and followed by a reflection, and how much it helped. */
-  supports: Partial<Record<SupportKind, { helped: number; tried: number; }>>;
+  supports: Partial<Record<SupportKind, { helped: number; tried: number }>>;
   version: 1;
-}
+};
 
 export type Preferences = {
   /** A short break is offered this long into a lesson. */
@@ -23,14 +23,21 @@ export type Preferences = {
   preferredSupport: null | SupportKind;
   /** Shifts the decider's log-odds: negative asks less often, positive more often. */
   sensitivity: number;
-}
+};
 
 export const MAX_EXAMPLES = 200;
 export const MAX_ONSETS = 10;
 export const SENSITIVITY_LIMIT = 2;
 const MIN_BREAK_MS = 60_000;
 const MAX_BREAK_MS = 3_600_000;
-const SUPPORT_KINDS: readonly SupportKind[] = ["continue", "reread_section", "worked_example", "practice", "hint", "noticing"];
+const SUPPORT_KINDS: readonly SupportKind[] = [
+  "continue",
+  "reread_section",
+  "worked_example",
+  "practice",
+  "hint",
+  "noticing",
+];
 
 export function emptyProfile(): LearnerProfile {
   return {
@@ -59,31 +66,43 @@ const isLabel = (v: unknown): v is 0 | 1 => v === 0 || v === 1;
 const isOnset = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 function parseExample(raw: unknown): LabelledWindow | null {
-  if (!isRecord(raw)) return null;
+  if (!isRecord(raw)) {
+    return null;
+  }
   const { x, y, weight } = raw;
   const features: unknown = x;
-  if (!Array.isArray(features) || features.length !== FEATURE_NAMES.length || !features.every(isUnit)) return null;
-  if (!isLabel(y) || !isWeight(weight)) return null;
+  if (!Array.isArray(features) || features.length !== FEATURE_NAMES.length || !features.every(isUnit)) {
+    return null;
+  }
+  if (!isLabel(y) || !isWeight(weight)) {
+    return null;
+  }
   return { x: [...features], y, weight };
 }
 
 function parseExamples(raw: unknown): LabelledWindow[] {
-  if (!Array.isArray(raw)) return [];
+  if (!Array.isArray(raw)) {
+    return [];
+  }
   return raw
     .map(parseExample)
     .filter((e): e is LabelledWindow => e !== null)
     .slice(-MAX_EXAMPLES);
 }
 
-function parseSupport(raw: unknown): null | { helped: number; tried: number; } {
-  if (!isRecord(raw)) return null;
+function parseSupport(raw: unknown): null | { helped: number; tried: number } {
+  if (!isRecord(raw)) {
+    return null;
+  }
   const tried = count(raw.tried);
   const helped = finiteNumber(raw.helped);
   return { tried, helped: Math.min(tried, helped === null ? 0 : Math.max(0, helped)) };
 }
 
 function parseSupports(raw: unknown): LearnerProfile["supports"] {
-  if (!isRecord(raw)) return {};
+  if (!isRecord(raw)) {
+    return {};
+  }
   const entries = SUPPORT_KINDS.flatMap((kind) => {
     const support = parseSupport(raw[kind]);
     return support === null ? [] : [[kind, support] as const];
@@ -103,7 +122,8 @@ function parsePreferences(raw: unknown): Preferences {
   const sensitivity = finiteNumber(p.sensitivity);
   return {
     preferredSupport: SUPPORT_KINDS.find((k) => k === p.preferredSupport && k !== "continue") ?? null,
-    breakAfterMs: breakAfterMs !== null && breakAfterMs >= MIN_BREAK_MS && breakAfterMs <= MAX_BREAK_MS ? breakAfterMs : null,
+    breakAfterMs:
+      breakAfterMs !== null && breakAfterMs >= MIN_BREAK_MS && breakAfterMs <= MAX_BREAK_MS ? breakAfterMs : null,
     sensitivity: sensitivity === null ? 0 : Math.min(SENSITIVITY_LIMIT, Math.max(-SENSITIVITY_LIMIT, sensitivity)),
   };
 }
@@ -114,7 +134,9 @@ function parseOnsets(raw: unknown): number[] {
 
 /** Reads a stored profile from untrusted JSON, keeping what is valid and an empty profile otherwise. */
 export function parseProfile(raw: unknown): LearnerProfile {
-  if (!isRecord(raw) || raw.version !== 1) return emptyProfile();
+  if (!isRecord(raw) || raw.version !== 1) {
+    return emptyProfile();
+  }
   return {
     version: 1,
     sessions: count(raw.sessions),

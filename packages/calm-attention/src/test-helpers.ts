@@ -10,7 +10,7 @@ type Options = {
   origin?: ProbeOrigin;
   sectionId?: string;
   tsMs?: number;
-}
+};
 
 let counter = 0;
 
@@ -37,11 +37,56 @@ export function answer(itemId: string, correct: boolean, options: Options = {}):
 export const CATALOG: ApprovedCatalog = {
   materialVersion: "2026.11",
   actions: [
-    { id: "recap-s2", kind: "recap", label: "Recap of comparing fractions", sectionId: "s2", objectiveId: OBJECTIVE, approvedVersion: "2026.11", status: "approved" },
-    { id: "reread-s2", kind: "reread", label: "Reread section 2", sectionId: "s2", objectiveId: OBJECTIVE, approvedVersion: "2026.11", status: "approved" },
-    { id: "example-s3", kind: "worked_example", label: "Worked example", sectionId: "s3", objectiveId: OBJECTIVE, approvedVersion: "2026.11", status: "approved" },
-    { id: "practice-s4", kind: "practice", label: "Two practice questions", sectionId: "s4", objectiveId: OBJECTIVE, approvedVersion: "2026.11", status: "approved" },
-    { id: "extension-1", kind: "extension", label: "Compare three fractions", objectiveId: OBJECTIVE, approvedVersion: "2026.11", status: "approved" },
-    { id: "noticing-1", kind: "noticing_support", label: "Notice where your attention goes", approvedVersion: "2026.11", status: "approved" },
+    {
+      id: "recap-s2",
+      kind: "recap",
+      label: "Recap of comparing fractions",
+      sectionId: "s2",
+      objectiveId: OBJECTIVE,
+      approvedVersion: "2026.11",
+      status: "approved",
+    },
+    {
+      id: "reread-s2",
+      kind: "reread",
+      label: "Reread section 2",
+      sectionId: "s2",
+      objectiveId: OBJECTIVE,
+      approvedVersion: "2026.11",
+      status: "approved",
+    },
+    {
+      id: "example-s3",
+      kind: "worked_example",
+      label: "Worked example",
+      sectionId: "s3",
+      objectiveId: OBJECTIVE,
+      approvedVersion: "2026.11",
+      status: "approved",
+    },
+    {
+      id: "practice-s4",
+      kind: "practice",
+      label: "Two practice questions",
+      sectionId: "s4",
+      objectiveId: OBJECTIVE,
+      approvedVersion: "2026.11",
+      status: "approved",
+    },
+    {
+      id: "extension-1",
+      kind: "extension",
+      label: "Compare three fractions",
+      objectiveId: OBJECTIVE,
+      approvedVersion: "2026.11",
+      status: "approved",
+    },
+    {
+      id: "noticing-1",
+      kind: "noticing_support",
+      label: "Notice where your attention goes",
+      approvedVersion: "2026.11",
+      status: "approved",
+    },
   ],
 };

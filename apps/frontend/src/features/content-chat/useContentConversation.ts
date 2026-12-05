@@ -14,7 +14,9 @@ function useViewComments(contentId: string, take: (comment: ViewComment) => void
   useEffect(() => {
     const onComment = (event: Event) => {
       const comment = (event as CustomEvent<ViewComment>).detail;
-      if (comment.contentId === contentId) takeComment(comment);
+      if (comment.contentId === contentId) {
+        takeComment(comment);
+      }
     };
     window.addEventListener(COMMENT_EVENT, onComment);
     return () => window.removeEventListener(COMMENT_EVENT, onComment);
@@ -26,10 +28,31 @@ function useHeldComment(heldComment: null | ViewComment, take: (comment: ViewCom
   const delivered = useRef<null | ViewComment>(null);
   const takeHeld = useEffectEvent(take);
   useEffect(() => {
-    if (!heldComment || delivered.current === heldComment) return;
+    if (!heldComment || delivered.current === heldComment) {
+      return;
+    }
     delivered.current = heldComment;
     takeHeld(heldComment);
   }, [heldComment]);
+}
+
+type CommentInputs = {
+  contentId: string;
+  deliver: (message: string, pointed: ChatHighlight | null, baseVersion?: null | number) => Promise<void>;
+  heldComment: null | ViewComment;
+  onHeldCommentTaken?: () => void;
+};
+
+/** Comments from the content's views, live or held, go to the chat as the teacher's messages. */
+function useCommentDelivery({ contentId, deliver, heldComment, onHeldCommentTaken }: CommentInputs) {
+  const sendComment = (comment: ViewComment) => {
+    void deliver(comment.text, comment.highlight, comment.baseVersion).catch(() => undefined);
+  };
+  useViewComments(contentId, sendComment);
+  useHeldComment(heldComment, (comment) => {
+    onHeldCommentTaken?.();
+    sendComment(comment);
+  });
 }
 
 type ConversationInputs = {
@@ -98,12 +121,16 @@ function useComposer({ highlight, deliver, onSent }: Composer) {
 
   // Pointing at words in the plan starts a message about them.
   useEffect(() => {
-    if (highlight) box.current?.focus();
+    if (highlight) {
+      box.current?.focus();
+    }
   }, [highlight]);
 
   const submit = async () => {
     const message = text.trim();
-    if (!message) return;
+    if (!message) {
+      return;
+    }
     setText("");
     try {
       await deliver(message, highlight);
@@ -136,22 +163,19 @@ export function useContentConversation({
   const { transcript, queued, addQueued, dropQueued, clearQueued } = useChatTranscript(contentId, open ? chatId : null);
 
   // The chat first shown stays the chat shown when a newer one arrives.
-  if (chatId !== null && chosen === null) setChosen(chatId);
+  if (chatId !== null && chosen === null) {
+    setChosen(chatId);
+  }
 
   const delivery = useDelivery({ contentId, chosen, setChosen, queue: { addQueued, dropQueued } });
   const composer = useComposer({ highlight, deliver: delivery.deliver, onSent });
-  const sendComment = (comment: ViewComment) => {
-    void delivery.deliver(comment.text, comment.highlight, comment.baseVersion).catch(() => undefined);
-  };
-  useViewComments(contentId, sendComment);
-  useHeldComment(heldComment, (comment) => {
-    onHeldCommentTaken?.();
-    sendComment(comment);
-  });
+  useCommentDelivery({ contentId, deliver: delivery.deliver, heldComment, onHeldCommentTaken });
   useWorkingChange(transcript.working, onWorkingChange);
 
   const halt = () => {
-    if (chatId === null) return;
+    if (chatId === null) {
+      return;
+    }
     clearQueued();
     stop.mutate(chatId);
   };

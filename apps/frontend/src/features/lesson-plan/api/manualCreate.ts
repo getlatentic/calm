@@ -15,12 +15,8 @@ export type ManualPlanContext = {
   week: number;
 };
 
-export const fetchManualPlanContext = (
-  sessionId: string,
-): Promise<ManualPlanContext> =>
-  apiFetch<ManualPlanContext>(
-    `/artefacts/lesson-plans/manual/context?session_id=${encodeURIComponent(sessionId)}`,
-  );
+export const fetchManualPlanContext = (sessionId: string): Promise<ManualPlanContext> =>
+  apiFetch<ManualPlanContext>(`/artefacts/lesson-plans/manual/context?session_id=${encodeURIComponent(sessionId)}`);
 
 /**
  * Persist a hand-entered plan as a new draft version. The server forces lesson

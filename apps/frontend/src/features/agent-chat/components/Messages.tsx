@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 /** The teacher's own words, on the right. */
 export function TeacherMessage({ children }: { children: ReactNode }) {
   return (
-    <p className="max-w-[80%] self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-sm text-primary-foreground" data-chat="ask">
+    <p
+      className="max-w-[80%] self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-sm text-primary-foreground"
+      data-chat="ask"
+    >
       {children}
     </p>
   );

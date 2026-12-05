@@ -23,8 +23,7 @@ export function timelineOf(steps: LessonStepStructured[]): TimelineSegment[] {
     number: at + 1,
     title: step.title,
     minutes: minutesOf(step),
-    share:
-      total > 0 ? ((minutesOf(step) ?? 0) / total) * 100 : 100 / steps.length,
+    share: total > 0 ? ((minutesOf(step) ?? 0) / total) * 100 : 100 / steps.length,
   }));
 }
 
@@ -36,12 +35,7 @@ export function planSubtitle(plan: {
   term?: string;
   week?: null | number;
 }): string {
-  const termAndWeek = [
-    plan.term,
-    plan.week == null ? null : `week ${plan.week}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const termAndWeek = [plan.term, plan.week == null ? null : `week ${plan.week}`].filter(Boolean).join(", ");
   const minutes = totalMinutes(plan.steps);
   return [
     plan.grade,

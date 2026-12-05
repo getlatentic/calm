@@ -32,7 +32,9 @@ function assessmentStage(lesson: SyllabusLesson): Stage {
 }
 
 function surveyState(status: SyllabusLesson["status"]): StageState {
-  if (status === "open") return "now";
+  if (status === "open") {
+    return "now";
+  }
   return status === "not_released" ? "locked" : "done";
 }
 
@@ -46,12 +48,20 @@ function noteStage(lesson: SyllabusLesson): Stage {
     };
   }
   if (lesson.status === "awaiting_review") {
-    return { title: NOTE_TITLE, detail: "Your teacher is reviewing your note — it'll appear here once approved.", state: "waiting" };
+    return {
+      title: NOTE_TITLE,
+      detail: "Your teacher is reviewing your note — it'll appear here once approved.",
+      state: "waiting",
+    };
   }
   if (lesson.status === "generating") {
     return { title: NOTE_TITLE, detail: "Your note is being prepared from your answers.", state: "waiting" };
   }
-  return { title: NOTE_TITLE, detail: "Available once you've taken the assessment and your teacher approves your note.", state: "locked" };
+  return {
+    title: NOTE_TITLE,
+    detail: "Available once you've taken the assessment and your teacher approves your note.",
+    state: "locked",
+  };
 }
 
 /** Derive the three lesson stages (assessment → survey → revision note) from status. */

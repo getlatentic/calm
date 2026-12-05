@@ -12,7 +12,7 @@
 
 export type KcType = "concept" | "procedure" | "representation";
 
-export type WorkedExampleStepDraft = { content: string; label: string; };
+export type WorkedExampleStepDraft = { content: string; label: string };
 
 export type ObjectiveDraft = {
   /** From the lesson's curriculum-objective picker (server-validated). */
@@ -25,7 +25,7 @@ export type ObjectiveDraft = {
    * One check-for-understanding item, used in the evaluation step (and the core
    *  step for procedure/representation objectives).
    */
-  practice: { answer: string; question: string; };
+  practice: { answer: string; question: string };
   /** Captured only when kcType !== "concept". */
   workedExample: {
     finalAnswer: string;
@@ -38,7 +38,7 @@ export type ManualPlanDraft = {
   entryBehaviour: string[];
   evaluationSummary: string;
   instructionalMaterials: string[];
-  intro: { content: string; title: string; };
+  intro: { content: string; title: string };
   misconceptions: string[];
   objectives: ObjectiveDraft[];
   references: string[];
@@ -131,8 +131,7 @@ function lessonObjectiveOf(
     objective_text: objective.objectiveText,
     objective_order: order,
     curriculum_objective_id: objective.curriculumObjectiveId,
-    curriculum_objective_text:
-      curriculum?.objective_text ?? objective.objectiveText,
+    curriculum_objective_text: curriculum?.objective_text ?? objective.objectiveText,
     kc_type: objective.kcType,
     kc_focus: objective.kcFocus,
   };
@@ -146,8 +145,7 @@ function coreStepOf(objective: ObjectiveDraft, order: number) {
     instructional_type: coreInstructionalType(objective.kcType),
     lesson_objective_id: lessonObjectiveId(order),
     title: objective.objectiveText || `Objective ${order}`,
-    content:
-      objective.explanation || objective.objectiveText || `Objective ${order}`,
+    content: objective.explanation || objective.objectiveText || `Objective ${order}`,
     estimated_minutes: 10,
     blocks: coreBlocks(objective, order),
     activities: [],
@@ -175,9 +173,7 @@ function stepsOf(draft: ManualPlanDraft) {
       blocks: [],
       activities: [],
     },
-    ...draft.objectives.map((objective, position) =>
-      coreStepOf(objective, position + 1),
-    ),
+    ...draft.objectives.map((objective, position) => coreStepOf(objective, position + 1)),
     {
       step_id: "step-evaluation",
       step_kind: "evaluation",
@@ -185,9 +181,7 @@ function stepsOf(draft: ManualPlanDraft) {
       title: "Evaluation",
       content: draft.evaluationSummary,
       estimated_minutes: 10,
-      blocks: draft.objectives.map((objective, position) =>
-        evaluationBlockOf(objective, position + 1),
-      ),
+      blocks: draft.objectives.map((objective, position) => evaluationBlockOf(objective, position + 1)),
       activities: [],
     },
   ];
@@ -213,33 +207,33 @@ export function buildManualSessionPlanContent(
 /** Teacher-facing problems with the draft (empty = ready to submit). */
 export function manualDraftIssues(draft: ManualPlanDraft): string[] {
   const issues: string[] = [];
-  if (!draft.intro.content.trim()) issues.push("Introduction needs a summary.");
-  if (draft.objectives.length === 0) issues.push("Add at least one objective.");
+  if (!draft.intro.content.trim()) {
+    issues.push("Introduction needs a summary.");
+  }
+  if (draft.objectives.length === 0) {
+    issues.push("Add at least one objective.");
+  }
   draft.objectives.forEach((objective, position) => {
     const order = position + 1;
     const label = `Objective ${order}`;
-    if (!objective.curriculumObjectiveId)
-      {issues.push(`${label}: map it to a curriculum objective.`);}
-    if (!objective.objectiveText.trim())
-      {issues.push(`${label}: enter the objective text.`);}
-    if (!objective.kcFocus.trim())
-      {issues.push(`${label}: enter what it focuses on.`);}
-    if (!objective.explanation.trim())
-      {issues.push(`${label}: enter an explanation.`);}
-    if (
-      !objective.practice.question.trim() ||
-      !objective.practice.answer.trim()
-    ) {
+    if (!objective.curriculumObjectiveId) {
+      issues.push(`${label}: map it to a curriculum objective.`);
+    }
+    if (!objective.objectiveText.trim()) {
+      issues.push(`${label}: enter the objective text.`);
+    }
+    if (!objective.kcFocus.trim()) {
+      issues.push(`${label}: enter what it focuses on.`);
+    }
+    if (!objective.explanation.trim()) {
+      issues.push(`${label}: enter an explanation.`);
+    }
+    if (!objective.practice.question.trim() || !objective.practice.answer.trim()) {
       issues.push(`${label}: enter a practice question and answer.`);
     }
     if (objective.kcType !== "concept") {
-      if (
-        !objective.workedExample.problem.trim() ||
-        !objective.workedExample.finalAnswer.trim()
-      ) {
-        issues.push(
-          `${label}: a ${objective.kcType} objective needs a worked example.`,
-        );
+      if (!objective.workedExample.problem.trim() || !objective.workedExample.finalAnswer.trim()) {
+        issues.push(`${label}: a ${objective.kcType} objective needs a worked example.`);
       }
     }
   });

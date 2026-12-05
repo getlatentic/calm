@@ -29,7 +29,12 @@ export function LoadedPlan({
         <PlanHeader menu={loaded.menu} sessionPlan={plan.session_plan} onEdit={loaded.onEdit} />
         <LoadedPlanBanner loaded={loaded} />
         {loaded.approveError && <ErrorText>{loaded.approveError.message}</ErrorText>}
-        <PlanBody interaction={loaded.interaction} lastChange={loaded.lastChange} manualEdit={loaded.manualEdit} plan={plan} />
+        <PlanBody
+          interaction={loaded.interaction}
+          lastChange={loaded.lastChange}
+          manualEdit={loaded.manualEdit}
+          plan={plan}
+        />
         <LoadedPlanBubble loaded={loaded} />
         <PlanHistory plan={plan} />
         <LoadedPlanWithdraw loaded={loaded} plan={plan} />

@@ -13,9 +13,7 @@ export function useLearnerResults(studentId: string) {
   return useQuery({
     queryKey: ["learner-results", workspaceId, studentId],
     queryFn: () =>
-      apiFetch<LearnerResults>(
-        `/teaching/workspaces/${workspaceId}/learners/${encodeURIComponent(studentId)}/results`,
-      ),
+      apiFetch<LearnerResults>(`/teaching/workspaces/${workspaceId}/learners/${encodeURIComponent(studentId)}/results`),
     enabled: Boolean(workspaceId && studentId),
   });
 }

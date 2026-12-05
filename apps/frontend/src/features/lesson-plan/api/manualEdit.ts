@@ -13,10 +13,7 @@ export const manualEditPlan = (
   planOrVersionId: string,
   sessionPlan: EditableSessionPlan,
 ): Promise<PlanGenerationResponse> =>
-  apiFetch<PlanGenerationResponse>(
-    `/artefacts/lesson-plans/${encodeURIComponent(planOrVersionId)}/manual-edit`,
-    {
-      method: "POST",
-      body: JSON.stringify({ session_plan: sessionPlan }),
-    },
-  );
+  apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${encodeURIComponent(planOrVersionId)}/manual-edit`, {
+    method: "POST",
+    body: JSON.stringify({ session_plan: sessionPlan }),
+  });

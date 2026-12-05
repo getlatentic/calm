@@ -11,15 +11,9 @@ import { tikzView } from "./tikzView";
  * into view. Where it cannot be drawn, or the host serves no drawings, its caption stands in;
  * its source never shows.
  */
-export function TikzFigure({
-  source,
-  caption,
-}: {
-  caption?: null | string;
-  source: string;
-}): ReactElement {
+export function TikzFigure({ source, caption }: { caption?: null | string; source: string }): ReactElement {
   const { tikz } = useFigureSources();
-  const [drawn, setDrawn] = useState<null | { id: string; source: string; }>(null);
+  const [drawn, setDrawn] = useState<null | { id: string; source: string }>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

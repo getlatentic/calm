@@ -11,9 +11,13 @@ export function useOpenWhatChatShowed(lines: readonly Line[], open: (what: Attac
   const shown = latestShown(lines);
   const shownId = shown?.lineId ?? null;
   const openShown = useEffectEvent(() => {
-    if (shown) open({ contentId: shown.contentId, version: shown.version });
+    if (shown) {
+      open({ contentId: shown.contentId, version: shown.version });
+    }
   });
   useEffect(() => {
-    if (shownId !== null) openShown();
+    if (shownId !== null) {
+      openShown();
+    }
   }, [shownId]);
 }

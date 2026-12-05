@@ -38,7 +38,7 @@ export function GateCard({
   return (
     <Card className={CARD_TONE[tone]}>
       <CardContent className={CONTENT_SPACING[spacing]}>
-        <p className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${EYEBROW_TONE[eyebrowTone]}`}>
+        <p className={`text-[11px] font-semibold tracking-[0.18em] uppercase ${EYEBROW_TONE[eyebrowTone]}`}>
           {eyebrow}
         </p>
         {children}
@@ -55,7 +55,7 @@ export function GateActions({ children }: { children: ReactNode }) {
   return <div className="flex items-center gap-4">{children}</div>;
 }
 
-export function TextLink({ href, children }: { children: ReactNode; href: string; }) {
+export function TextLink({ href, children }: { children: ReactNode; href: string }) {
   return (
     <Link className="text-sm font-semibold text-primary hover:underline" href={href}>
       {children}

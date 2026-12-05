@@ -1,5 +1,3 @@
-
-
 /** One server-sent event: its sequence number when the server kept it, its kind and its data. */
 export type ServerEvent = {
   data: Record<string, unknown>;
@@ -11,17 +9,24 @@ type Field = { name: string; value: string };
 
 /** A frame line as its field and value; a blank line or a keep-alive comment has none. */
 function fieldOf(line: string): Field | null {
-  if (line === "" || line.startsWith(":")) return null;
+  if (line === "" || line.startsWith(":")) {
+    return null;
+  }
   const at = line.indexOf(":");
-  if (at < 0) return { name: line, value: "" };
+  if (at < 0) {
+    return { name: line, value: "" };
+  }
   return { name: line.slice(0, at), value: line.slice(at + 1).replace(/^ /, "") };
 }
 
 const isDigits = (value: string): boolean => /^\d+$/.test(value);
 
 /** The value of the last field called `name` that `accepts` the value. */
-const lastValue = (fields: Field[], name: string, accepts: (value: string) => boolean = () => true): string | undefined =>
-  fields.findLast((field) => field.name === name && accepts(field.value))?.value;
+const lastValue = (
+  fields: Field[],
+  name: string,
+  accepts: (value: string) => boolean = () => true,
+): string | undefined => fields.findLast((field) => field.name === name && accepts(field.value))?.value;
 
 function parseObject(text: string): null | Record<string, unknown> {
   try {
@@ -39,9 +44,13 @@ function parseFrame(frame: string): null | ServerEvent {
     return field ? [field] : [];
   });
   const data = fields.filter((field) => field.name === "data").map((field) => field.value);
-  if (data.length === 0) return null;
+  if (data.length === 0) {
+    return null;
+  }
   const parsed = parseObject(data.join("\n"));
-  if (!parsed) return null;
+  if (!parsed) {
+    return null;
+  }
   const id = lastValue(fields, "id", isDigits);
   return { seq: id === undefined ? null : Number(id), kind: lastValue(fields, "event") ?? "message", data: parsed };
 }

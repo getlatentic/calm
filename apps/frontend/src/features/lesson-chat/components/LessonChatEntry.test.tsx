@@ -14,7 +14,6 @@ vi.mock("../hooks/useLessonMaterials", () => ({
   useLessonMaterials: () => ({ materials: [{ contentId: "AT-1", label: "Slides" }] }),
 }));
 
-
 const chat = (id: string, title: null | string, last_at: string, materials: string[] = []) => ({
   chat_id: id,
   title,
@@ -25,8 +24,7 @@ const chat = (id: string, title: null | string, last_at: string, materials: stri
   working: false,
 });
 
-const links = () =>
-  screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
+const links = () => screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
 
 it("offers a first chat when there are none", () => {
   state.chats = [];

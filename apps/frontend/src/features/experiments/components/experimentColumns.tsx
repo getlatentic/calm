@@ -21,11 +21,10 @@ const join = (parts: (null | string | undefined)[]) =>
 
 /** Where an experiment stands: ended, or its run status and which hypotheses can run. */
 function experimentState(experiment: ExperimentSummary): string {
-  if (experiment.lifecycle_status === "ended") return "Ended";
-  const ready = [
-    experiment.readiness.h1_ready ? "H1 ready" : null,
-    experiment.readiness.h2_ready ? "H2 ready" : null,
-  ];
+  if (experiment.lifecycle_status === "ended") {
+    return "Ended";
+  }
+  const ready = [experiment.readiness.h1_ready ? "H1 ready" : null, experiment.readiness.h2_ready ? "H2 ready" : null];
   return join([experiment.status, ...ready]);
 }
 
@@ -60,9 +59,7 @@ export function experimentColumns(openHref: (experiment: ExperimentSummary) => s
       id: "topic",
       header: "Topic",
       meta: { className: "max-w-md", cellClassName: "font-medium whitespace-normal text-foreground" },
-      cell: ({ row: { original: experiment } }) => (
-        <TopicCell experiment={experiment} href={openHref(experiment)} />
-      ),
+      cell: ({ row: { original: experiment } }) => <TopicCell experiment={experiment} href={openHref(experiment)} />,
     },
     {
       id: "where",

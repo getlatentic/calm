@@ -6,7 +6,6 @@ import { expect, it, vi } from "vitest";
 
 import { GazePanel } from "./GazePanel";
 
-
 const slots = (count: number, slot: GazeSlot): GazeSlot[] => Array.from({ length: count }, () => slot);
 
 function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = slots(30, "on")): SessionState {
@@ -24,7 +23,14 @@ function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = slots(30, 
 }
 
 function panel(s: SessionState) {
-  const handlers = { onOpenData: vi.fn(), onTurnOn: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onStop: vi.fn(), onShowCheckin: vi.fn() };
+  const handlers = {
+    onOpenData: vi.fn(),
+    onTurnOn: vi.fn(),
+    onPause: vi.fn(),
+    onResume: vi.fn(),
+    onStop: vi.fn(),
+    onShowCheckin: vi.fn(),
+  };
   render(<GazePanel actions={handlers} gaze={{ state: s, dwellMs: 20_000, unseen: 0 }} />);
   return handlers;
 }
@@ -47,7 +53,9 @@ it("offers resume while paused, and says the camera is off", () => {
 });
 
 it("shows the last half-minute with the seconds in each colour, leaving chat time and time before tracking uncounted", () => {
-  panel(state({}, [...slots(6, "none"), ...slots(16, "on"), "neutral", "neutral", ...slots(4, "unknown"), "away", "away"]));
+  panel(
+    state({}, [...slots(6, "none"), ...slots(16, "on"), "neutral", "neutral", ...slots(4, "unknown"), "away", "away"]),
+  );
   const trail = screen.getByTestId("gaze-trail").textContent;
   expect(trail).toContain("On the lesson 16 s");
   expect(trail).toContain("Looking away 2 s");

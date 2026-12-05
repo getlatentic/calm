@@ -22,8 +22,10 @@ const Waiting = () => <TableSkeleton label="Loading" />;
 /** The lesson as the teacher set it up: where it sits in the scheme of work, and the plan. */
 export function LessonStep({ experimentId }: { experimentId: string }) {
   const story = useExperimentStory(experimentId).data;
-  if (!story) return <Waiting />;
-  const {curriculum} = story;
+  if (!story) {
+    return <Waiting />;
+  }
+  const { curriculum } = story;
   const place = placeLine(curriculum);
   return (
     <StepStack gap={6}>
@@ -34,12 +36,14 @@ export function LessonStep({ experimentId }: { experimentId: string }) {
 }
 
 /** An ungrounded or partly grounded note beside the fully grounded C3, for the chosen draw. */
-export function GroundingStep({ record, draw }: { draw: number; record: LessonRecord; }) {
+export function GroundingStep({ record, draw }: { draw: number; record: LessonRecord }) {
   const others: string[] = record.conditions.filter((condition) => condition !== "C3");
   const [left, setLeft] = useState<string>(others[0] ?? "C0");
   const leftNote = usePackManifest(record.noteOf(left, draw)).data;
   const c3 = usePackManifest(record.noteOf("C3", draw)).data;
-  if (!leftNote || !c3) return <Waiting />;
+  if (!leftNote || !c3) {
+    return <Waiting />;
+  }
   return (
     <StepStack gap={4}>
       <ConditionBar>
@@ -49,7 +53,9 @@ export function GroundingStep({ record, draw }: { draw: number; record: LessonRe
           spacing={1}
           value={[left]}
           onValueChange={(next) => {
-            if (next[0]) setLeft(next[0]);
+            if (next[0]) {
+              setLeft(next[0]);
+            }
           }}
         >
           {others.map((condition) => (
@@ -72,33 +78,34 @@ export function GroundingStep({ record, draw }: { draw: number; record: LessonRe
 }
 
 /** The C3 note of the chosen draw as its raters met it, objective by objective. */
-export function RatedNoteStep({ record, draw }: { draw: number; record: LessonRecord; }) {
+export function RatedNoteStep({ record, draw }: { draw: number; record: LessonRecord }) {
   const noteId = record.noteOf("C3", draw);
   const planVersionId = record.experiment?.plan_version_id;
-  if (!noteId || !planVersionId) return <Waiting />;
+  if (!noteId || !planVersionId) {
+    return <Waiting />;
+  }
   return <Part1Review noteId={noteId} planVersionId={planVersionId} />;
 }
 
 /** The chosen learner's band on each objective, read from their marked class work. */
-export function LearnerStep({ record, learnerId }: { learnerId: string; record: LessonRecord; }) {
+export function LearnerStep({ record, learnerId }: { learnerId: string; record: LessonRecord }) {
   const objectives = useLessonObjectives(record.experiment?.experiment_id);
   const focalCase = record.learners.find((learner) => learner.learner_id === learnerId);
-  if (!objectives) return <Waiting />;
-  return (
-    <LearnerStateTable
-      objectives={objectives}
-      states={objectiveStates(focalCase?.learner_state_snapshot)}
-    />
-  );
+  if (!objectives) {
+    return <Waiting />;
+  }
+  return <LearnerStateTable objectives={objectives} states={objectiveStates(focalCase?.learner_state_snapshot)} />;
 }
 
 /** The chosen learner's P0 and P1 as the raters compared them, and their judgements. */
-export function ComparedStep({ record, learnerId }: { learnerId: string; record: LessonRecord; }) {
+export function ComparedStep({ record, learnerId }: { learnerId: string; record: LessonRecord }) {
   const planVersionId = record.experiment?.plan_version_id;
   const p0 = record.learnerNote(learnerId, "P0");
   const p1 = record.learnerNote(learnerId, "P1");
   const focalCase = record.learners.find((learner) => learner.learner_id === learnerId);
-  if (!planVersionId || !p0 || !p1) return <Waiting />;
+  if (!planVersionId || !p0 || !p1) {
+    return <Waiting />;
+  }
   return (
     <Part2Review
       learnerId={learnerId}
@@ -113,7 +120,9 @@ export function ComparedStep({ record, learnerId }: { learnerId: string; record:
 /** Who rated the lesson, set by set, and the order each learner's two notes were shown in. */
 export function RatersStep({ record }: { record: LessonRecord }) {
   const view = useExperimentAssignments(record.experiment?.experiment_id ?? "").data;
-  if (!record.experiment || !view) return <Waiting />;
+  if (!record.experiment || !view) {
+    return <Waiting />;
+  }
   return (
     <StepStack gap={10}>
       <ConcludedRaters experiment={record.experiment} view={view} />

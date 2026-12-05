@@ -6,12 +6,12 @@ import { type PlanSource, reuseLessonPlan } from "../api/reusePlan";
 export const useReuseLessonPlan = (lessonPeriodId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (variables: {
-      choices: Record<string, string>;
-      source: PlanSource;
-    }) => reuseLessonPlan(lessonPeriodId, variables.source, variables.choices),
+    mutationFn: (variables: { choices: Record<string, string>; source: PlanSource }) =>
+      reuseLessonPlan(lessonPeriodId, variables.source, variables.choices),
     onSuccess: (result) => {
-      if (result.status !== "reused") return;
+      if (result.status !== "reused") {
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });
       void queryClient.invalidateQueries({ queryKey: ["workspaceLessons"] });
     },

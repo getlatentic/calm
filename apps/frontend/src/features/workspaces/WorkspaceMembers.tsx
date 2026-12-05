@@ -91,10 +91,14 @@ function ConfirmRemoval({
 }) {
   const isOpen = member !== null;
   const handleOpenChange = (open: boolean) => {
-    if (!open) onCancel();
+    if (!open) {
+      onCancel();
+    }
   };
   const confirm = () => {
-    if (member) onConfirm(member);
+    if (member) {
+      onConfirm(member);
+    }
   };
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -102,7 +106,8 @@ function ConfirmRemoval({
         <DialogHeader>
           <DialogTitle>Remove {memberLabel(member)} from this workspace?</DialogTitle>
           <DialogDescription>
-            They lose access to its classes, and the subjects they teach here are unassigned. You can invite them again later.
+            They lose access to its classes, and the subjects they teach here are unassigned. You can invite them again
+            later.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -198,7 +203,9 @@ function OpenInvitations({ invites, revoke }: { invites: Workspace["invites"]; r
           </InviteRow>
         ))}
       </BoxedList>
-      {revoke.isError && <ErrorMessage alert>{errorDetail(revoke.error, "The invitation could not be revoked.")}</ErrorMessage>}
+      {revoke.isError && (
+        <ErrorMessage alert>{errorDetail(revoke.error, "The invitation could not be revoked.")}</ErrorMessage>
+      )}
     </Stack>
   );
 }
@@ -231,7 +238,9 @@ function MembersBlock({
           />
         ))}
       </BoxedList>
-      {remove.isError && <ErrorMessage alert>{errorDetail(remove.error, "The teacher could not be removed.")}</ErrorMessage>}
+      {remove.isError && (
+        <ErrorMessage alert>{errorDetail(remove.error, "The teacher could not be removed.")}</ErrorMessage>
+      )}
       <ConfirmRemoval
         isPending={remove.isPending}
         member={removing}
@@ -255,13 +264,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }): null
       return null;
     case "members":
       return (
-        <MembersBlock
-          invite={invite}
-          owner={view.owner}
-          remove={remove}
-          revoke={revoke}
-          workspace={view.workspace}
-        />
+        <MembersBlock invite={invite} owner={view.owner} remove={remove} revoke={revoke} workspace={view.workspace} />
       );
     default:
       return assertNever(view);

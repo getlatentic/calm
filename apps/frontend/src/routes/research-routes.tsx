@@ -73,11 +73,7 @@ function HypothesisLabRoute({ hypothesis }: { hypothesis: "H1" | "H2" }) {
   );
 }
 
-function ExperimentParamRoute({
-  render,
-}: {
-  render: (experimentId: string) => React.ReactElement;
-}) {
+function ExperimentParamRoute({ render }: { render: (experimentId: string) => React.ReactElement }) {
   const { experimentId = "" } = useParams();
   return render(experimentId);
 }
@@ -105,11 +101,7 @@ function InvestigationLayout() {
   );
 }
 
-function InvestigationParamRoute({
-  render,
-}: {
-  render: (investigationId: string) => React.ReactElement;
-}) {
+function InvestigationParamRoute({ render }: { render: (investigationId: string) => React.ReactElement }) {
   const { investigationId = "" } = useParams();
   return render(investigationId);
 }
@@ -149,33 +141,21 @@ export const researchRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: (
-          <InvestigationParamRoute
-            render={(id) => <InvestigationOverviewPage investigationId={id} />}
-          />
-        ),
+        element: <InvestigationParamRoute render={(id) => <InvestigationOverviewPage investigationId={id} />} />,
       },
       {
         path: "results",
-        element: (
-          <InvestigationParamRoute
-            render={(id) => <InvestigationResultsPage investigationId={id} />}
-          />
-        ),
+        element: <InvestigationParamRoute render={(id) => <InvestigationResultsPage investigationId={id} />} />,
       },
       {
         path: "walkthrough",
-        element: (
-          <InvestigationParamRoute render={(id) => <WalkthroughPage investigationId={id} />} />
-        ),
+        element: <InvestigationParamRoute render={(id) => <WalkthroughPage investigationId={id} />} />,
       },
     ],
   },
   {
     path: "experiments",
-    element: (
-      <ExperimentsPage actionPathPrefix="/research/experiments" title="Experiments" />
-    ),
+    element: <ExperimentsPage actionPathPrefix="/research/experiments" title="Experiments" />,
   },
   { path: "experiments/new", element: <NewExperimentPage /> },
   {
@@ -224,23 +204,13 @@ export const researchRoutes: RouteObject[] = [
   {
     path: "h1",
     element: (
-      <ExperimentsPage
-        actionPathPrefix="/research/h1"
-        hypothesis="H1"
-        title="H1 curriculum-alignment experiments"
-      />
+      <ExperimentsPage actionPathPrefix="/research/h1" hypothesis="H1" title="H1 curriculum-alignment experiments" />
     ),
   },
   { path: "h1/:experimentId", element: <HypothesisLabRedirect hypothesis="h1" /> },
   {
     path: "h2",
-    element: (
-      <ExperimentsPage
-        actionPathPrefix="/research/h2"
-        hypothesis="H2"
-        title="H2 personalization experiments"
-      />
-    ),
+    element: <ExperimentsPage actionPathPrefix="/research/h2" hypothesis="H2" title="H2 personalization experiments" />,
   },
   { path: "h2/:experimentId", element: <HypothesisLabRedirect hypothesis="h2" /> },
   { path: "story", element: <StoryNavigatorPage /> },
@@ -254,7 +224,6 @@ export const researchRoutes: RouteObject[] = [
   { path: "rater/audit", element: <AuditQueuePage /> },
   { path: "rater/audit/:itemId", element: <AuditItemRoute /> },
 ];
-
 
 /** ``/admin/*``: accounts, schools, the learner roster and operations. */
 export const adminRoutes: RouteObject[] = [

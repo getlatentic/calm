@@ -10,7 +10,7 @@ import { SlideBody, SlideDots, SlideHeader, SlideLayout, SlideNav, SlideProgress
 import { SectionMarks } from "./SectionMarks";
 
 type Props = {
-  lesson: { sections: number; slides: readonly LessonSlide[]; };
+  lesson: { sections: number; slides: readonly LessonSlide[] };
   marks: {
     /** The section gaze left when a check-in began. */
     lastRead: null | string;
@@ -19,7 +19,7 @@ type Props = {
     strategy: null | StrategyInNote;
   };
   slide: { index: number; onIndexChange: (index: number) => void };
-}
+};
 
 /**
  * The lesson one slide at a time: a section's teaching, then its practice questions one by one,
@@ -30,7 +30,9 @@ export function LessonSlides({ lesson, slide, marks }: Props) {
   const { index, onIndexChange } = slide;
   const { lastRead, strategy, onFinishStrategy } = marks;
   const view = slideView(lesson.slides, index, lesson.sections, { lastRead, strategy });
-  if (view === null) return null;
+  if (view === null) {
+    return null;
+  }
   return (
     <SlideLayout sectionIndex={view.slide.sectionIndex}>
       <SlideHeader>
@@ -43,7 +45,12 @@ export function LessonSlides({ lesson, slide, marks }: Props) {
         </SectionMarks>
       </SlideBody>
       <SlideNav>
-        <Button data-testid="slide-previous" disabled={view.backDisabled} variant="outline" onClick={() => onIndexChange(view.previousIndex)}>
+        <Button
+          data-testid="slide-previous"
+          disabled={view.backDisabled}
+          variant="outline"
+          onClick={() => onIndexChange(view.previousIndex)}
+        >
           Previous
         </Button>
         <Button data-testid="slide-next" disabled={view.forwardDisabled} onClick={() => onIndexChange(view.nextIndex)}>

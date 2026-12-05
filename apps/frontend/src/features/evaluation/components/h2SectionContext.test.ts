@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { H2PacketDetail } from "../types";
 import { section } from "./h2PacketFixture";
-import {
-  firstMasteredSection,
-  learnerProfileText,
-  objectiveMisconception,
-  objectiveText,
-} from "./h2SectionContext";
+import { firstMasteredSection, learnerProfileText, objectiveMisconception, objectiveText } from "./h2SectionContext";
 
 const detail = (extra: Partial<H2PacketDetail> = {}): H2PacketDetail => ({
   evaluation_packet_id: "EP",
@@ -24,15 +19,8 @@ const detail = (extra: Partial<H2PacketDetail> = {}): H2PacketDetail => ({
 
 describe("objectiveText", () => {
   it("prefers the packet objective, then the section's, then a fallback", () => {
-    expect(objectiveText(detail(), section("S", { objective_text: "Section" }))).toBe(
-      "From the packet"
-    );
-    expect(
-      objectiveText(
-        detail({ objectives: [] }),
-        section("S", { objective_text: "Section" })
-      )
-    ).toBe("Section");
+    expect(objectiveText(detail(), section("S", { objective_text: "Section" }))).toBe("From the packet");
+    expect(objectiveText(detail({ objectives: [] }), section("S", { objective_text: "Section" }))).toBe("Section");
     expect(objectiveText(detail({ objectives: [] }), section("S"))).toBe("Objective unavailable");
   });
 });
@@ -63,8 +51,6 @@ describe("firstMasteredSection", () => {
 describe("learnerProfileText", () => {
   it("appends the traits after the summary", () => {
     const summary = learnerProfileText(detail(), []);
-    expect(learnerProfileText(detail(), [{ key: "pace", value: "slow" }])).toBe(
-      `${summary} · pace: slow`
-    );
+    expect(learnerProfileText(detail(), [{ key: "pace", value: "slow" }])).toBe(`${summary} · pace: slow`);
   });
 });

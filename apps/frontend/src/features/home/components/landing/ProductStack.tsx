@@ -8,7 +8,7 @@ import { ApprovedNotePreview } from "./ApprovedNotePreview";
 
 const MATERIALS = ["Lesson plan", "Lesson note", "Class test"];
 
-function StackLayout({ className, children }: { children: ReactNode; className: string; }) {
+function StackLayout({ className, children }: { children: ReactNode; className: string }) {
   return (
     <div aria-hidden="true" className={`relative w-full max-w-[440px] pb-48 ${className}`}>
       {children}
@@ -18,7 +18,7 @@ function StackLayout({ className, children }: { children: ReactNode; className: 
 
 function MaterialsCard({ children }: { children: ReactNode }) {
   return (
-    <Card className="border-primary/25 [--card-spacing:--spacing(6)] shadow-(--shadow)">
+    <Card className="border-primary/25 shadow-(--shadow) [--card-spacing:--spacing(6)]">
       <CardContent>{children}</CardContent>
     </Card>
   );
@@ -58,7 +58,7 @@ export function ProductStack({ className = "" }: { className?: string }) {
           ))}
         </MaterialList>
       </MaterialsCard>
-      <ApprovedNotePreview className="absolute bottom-0 left-6 right-0 sm:left-auto sm:-right-6 sm:w-[300px]" />
+      <ApprovedNotePreview className="absolute right-0 bottom-0 left-6 sm:-right-6 sm:left-auto sm:w-[300px]" />
     </StackLayout>
   );
 }

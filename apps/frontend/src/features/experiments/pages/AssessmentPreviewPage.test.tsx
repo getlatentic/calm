@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>
@@ -69,6 +69,10 @@ it("draws the items by objective", () => {
 });
 
 it("draws an assessment with no items", () => {
-  state.diagnostic = { data: { ...diagnostic, subject: null, topic: null, objectives: [] }, isLoading: false, isError: false };
+  state.diagnostic = {
+    data: { ...diagnostic, subject: null, topic: null, objectives: [] },
+    isLoading: false,
+    isError: false,
+  };
   expect(draw()).toMatchSnapshot();
 });

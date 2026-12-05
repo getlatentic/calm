@@ -7,13 +7,18 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import type { ExperimentAssignments } from "../types";
 
-import { type ClassNoteView, LearnerRaterView, resolveClassNoteView, resolveLearnerRaterView } from "../lib/assignmentViews";
+import {
+  type ClassNoteView,
+  LearnerRaterView,
+  resolveClassNoteView,
+  resolveLearnerRaterView,
+} from "../lib/assignmentViews";
 import { Description } from "./AssignmentParts";
 import { LearnerRaterList } from "./LearnerRaterList";
 import { RaterChips } from "./RaterChips";
 import { NotInPart2, Part1Schedule, Part2Schedule } from "./StudySchedule";
 
-function ClassNoteRaters({ view, base }: { base: string; view: ClassNoteView; }) {
+function ClassNoteRaters({ view, base }: { base: string; view: ClassNoteView }) {
   switch (view.kind) {
     case "assigned":
       return <RaterChips raters={view.raters} />;
@@ -24,7 +29,7 @@ function ClassNoteRaters({ view, base }: { base: string; view: ClassNoteView; })
   }
 }
 
-function LearnerRaters({ view, base }: { base: string; view: LearnerRaterView; }) {
+function LearnerRaters({ view, base }: { base: string; view: LearnerRaterView }) {
   switch (view.kind) {
     case "assigned":
       return <LearnerRaterList slots={view.slots} />;
@@ -43,15 +48,11 @@ function LearnerRaters({ view, base }: { base: string; view: LearnerRaterView; }
  * An ended experiment's raters, read only: the study's rater schedule for its lesson, or,
  * for an experiment run in the app, whoever was assigned before it ended. Nothing assigns.
  */
-export function ConcludedRaters({
-  experiment,
-  view,
-}: {
-  experiment: ExperimentDetail;
-  view: ExperimentAssignments;
-}) {
+export function ConcludedRaters({ experiment, view }: { experiment: ExperimentDetail; view: ExperimentAssignments }) {
   const { data: schedule, isLoading } = useStudyRaterSchedule(experiment.experiment_id);
-  if (isLoading) return <ContentSkeleton label="Loading" />;
+  if (isLoading) {
+    return <ContentSkeleton label="Loading" />;
+  }
 
   const base = `/research/experiments/${experiment.experiment_id}`;
   const part1 = (schedule?.sets ?? []).filter((set) => set.part === 1);

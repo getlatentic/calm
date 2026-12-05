@@ -10,7 +10,15 @@ const THOUGHTS = [
 ] as const;
 
 /** The neutral question about what the learner was just thinking. A random check and a check-in ask it the same way. */
-export function ThoughtProbeCard({ origin, onSubmit, onSkip }: { onSkip: () => void; onSubmit: (state: ThoughtState) => void; origin: ProbeOrigin; }) {
+export function ThoughtProbeCard({
+  origin,
+  onSubmit,
+  onSkip,
+}: {
+  onSkip: () => void;
+  onSubmit: (state: ThoughtState) => void;
+  origin: ProbeOrigin;
+}) {
   const question = {
     testId: "thought-probe",
     title: "What were you just thinking about?",

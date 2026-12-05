@@ -19,8 +19,7 @@ export const useMissingPacks = (planVersionId: null | string) => {
   });
 
   const regenerate = useMutation({
-    mutationFn: (studentId?: string) =>
-      regenerateStudentPack(planVersionId ?? "", studentId),
+    mutationFn: (studentId?: string) => regenerateStudentPack(planVersionId ?? "", studentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: ["pendingPacks"] });

@@ -24,7 +24,9 @@ function NoticeText({ notice }: { notice: StartOverNotice }) {
 /** A quiet way to clear what was made for the lesson and begin it again, after a clear warning. */
 export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
   const { open, setOpen, preview, clear } = useStartOver(lessonPeriodId);
-  if (!open) return <StartOverLink onClick={() => setOpen(true)} />;
+  if (!open) {
+    return <StartOverLink onClick={() => setOpen(true)} />;
+  }
 
   const notice = startOverNoticeOf(preview.data);
   const clearable = canClear(notice);
@@ -34,11 +36,7 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
       {preview.isLoading && <ContentSkeleton label="Checking what would go" />}
       {preview.isError && <ErrorText>Couldn&apos;t check this lesson.</ErrorText>}
       <NoticeText notice={notice} />
-      {clear.isError && (
-        <ErrorText role="alert">
-          Couldn&apos;t clear the lesson. Nothing was changed.
-        </ErrorText>
-      )}
+      {clear.isError && <ErrorText role="alert">Couldn&apos;t clear the lesson. Nothing was changed.</ErrorText>}
       <ButtonRow spacing="close">
         {clearable && (
           <Button disabled={clear.isPending} size="sm" variant="destructive" onClick={() => clear.mutate()}>

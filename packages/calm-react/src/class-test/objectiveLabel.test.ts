@@ -11,9 +11,7 @@ const OBJECTIVES = [
 describe("a class test question's labels", () => {
   it("names the objective by its number and text, never its id", () => {
     expect(objectiveLabel(OBJECTIVES, "lop01")).toBe("Objective 1: Name the parts of a fraction.");
-    expect(objectiveLabel(OBJECTIVES, "lop02")).toBe(
-      "Objective 2: Tell proper from improper fractions."
-    );
+    expect(objectiveLabel(OBJECTIVES, "lop02")).toBe("Objective 2: Tell proper from improper fractions.");
   });
 
   it("names no objective the plan does not have", () => {
@@ -21,8 +19,6 @@ describe("a class test question's labels", () => {
   });
 
   it("reads a misconception code as words", () => {
-    expect(humaniseMisconceptionCode("fraction_equal_one_misconception")).toBe(
-      "Fraction equal one misconception"
-    );
+    expect(humaniseMisconceptionCode("fraction_equal_one_misconception")).toBe("Fraction equal one misconception");
   });
 });

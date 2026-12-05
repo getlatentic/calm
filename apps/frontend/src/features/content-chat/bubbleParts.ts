@@ -11,7 +11,9 @@ export type BubbleParts = {
 
 /** What a chat bubble shows besides its text: its attached materials and the passage pointed at. */
 export function bubbleParts(line: BubbleLine, nameOf?: (contentId: string) => string | undefined): BubbleParts {
-  if (line.from !== "teacher") return { chips: null, pointed: undefined };
+  if (line.from !== "teacher") {
+    return { chips: null, pointed: undefined };
+  }
   const chips =
     line.attached?.map((item) => {
       const name = nameOf?.(item.contentId);

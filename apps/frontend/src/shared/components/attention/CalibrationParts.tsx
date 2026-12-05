@@ -4,24 +4,30 @@ import { type CalibrationView, dotAppearance, dotLabel, type Point } from "./cal
 
 export function CalibrationLayout({ children }: { children: ReactNode }) {
   return (
-    <div aria-labelledby="calibration-title" aria-modal="true" className="fixed inset-0 z-[70] bg-surface/95" data-testid="gaze-calibration" role="dialog">
+    <div
+      aria-labelledby="calibration-title"
+      aria-modal="true"
+      className="bg-surface/95 fixed inset-0 z-[70]"
+      data-testid="gaze-calibration"
+      role="dialog"
+    >
       {children}
     </div>
   );
 }
 
-export function CalibrationHeading({ title, text }: { text: string; title: string; }) {
+export function CalibrationHeading({ title, text }: { text: string; title: string }) {
   return (
     <div className="mx-auto mt-[10%] max-w-md px-4 text-center">
-      <h2 className="text-lg font-semibold text-ink" id="calibration-title">
+      <h2 className="text-ink text-lg font-semibold" id="calibration-title">
         {title}
       </h2>
-      <p className="mt-1 text-sm text-ink-2">{text}</p>
+      <p className="text-ink-2 mt-1 text-sm">{text}</p>
     </div>
   );
 }
 
-export function CalibrationDot({ view, point, onClick }: { onClick: () => void; point: Point; view: CalibrationView; }) {
+export function CalibrationDot({ view, point, onClick }: { onClick: () => void; point: Point; view: CalibrationView }) {
   const { tabIndex, tone, count } = dotAppearance(view);
   return (
     <button

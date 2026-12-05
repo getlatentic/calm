@@ -13,8 +13,14 @@ export function resolveReviewNotePage(load: {
   isLoading: boolean;
   manifest: ReviewNoteManifest | undefined;
 }): ReviewNotePageView {
-  if (!load.artefactId) return { kind: "noNoteChosen" };
-  if (load.isLoading) return { kind: "loading" };
-  if (load.isError || !load.manifest) return { kind: "failed" };
+  if (!load.artefactId) {
+    return { kind: "noNoteChosen" };
+  }
+  if (load.isLoading) {
+    return { kind: "loading" };
+  }
+  if (load.isError || !load.manifest) {
+    return { kind: "failed" };
+  }
   return { kind: "ready", artefactId: load.artefactId, manifest: load.manifest };
 }

@@ -7,10 +7,7 @@ const EYEBROW = {
   wider: "text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground",
 } as const;
 
-export function Eyebrow({
-  tracking = "wider",
-  children,
-}: Children & { tracking?: keyof typeof EYEBROW }) {
+export function Eyebrow({ tracking = "wider", children }: Children & { tracking?: keyof typeof EYEBROW }) {
   return <p className={EYEBROW[tracking]}>{children}</p>;
 }
 

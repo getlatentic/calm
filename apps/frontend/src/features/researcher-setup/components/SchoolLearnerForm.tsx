@@ -13,12 +13,7 @@ type SchoolLearnerFormProps = {
 };
 
 /** Renders the inline learner creation form for a selected class. */
-export function SchoolLearnerForm({
-  classId,
-  grade,
-  isLoading,
-  onSubmit,
-}: SchoolLearnerFormProps) {
+export function SchoolLearnerForm({ classId, grade, isLoading, onSubmit }: SchoolLearnerFormProps) {
   // React-hook-form 7 fills a registered input only when register() runs again on render.
   "use no memo";
   const { form, submit } = useSchoolLearnerForm({ classId, grade, onSubmit });
@@ -30,18 +25,9 @@ export function SchoolLearnerForm({
         void submit(event);
       }}
     >
-      <Input
-        placeholder="Learner code"
-        {...form.register("code")}
-      />
-      <Input
-        placeholder="Learner full name"
-        {...form.register("full_name")}
-      />
-      <Input
-        placeholder="Track"
-        {...form.register("track")}
-      />
+      <Input placeholder="Learner code" {...form.register("code")} />
+      <Input placeholder="Learner full name" {...form.register("full_name")} />
+      <Input placeholder="Track" {...form.register("track")} />
       <div className="md:col-span-3">
         <Button isLoading={isLoading} type="submit">
           Add learner

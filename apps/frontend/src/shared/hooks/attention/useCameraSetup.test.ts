@@ -15,8 +15,11 @@ vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
       start: () =>
         new Promise<void>((resolve, reject) => {
           camera.release = () => {
-            if (camera.fail) reject(new Error("model failed"));
-            else resolve();
+            if (camera.fail) {
+              reject(new Error("model failed"));
+            } else {
+              resolve();
+            }
           };
         }),
       stop: () => {

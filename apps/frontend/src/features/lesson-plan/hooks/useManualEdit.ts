@@ -11,20 +11,17 @@ import { PlanGenerationResponse } from "./usePlanGenerator";
 export function useManualEdit(planId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (sessionPlan: EditableSessionPlan) =>
-      manualEditPlan(planId, sessionPlan),
+    mutationFn: (sessionPlan: EditableSessionPlan) => manualEditPlan(planId, sessionPlan),
     onSuccess: (result: PlanGenerationResponse) => {
-      queryClient.setQueryData<PlanGenerationResponse>(
-        ["plan", planId],
-        (old) =>
-          old
-            ? {
-                ...old,
-                session_plan: result.session_plan,
-                version_id: result.version_id,
-                version_status: "draft",
-              }
-            : result,
+      queryClient.setQueryData<PlanGenerationResponse>(["plan", planId], (old) =>
+        old
+          ? {
+              ...old,
+              session_plan: result.session_plan,
+              version_id: result.version_id,
+              version_status: "draft",
+            }
+          : result,
       );
       // The edit is a new version of the lesson's plan: its list of versions is read again.
       void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });

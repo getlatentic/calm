@@ -6,7 +6,6 @@ import type { LessonChat } from "../api/lessonChats";
 
 import { LessonChatPicker } from "./LessonChatPicker";
 
-
 const chat = (id: string, title: null | string): LessonChat => ({
   chat_id: id,
   title,

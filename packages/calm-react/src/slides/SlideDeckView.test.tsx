@@ -6,7 +6,6 @@ import { EngineManifest } from "../content-types";
 import { slidesOf } from "./slideDeck";
 import { SlideDeckView } from "./SlideDeckView";
 
-
 const manifest = (sections: EngineManifest["sections"]): EngineManifest => ({
   content_type: "slide-deck",
   plan_version_id: "LPV-1",
@@ -65,9 +64,7 @@ it("starts with the cover the app set, its objectives on it", () => {
 });
 
 it("shows one slide at a time with its notes, and moves across steps with Next", () => {
-  render(
-    <SlideDeckView manifest={deck} />,
-  );
+  render(<SlideDeckView manifest={deck} />);
 
   expect(screen.getByText("Slide 1 of 3 · Introduction")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "What we learn" })).toBeTruthy();
@@ -82,9 +79,7 @@ it("shows one slide at a time with its notes, and moves across steps with Next",
 });
 
 it("lists every slide as a thumbnail, marks the one shown, and shows the one picked", () => {
-  render(
-    <SlideDeckView manifest={deck} />,
-  );
+  render(<SlideDeckView manifest={deck} />);
   const thumbnails = screen.getAllByRole("button", { name: /^Slide \d: / });
 
   expect(thumbnails).toHaveLength(3);
@@ -98,9 +93,7 @@ it("lists every slide as a thumbnail, marks the one shown, and shows the one pic
 });
 
 it("says so when the deck has no slides", () => {
-  render(
-    <SlideDeckView manifest={manifest([])} />,
-  );
+  render(<SlideDeckView manifest={manifest([])} />);
 
   expect(screen.getByText("This deck has no slides yet.")).toBeTruthy();
 });
@@ -114,26 +107,16 @@ it("shows the cover as a title slide with its objectives", () => {
       objectives: ["Estimate a distance from steps"],
     },
   };
-  render(
-    <SlideDeckView manifest={covered} />,
-  );
+  render(<SlideDeckView manifest={covered} />);
 
   expect(screen.getByText("Slide 1 of 4 · Cover")).toBeTruthy();
-  expect(
-    screen.getByRole("heading", { name: "Estimating distances" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Estimating distances" })).toBeTruthy();
   expect(screen.getByText("Mathematics · JSS1")).toBeTruthy();
   expect(screen.getByText("Estimate a distance from steps")).toBeTruthy();
 });
 
 it("draws the maths in a slide's title instead of showing its dollar signs", () => {
-  const maths = manifest([
-    step(
-      "s1",
-      "Core teaching",
-      String.raw`Convert $5\frac{3}{4}$ to an improper fraction`,
-    ),
-  ]);
+  const maths = manifest([step("s1", "Core teaching", String.raw`Convert $5\frac{3}{4}$ to an improper fraction`)]);
 
   render(<SlideDeckView manifest={maths} />);
 

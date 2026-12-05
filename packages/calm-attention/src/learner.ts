@@ -1,7 +1,14 @@
 import type { GazeFeatures, SupportKind, ThoughtState } from "./events";
 
 import { featureVector, fitLogistic, type Model } from "./logistic";
-import { emptyProfile, type LearnerProfile, MAX_EXAMPLES, MAX_ONSETS, type Preferences, SENSITIVITY_LIMIT } from "./profile";
+import {
+  emptyProfile,
+  type LearnerProfile,
+  MAX_EXAMPLES,
+  MAX_ONSETS,
+  type Preferences,
+  SENSITIVITY_LIMIT,
+} from "./profile";
 
 /** How much each kind of answer is trusted as a label of what the window was like. */
 const LABEL_WEIGHT = { random: 1, detector_triggered: 0.5, self_caught: 0.5 } as const;
@@ -39,7 +46,10 @@ export class LearnerModel {
   }
 
   endSession(driftOnsetMs: null | number): void {
-    const onsets = driftOnsetMs === null ? this.current.driftOnsetsMs : [...this.current.driftOnsetsMs, driftOnsetMs].slice(-MAX_ONSETS);
+    const onsets =
+      driftOnsetMs === null
+        ? this.current.driftOnsetsMs
+        : [...this.current.driftOnsetsMs, driftOnsetMs].slice(-MAX_ONSETS);
     this.update({ sessions: this.current.sessions + 1, driftOnsetsMs: onsets });
   }
 
@@ -70,15 +80,25 @@ export class LearnerModel {
 
   /** `helped` is 1 for "yes", 0.5 for "somewhat" and 0 for "no". */
   observeSupport(kind: SupportKind, helped: number): void {
-    if (kind === "continue") return;
+    if (kind === "continue") {
+      return;
+    }
     const before = this.current.supports[kind] ?? { tried: 0, helped: 0 };
-    this.update({ supports: { ...this.current.supports, [kind]: { tried: before.tried + 1, helped: before.helped + helped } } });
+    this.update({
+      supports: { ...this.current.supports, [kind]: { tried: before.tried + 1, helped: before.helped + helped } },
+    });
   }
 
   /** A probe or a report said what the learner was thinking while this window was observed. */
   observeThought(features: GazeFeatures, thought: ThoughtState, origin: LabelOrigin): boolean {
-    if (thought === "unsure") return false;
-    const example = { x: featureVector(features), y: thought === "task_unrelated" ? (1 as const) : (0 as const), weight: LABEL_WEIGHT[origin] };
+    if (thought === "unsure") {
+      return false;
+    }
+    const example = {
+      x: featureVector(features),
+      y: thought === "task_unrelated" ? (1 as const) : (0 as const),
+      weight: LABEL_WEIGHT[origin],
+    };
     this.update({ examples: [...this.current.examples, example].slice(-MAX_EXAMPLES) }, true);
     return true;
   }
@@ -100,7 +120,9 @@ export class LearnerModel {
 
   private update(next: Partial<LearnerProfile>, refit = false): void {
     this.current = { ...this.current, ...next };
-    if (refit) this.fitted = null;
+    if (refit) {
+      this.fitted = null;
+    }
     this.onChange(this.current);
   }
 }

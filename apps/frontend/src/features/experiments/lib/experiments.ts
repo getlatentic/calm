@@ -10,11 +10,7 @@ export type Hypothesis = (typeof EXPERIMENT_HYPOTHESES)[number];
 type ConditionCode = "C0" | "C1" | "C2" | "C3" | "C4" | "P0" | "P1";
 
 /** Persisted focal-case category. */
-type FocalCaseType =
-  | "extend"
-  | "mixed_or_misconception"
-  | "reinforce"
-  | "remediate";
+type FocalCaseType = "extend" | "mixed_or_misconception" | "reinforce" | "remediate";
 
 /** Human-facing readiness flags for an experiment. */
 export type ExperimentReadiness = {
@@ -242,7 +238,7 @@ export type InvestigationSummary = {
 };
 
 /** Whether this server holds the study imported from the published datasets. */
-export type PublishedStudy = { imported: boolean; investigation_id: string; };
+export type PublishedStudy = { imported: boolean; investigation_id: string };
 
 /** Full investigation detail: its member experiments. */
 export type InvestigationDetail = InvestigationSummary & {
@@ -423,15 +419,27 @@ export type ExperimentPacketExportResponse = {
 /** Builds the query string for the experiment list API. */
 export const buildExperimentQuery = (filters: ExperimentFilters) => {
   const params = new URLSearchParams();
-  if (filters.schoolId) params.set("school_id", filters.schoolId);
-  if (filters.teacherId) params.set("teacher_id", filters.teacherId);
+  if (filters.schoolId) {
+    params.set("school_id", filters.schoolId);
+  }
+  if (filters.teacherId) {
+    params.set("teacher_id", filters.teacherId);
+  }
   if (filters.teacherWorkspaceId) {
     params.set("teacher_workspace_id", filters.teacherWorkspaceId);
   }
-  if (filters.experimentCode) params.set("experiment_code", filters.experimentCode);
-  if (filters.query) params.set("query", filters.query);
-  if (filters.hypothesis) params.set("hypothesis", filters.hypothesis);
-  if (filters.status) params.set("status", filters.status);
+  if (filters.experimentCode) {
+    params.set("experiment_code", filters.experimentCode);
+  }
+  if (filters.query) {
+    params.set("query", filters.query);
+  }
+  if (filters.hypothesis) {
+    params.set("hypothesis", filters.hypothesis);
+  }
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
   return params.toString();
 };
 
@@ -444,9 +452,15 @@ export const experimentTitle = (experiment: ExperimentSummary | null) => {
 /** Returns the tone token used for status pills. */
 export const executionStatusTone = (status: string) => {
   const value = status.toLowerCase();
-  if (value.includes("fail")) return "danger";
-  if (value.includes("run")) return "warning";
-  if (value.includes("succeed") || value.includes("complete")) return "success";
+  if (value.includes("fail")) {
+    return "danger";
+  }
+  if (value.includes("run")) {
+    return "warning";
+  }
+  if (value.includes("succeed") || value.includes("complete")) {
+    return "success";
+  }
   return "muted";
 };
 
@@ -496,7 +510,7 @@ export type ExperimentStory = {
 };
 
 /** Summary stats for one condition group (n / mean / sample SD). */
-export type GroupStat = { ci?: number; mean: null | number; n: number; std: null | number; };
+export type GroupStat = { ci?: number; mean: null | number; n: number; std: null | number };
 
 /** A two-group contrast: mean difference + significance + effect sizes. */
 export type StatContrast = {
@@ -554,7 +568,7 @@ export type ExperimentStatistics = {
     paired_p0_p1: H2PairedComparison;
     pairs: H2Pair[];
   };
-  inter_rater: { krippendorff_alpha: null | number; n_items: number; n_raters: number; };
+  inter_rater: { krippendorff_alpha: null | number; n_items: number; n_raters: number };
   notes: string[];
   source_audit: SourceAuditDescriptives;
   /** True when the figures are computed from synthetic dry-run ratings (no expert data yet). */

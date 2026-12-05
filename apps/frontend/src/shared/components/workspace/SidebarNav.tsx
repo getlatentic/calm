@@ -1,10 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -37,7 +33,7 @@ export type NavItem = {
 };
 
 /** A group of rows under a heading; a `folded` group shows only its heading until opened, or while a page in it is. */
-export type NavGroup = { folded?: boolean; heading?: string; items: NavItem[]; };
+export type NavGroup = { folded?: boolean; heading?: string; items: NavItem[] };
 
 function RowButton({ item }: { item: NavItem }) {
   const row = rowKind(item);
@@ -98,19 +94,13 @@ function Rows({ items }: { items: NavItem[] }) {
 function FoldedGroup({ group }: { group: NavGroup }) {
   const openByDefault = group.items.some((item) => item.active);
   return (
-    <Collapsible
-      defaultOpen={openByDefault}
-      render={<SidebarGroup />}
-    >
+    <Collapsible defaultOpen={openByDefault} render={<SidebarGroup />}>
       <SidebarGroupLabel
         className="group/fold w-full cursor-pointer justify-between hover:text-sidebar-foreground"
         render={<CollapsibleTrigger />}
       >
         {group.heading}
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="transition-transform group-data-[panel-open]/fold:rotate-90"
-        />
+        <ChevronRightIcon aria-hidden="true" className="transition-transform group-data-[panel-open]/fold:rotate-90" />
       </SidebarGroupLabel>
       <CollapsibleContent>
         <Rows items={group.items} />
@@ -136,13 +126,7 @@ function GroupSection({ view }: { view: GroupView }) {
 }
 
 /** The sidebar's navigation as shadcn sidebar groups: a label, then one row per page or class. */
-export function SidebarNav({
-  groups,
-  label,
-}: {
-  groups: NavGroup[];
-  label: string;
-}) {
+export function SidebarNav({ groups, label }: { groups: NavGroup[]; label: string }) {
   const views = groupViews(groups);
   return (
     <nav aria-label={label}>

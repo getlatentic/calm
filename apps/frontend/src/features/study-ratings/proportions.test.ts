@@ -59,8 +59,7 @@ describe("favourableRows", () => {
   });
 });
 
-const spread = (...percents: number[]) =>
-  Object.fromEntries(percents.map((percent, i) => [`Score ${i + 1}`, percent]));
+const spread = (...percents: number[]) => Object.fromEntries(percents.map((percent, i) => [`Score ${i + 1}`, percent]));
 
 describe("spreadRows", () => {
   it("gives each score's percentage of a condition's scores, criteria pooled", () => {

@@ -10,11 +10,7 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import type { StudyLearnerResult, StudySource } from "../api/studyResults";
 
-import {
-  useImportStudyResults,
-  useStudyResults,
-  useStudySources,
-} from "../hooks/useStudyResults";
+import { useImportStudyResults, useStudyResults, useStudySources } from "../hooks/useStudyResults";
 import { type ImportChoiceView, resolveImportChoice, resolveStudyResultsView } from "../lib/evidenceViews";
 import { importErrorText } from "../lib/importErrors";
 import { learnerCount, misconceptionSuffix, sourceOptions } from "../lib/studyResultText";
@@ -44,8 +40,7 @@ function ResultRow({ learner }: { learner: StudyLearnerResult }) {
       <RowText>
         <RowTitle>{learner.full_name}</RowTitle>
         <RowDetail>
-          Marked {learner.correct} of {learner.out_of} · teacher&apos;s total{" "}
-          {learner.teacher_total}
+          Marked {learner.correct} of {learner.out_of} · teacher&apos;s total {learner.teacher_total}
           {codes}
         </RowDetail>
       </RowText>
@@ -76,7 +71,13 @@ function SourcePicker({
       <Label className="sr-only" htmlFor="study-source">
         Take the marks from
       </Label>
-      <OptionSelect className="w-auto min-w-0 max-w-full" id="study-source" options={options} value={value} onValueChange={onSelect} />
+      <OptionSelect
+        className="w-auto max-w-full min-w-0"
+        id="study-source"
+        options={options}
+        value={value}
+        onValueChange={onSelect}
+      />
       <Button disabled={cannotImport} size="sm" onClick={onImport}>
         {importLabel}
       </Button>
@@ -101,12 +102,20 @@ function ImportChoice({
     case "noneFit":
       return (
         <Muted>
-          No lesson of the evaluation has the objectives of this lesson&apos;s plan. Reuse the plan
-          of one of them first.
+          No lesson of the evaluation has the objectives of this lesson&apos;s plan. Reuse the plan of one of them
+          first.
         </Muted>
       );
     case "sources":
-      return <SourcePicker busy={busy} selected={selected} sources={choice.sources} onImport={onImport} onSelect={onSelect} />;
+      return (
+        <SourcePicker
+          busy={busy}
+          selected={selected}
+          sources={choice.sources}
+          onImport={onImport}
+          onSelect={onSelect}
+        />
+      );
     case "waiting":
       return null;
     default:
@@ -137,9 +146,8 @@ function ImportPanel({
         </Body>
       )}
       <Body>
-        Bring in the marks from the evaluation&apos;s classwork. Each learner is
-        placed from how they did on this lesson&apos;s objectives. Only a lesson
-        whose objectives this plan has is offered.
+        Bring in the marks from the evaluation&apos;s classwork. Each learner is placed from how they did on this
+        lesson&apos;s objectives. Only a lesson whose objectives this plan has is offered.
       </Body>
       {sources.isError && <ErrorMessage>Couldn&apos;t load the evaluation&apos;s lessons.</ErrorMessage>}
       <ImportChoice
@@ -159,7 +167,7 @@ function ImportedMarks({
   learners,
   classLearners,
 }: {
-  classLearners: { answered: boolean; full_name: string; student_id: string; }[];
+  classLearners: { answered: boolean; full_name: string; student_id: string }[];
   learners: StudyLearnerResult[];
   lessonPeriodId: string;
 }) {
@@ -167,10 +175,7 @@ function ImportedMarks({
   return (
     <>
       <Collapsible className="border border-border bg-card" open={marksOpen} onOpenChange={setMarksOpen}>
-        <MarksToggle
-          open={marksOpen}
-          summary={`Imported from the evaluation · ${learnerCount(learners.length)}`}
-        />
+        <MarksToggle open={marksOpen} summary={`Imported from the evaluation · ${learnerCount(learners.length)}`} />
         <CollapsibleContent>
           <MarksList>
             {learners.map((learner) => (
@@ -191,7 +196,7 @@ export function StudyResultsSection({
   classLearners,
   lesson = null,
 }: {
-  classLearners: { answered: boolean; full_name: string; student_id: string; }[];
+  classLearners: { answered: boolean; full_name: string; student_id: string }[];
   /** The lesson the marks are imported onto, named so the right evaluation lesson can be chosen. */
   lesson?: null | { title: string; week: number };
   lessonPeriodId: string;

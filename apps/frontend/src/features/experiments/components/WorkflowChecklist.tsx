@@ -3,12 +3,7 @@ import { Link } from "@/shared/router";
 
 import type { WorkflowPhase, WorkflowStatusKind, WorkflowSummary } from "../lib/workflow";
 
-import {
-  type WorkflowPhaseView,
-  workflowPhaseView,
-  workflowProgress,
-  type WorkflowRowView,
-} from "../lib/workflowView";
+import { type WorkflowPhaseView, workflowPhaseView, workflowProgress, type WorkflowRowView } from "../lib/workflowView";
 import { Eyebrow, SmallNote } from "./ExperimentText";
 
 const STATUS_ICON: Record<WorkflowStatusKind, string> = {
@@ -31,10 +26,7 @@ const STATUS_TONE: Record<WorkflowStatusKind, string> = {
 
 function StatusIcon({ status }: { status: WorkflowStatusKind }) {
   return (
-    <span
-      aria-hidden
-      className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[status]}`}
-    >
+    <span aria-hidden className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[status]}`}>
       {STATUS_ICON[status]}
     </span>
   );
@@ -57,7 +49,7 @@ const ACTION_STYLE = {
     "shrink-0 rounded-none border border-accent bg-accent/40 px-2.5 py-1 text-xs font-semibold text-primary transition group-hover:bg-primary group-hover:text-white",
 } as const;
 
-function RowAction({ variant, label }: { label: string; variant: WorkflowRowView["actionVariant"]; }) {
+function RowAction({ variant, label }: { label: string; variant: WorkflowRowView["actionVariant"] }) {
   return <span className={ACTION_STYLE[variant]}>{label} →</span>;
 }
 
@@ -77,16 +69,13 @@ function RowContent({ row }: { row: WorkflowRowView }) {
 function RowShell({ row }: { row: WorkflowRowView }) {
   if (row.linkHref) {
     return (
-      <Link
-        className="group flex items-baseline gap-3 py-2.5 px-4 transition hover:bg-muted"
-        href={row.linkHref}
-      >
+      <Link className="group flex items-baseline gap-3 px-4 py-2.5 transition hover:bg-muted" href={row.linkHref}>
         <RowContent row={row} />
       </Link>
     );
   }
   return (
-    <div className="flex items-baseline gap-3 py-2.5 px-4">
+    <div className="flex items-baseline gap-3 px-4 py-2.5">
       <RowContent row={row} />
     </div>
   );
@@ -110,13 +99,11 @@ function PhaseTitle({ phase }: { phase: WorkflowPhaseView }) {
         ▸
       </span>
       <span className="min-w-0">
-        <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="block text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
           {phase.title}
         </span>
         {phase.description && (
-          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-            {phase.description}
-          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{phase.description}</span>
         )}
       </span>
     </span>
@@ -152,15 +139,7 @@ function PhaseAccordion({ phase }: { phase: WorkflowPhaseView }) {
   );
 }
 
-function WorkflowHeader({
-  done,
-  total,
-  percent,
-}: {
-  done: number;
-  percent: number;
-  total: number;
-}) {
+function WorkflowHeader({ done, total, percent }: { done: number; percent: number; total: number }) {
   return (
     <header className="space-y-3 px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -206,10 +185,7 @@ export function WorkflowChecklist({
 }) {
   const progress = workflowProgress(phases, summary);
   return (
-    <section
-      aria-label="Experiment workflow"
-      className="rounded-none border border-border bg-white"
-    >
+    <section aria-label="Experiment workflow" className="rounded-none border border-border bg-white">
       <WorkflowHeader done={progress.done} percent={progress.percent} total={progress.total} />
       <ul>
         {phases.map((phase) => (

@@ -1,12 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-  listChats,
-  type OutgoingMessage,
-  sendMessage,
-  startChat,
-  stopChat,
-} from "./chatApi";
+import { listChats, type OutgoingMessage, sendMessage, startChat, stopChat } from "./chatApi";
 
 /** The chats on a piece of content, read again now and then while the panel is open. */
 export function useContentChats(contentId: string, open: boolean) {
@@ -30,7 +24,8 @@ export function useStartChat(contentId: string) {
 
 export function useSendMessage(contentId: string) {
   return useMutation({
-    mutationFn: ({ chatId, ...message }: OutgoingMessage & { chatId: string }) => sendMessage(contentId, chatId, message),
+    mutationFn: ({ chatId, ...message }: OutgoingMessage & { chatId: string }) =>
+      sendMessage(contentId, chatId, message),
   });
 }
 

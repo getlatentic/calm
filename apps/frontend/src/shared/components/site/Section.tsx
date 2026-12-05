@@ -24,7 +24,7 @@ export function Section({
   return (
     <section className={className} id={id}>
       <div className="mx-auto w-full max-w-[1200px] px-4 py-[clamp(48px,7vw,88px)] sm:px-6">
-        <h2 className="max-w-[24ch] text-[clamp(28px,3.2vw,36px)] font-semibold leading-tight tracking-[-0.025em] text-foreground">
+        <h2 className="max-w-[24ch] text-[clamp(28px,3.2vw,36px)] leading-tight font-semibold tracking-[-0.025em] text-foreground">
           {title}
         </h2>
         {hasLede && <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">{lede}</p>}

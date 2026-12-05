@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExperimentExecution, ExperimentReadiness } from "./experiments";
 
-import {
-  blockedReason,
-  conditionLabelOf,
-  describeGeneration,
-  readExecution,
-  teacherOwns,
-} from "./generationState";
+import { blockedReason, conditionLabelOf, describeGeneration, readExecution, teacherOwns } from "./generationState";
 
 const READY: ExperimentReadiness = {
   lesson_approved: true,
@@ -42,9 +36,7 @@ describe("blockedReason", () => {
 
   it("holds H2 until H1 supplied its base, then until learner evidence exists", () => {
     expect(blockedReason("H2", { ...READY, h2_base_approved: false })).toContain("Run H1 first");
-    expect(blockedReason("H2", { ...READY, learner_evidence_ready: false })).toBe(
-      "Collect learner evidence first.",
-    );
+    expect(blockedReason("H2", { ...READY, learner_evidence_ready: false })).toBe("Collect learner evidence first.");
     expect(blockedReason("H2", READY)).toBeNull();
   });
 

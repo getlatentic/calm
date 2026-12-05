@@ -16,10 +16,7 @@ export function StickyBar({
 }) {
   return (
     <div
-      className={cn(
-        "sticky bottom-0 flex items-center gap-3 border border-input bg-card px-4 py-3",
-        inset && "-mx-1",
-      )}
+      className={cn("sticky bottom-0 flex items-center gap-3 border border-input bg-card px-4 py-3", inset && "-mx-1")}
     >
       <BodyText className="flex-1">{status}</BodyText>
       {children}

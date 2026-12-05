@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string; }) => (
+  Link: ({ href, children, className }: { children: ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>
@@ -49,7 +49,7 @@ it("draws the loading, error and empty states", () => {
   expect(draw()).toMatchSnapshot("loading");
   state.query = { data: undefined, isLoading: false, isError: true };
   expect(draw()).toMatchSnapshot("error");
-  expect(draw()).toMatchSnapshot("empty") ;
+  expect(draw()).toMatchSnapshot("empty");
 });
 
 it("draws experiments grouped by scheme of work", () => {
@@ -58,7 +58,13 @@ it("draws experiments grouped by scheme of work", () => {
       experiment("1", "succeeded"),
       experiment("2", "running"),
       experiment("3", "failed", { lesson_title: null }),
-      experiment("4", "draft", { subject_name: null, grade_level: null, class_name: null, term: null, school_name: null }),
+      experiment("4", "draft", {
+        subject_name: null,
+        grade_level: null,
+        class_name: null,
+        term: null,
+        school_name: null,
+      }),
     ],
     isLoading: false,
     isError: false,

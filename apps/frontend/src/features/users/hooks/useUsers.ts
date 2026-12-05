@@ -25,7 +25,9 @@ export function useUserList() {
   });
   const chooseRole = (next: string) => {
     setRole(next);
-    if (next !== "student") setExperimentId("");
+    if (next !== "student") {
+      setExperimentId("");
+    }
   };
   return { query, page, setPage, role, chooseRole, experimentId, chooseExperiment: setExperimentId };
 }
@@ -45,8 +47,7 @@ export function useCreateUser() {
 export function useChangeUserRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, role }: { role: StaffRole; userId: string; }) =>
-      changeUserRole(userId, role),
+    mutationFn: ({ userId, role }: { role: StaffRole; userId: string }) => changeUserRole(userId, role),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },

@@ -90,7 +90,10 @@ it("lists the materials in the order a teacher meets them, others last", () => {
 });
 
 it("leaves out a type that is not made from a plan version, and a retired type with nothing made", () => {
-  const types = [type("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }), type("old", "Old", { retired: true })];
+  const types = [
+    type("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }),
+    type("old", "Old", { retired: true }),
+  ];
 
   expect(materialRows(types, [], "LPV-1")).toEqual([]);
 });
@@ -121,7 +124,11 @@ it("asks for a review when personalised notes wait, and counts the approved ones
 it("finds a lesson in the scheme of work, with its week", () => {
   const scheme = {
     weeks: [
-      { week_number: 2, title: "Fractions", lesson_periods: [{ id: "P1", title: null, subtopic_title: "Mixed fractions" }] },
+      {
+        week_number: 2,
+        title: "Fractions",
+        lesson_periods: [{ id: "P1", title: null, subtopic_title: "Mixed fractions" }],
+      },
     ],
   } as unknown as TermClassSubject;
 

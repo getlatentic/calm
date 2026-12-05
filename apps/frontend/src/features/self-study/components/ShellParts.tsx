@@ -8,12 +8,18 @@ import { cn } from "@/shared/lib/utils";
 import { Link } from "@/shared/router";
 
 export function ShellLayout({ children }: { children: ReactNode }) {
-  return <div className="flex h-svh bg-bg">{children}</div>;
+  return <div className="bg-bg flex h-svh">{children}</div>;
 }
 
-export function Sidebar({ open, children }: { children: ReactNode; open: boolean; }) {
+export function Sidebar({ open, children }: { children: ReactNode; open: boolean }) {
   return (
-    <aside className={cn("hidden w-[14.5rem] shrink-0 flex-col gap-1 overflow-y-auto bg-sunken px-4 py-5", open && "lg:flex")} data-testid="self-study-sidebar">
+    <aside
+      className={cn(
+        "bg-sunken hidden w-[14.5rem] shrink-0 flex-col gap-1 overflow-y-auto px-4 py-5",
+        open && "lg:flex",
+      )}
+      data-testid="self-study-sidebar"
+    >
       {children}
     </aside>
   );
@@ -27,20 +33,37 @@ export function SidebarLogo() {
   );
 }
 
-export function SidebarHeading({ spaced, children }: { children: ReactNode; spaced?: boolean; }) {
-  return <p className={cn("px-2.5 text-xs font-semibold text-ink-2", spaced && "mt-4")}>{children}</p>;
+export function SidebarHeading({ spaced, children }: { children: ReactNode; spaced?: boolean }) {
+  return <p className={cn("text-ink-2 px-2.5 text-xs font-semibold", spaced && "mt-4")}>{children}</p>;
 }
 
-export function SidebarLink({ href, current, truncated, children }: { children: ReactNode; current: boolean; href: string; truncated?: boolean; }) {
+export function SidebarLink({
+  href,
+  current,
+  truncated,
+  children,
+}: {
+  children: ReactNode;
+  current: boolean;
+  href: string;
+  truncated?: boolean;
+}) {
   return (
-    <Link className={cn("rounded-lg px-2.5 py-1.5 text-sm", truncated && "truncate text-ink", current && "bg-surface font-medium")} href={href}>
+    <Link
+      className={cn(
+        "rounded-lg px-2.5 py-1.5 text-sm",
+        truncated && "text-ink truncate",
+        current && "bg-surface font-medium",
+      )}
+      href={href}
+    >
       {children}
     </Link>
   );
 }
 
 export function SidebarFootnote({ children }: { children: ReactNode }) {
-  return <p className="mt-auto px-2.5 text-xs text-ink-2">{children}</p>;
+  return <p className="text-ink-2 mt-auto px-2.5 text-xs">{children}</p>;
 }
 
 export function MainColumn({ children }: { children: ReactNode }) {
@@ -48,16 +71,20 @@ export function MainColumn({ children }: { children: ReactNode }) {
 }
 
 export function TopBar({ children }: { children: ReactNode }) {
-  return <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4 text-sm sm:px-6">{children}</header>;
+  return (
+    <header className="border-line flex h-12 shrink-0 items-center gap-2 border-b px-4 text-sm sm:px-6">
+      {children}
+    </header>
+  );
 }
 
-export function SidebarToggle({ open, onToggle }: { onToggle: () => void; open: boolean; }) {
+export function SidebarToggle({ open, onToggle }: { onToggle: () => void; open: boolean }) {
   const label = open ? "Hide sidebar" : "Show sidebar";
   return (
     <button
       aria-expanded={open}
       aria-label={label}
-      className="hidden size-7 place-items-center rounded-md text-ink-2 hover:bg-sunken hover:text-ink focus-visible:ring-3 focus-visible:ring-accent/50 focus-visible:outline-none lg:grid"
+      className="text-ink-2 hover:bg-sunken hover:text-ink hidden size-7 place-items-center rounded-md focus-visible:ring-3 focus-visible:ring-accent/50 focus-visible:outline-none lg:grid"
       type="button"
       onClick={onToggle}
     >
@@ -81,7 +108,7 @@ export function TitleCrumb({ children }: { children: ReactNode }) {
       <span aria-hidden className="text-faint">
         ›
       </span>
-      <span className="truncate font-medium text-ink">{children}</span>
+      <span className="text-ink truncate font-medium">{children}</span>
     </>
   );
 }

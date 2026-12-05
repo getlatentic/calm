@@ -1,11 +1,6 @@
 import type { ComparePackManifest } from "@calm/react";
 
-import type {
-  CompareBandPack,
-  CompareConditionPack,
-  ExperimentConditionRun,
-  ExperimentFocalCase,
-} from "./experiments";
+import type { CompareBandPack, CompareConditionPack, ExperimentConditionRun, ExperimentFocalCase } from "./experiments";
 
 export type ManifestOf = (artefactId: null | string | undefined) => ComparePackManifest | null;
 
@@ -37,10 +32,16 @@ function packsByLearner(runs: readonly ExperimentConditionRun[]): Map<string, Le
   const byLearner = new Map<string, LearnerPacks>();
   runs.forEach((run) => {
     const learnerId = run.learner_id;
-    if (!learnerId) return;
+    if (!learnerId) {
+      return;
+    }
     const entry = byLearner.get(learnerId) ?? {};
-    if (run.condition_code === "P0") entry.p0 = run.artefact_id;
-    if (run.condition_code === "P1") entry.p1 = run.artefact_id;
+    if (run.condition_code === "P0") {
+      entry.p0 = run.artefact_id;
+    }
+    if (run.condition_code === "P1") {
+      entry.p1 = run.artefact_id;
+    }
     byLearner.set(learnerId, entry);
   });
   return byLearner;

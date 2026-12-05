@@ -1,8 +1,4 @@
-import {
-  ManualPlanBody,
-  ManualPlanHeading,
-  ManualPlanLayout,
-} from "../components/ManualPlanEntryParts";
+import { ManualPlanBody, ManualPlanHeading, ManualPlanLayout } from "../components/ManualPlanEntryParts";
 import { useManualPlanForm } from "../hooks/useManualPlanForm";
 import { manualEntryLoadOf } from "../lib/manualEntryView";
 

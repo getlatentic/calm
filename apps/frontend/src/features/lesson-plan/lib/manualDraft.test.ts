@@ -9,7 +9,15 @@ const objectives: Objective[] = [
   { lesson_objective_id: "o2", objective_text: "Take away" },
 ];
 const steps: Step[] = [
-  { step_id: "s1", title: "Hook", content: "a", activities: [{ who: "teacher", what: "Ask" }, { who: "student", what: "Answer" }] },
+  {
+    step_id: "s1",
+    title: "Hook",
+    content: "a",
+    activities: [
+      { who: "teacher", what: "Ask" },
+      { who: "student", what: "Answer" },
+    ],
+  },
   { step_id: "s2", title: "Main", content: "b" },
 ];
 

@@ -38,10 +38,7 @@ describe("notMade", () => {
   ];
 
   it("lists the materials the lesson can have and has not, in the order a teacher meets them", () => {
-    expect(notMade(types, [made("slide-deck")]).map((t) => t.type)).toEqual([
-      "lesson-note",
-      "exam-questions",
-    ]);
+    expect(notMade(types, [made("slide-deck")]).map((t) => t.type)).toEqual(["lesson-note", "exam-questions"]);
   });
 
   it("leaves out the plan itself, a retired type and an engine variant", () => {
@@ -70,7 +67,6 @@ describe("makeRequest", () => {
   });
 });
 
-
 describe("toMake", () => {
   const types = [info("slide-deck", "Slides"), info("lesson-note", "Lesson note")];
 
@@ -85,8 +81,6 @@ describe("toMake", () => {
   });
 
   it("offers the materials not made once the plan is approved", () => {
-    expect(toMake("approved", types, [made("slide-deck")], "/plan/new").map((t) => t.type)).toEqual([
-      "lesson-note",
-    ]);
+    expect(toMake("approved", types, [made("slide-deck")], "/plan/new").map((t) => t.type)).toEqual(["lesson-note"]);
   });
 });

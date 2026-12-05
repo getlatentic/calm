@@ -25,7 +25,9 @@ export function useReusePlanForm(experimentId: string) {
   };
 
   const submit = () => {
-    if (!source) return;
+    if (!source) {
+      return;
+    }
     reuse.mutate(
       { source, choices: chosen },
       {

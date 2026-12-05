@@ -68,13 +68,7 @@ function OptionRow({
 }
 
 /** The options of one item: type each, mark the correct one, tag each wrong one with a misconception. */
-export function ClassworkOptionsFieldset({
-  item,
-  onChange,
-}: {
-  item: ClassworkItemDraft;
-  onChange: ItemChange;
-}) {
+export function ClassworkOptionsFieldset({ item, onChange }: { item: ClassworkItemDraft; onChange: ItemChange }) {
   const chosen = item.correctOption || null;
   const canAdd = canAddOption(item);
   return (

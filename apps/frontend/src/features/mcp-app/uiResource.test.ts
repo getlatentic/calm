@@ -1,24 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  contentSecurityPolicy,
-  cspOf,
-  isOpenableLink,
-  viewDocument,
-  viewUriOf,
-} from "./uiResource";
+import { contentSecurityPolicy, cspOf, isOpenableLink, viewDocument, viewUriOf } from "./uiResource";
 
 const SCHEME = "javascript";
 const SCRIPT_URL = `${SCHEME}:alert(1)`;
 
 describe("viewUriOf", () => {
   it("reads the resource a tool draws in, nested or flat", () => {
-    expect(viewUriOf({ _meta: { ui: { resourceUri: "ui://content/viewer.html" } } })).toBe(
-      "ui://content/viewer.html"
-    );
-    expect(viewUriOf({ _meta: { "ui/resourceUri": "ui://content/viewer.html" } })).toBe(
-      "ui://content/viewer.html"
-    );
+    expect(viewUriOf({ _meta: { ui: { resourceUri: "ui://content/viewer.html" } } })).toBe("ui://content/viewer.html");
+    expect(viewUriOf({ _meta: { "ui/resourceUri": "ui://content/viewer.html" } })).toBe("ui://content/viewer.html");
   });
 
   it("is none for a tool with no view, or a resource that is not ui://", () => {
@@ -68,7 +58,7 @@ describe("contentSecurityPolicy", () => {
 
   it("allows a wildcard subdomain and a port", () => {
     expect(contentSecurityPolicy({ connectDomains: ["https://*.example.org:8443"] })).toContain(
-      "connect-src https://*.example.org:8443;"
+      "connect-src https://*.example.org:8443;",
     );
   });
 });

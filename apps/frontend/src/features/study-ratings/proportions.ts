@@ -19,8 +19,7 @@ export const favourable = (mean: ConditionMean): Share =>
   shareOf((mean.score_counts[3] ?? 0) + (mean.score_counts[4] ?? 0), mean.n);
 
 /** Cells both raters scored 4 or 5, out of the cells two raters scored. */
-export const bothFavourable = (mean: ConditionMean): Share =>
-  shareOf(mean.both_favourable, mean.double_rated);
+export const bothFavourable = (mean: ConditionMean): Share => shareOf(mean.both_favourable, mean.double_rated);
 
 export type ShareRow = Record<string, number | string> & { criterion: string };
 
@@ -30,10 +29,7 @@ function percentsByCondition(means: Iterable<ConditionMean>): Record<string, num
 }
 
 /** One row per criterion, and one for all criteria, each condition's favourable percentage. */
-export function favourableRows(
-  results: LessonResults,
-  criteria: InstrumentCriterion[],
-): ShareRow[] {
+export function favourableRows(results: LessonResults, criteria: InstrumentCriterion[]): ShareRow[] {
   const rows: ShareRow[] = criteria.map((criterion) => ({
     ...percentsByCondition(results.part_1.filter((m) => m.criterion_id === criterion.id)),
     criterion: shortName(criterion),

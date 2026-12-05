@@ -20,7 +20,7 @@ export type Idea = {
   title: string;
 };
 
-export type MaterialType = { label: string; type: string; };
+export type MaterialType = { label: string; type: string };
 
 export type IdeaInputs = {
   /** The lessons whose plan is approved: materials are made from an approved plan. */
@@ -39,10 +39,7 @@ const LIMIT = 4;
 const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
 /** The week the teacher is in: the current one, or the first with a lesson still to plan. */
-export function weekNow(
-  weeks: WeekRow[],
-  inputs: Pick<IdeaInputs, "approved" | "drafted">,
-): undefined | WeekRow {
+export function weekNow(weeks: WeekRow[], inputs: Pick<IdeaInputs, "approved" | "drafted">): undefined | WeekRow {
   return (
     weeks.find((week) => week.current) ??
     weeks.find((week) =>
@@ -87,8 +84,12 @@ function missingMaterialIdeas(lesson: LessonRef, week: WeekRow, inputs: IdeaInpu
 /** Planning the first lesson of the next week that has one to plan. */
 function nextWeekIdeas(weeks: WeekRow[], now: WeekRow, inputs: IdeaInputs): Idea[] {
   const after = weeks.find((week) => week.number > now.number && toPlan(week, inputs).length > 0);
-  if (!after) return [];
-  return toPlan(after, inputs).slice(0, 1).map((lesson) => planIdea(lesson, after.number, false));
+  if (!after) {
+    return [];
+  }
+  return toPlan(after, inputs)
+    .slice(0, 1)
+    .map((lesson) => planIdea(lesson, after.number, false));
 }
 
 /**
@@ -99,12 +100,16 @@ function nextWeekIdeas(weeks: WeekRow[], now: WeekRow, inputs: IdeaInputs): Idea
 export function homeIdeas(inputs: IdeaInputs): Idea[] {
   const weeks = [...inputs.weeks].sort((a, b) => a.number - b.number);
   const now = weekNow(weeks, inputs);
-  if (!now) return [];
+  if (!now) {
+    return [];
+  }
   const unplanned = toPlan(now, inputs);
   const planNow = (lesson: LessonRef) => planIdea(lesson, now.number, now.current);
   const ideas = [
     ...unplanned.slice(0, 1).map(planNow),
-    ...now.lessons.filter((lesson) => inputs.approved.has(lesson.id)).flatMap((lesson) => missingMaterialIdeas(lesson, now, inputs)),
+    ...now.lessons
+      .filter((lesson) => inputs.approved.has(lesson.id))
+      .flatMap((lesson) => missingMaterialIdeas(lesson, now, inputs)),
     ...unplanned.slice(1).map(planNow),
     ...nextWeekIdeas(weeks, now, inputs),
   ];

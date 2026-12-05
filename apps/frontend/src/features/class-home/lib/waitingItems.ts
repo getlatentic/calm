@@ -1,7 +1,7 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
 /** One thing waiting for the teacher to review, and where to review it. */
-export type WaitingItem = { detail: string; href: string; key: string; title: string; };
+export type WaitingItem = { detail: string; href: string; key: string; title: string };
 
 const LESSONS_SHOWN = 3;
 

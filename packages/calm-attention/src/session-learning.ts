@@ -39,7 +39,9 @@ export class SessionLearning {
   }
 
   reflected(kind: null | SupportKind, helped: "no" | "somewhat" | "yes" | null): void {
-    if (kind !== null && helped !== null) this.learner.observeSupport(kind, HELPED_VALUE[helped]);
+    if (kind !== null && helped !== null) {
+      this.learner.observeSupport(kind, HELPED_VALUE[helped]);
+    }
   }
 
   /** The learner said their mind wandered: a report of drift in the window they were just in. */
@@ -53,10 +55,20 @@ export class SessionLearning {
   thought(thought: ThoughtState, origin: ProbeOrigin, lessonMs: number, sectionId: string): void {
     const features = this.promptWindow;
     this.promptWindow = null;
-    this.label({ thought, origin: origin === "detector_triggered" ? "detector_triggered" : "random", features, sectionId, recorded: origin });
-    if (thought !== "task_unrelated") return;
+    this.label({
+      thought,
+      origin: origin === "detector_triggered" ? "detector_triggered" : "random",
+      features,
+      sectionId,
+      recorded: origin,
+    });
+    if (thought !== "task_unrelated") {
+      return;
+    }
     this.markDrift(lessonMs);
-    if (origin === "detector_triggered") this.learner.observeCheckinConfirmed();
+    if (origin === "detector_triggered") {
+      this.learner.observeCheckinConfirmed();
+    }
   }
 
   private label({ thought, origin, features, sectionId, recorded }: LabelRequest): void {

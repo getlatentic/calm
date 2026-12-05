@@ -25,7 +25,9 @@ function Mean({ mean, n }: { mean: number; n: number }) {
 }
 
 function MeanOrDash({ found }: { found: ConditionMean | undefined }) {
-  if (!found) return <>—</>;
+  if (!found) {
+    return <>—</>;
+  }
   return <Mean mean={found.mean} n={found.n} />;
 }
 
@@ -47,19 +49,11 @@ function MeanCells({
   );
 }
 
-function Part1Means({
-  results,
-  criteria,
-}: {
-  criteria: InstrumentCriterion[];
-  results: LessonResults;
-}) {
+function Part1Means({ results, criteria }: { criteria: InstrumentCriterion[]; results: LessonResults }) {
   const conditions = conditionsOf(results.part_1);
   const overall = overallMeans(results.part_1);
   const cell = (criterionId: string, condition: string) =>
-    results.part_1.find(
-      (mean) => mean.criterion_id === criterionId && mean.condition === condition,
-    );
+    results.part_1.find((mean) => mean.criterion_id === criterionId && mean.condition === condition);
   return (
     <ScrollTable>
       <ColumnHeads columns={conditions} label="Criterion" />
@@ -79,8 +73,10 @@ function Part1Means({
   );
 }
 
-function Part2Results({ results, instrument }: { instrument: StudyInstrument; results: LessonResults; }) {
-  if (results.part_2.length === 0) return <Notice>Not in the study&apos;s Part 2.</Notice>;
+function Part2Results({ results, instrument }: { instrument: StudyInstrument; results: LessonResults }) {
+  if (results.part_2.length === 0) {
+    return <Notice>Not in the study&apos;s Part 2.</Notice>;
+  }
   return (
     <>
       <FigureCard filename="study-part2-preferences" title="Which note raters preferred">
@@ -91,19 +87,10 @@ function Part2Results({ results, instrument }: { instrument: StudyInstrument; re
   );
 }
 
-function LessonResultSections({
-  results,
-  instrument,
-}: {
-  instrument: StudyInstrument;
-  results: LessonResults;
-}) {
+function LessonResultSections({ results, instrument }: { instrument: StudyInstrument; results: LessonResults }) {
   return (
     <>
-      <Section
-        aside="Every rater, draw and objective pooled"
-        title="Class revision notes"
-      >
+      <Section aside="Every rater, draw and objective pooled" title="Class revision notes">
         <FigureCard filename="study-part1-means" title="Mean score by criterion and condition">
           <Part1Chart criteria={instrument.part_1} results={results} />
         </FigureCard>
@@ -118,10 +105,7 @@ function LessonResultSections({
         </ChartPair>
         <FavourableShares criteria={instrument.part_1} results={results} />
       </Section>
-      <Section
-        aside="Which of each learner's notes raters preferred"
-        title="Learner revision notes"
-      >
+      <Section aside="Which of each learner's notes raters preferred" title="Learner revision notes">
         <Part2Results instrument={instrument} results={results} />
       </Section>
     </>

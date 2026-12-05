@@ -6,7 +6,7 @@ import { runSucceeded } from "./conditionRuns";
 
 /** Where a started generation stands; exactly one of these holds. */
 export type ExecutionView =
-  | { failedConditions: string[]; kind: "partial"; }
+  | { failedConditions: string[]; kind: "partial" }
   | { kind: "failed" }
   | { kind: "other"; status: string }
   | { kind: "running" }
@@ -37,8 +37,12 @@ export function blockedReason(hypothesis: Hypothesis, readiness: ExperimentReadi
   if (hypothesis === "H1") {
     return readiness.h1_ready ? null : "Approve the lesson baseline first.";
   }
-  if (!readiness.h2_base_approved) return "Run H1 first: H2 personalises its first draw's C3 pack.";
-  if (!readiness.learner_evidence_ready) return "Collect learner evidence first.";
+  if (!readiness.h2_base_approved) {
+    return "Run H1 first: H2 personalises its first draw's C3 pack.";
+  }
+  if (!readiness.learner_evidence_ready) {
+    return "Collect learner evidence first.";
+  }
   return null;
 }
 
@@ -47,17 +51,16 @@ export function blockedReason(hypothesis: Hypothesis, readiness: ExperimentReadi
  * `failed` status (after a re-dispatch) must not hide packs that did succeed, and a
  * failed run whose cause is specific conditions is recovered per condition.
  */
-export function readExecution(
-  latest: ExperimentExecution,
-  failedConditions: readonly string[],
-): ExecutionView {
-  const {status} = latest;
+export function readExecution(latest: ExperimentExecution, failedConditions: readonly string[]): ExecutionView {
+  const { status } = latest;
   const inFlight = IN_FLIGHT_STATUS.test(status);
   const anyConditionSucceeded = (latest.condition_runs ?? []).some((run) => runSucceeded(run.status));
   if (status === "succeeded" || (!inFlight && anyConditionSucceeded && failedConditions.length === 0)) {
     return { kind: "succeeded" };
   }
-  if (inFlight) return { kind: "running" };
+  if (inFlight) {
+    return { kind: "running" };
+  }
   if (status === "failed") {
     return failedConditions.length > 0
       ? { kind: "partial", failedConditions: [...failedConditions] }
@@ -67,10 +70,7 @@ export function readExecution(
 }
 
 /** The header's state text and its tone. */
-export function describeGeneration(
-  view: GenerationView,
-  hypothesis: Hypothesis,
-): { label: string; tone: Tone } {
+export function describeGeneration(view: GenerationView, hypothesis: Hypothesis): { label: string; tone: Tone } {
   const conditions = conditionLabelOf(hypothesis);
   switch (view.kind) {
     case "failed":

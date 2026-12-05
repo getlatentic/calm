@@ -25,13 +25,8 @@ export function LessonThread({
     onOpen(contentId, version);
     showPane?.();
   };
-  if (isEmptyChat(chat)) return null;
-  return (
-    <ChatTranscript
-      nameOf={nameOf}
-      queued={chat.queued}
-      transcript={chat.transcript}
-      onOpen={open}
-    />
-  );
+  if (isEmptyChat(chat)) {
+    return null;
+  }
+  return <ChatTranscript nameOf={nameOf} queued={chat.queued} transcript={chat.transcript} onOpen={open} />;
 }

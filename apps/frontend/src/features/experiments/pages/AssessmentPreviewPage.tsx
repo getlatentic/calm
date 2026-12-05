@@ -8,12 +8,7 @@ import type { DiagnosticQuestions } from "../lib/experiments";
 import { useExperiment } from "../hooks/useExperiments";
 import { getDiagnosticQuestions } from "../lib/api";
 import { resolveAssessmentPreview } from "./assessmentPreview";
-import {
-  AssessmentHeader,
-  AssessmentLayout,
-  assessmentPlace,
-  ObjectiveList,
-} from "./parts/AssessmentParts";
+import { AssessmentHeader, AssessmentLayout, assessmentPlace, ObjectiveList } from "./parts/AssessmentParts";
 import { MessagePage } from "./parts/MessagePage";
 import { Panel } from "./parts/Panel";
 import { MutedText, NoticeTitle, TextLink } from "./parts/Text";

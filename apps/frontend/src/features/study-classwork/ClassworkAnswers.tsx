@@ -4,7 +4,16 @@ import { Badge } from "@/shared/components/ui/badge";
 
 import type { LearnerClasswork } from "./types";
 
-import { ExpectedAnswer, Misconception, MutedNote, QuestionHeader, QuestionItem, QuestionList, QuestionNumber, Working } from "./ClassworkParts";
+import {
+  ExpectedAnswer,
+  Misconception,
+  MutedNote,
+  QuestionHeader,
+  QuestionItem,
+  QuestionList,
+  QuestionNumber,
+  Working,
+} from "./ClassworkParts";
 import { type MarkView, type QuestionRow, questionRows } from "./classworkView";
 
 function Mark({ mark }: { mark: MarkView }) {
@@ -45,13 +54,7 @@ function QuestionEntry({ row }: { row: QuestionRow }) {
  * took as right, the learner's working as the teacher marked it, and the misconception the
  * researcher read in it.
  */
-export function ClassworkAnswers({
-  classwork,
-  objectiveId,
-}: {
-  classwork: LearnerClasswork;
-  objectiveId: string;
-}) {
+export function ClassworkAnswers({ classwork, objectiveId }: { classwork: LearnerClasswork; objectiveId: string }) {
   const rows = questionRows(classwork, objectiveId);
   if (rows.length === 0) {
     return <MutedNote>No class work question was set on it.</MutedNote>;

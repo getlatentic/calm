@@ -1,10 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useContent } from "@/features/content/hooks/useContent";
-import {
-  latestVersionOf,
-  type PlanGenerationResponse,
-} from "@/features/lesson-plan/hooks/usePlanGenerator";
+import { latestVersionOf, type PlanGenerationResponse } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { getPackArtefact } from "@/features/pack-review/api/packReview";
 import { apiFetch } from "@/shared/api/client";
 import { usePathname } from "@/shared/router";
@@ -34,10 +31,7 @@ function useLessonLookups(route: LessonRoute | null) {
   });
   const version = useQuery({
     queryKey: ["planVersion", versionId],
-    queryFn: () =>
-      apiFetch<PlanGenerationResponse>(
-        `/artefacts/lesson-plans/${encodeURIComponent(versionId)}`,
-      ),
+    queryFn: () => apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${encodeURIComponent(versionId)}`),
     enabled: Boolean(versionId),
     retry: false,
   });

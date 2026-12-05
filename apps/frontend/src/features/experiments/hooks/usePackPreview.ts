@@ -19,7 +19,7 @@ export type PackPreview =
       manifest: PackManifest;
       planVersionId: null | string;
     }
-  | { artefactId: string; kind: "packFailed"; }
+  | { artefactId: string; kind: "packFailed" }
   | { kind: "experimentMissing" }
   | { kind: "loadingExperiment" }
   | { kind: "loadingPack" }

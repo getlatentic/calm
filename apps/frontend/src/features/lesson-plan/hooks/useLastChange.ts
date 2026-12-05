@@ -21,21 +21,20 @@ function useLastRevision(plan: null | PlanGenerationResponse) {
 }
 
 /** What the agent's latest revision of this plan changed, once both versions are read. */
-export function useLastChange(
-  plan: null | PlanGenerationResponse,
-): LastChange | null {
+export function useLastChange(plan: null | PlanGenerationResponse): LastChange | null {
   const revision = useLastRevision(plan);
   const after = usePlanVersion(revision?.latest.version_id);
   const was = usePlanVersion(revision?.before.version_id);
-  if (!revision || !after.data || !was.data) return null;
+  if (!revision || !after.data || !was.data) {
+    return null;
+  }
   // Going back, or editing by hand, is not something the agent changed.
-  if (savedByHand(after.data.run_metadata)) return null;
+  if (savedByHand(after.data.run_metadata)) {
+    return null;
+  }
   return {
     number: revision.latest.number,
     previous: was.data.session_plan,
-    diff: diffPlans(
-      was.data.session_plan,
-      after.data.session_plan,
-    ),
+    diff: diffPlans(was.data.session_plan, after.data.session_plan),
   };
 }

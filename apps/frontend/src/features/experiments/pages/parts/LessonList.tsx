@@ -14,17 +14,12 @@ function LessonLink({ lesson }: { lesson: LessonProgress }) {
   const progressLabel = ` · ${doneCount}/${total} steps done`;
   return (
     <Link className="block" href={`/app/experiment-plans/${experiment.experiment_id}`}>
-      <Panel
-        cardClassName="transition hover:border-primary/50"
-        className="flex items-center justify-between gap-4"
-      >
+      <Panel cardClassName="transition hover:border-primary/50" className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <h3 className="truncate font-semibold text-foreground">{heading.name}</h3>
           <p className="text-xs text-muted-foreground">{heading.where}</p>
           <p className="mt-1 text-xs">
-            <span className="font-semibold text-primary">
-              {nextLabel}
-            </span>
+            <span className="font-semibold text-primary">{nextLabel}</span>
             <span className="text-muted-foreground">{progressLabel}</span>
           </p>
         </div>

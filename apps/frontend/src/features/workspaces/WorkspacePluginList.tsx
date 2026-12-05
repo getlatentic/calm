@@ -15,8 +15,10 @@ import { resolvePluginsView } from "./workspaceViews";
 type Change = ReturnType<typeof useWorkspacePlugins>["change"];
 
 /** The owner's add or remove button, or a plain status for everyone else. */
-function PluginAction({ row, canChange, onToggle }: { canChange: boolean; onToggle: () => void; row: PluginRowFacts; }) {
-  if (!canChange) return <StatusLabel>{row.statusLabel}</StatusLabel>;
+function PluginAction({ row, canChange, onToggle }: { canChange: boolean; onToggle: () => void; row: PluginRowFacts }) {
+  if (!canChange) {
+    return <StatusLabel>{row.statusLabel}</StatusLabel>;
+  }
   const action = {
     size: "sm",
     variant: row.actionVariant,
@@ -28,7 +30,7 @@ function PluginAction({ row, canChange, onToggle }: { canChange: boolean; onTogg
   return <Button {...action}>{row.actionLabel}</Button>;
 }
 
-function PluginRows({ list, change }: { change: Change; list: WorkspacePlugins; }) {
+function PluginRows({ list, change }: { change: Change; list: WorkspacePlugins }) {
   const changingFolder = change.isPending ? change.variables.folder : null;
 
   return (

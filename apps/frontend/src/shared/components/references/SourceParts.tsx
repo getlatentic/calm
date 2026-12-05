@@ -7,7 +7,17 @@ export function SourceItem({ children }: { children: ReactNode }) {
   return <li className="overflow-hidden rounded-lg border border-border bg-white">{children}</li>;
 }
 
-export function SourceToggle({ recordId, label, open, onToggle }: { label: string; onToggle: () => void; open: boolean; recordId: string; }) {
+export function SourceToggle({
+  recordId,
+  label,
+  open,
+  onToggle,
+}: {
+  label: string;
+  onToggle: () => void;
+  open: boolean;
+  recordId: string;
+}) {
   const actionLabel = open ? "Hide" : "Read source";
   return (
     <Button
@@ -40,14 +50,14 @@ export function SourceText({ children }: { children: ReactNode }) {
 }
 
 export function SourceHeading({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{children}</p>;
+  return <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{children}</p>;
 }
 
 export function ChapterList({ children }: { children: ReactNode }) {
   return <div className="space-y-1">{children}</div>;
 }
 
-export function ChapterToggle({ label, count }: { count: number; label: string; }) {
+export function ChapterToggle({ label, count }: { count: number; label: string }) {
   const hasSources = count > 0;
   const plural = count > 1 ? "s" : "";
   return (

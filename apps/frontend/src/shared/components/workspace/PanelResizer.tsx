@@ -2,13 +2,7 @@ import { DEFAULT_PANEL_WIDTH, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from "./panelWi
 import { usePanelResize } from "./usePanelResize";
 
 /** The edge of the right panel: drag it to change the panel's width, or focus it and use the arrows. */
-export function PanelResizer({
-  width,
-  onChange,
-}: {
-  onChange: (width: number) => void;
-  width: number;
-}) {
+export function PanelResizer({ width, onChange }: { onChange: (width: number) => void; width: number }) {
   const resize = usePanelResize(width, onChange);
   /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- a focusable separator with aria-valuenow is the WAI-ARIA window splitter, an interactive widget */
   const splitter = (

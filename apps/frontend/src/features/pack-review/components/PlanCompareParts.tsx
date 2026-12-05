@@ -11,9 +11,7 @@ export function PlanHeading({ title }: { title: string }) {
     <header>
       <Eyebrow size="small">Lesson plan</Eyebrow>
       <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
-      <p className="text-sm text-muted-foreground">
-        What you planned to teach — the note is built from this.
-      </p>
+      <p className="text-sm text-muted-foreground">What you planned to teach — the note is built from this.</p>
     </header>
   );
 }
@@ -33,15 +31,7 @@ export function ObjectivesCard({ objectives }: { objectives: (null | string | un
   );
 }
 
-export function StepCard({
-  kind,
-  title,
-  children,
-}: {
-  children?: ReactNode;
-  kind: string;
-  title: string;
-}) {
+export function StepCard({ kind, title, children }: { children?: ReactNode; kind: string; title: string }) {
   return (
     <article className="rounded-2xl border border-border bg-white p-5">
       <Eyebrow size="small" tone="primary">

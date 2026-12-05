@@ -12,12 +12,7 @@ type RatingSaveControlsProps = {
 };
 
 /** The save status line and the save or open-next buttons that follow it. */
-export function RatingSaveControls({
-  footer,
-  canSave,
-  isSaving,
-  onSaveAndOpenNext,
-}: RatingSaveControlsProps) {
+export function RatingSaveControls({ footer, canSave, isSaving, onSaveAndOpenNext }: RatingSaveControlsProps) {
   const cannotSave = !canSave;
   return (
     <>
@@ -29,12 +24,7 @@ export function RatingSaveControls({
           </Button>
         )}
         {footer.showNext && (
-          <Button
-            disabled={cannotSave}
-            isLoading={isSaving}
-            onClick={onSaveAndOpenNext}
-            {...OPEN_NEXT_BUTTON}
-          >
+          <Button disabled={cannotSave} isLoading={isSaving} onClick={onSaveAndOpenNext} {...OPEN_NEXT_BUTTON}>
             Open next revision note
           </Button>
         )}

@@ -2,12 +2,7 @@ import { useExperiment } from "@/features/experiments/hooks/useExperiments";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import {
-  AssignmentsLayout,
-  Description,
-  FailedPage,
-  LoadingPage,
-} from "../components/AssignmentParts";
+import { AssignmentsLayout, Description, FailedPage, LoadingPage } from "../components/AssignmentParts";
 import { BlindingKeySection } from "../components/BlindingKeySection";
 import { BundleSection } from "../components/BundleSection";
 import { ConcludedRaters } from "../components/ConcludedRaters";
@@ -37,9 +32,7 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
         </AssignmentsLayout>
       );
     case "failed":
-      return (
-        <FailedPage>Couldn&apos;t load the assignment view for this experiment.</FailedPage>
-      );
+      return <FailedPage>Couldn&apos;t load the assignment view for this experiment.</FailedPage>;
     case "loading":
       return (
         <LoadingPage>
@@ -50,8 +43,7 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
       return (
         <AssignmentsLayout>
           <Description>
-            Up to 3 raters for the lesson and for each focal learner; each audit item takes 2
-            raters and an adjudicator.
+            Up to 3 raters for the lesson and for each focal learner; each audit item takes 2 raters and an adjudicator.
           </Description>
           <BundleSection experimentId={experimentId} raters={raters} />
           <BlindingKeySection experimentId={experimentId} />

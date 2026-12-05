@@ -1,6 +1,40 @@
 import type { Topic } from "@/features/self-study/api/selfStudy";
 
-const STOP = new Set(["a", "an", "and", "the", "of", "to", "in", "on", "for", "with", "is", "are", "i", "me", "my", "how", "what", "which", "help", "can", "you", "do", "does", "about", "learn", "teach", "study", "keep", "up", "mixing", "bigger", "smaller", "please"]);
+const STOP = new Set([
+  "a",
+  "an",
+  "and",
+  "the",
+  "of",
+  "to",
+  "in",
+  "on",
+  "for",
+  "with",
+  "is",
+  "are",
+  "i",
+  "me",
+  "my",
+  "how",
+  "what",
+  "which",
+  "help",
+  "can",
+  "you",
+  "do",
+  "does",
+  "about",
+  "learn",
+  "teach",
+  "study",
+  "keep",
+  "up",
+  "mixing",
+  "bigger",
+  "smaller",
+  "please",
+]);
 
 function words(text: string): string[] {
   return text
@@ -16,9 +50,14 @@ function words(text: string): string[] {
  */
 export function matchTopics(request: string, topics: readonly Topic[]): Topic[] {
   const wanted = new Set(words(request));
-  if (wanted.size === 0) return [];
+  if (wanted.size === 0) {
+    return [];
+  }
   return topics
-    .map((topic) => ({ topic, score: words(`${topic.title} ${topic.topic ?? ""}`).filter((word) => wanted.has(word)).length }))
+    .map((topic) => ({
+      topic,
+      score: words(`${topic.title} ${topic.topic ?? ""}`).filter((word) => wanted.has(word)).length,
+    }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .map(({ topic }) => topic);

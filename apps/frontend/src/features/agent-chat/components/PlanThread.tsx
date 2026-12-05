@@ -34,8 +34,10 @@ const PLAN: Making = { noun: "plan", verb: "write", doing: "writing" };
  */
 function PlanReady({ chat }: { chat: PlanChat }) {
   const showPane = useShowPane();
-  const {plan} = chat;
-  if (!plan) return null;
+  const { plan } = chat;
+  if (!plan) {
+    return null;
+  }
   const status = madeCardStatus(chat.approved, showPane !== null);
   const paneButtonLabel = chat.approved ? "View plan" : "Review plan";
   const line = chat.wrote ? planReadyLine(plan.session_plan) : planHeldLine(plan.session_plan);
@@ -48,12 +50,7 @@ function PlanReady({ chat }: { chat: PlanChat }) {
         </DoneNote>
       )}
       <p>{line}</p>
-      <MadeCard
-        icon={<ClipboardListIcon className="size-4" />}
-        name="Lesson plan"
-        status={status}
-        testId="plan-card"
-      >
+      <MadeCard icon={<ClipboardListIcon className="size-4" />} name="Lesson plan" status={status} testId="plan-card">
         {showPane && (
           <Button size="sm" onClick={showPane}>
             {paneButtonLabel}
@@ -81,7 +78,9 @@ function PlanReady({ chat }: { chat: PlanChat }) {
 
 /** The agent's first word: which lesson it understood, from the scheme of work. */
 function Understood({ chat }: { chat: PlanChat }) {
-  if (!chat.lesson) return null;
+  if (!chat.lesson) {
+    return null;
+  }
   const lead = planIntroLead(chat.phase);
   const isWriting = chat.phase === "writing";
   return (
@@ -116,7 +115,13 @@ export function PlanThread({ chat }: { chat: PlanChat }) {
       <Understood chat={chat} />
       {facts.isWriting && <WorkingMessage lines={chat.lines} progress={chat.progress} title="Writing the plan" />}
       {facts.ended && (
-        <EndedCard detail={failedDetail} ended={facts.ended} making={PLAN} reference={chat.reference} onRetry={chat.startDraft} />
+        <EndedCard
+          detail={failedDetail}
+          ended={facts.ended}
+          making={PLAN}
+          reference={chat.reference}
+          onRetry={chat.startDraft}
+        />
       )}
       {facts.offersStart && (
         <AgentMessage part="offer">
@@ -139,7 +144,14 @@ export function PlanComposer({ chat }: { chat: PlanChat }): null | ReactElement 
   const view = composerView(chat.phase, chat.plan?.plan_id);
   switch (view.kind) {
     case "conversation":
-      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} onSent={chat.chatted} />;
+      return (
+        <MadeConversation
+          contentId={view.contentId}
+          held={chat.held}
+          onHeldSent={chat.heldSent}
+          onSent={chat.chatted}
+        />
+      );
     case "holding":
       return <HoldingComposer isStopping={chat.isStopping} making={PLAN} onHold={chat.hold} onStop={chat.stopDraft} />;
     case "none":

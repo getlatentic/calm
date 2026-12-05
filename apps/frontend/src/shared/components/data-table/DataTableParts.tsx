@@ -25,7 +25,15 @@ const MESSAGE_TONE = {
 } as const;
 
 /** One row across the table that says why there are no rows. */
-export function MessageRow({ tone, columnCount, children }: { children: ReactNode; columnCount: number; tone: keyof typeof MESSAGE_TONE; }) {
+export function MessageRow({
+  tone,
+  columnCount,
+  children,
+}: {
+  children: ReactNode;
+  columnCount: number;
+  tone: keyof typeof MESSAGE_TONE;
+}) {
   return (
     <TableRow>
       <TableCell className={cn("h-24 text-center text-sm", MESSAGE_TONE[tone])} colSpan={columnCount}>
@@ -37,7 +45,9 @@ export function MessageRow({ tone, columnCount, children }: { children: ReactNod
 
 /** Stands in for the rows scrolled out of view, so the scroll bar keeps the full length. */
 export function SpacerRow({ columnCount, height }: { columnCount: number; height: number }) {
-  if (height <= 0) return null;
+  if (height <= 0) {
+    return null;
+  }
   return (
     <tr aria-hidden="true">
       <td colSpan={columnCount} style={{ height }} />

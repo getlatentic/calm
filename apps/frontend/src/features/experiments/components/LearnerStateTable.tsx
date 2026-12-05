@@ -1,5 +1,3 @@
-
-
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 import { learnerStateTableRows, ObjectiveStateRow } from "../lib/learnerState";
@@ -13,7 +11,9 @@ export function LearnerStateTable({
   objectives: { id: string; text: string }[];
   states: ObjectiveStateRow[];
 }) {
-  if (states.length === 0) return <Note>No learner state kept.</Note>;
+  if (states.length === 0) {
+    return <Note>No learner state kept.</Note>;
+  }
   const rows = learnerStateTableRows(states, objectives);
   return (
     <div className="overflow-x-auto">

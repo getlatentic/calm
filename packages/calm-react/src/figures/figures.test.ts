@@ -29,7 +29,9 @@ describe("splitFigures", () => {
 
 describe("needsOriginal", () => {
   it("loads the original once, when the host's copy failed", () => {
-    expect(needsOriginal({ local: "/copy/a.png", src: "https://x/a.png", shown: "https://host/copy/a.png" })).toBe(true);
+    expect(needsOriginal({ local: "/copy/a.png", src: "https://x/a.png", shown: "https://host/copy/a.png" })).toBe(
+      true,
+    );
     expect(needsOriginal({ local: "/copy/a.png", src: "https://x/a.png", shown: "https://x/a.png" })).toBe(false);
   });
   it("has no other URL to try when the host serves the image as given", () => {

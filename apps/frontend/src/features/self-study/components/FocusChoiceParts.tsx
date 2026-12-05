@@ -5,7 +5,7 @@ import { Label } from "@/shared/components/ui/label";
 import { cn } from "@/shared/lib/utils";
 
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-xs font-medium text-accent-deep">{children}</p>;
+  return <p className="text-accent-deep text-xs font-medium">{children}</p>;
 }
 
 export function SourceOptions({ children }: { children: ReactNode }) {
@@ -27,7 +27,7 @@ type SourceChoice = {
 type SourceOptionProps = {
   onSelect: () => void;
   option: SourceChoice;
-}
+};
 
 const OPTION_TONE = {
   selected: "border-accent bg-accent-soft",
@@ -60,13 +60,15 @@ export function SourceOption({ option, onSelect }: SourceOptionProps) {
       type="button"
       onClick={onSelect}
     >
-      <span aria-hidden className={cn("mt-0.5 size-4 shrink-0 rounded-full border bg-surface", radioTone)} />
+      <span aria-hidden className={cn("bg-surface mt-0.5 size-4 shrink-0 rounded-full border", radioTone)} />
       <span className="grid gap-0.5">
-        <span className="flex items-center gap-2 font-semibold text-ink">
+        <span className="text-ink flex items-center gap-2 font-semibold">
           {title}
-          {isDefault && <span className="rounded-full bg-accent-deep px-2 py-px text-[11px] font-medium text-white">Default</span>}
+          {isDefault && (
+            <span className="bg-accent-deep rounded-full px-2 py-px text-[11px] font-medium text-white">Default</span>
+          )}
         </span>
-        <span className="text-[13px] text-ink-2">{body}</span>
+        <span className="text-ink-2 text-[13px]">{body}</span>
       </span>
     </button>
   );
@@ -76,7 +78,7 @@ type AdultConsentProps = {
   adult: boolean;
   missing: boolean;
   onChange: (adult: boolean) => void;
-}
+};
 
 export function AdultConsent({ adult, missing, onChange }: AdultConsentProps) {
   const tone = missing ? CONSENT_TONE.missing : CONSENT_TONE.given;
@@ -85,15 +87,20 @@ export function AdultConsent({ adult, missing, onChange }: AdultConsentProps) {
     <div className="grid gap-1.5">
       <Label
         className={cn(
-          "items-start gap-2 rounded-lg border p-3 text-sm font-normal text-ink-2 has-data-checked:border-accent has-data-checked:bg-accent-soft",
+          "text-ink-2 has-data-checked:bg-accent-soft items-start gap-2 rounded-lg border p-3 text-sm font-normal has-data-checked:border-accent",
           tone,
         )}
       >
-        <Checkbox aria-describedby={hintId} checked={adult} data-testid="focus-adult" onCheckedChange={(value) => onChange(value)} />
+        <Checkbox
+          aria-describedby={hintId}
+          checked={adult}
+          data-testid="focus-adult"
+          onCheckedChange={(value) => onChange(value)}
+        />
         <span>I am 18 or older and I agree to use my camera for this.</span>
       </Label>
       {missing && (
-        <p className="px-1 text-[13px] font-semibold text-warning-ink" id="focus-adult-hint" role="alert">
+        <p className="text-warning-ink px-1 text-[13px] font-semibold" id="focus-adult-hint" role="alert">
           ↑ Tick this first
         </p>
       )}

@@ -1,7 +1,7 @@
 import { cn } from "@/shared/lib/utils";
 
 /** A right-pointing arrow head; callers rotate it to show open and closed. */
-export function Chevron({ size = 14, className }: { className?: string; size?: number; }) {
+export function Chevron({ size = 14, className }: { className?: string; size?: number }) {
   return (
     <svg
       aria-hidden="true"

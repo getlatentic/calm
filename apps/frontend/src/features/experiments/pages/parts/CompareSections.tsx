@@ -28,7 +28,9 @@ function ConditionChoice({
       spacing={1}
       value={[value]}
       onValueChange={(next) => {
-        if (next[0]) onChange(next[0]);
+        if (next[0]) {
+          onChange(next[0]);
+        }
       }}
     >
       {codes.map((code) => (
@@ -41,18 +43,15 @@ function ConditionChoice({
 }
 
 function ClassNotesBody({ compare }: { compare: ExperimentCompare }) {
-  if (compare.h1Codes.length === 0) return <MutedText>None for this lesson.</MutedText>;
+  if (compare.h1Codes.length === 0) {
+    return <MutedText>None for this lesson.</MutedText>;
+  }
   const leftLabel = h1Label(compare.h1Left);
   const rightLabel = h1Label(compare.h1Right);
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <ConditionChoice
-          codes={compare.h1Codes}
-          label="Left"
-          value={compare.h1Left}
-          onChange={compare.chooseH1Left}
-        />
+        <ConditionChoice codes={compare.h1Codes} label="Left" value={compare.h1Left} onChange={compare.chooseH1Left} />
         <span className="text-sm text-muted-foreground">vs</span>
         <ConditionChoice
           codes={compare.h1Codes}
@@ -82,16 +81,13 @@ export function ClassNotesSection({ compare }: { compare: ExperimentCompare }) {
 
 function LearnerNotesBody({ compare }: { compare: ExperimentCompare }) {
   const band = compare.activeBand;
-  if (compare.bandOptions.length === 0 || !band) return <MutedText>None for this lesson.</MutedText>;
+  if (compare.bandOptions.length === 0 || !band) {
+    return <MutedText>None for this lesson.</MutedText>;
+  }
   const bandBadge = bandLabel(band.band);
   return (
     <>
-      <Picker
-        label="Learner"
-        options={compare.bandOptions}
-        value={band.learner_id}
-        onChange={compare.chooseLearner}
-      />
+      <Picker label="Learner" options={compare.bandOptions} value={band.learner_id} onChange={compare.chooseLearner} />
       <SectionCompare
         left={band.base}
         leftLabel="Base (P0)"

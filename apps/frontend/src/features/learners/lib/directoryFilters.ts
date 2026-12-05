@@ -10,7 +10,11 @@ export const toFilterValue = (chosen: string): string => chosen || ALL;
 export const fromFilterValue = (value: string): string => (value === ALL ? "" : value);
 
 /** A filter's choices, led by the "all" choice. */
-export function filterOptions<T>(allLabel: string, items: readonly T[] | undefined, toOption: (item: T) => Option): Option[] {
+export function filterOptions<T>(
+  allLabel: string,
+  items: readonly T[] | undefined,
+  toOption: (item: T) => Option,
+): Option[] {
   return [{ value: ALL, label: allLabel }, ...(items ?? []).map(toOption)];
 }
 

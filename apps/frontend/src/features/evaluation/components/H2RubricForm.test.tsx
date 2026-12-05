@@ -127,9 +127,7 @@ it("keeps the scoring controls hidden until the rater asks for them", () => {
   render(<H2RubricForm detail={FRESH} isSaving={false} onSubmit={async () => {}} />);
 
   expect(screen.queryByRole("button", { name: "3 Adequate" })).toBeNull();
-  expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(
-    true
-  );
+  expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Rate this section" }));
   expect(screen.getAllByRole("button", { name: "3 Adequate" })).toHaveLength(10);
 });
@@ -171,9 +169,7 @@ it("counts a section rated once its scores are left behind, and blocks saving th
   expect(screen.getByText("Needs rating")).toBeTruthy();
   expect(screen.getByText(/Finish these sections before saving: Mixed numbers/)).toBeTruthy();
   expect(screen.getByText("Finish every candidate's section scores before saving")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "Save rating" }) as HTMLButtonElement).disabled).toBe(
-    true
-  );
+  expect((screen.getByRole("button", { name: "Save rating" }) as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.submit(screen.getByRole("button", { name: "Save rating" }));
   expect(onSubmit).not.toHaveBeenCalled();
@@ -196,9 +192,7 @@ it("returns to a section from the checklist with its progress kept", () => {
 
 it("saves everything and moves on to the next note", async () => {
   const onSubmit = vi.fn<ComponentProps<typeof H2RubricForm>["onSubmit"]>(async () => {});
-  render(
-    <H2RubricForm detail={PACKET} isSaving={false} nextPacketHref="/next" onSubmit={onSubmit} />
-  );
+  render(<H2RubricForm detail={PACKET} isSaving={false} nextPacketHref="/next" onSubmit={onSubmit} />);
 
   fireEvent.click(screen.getAllByRole("button", { name: "5 Excellent" })[0]);
   fireEvent.click(screen.getByRole("button", { name: "Finalize rating" }));
@@ -206,7 +200,5 @@ it("saves everything and moves on to the next note", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save & open next revision note" }));
 
   await waitFor(() => expect(router.push).toHaveBeenCalledWith("/next"));
-  expect(
-      await screen.findByText("This rating is saved. Open the next revision note when you are ready.")
-    ).toBeTruthy();
+  expect(await screen.findByText("This rating is saved. Open the next revision note when you are ready.")).toBeTruthy();
 });

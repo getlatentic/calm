@@ -5,13 +5,17 @@ const EMPTY_STAT: GroupStat = { n: 0, mean: null, std: null };
 
 /** A number to a fixed number of digits, or a dash when it is missing. */
 export const fmt = (value: null | number | undefined, digits = 2): string => {
-  if (value === null || value === undefined) return NO_VALUE;
+  if (value === null || value === undefined) {
+    return NO_VALUE;
+  }
   return value.toFixed(digits);
 };
 
 /** The spread after a mean ("± 0.40"), or nothing when there is no spread. */
 export function spreadSuffix(stat: GroupStat): string {
-  if (stat.std === null) return "";
+  if (stat.std === null) {
+    return "";
+  }
   return ` ± ${fmt(stat.std)}`;
 }
 

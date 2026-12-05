@@ -23,13 +23,17 @@ vi.mock("@/features/workspaces/useWorkspaces", () => ({
 }));
 vi.mock("./api", () => api);
 
-
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");
 
-const MATHS = { course_id: "c-maths", name: "JSS1 Mathematics", terms: ["First Term", "Second Term"], grade_level_id: "g1" };
+const MATHS = {
+  course_id: "c-maths",
+  name: "JSS1 Mathematics",
+  terms: ["First Term", "Second Term"],
+  grade_level_id: "g1",
+};
 const GOLD = {
   class_id: "cl-gold",
   name: "JSS1 Gold",

@@ -2,7 +2,13 @@ import type { FormEventHandler, ReactNode } from "react";
 
 import { Label } from "@/shared/components/ui/label";
 
-export function FormStack({ onSubmit, children }: { children: ReactNode; onSubmit: FormEventHandler<HTMLFormElement>; }) {
+export function FormStack({
+  onSubmit,
+  children,
+}: {
+  children: ReactNode;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+}) {
   return (
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
       {children}
@@ -10,7 +16,7 @@ export function FormStack({ onSubmit, children }: { children: ReactNode; onSubmi
   );
 }
 
-export function FieldLabel({ label, children }: { children: ReactNode; label: string; }) {
+export function FieldLabel({ label, children }: { children: ReactNode; label: string }) {
   return (
     <Label className="flex flex-col items-stretch gap-2 font-normal">
       <span className="text-sm font-semibold text-foreground">{label}</span>
@@ -23,7 +29,7 @@ export function FieldGroup({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-2">{children}</div>;
 }
 
-export function FieldHint({ id, children }: { children: ReactNode; id: string; }) {
+export function FieldHint({ id, children }: { children: ReactNode; id: string }) {
   return (
     <span className="text-xs text-muted-foreground" id={id}>
       {children}

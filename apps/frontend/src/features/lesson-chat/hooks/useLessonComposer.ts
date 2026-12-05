@@ -29,7 +29,9 @@ export function useLessonComposer({ materials, attached, onClear }: Attachments,
   const submit = async () => {
     const message = text;
     setText("");
-    if (!(await sending.onSend(message))) setText(message);
+    if (!(await sending.onSend(message))) {
+      setText(message);
+    }
   };
   return {
     changing,

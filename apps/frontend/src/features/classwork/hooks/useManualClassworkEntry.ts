@@ -19,11 +19,7 @@ import {
   replaceItem,
   withSuggestedMisconceptions,
 } from "../manualClassworkEdits";
-import {
-  useClassworkContext,
-  useCreateExperimentManualClasswork,
-  useDeriveMisconceptions,
-} from "./useManualClasswork";
+import { useClassworkContext, useCreateExperimentManualClasswork, useDeriveMisconceptions } from "./useManualClasswork";
 
 /** Everything the entry form shows and does once the lesson has loaded and is still open. */
 export type ManualClassworkEditor = {
@@ -45,7 +41,7 @@ export type ManualClassworkEditor = {
 };
 
 export type ManualClassworkEntry =
-  | { editor: ManualClassworkEditor; status: "editing"; }
+  | { editor: ManualClassworkEditor; status: "editing" }
   | { status: "failed" }
   | { status: "loading" }
   | { status: "locked" };
@@ -61,19 +57,14 @@ function useClassworkDraft(saved: ClassworkDraft | null) {
 
 type ChangeDraft = (next: (current: ClassworkDraft) => ClassworkDraft) => void;
 
-function useMisconceptionSuggestions(
-  planVersionId: string,
-  derivable: DerivableItem[],
-  change: ChangeDraft
-) {
+function useMisconceptionSuggestions(planVersionId: string, derivable: DerivableItem[], change: ChangeDraft) {
   const derive = useDeriveMisconceptions();
   const suggest = () =>
     derive.mutate(
       { planVersionId, items: misconceptionRequest(derivable) },
       {
-        onSuccess: (response) =>
-          change((current) => withSuggestedMisconceptions(current, derivable, response)),
-      }
+        onSuccess: (response) => change((current) => withSuggestedMisconceptions(current, derivable, response)),
+      },
     );
   return { suggest, isPending: derive.isPending, isError: derive.isError };
 }
@@ -83,19 +74,13 @@ function useSaveClasswork(experimentId: string, draft: ClassworkDraft) {
   const [coverage, setCoverage] = useState<ClassworkCoverage | null>(null);
   const save = () => {
     setCoverage(null);
-    create.mutate(
-      { experimentId, items: buildManualClassworkPayload(draft).items },
-      { onSuccess: setCoverage }
-    );
+    create.mutate({ experimentId, items: buildManualClassworkPayload(draft).items }, { onSuccess: setCoverage });
   };
   return { save, coverage, isPending: create.isPending, error: create.error?.message ?? null };
 }
 
 /** Models one lesson's classwork entry: the loaded lesson, the draft being edited, and its save. */
-export function useManualClassworkEntry(
-  experimentId: string,
-  planVersionId: string
-): ManualClassworkEntry {
+export function useManualClassworkEntry(experimentId: string, planVersionId: string): ManualClassworkEntry {
   const context = useClassworkContext(planVersionId);
   const lesson = context.data;
   const saved = useMemo(() => (lesson ? draftFromExistingItems(lesson.items) : null), [lesson]);
@@ -104,9 +89,15 @@ export function useManualClassworkEntry(
   const suggestions = useMisconceptionSuggestions(planVersionId, derivable, change);
   const saving = useSaveClasswork(experimentId, draft);
 
-  if (context.isLoading) return { status: "loading" };
-  if (context.isError || !lesson) return { status: "failed" };
-  if (lesson.released) return { status: "locked" };
+  if (context.isLoading) {
+    return { status: "loading" };
+  }
+  if (context.isError || !lesson) {
+    return { status: "failed" };
+  }
+  if (lesson.released) {
+    return { status: "locked" };
+  }
 
   const objectiveIds = new Set(lesson.objectives.map((objective) => objective.lesson_objective_id));
   return {
@@ -116,7 +107,7 @@ export function useManualClassworkEntry(
       draft,
       issues: manualClassworkIssues(draft, objectiveIds),
       objectiveText: new Map(
-        lesson.objectives.map((objective) => [objective.lesson_objective_id, objective.objective_text])
+        lesson.objectives.map((objective) => [objective.lesson_objective_id, objective.objective_text]),
       ),
       canSuggest: derivable.length > 0,
       isSuggesting: suggestions.isPending,

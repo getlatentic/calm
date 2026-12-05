@@ -19,7 +19,11 @@ function FinalRow({ children }: { children: ReactNode }) {
 }
 
 function FinalHeading({ children }: { children: ReactNode }) {
-  return <h2 className="text-[clamp(28px,3.2vw,36px)] font-semibold leading-tight tracking-[-0.025em] text-foreground">{children}</h2>;
+  return (
+    <h2 className="text-[clamp(28px,3.2vw,36px)] leading-tight font-semibold tracking-[-0.025em] text-foreground">
+      {children}
+    </h2>
+  );
 }
 
 export function FinalCall() {

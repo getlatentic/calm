@@ -3,12 +3,7 @@ import { useMemo, useState } from "react";
 import type { OnBehalfRequest } from "../api/onBehalf";
 import type { WorkedQuestion } from "../lib/markedWork";
 
-import {
-  useClassRoster,
-  useEnterOnBehalfResponses,
-  useExperimentClass,
-  useOnBehalfContext,
-} from "./useOnBehalf";
+import { useClassRoster, useEnterOnBehalfResponses, useExperimentClass, useOnBehalfContext } from "./useOnBehalf";
 
 /** Which student is open, who is already recorded, and the request that records the open student. */
 export function useOnBehalfEntry(experimentId: string, planVersionId: string) {
@@ -31,7 +26,9 @@ export function useOnBehalfEntry(experimentId: string, planVersionId: string) {
   const selected = learners.find((learner) => learner.student_id === selectedStudentId);
 
   const submit = (payload: Omit<OnBehalfRequest, "student_id">) => {
-    if (!selectedStudentId) return;
+    if (!selectedStudentId) {
+      return;
+    }
     const studentName = selected?.full_name ?? selectedStudentId;
     enter.mutate(
       { planVersionId, request: { ...payload, student_id: selectedStudentId } },

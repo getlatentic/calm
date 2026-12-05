@@ -70,9 +70,7 @@ afterEach(() => {
 
 const open = (experimentId?: string) => {
   state.context = { isLoading: false, isError: false, data: lesson };
-  return render(
-    <ManualPlanEntryPage experimentId={experimentId} initialSessionId="S-1" />,
-  );
+  return render(<ManualPlanEntryPage experimentId={experimentId} initialSessionId="S-1" />);
 };
 
 it("shows a skeleton while the lesson loads, and says so when it could not", () => {
@@ -121,20 +119,14 @@ it("shows an experiment's lesson, lists what blocks the plan, and creates it for
 
   expect(screen.getByText("Mixed fractions")).toBeTruthy();
   expect(screen.getByText("Maths · JSS1 · T1 · Week 2")).toBeTruthy();
-  expect(
-    screen.getByText("1 curriculum objective to map your objectives to."),
-  ).toBeTruthy();
+  expect(screen.getByText("1 curriculum objective to map your objectives to.")).toBeTruthy();
   expect(screen.getByText("Before you can create the plan")).toBeTruthy();
-  expect(
-    screen.getByRole("heading", { name: "Enter a teacher-authored plan" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Enter a teacher-authored plan" })).toBeTruthy();
 
   view.unmount();
   state.issues = [];
   open("E-1");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Create plan & continue to freeze" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Create plan & continue to freeze" }));
   expect(state.createExperiment.mock.calls[0][0]).toMatchObject({
     experimentId: "E-1",
     originalDocumentAttachmentId: null,

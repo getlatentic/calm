@@ -4,7 +4,20 @@ import { useMySessions } from "@/features/self-study/hooks/useSelfStudy";
 import { TRY_HOME } from "@/features/self-study/paths";
 import { sidebarLinks } from "@/features/self-study/services/sidebarLinks";
 
-import { HomeCrumb, MainColumn, Page, ShellLayout, Sidebar, SidebarFootnote, SidebarHeading, SidebarLink, SidebarLogo, SidebarToggle, TitleCrumb, TopBar } from "./ShellParts";
+import {
+  HomeCrumb,
+  MainColumn,
+  Page,
+  ShellLayout,
+  Sidebar,
+  SidebarFootnote,
+  SidebarHeading,
+  SidebarLink,
+  SidebarLogo,
+  SidebarToggle,
+  TitleCrumb,
+  TopBar,
+} from "./ShellParts";
 
 type Props = {
   activeId?: string;
@@ -12,7 +25,7 @@ type Props = {
   /** Studying needs the width, so a session page starts with the sidebar closed. */
   sidebarOpen?: boolean;
   title?: string;
-}
+};
 
 /**
  * The self-study frame: a sidebar with the guest's own sessions, a bar leading home, and the page.

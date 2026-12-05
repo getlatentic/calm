@@ -90,7 +90,9 @@ it("once made: the card says where to read it, and it is approved from the pane'
   const approve = vi.fn();
   render(
     <MemoryRouter>
-      <MaterialPane chat={{ ...base, phase: "done", made: { id: "C-1", read_only: false }, item: {}, approve } as unknown as Chat} />
+      <MaterialPane
+        chat={{ ...base, phase: "done", made: { id: "C-1", read_only: false }, item: {}, approve } as unknown as Chat}
+      />
     </MemoryRouter>,
   );
   expect(screen.getByText("The slides")).toBeTruthy();

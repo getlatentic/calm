@@ -18,7 +18,13 @@ const COLUMNS: ColumnDef<Fruit>[] = [
 
 function drawTable(view: Parameters<typeof DataTable<Fruit>>[0]["view"], highlightRowId?: string) {
   render(
-    <DataTable columns={COLUMNS} getRowId={(fruit) => fruit.id} highlightRowId={highlightRowId} label="Fruit" view={view} />,
+    <DataTable
+      columns={COLUMNS}
+      getRowId={(fruit) => fruit.id}
+      highlightRowId={highlightRowId}
+      label="Fruit"
+      view={view}
+    />,
   );
   return screen.getByRole("table", { name: "Fruit" });
 }

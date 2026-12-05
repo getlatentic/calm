@@ -8,7 +8,9 @@ export function useMessageBox({ busy, onSend }: { busy?: boolean; onSend: (text:
   const text = useWatch({ control, name: "text" });
   const send = handleSubmit(({ text: value }) => {
     const trimmed = value.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      return;
+    }
     onSend(trimmed);
     reset({ text: "" });
   });

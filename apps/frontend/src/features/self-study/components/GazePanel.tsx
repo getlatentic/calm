@@ -2,10 +2,32 @@ import type { SessionState } from "@calm/attention";
 
 import { PauseIcon, PlayIcon } from "lucide-react";
 
-import { type GazeControls, gazePanelView, SLOT_COLOUR, type TrailView } from "@/features/self-study/services/gazePanelView";
+import {
+  type GazeControls,
+  gazePanelView,
+  SLOT_COLOUR,
+  type TrailView,
+} from "@/features/self-study/services/gazePanelView";
 import { Button } from "@/shared/components/ui/button";
 
-import { CheckinCue, Count, FocusPanel, OffNotice, SourceLabel, Spacer, StatusDot, StatusRow, StatusText, TextButton, TrailBar, TrailBox, TrailEnd, TrailLegend, TrailNote, TrailSlot } from "./GazeParts";
+import {
+  CheckinCue,
+  Count,
+  FocusPanel,
+  OffNotice,
+  SourceLabel,
+  Spacer,
+  StatusDot,
+  StatusRow,
+  StatusText,
+  TextButton,
+  TrailBar,
+  TrailBox,
+  TrailEnd,
+  TrailLegend,
+  TrailNote,
+  TrailSlot,
+} from "./GazeParts";
 
 type Gaze = {
   /** How long gaze must be mostly away before a check-in may be offered. */
@@ -30,13 +52,13 @@ export type GazeActions = {
 type Props = {
   actions: GazeActions;
   gaze: Gaze;
-}
+};
 
 /**
  * Pausing is a button of its own, named for what it does: with the camera it turns the camera off.
  * Stop and the session data stay as links.
  */
-function Controls({ controls, actions }: { actions: GazeActions; controls: GazeControls; }) {
+function Controls({ controls, actions }: { actions: GazeActions; controls: GazeControls }) {
   const { pause } = controls;
   const onTogglePause = pause?.paused ? actions.onResume : actions.onPause;
   const PauseIconView = pause?.paused ? PlayIcon : PauseIcon;

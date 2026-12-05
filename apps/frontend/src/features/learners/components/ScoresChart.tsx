@@ -8,7 +8,7 @@ import { barHeight } from "../lib/barHeight";
 import { lessonShort, weekOf } from "../lib/lessonTitle";
 import { BarValue, ScoreBarItem, ScoreBars, WeekCaption, WeekLabel, WeekLabels } from "./LearnerParts";
 
-const scoreLabel = (test: LearnerTest) => (test.correct ?? "Taken");
+const scoreLabel = (test: LearnerTest) => test.correct ?? "Taken";
 
 const weekLabel = (test: LearnerTest) => weekOf(test.lesson_title) ?? "·";
 

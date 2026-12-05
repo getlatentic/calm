@@ -12,7 +12,7 @@ import { Note } from "./ExperimentText";
 type Plan = ExperimentStoryLessonPlan;
 type Step = PlanStep;
 
-function PlanField({ label, children }: { children: ReactNode; label: string; }) {
+function PlanField({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div>
       <Note>{label}</Note>
@@ -32,8 +32,10 @@ function BulletList({ items }: { items: string[] }) {
 }
 
 /** A labelled list of plain-string plan fields (materials, references, …). */
-function FieldList({ label, items }: { items?: string[]; label: string; }) {
-  if (!items || items.length === 0) return null;
+function FieldList({ label, items }: { items?: string[]; label: string }) {
+  if (!items || items.length === 0) {
+    return null;
+  }
   return (
     <PlanField label={label}>
       <BulletList items={items} />
@@ -49,9 +51,7 @@ function Objectives({ objectives }: { objectives: NonNullable<Plan["lesson_plan_
     <PlanField label="Lesson objectives">
       <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-foreground">
         {objectives.map((objective) => (
-          <li key={objectiveKey(objective)}>
-            {objective.objective_text}
-          </li>
+          <li key={objectiveKey(objective)}>{objective.objective_text}</li>
         ))}
       </ol>
     </PlanField>
@@ -79,9 +79,7 @@ function TeachingStep({ step }: { step: Step }) {
     <section className="border-t border-border pt-3">
       <h4 className="mb-2 font-medium text-foreground">
         {step.title}
-        {step.step_kind && (
-          <span className="ml-2 text-sm font-normal text-muted-foreground">{step.step_kind}</span>
-        )}
+        {step.step_kind && <span className="ml-2 text-sm font-normal text-muted-foreground">{step.step_kind}</span>}
       </h4>
       {hasBlocks && (
         <Stack gap={2}>

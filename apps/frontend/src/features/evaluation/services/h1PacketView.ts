@@ -20,15 +20,21 @@ const lessonSummary = (referenceSheet: EvaluationReferenceSheet) =>
   [referenceSheet.grade, referenceSheet.subject, referenceSheet.subtopic].filter(Boolean).join(" · ");
 
 function workspaceLabel(detail: H1PacketDetail): string {
-  if (!detail.candidate_label) return "Revision-note review";
+  if (!detail.candidate_label) {
+    return "Revision-note review";
+  }
   const count = detail.candidate_count ? ` · ${detail.candidate_count} candidates in this lesson` : "";
   return `${detail.candidate_label}${count}`;
 }
 
 function workspaceTitle(detail: H1PacketDetail): string {
   const summary = lessonSummary(detail.reference_sheet);
-  if (summary) return summary;
-  if (detail.lesson_title) return detail.lesson_title;
+  if (summary) {
+    return summary;
+  }
+  if (detail.lesson_title) {
+    return detail.lesson_title;
+  }
   return "Lesson reference";
 }
 

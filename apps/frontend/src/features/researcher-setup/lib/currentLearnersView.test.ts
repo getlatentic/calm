@@ -17,6 +17,9 @@ describe("resolveCurrentLearners", () => {
   });
 
   it("lists the learners", () => {
-    expect(resolveCurrentLearners({ classId: "c", learners: [learner] })).toEqual({ kind: "learners", learners: [learner] });
+    expect(resolveCurrentLearners({ classId: "c", learners: [learner] })).toEqual({
+      kind: "learners",
+      learners: [learner],
+    });
   });
 });

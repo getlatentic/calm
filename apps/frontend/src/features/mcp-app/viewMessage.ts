@@ -17,20 +17,17 @@ export type ViewComment = {
 const POINTS = ["unit_id", "path"] as const;
 
 const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
-const text = (value: unknown): string =>
-  typeof value === "string" ? value.trim() : "";
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 function highlightOf(meta: unknown): ChatHighlight | null {
   const given = record(record(meta).highlight);
   const selected = text(given.selected_text);
-  if (!selected) return null;
-  const pointed = POINTS.map((key) => [key, text(given[key])] as const).filter(
-    ([, value]) => value,
-  );
+  if (!selected) {
+    return null;
+  }
+  const pointed = POINTS.map((key) => [key, text(given[key])] as const).filter(([, value]) => value);
   return { selected_text: selected, ...Object.fromEntries(pointed) };
 }
 
@@ -46,18 +43,17 @@ function baseVersionOf(meta: unknown): null | number {
  * None when the view sent
  * no text or does not show content with an id.
  */
-export function commentFromMessage(
-  params: unknown,
-  contentId: unknown,
-): null | ViewComment {
-  const {content} = record(params);
+export function commentFromMessage(params: unknown, contentId: unknown): null | ViewComment {
+  const { content } = record(params);
   const blocks = (Array.isArray(content) ? content : []).map(record);
   const said = blocks
     .map((block) => text(block.text))
     .filter(Boolean)
     .join("\n\n");
   const id = text(contentId);
-  if (!said || !id) return null;
+  if (!said || !id) {
+    return null;
+  }
   const pointed = blocks.map(({ _meta: meta }) => highlightOf(meta)).find(Boolean);
   const chosen = blocks.map(({ _meta: meta }) => baseVersionOf(meta)).find(Boolean);
   return { contentId: id, text: said, highlight: pointed ?? null, baseVersion: chosen ?? null };

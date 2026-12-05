@@ -47,7 +47,7 @@ export function useWorkspacePlugins(id: string) {
     void queryClient.invalidateQueries({ queryKey: ["teacherPreferences"] });
   };
   const change = useMutation({
-    mutationFn: ({ folder, add }: { add: boolean; folder: string; }) =>
+    mutationFn: ({ folder, add }: { add: boolean; folder: string }) =>
       add ? addWorkspacePlugin(id, folder) : removeWorkspacePlugin(id, folder),
     onSuccess: saved,
   });

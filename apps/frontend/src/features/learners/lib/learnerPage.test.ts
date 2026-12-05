@@ -28,7 +28,10 @@ describe("learnerLine", () => {
 
 describe("learnerTabLinks", () => {
   it("links each tab and marks the open one", () => {
-    const tabs = [{ tab: "overview", label: "Overview" }, { tab: "lessons", label: "Lessons" }];
+    const tabs = [
+      { tab: "overview", label: "Overview" },
+      { tab: "lessons", label: "Lessons" },
+    ];
     expect(learnerTabLinks("l1", tabs, "lessons")).toEqual([
       { href: "/app/learners/l1/overview", label: "Overview", active: false },
       { href: "/app/learners/l1/lessons", label: "Lessons", active: true },

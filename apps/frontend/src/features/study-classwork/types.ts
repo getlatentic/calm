@@ -20,5 +20,5 @@ export type ClassworkAnswer = {
 /** A lesson's classwork questions, and one learner's marked script if they sat it. */
 export type LearnerClasswork = {
   questions: ClassworkQuestion[];
-  script: null | { answers: ClassworkAnswer[]; capture_complete: boolean; teacher_total: string; };
+  script: null | { answers: ClassworkAnswer[]; capture_complete: boolean; teacher_total: string };
 };

@@ -43,7 +43,12 @@ function PluginsTable({ onProblems }: { onProblems: (problems: string[]) => void
   const total = query.data?.total ?? 0;
   return (
     <>
-      <DataTable columns={pluginColumns({ labels, onProblems })} getRowId={(plugin) => plugin.name} label="Plugins" view={view} />
+      <DataTable
+        columns={pluginColumns({ labels, onProblems })}
+        getRowId={(plugin) => plugin.name}
+        label="Plugins"
+        view={view}
+      />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
   );

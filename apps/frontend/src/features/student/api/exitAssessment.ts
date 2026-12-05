@@ -99,9 +99,7 @@ export type ExitAssessmentSubmissionRow = {
 
 /** The exit-assessments a student has submitted (which lessons are done). */
 export const listSubmissions = (studentId: string) =>
-  apiFetch<ExitAssessmentSubmissionRow[]>(
-    `${EXIT}/submissions?student_id=${encodeURIComponent(studentId)}`
-  );
+  apiFetch<ExitAssessmentSubmissionRow[]>(`${EXIT}/submissions?student_id=${encodeURIComponent(studentId)}`);
 
 /** Status-only view of a learner's packs (pending vs approved), no manifest content. */
 export type ReviewPackStatusRow = {
@@ -112,7 +110,7 @@ export type ReviewPackStatusRow = {
 /** A learner's pack statuses across lessons — distinguishes generating vs awaiting review. */
 export const listPackStatuses = (studentId: string) =>
   apiFetch<ReviewPackStatusRow[]>(
-    `/artefacts/post-class-review-packs/statuses?learner_id=${encodeURIComponent(studentId)}`
+    `/artefacts/post-class-review-packs/statuses?learner_id=${encodeURIComponent(studentId)}`,
   );
 
 /** Per-lesson assessment state: created + whether the teacher has released it. */
@@ -124,14 +122,15 @@ export type AssessmentStatusRow = {
 
 /** Which of the given lessons have an assessment that's been released to students. */
 export const listAssessmentStatus = (planVersionIds: string[]) => {
-  if (planVersionIds.length === 0) return Promise.resolve<AssessmentStatusRow[]>([]);
+  if (planVersionIds.length === 0) {
+    return Promise.resolve<AssessmentStatusRow[]>([]);
+  }
   const params = new URLSearchParams(planVersionIds.map((id) => ["plan_version_ids", id]));
   return apiFetch<AssessmentStatusRow[]>(`${EXIT}/status?${params.toString()}`);
 };
 
 /** The lessons taught to the signed-in student's own class (lesson selection). */
-export const listMyClassLessons = () =>
-  apiFetch<LessonVersionSummary[]>("/artefacts/lesson-plans/for-my-class");
+export const listMyClassLessons = () => apiFetch<LessonVersionSummary[]>("/artefacts/lesson-plans/for-my-class");
 
 /** Fetch the lesson's per-objective MCQ items (no answers). */
 export const getExitAssessmentQuestions = (planVersionId: string) =>
@@ -145,11 +144,8 @@ export const submitExitAssessment = (body: ExitAssessmentSubmitRequest) =>
   });
 
 /** Attach the post-class survey to the graded diagnostic (triggers pack gen). */
-export const attachExitAssessmentSurvey = (
-  diagnosticId: string,
-  body: ExitAssessmentSurveyAttachRequest
-) =>
-  apiFetch<ExitAssessmentSubmitResponse>(
-    `${EXIT}/${encodeURIComponent(diagnosticId)}/survey`,
-    { method: "POST", body: JSON.stringify(body) }
-  );
+export const attachExitAssessmentSurvey = (diagnosticId: string, body: ExitAssessmentSurveyAttachRequest) =>
+  apiFetch<ExitAssessmentSubmitResponse>(`${EXIT}/${encodeURIComponent(diagnosticId)}/survey`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });

@@ -7,13 +7,17 @@ const CORE_SUBJECT_COUNT = 3;
 
 /** The core subjects a field of study offers; none until a field is chosen. */
 export function coreSubjectsOf(catalog: Catalog, field: string): string[] {
-  if (!field) return [];
+  if (!field) {
+    return [];
+  }
   return catalog?.fields_of_study[field] ?? [];
 }
 
 /** Every subject the learner takes: the compulsory ones, their core picks and their trade subject. */
 export function subjectSummaryOf(catalog: Catalog, core: readonly string[], trade: string): string[] {
-  if (!catalog) return [];
+  if (!catalog) {
+    return [];
+  }
   const compulsory = catalog.core_compulsory_subjects.filter((subject) => subject !== "One Trade Subject");
   return [...compulsory, ...core, ...(trade ? [trade] : [])];
 }
@@ -22,8 +26,12 @@ export type CorePick = { kind: "added" | "removed"; subjects: string[] } | { kin
 
 /** The core picks after the learner toggles one subject: it leaves when picked, joins when there is room, else the picks are full. */
 export function toggleCorePick(current: readonly string[], subject: string): CorePick {
-  if (current.includes(subject)) return { kind: "removed", subjects: current.filter((item) => item !== subject) };
-  if (current.length >= CORE_SUBJECT_COUNT) return { kind: "full" };
+  if (current.includes(subject)) {
+    return { kind: "removed", subjects: current.filter((item) => item !== subject) };
+  }
+  if (current.length >= CORE_SUBJECT_COUNT) {
+    return { kind: "full" };
+  }
   return { kind: "added", subjects: [...current, subject] };
 }
 

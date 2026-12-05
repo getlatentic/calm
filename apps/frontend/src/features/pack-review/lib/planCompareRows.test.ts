@@ -18,9 +18,7 @@ describe("compareViewOf", () => {
   });
 
   it("lists objective texts and says whether there are any", () => {
-    const view = compareViewOf(
-      plan({ lesson_plan_objectives: [{ objective_text: "Add" }] }),
-    );
+    const view = compareViewOf(plan({ lesson_plan_objectives: [{ objective_text: "Add" }] }));
     expect(view.objectives).toEqual(["Add"]);
     expect(view.hasObjectives).toBe(true);
     expect(compareViewOf(plan({})).hasObjectives).toBe(false);
@@ -29,10 +27,7 @@ describe("compareViewOf", () => {
   it("names a step by its role, else by its place", () => {
     const view = compareViewOf(
       plan({
-        steps: [
-          { step_role: "core", title: "Teach", blocks: [] },
-          { blocks: [] },
-        ],
+        steps: [{ step_role: "core", title: "Teach", blocks: [] }, { blocks: [] }],
       }),
     );
     expect(view.steps[0].kind).toBe("Core teaching");

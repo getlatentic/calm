@@ -29,10 +29,7 @@ export function SignInCardsPage() {
   return (
     <CardsLayout>
       <CardsHeader>
-        <CardsTitle
-          subtitle={subtitle}
-          title="Sign-in cards"
-        />
+        <CardsTitle subtitle={subtitle} title="Sign-in cards" />
         <Button disabled={nothingToPrint} size="sm" variant="outline" onClick={() => window.print()}>
           Print
         </Button>

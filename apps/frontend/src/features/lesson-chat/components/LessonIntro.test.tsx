@@ -4,7 +4,6 @@ import { expect, it, vi } from "vitest";
 
 import { LessonIntro } from "./LessonIntro";
 
-
 const toMake = ["slide-deck", "lesson-note", "class-test", "exam-questions", "flashcards"].map((type) => ({
   type,
   label: type,

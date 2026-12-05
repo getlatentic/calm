@@ -11,7 +11,7 @@ export type ScoreChoice = {
 
 type ScoreValue = number | string | undefined;
 
-export type ScaleEnds = { end: string; start: string; };
+export type ScaleEnds = { end: string; start: string };
 
 /** The words of an option label without its leading number ("1 Poor" is "Poor"). */
 export function optionLabelText(label: string): string {
@@ -20,8 +20,7 @@ export function optionLabelText(label: string): string {
   return remainder || trimmed;
 }
 
-const sameValue = (option: CompactScoreOption, value: ScoreValue) =>
-  String(option.value) === String(value);
+const sameValue = (option: CompactScoreOption, value: ScoreValue) => String(option.value) === String(value);
 
 export function selectedLabel(options: CompactScoreOption[], value: ScoreValue): string {
   return options.find((option) => sameValue(option, value))?.label ?? "Select";

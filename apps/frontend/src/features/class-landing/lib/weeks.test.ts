@@ -41,10 +41,7 @@ it("lists the weeks in order, each with its lessons in order", () => {
   const rows = weekRows(scheme);
 
   expect(rows.map((row) => row.number)).toEqual([1, 2]);
-  expect(rows[1].lessons.map((lesson) => lesson.title)).toEqual([
-    "Mixed fractions",
-    "Lesson 2",
-  ]);
+  expect(rows[1].lessons.map((lesson) => lesson.title)).toEqual(["Mixed fractions", "Lesson 2"]);
 });
 
 it("counts lessons in the singular and the plural", () => {
@@ -54,12 +51,8 @@ it("counts lessons in the singular and the plural", () => {
 });
 
 it("finds the other terms of the same class and subject", () => {
-  const ws = (
-    id: string,
-    class_id: string,
-    subject_code: string,
-    term: string,
-  ) => ({ id, class_id, subject_code, term }) as unknown as TeachingWorkspace;
+  const ws = (id: string, class_id: string, subject_code: string, term: string) =>
+    ({ id, class_id, subject_code, term }) as unknown as TeachingWorkspace;
   const first = ws("a", "C1", "MTH", "First Term");
   const all = [
     first,
@@ -72,12 +65,7 @@ it("finds the other terms of the same class and subject", () => {
   expect(termsOf(all, null)).toEqual([]);
 });
 
-const review = (
-  lesson: string,
-  plans: number,
-  materials: number,
-  notes: number,
-): LessonReview => ({
+const review = (lesson: string, plans: number, materials: number, notes: number): LessonReview => ({
   lesson_period_id: lesson,
   plans_to_approve: plans,
   materials_to_review: materials,
@@ -88,9 +76,7 @@ const review = (
 
 it("says what waits in a lesson, and nothing when nothing does", () => {
   expect(waitingText(review("P1", 1, 0, 0))).toBe("Plan to approve");
-  expect(waitingText(review("P1", 0, 1, 3))).toBe(
-    "1 material to review · 3 notes to review",
-  );
+  expect(waitingText(review("P1", 0, 1, 3))).toBe("1 material to review · 3 notes to review");
   expect(waitingText(review("P1", 0, 0, 0))).toBeNull();
   expect(waitingText(undefined)).toBeNull();
 });
@@ -135,9 +121,7 @@ it("names the lesson that has waited longest and what to do about it", () => {
   };
   const older = review("P1", 0, 1, 0);
 
-  expect(
-    longestWaiting(rows, [newer, older], new Date("2026-11-04T12:00:00Z")),
-  ).toEqual({
+  expect(longestWaiting(rows, [newer, older], new Date("2026-11-04T12:00:00Z"))).toEqual({
     id: "P1",
     title: "Mixed fractions",
     weekNumber: 2,
@@ -148,12 +132,8 @@ it("names the lesson that has waited longest and what to do about it", () => {
 });
 
 it("says a day of the week for a wait of under a week, and the date for longer", () => {
-  expect(
-    sinceText("2026-11-02T09:00:00Z", new Date("2026-11-04T12:00:00Z")),
-  ).toBe("Monday");
-  expect(
-    sinceText("2026-10-02T09:00:00Z", new Date("2026-11-04T12:00:00Z")),
-  ).toBe("2 Oct");
+  expect(sinceText("2026-11-02T09:00:00Z", new Date("2026-11-04T12:00:00Z"))).toBe("Monday");
+  expect(sinceText("2026-10-02T09:00:00Z", new Date("2026-11-04T12:00:00Z"))).toBe("2 Oct");
 });
 
 it("offers each term by name and finds one by id", () => {

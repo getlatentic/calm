@@ -41,11 +41,15 @@ const KELECHI: ClassLearner = {
   full_name: "Kelechi N.",
   last_test: null,
   notes_to_review: 0,
-  notes_approved: 0, recent: [], weakest_objective: null,
+  notes_approved: 0,
+  recent: [],
+  weakest_objective: null,
 };
 
 function renderTable(learners: ClassLearner[]) {
-  const view = learners.length ? { state: "rows" as const, rows: learners } : { state: "empty" as const, message: "No learners to show." };
+  const view = learners.length
+    ? { state: "rows" as const, rows: learners }
+    : { state: "empty" as const, message: "No learners to show." };
   return render(
     <MemoryRouter>
       <DataTable columns={LEARNER_COLUMNS} getRowId={(learner) => learner.student_id} label="Learners" view={view} />
@@ -56,18 +60,14 @@ function renderTable(learners: ClassLearner[]) {
 it("opens a learner from the name, with no button on the row", () => {
   renderTable([ADAEZE]);
 
-  expect(
-    screen.getByRole("link", { name: "Adaeze O." }).getAttribute("href"),
-  ).toBe("/app/learners/ST-1");
+  expect(screen.getByRole("link", { name: "Adaeze O." }).getAttribute("href")).toBe("/app/learners/ST-1");
   expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("names each column once", () => {
   renderTable([ADAEZE]);
 
-  const headings = screen
-    .getAllByRole("columnheader")
-    .map((heading) => heading.textContent);
+  const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent);
 
   expect(new Set(headings).size).toBe(headings.length);
 });
@@ -102,7 +102,9 @@ it("says where a learner's notes stand", () => {
       student_id: "ST-3",
       full_name: "Ibrahim S.",
       notes_to_review: 0,
-      notes_approved: 2, recent: [], weakest_objective: null,
+      notes_approved: 2,
+      recent: [],
+      weakest_objective: null,
     },
     KELECHI,
   ]);

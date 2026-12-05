@@ -11,7 +11,7 @@ const SIZES = {
 export function Wordmark({ size = "md" }: { size?: keyof typeof SIZES }) {
   return (
     <span
-      className={`font-(family-name:--font-wordmark) font-extrabold leading-none tracking-[0.01em] text-[#00477A] ${SIZES[size]}`}
+      className={`font-(family-name:--font-wordmark) leading-none font-extrabold tracking-[0.01em] text-[#00477A] ${SIZES[size]}`}
     >
       {BRAND.name}
     </span>

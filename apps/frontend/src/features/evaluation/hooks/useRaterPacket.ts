@@ -1,18 +1,8 @@
 import { useState } from "react";
 
-import type {
-  EvaluationHypothesis,
-  EvaluationRatingSaveRequest,
-  H1PacketDetail,
-  H2PacketDetail,
-} from "../types";
+import type { EvaluationHypothesis, EvaluationRatingSaveRequest, H1PacketDetail, H2PacketDetail } from "../types";
 
-import {
-  laneHref,
-  packetHref,
-  queuePosition,
-  type QueuePosition,
-} from "../services/packetQueue";
+import { laneHref, packetHref, queuePosition, type QueuePosition } from "../services/packetQueue";
 import {
   useDownloadH1Worksheet,
   useDownloadH2Worksheet,
@@ -38,7 +28,7 @@ type PacketContext = {
   stage: "intro" | "review";
 };
 
-export type H1Packet = PacketContext & { detail: H1PacketDetail; hypothesis: "H1"; };
+export type H1Packet = PacketContext & { detail: H1PacketDetail; hypothesis: "H1" };
 
 export type H2Packet = PacketContext & {
   closePack: () => void;
@@ -52,25 +42,21 @@ export type H2Packet = PacketContext & {
 export type RaterPacket = H1Packet | H2Packet;
 
 export type RaterPacketView =
-  | { backHref: string; status: "missing"; }
-  | { packet: RaterPacket; status: "ready"; }
+  | { backHref: string; status: "missing" }
+  | { packet: RaterPacket; status: "ready" }
   | { status: "loading" }
   | { status: "restoring" }
   | { status: "signed-out" };
 
 /** The worksheet download of the lane being rated; the other lane's stays idle. */
-function useWorksheetDownload(
-  hypothesis: EvaluationHypothesis,
-  packetId: string,
-  raterId: string | undefined
-) {
+function useWorksheetDownload(hypothesis: EvaluationHypothesis, packetId: string, raterId: string | undefined) {
   const h1 = useDownloadH1Worksheet(
     hypothesis === "H1" ? packetId : undefined,
-    hypothesis === "H1" ? raterId : undefined
+    hypothesis === "H1" ? raterId : undefined,
   );
   const h2 = useDownloadH2Worksheet(
     hypothesis === "H2" ? packetId : undefined,
-    hypothesis === "H2" ? raterId : undefined
+    hypothesis === "H2" ? raterId : undefined,
   );
   const active = hypothesis === "H1" ? h1 : h2;
   return { isPending: active.isPending, run: () => active.mutateAsync().then(() => undefined) };
@@ -105,16 +91,20 @@ export function useRaterPacket(hypothesis: EvaluationHypothesis, packetId: strin
 
   const backHref = laneHref(hypothesis);
   const detail = packetQuery.data;
-  if (!isHydrated) return { status: "restoring" };
-  if (!session) return { status: "signed-out" };
-  if (packetQuery.isError) return { status: "missing", backHref };
-  if (!detail) return { status: "loading" };
+  if (!isHydrated) {
+    return { status: "restoring" };
+  }
+  if (!session) {
+    return { status: "signed-out" };
+  }
+  if (packetQuery.isError) {
+    return { status: "missing", backHref };
+  }
+  if (!detail) {
+    return { status: "loading" };
+  }
 
-  const position = queuePosition(
-    queueQuery.data ?? [],
-    packetId,
-    Boolean(detail.existing_rating)
-  );
+  const position = queuePosition(queueQuery.data ?? [], packetId, Boolean(detail.existing_rating));
   const context: PacketContext = {
     backHref,
     nextPacketHref: position.nextPacketId ? packetHref(hypothesis, position.nextPacketId) : undefined,

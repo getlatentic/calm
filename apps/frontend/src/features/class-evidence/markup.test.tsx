@@ -48,9 +48,7 @@ vi.mock("./hooks/useStudyResults", () => ({
   useLearnerAnswers: () => state.answers,
 }));
 
-
-const shot = (ui: React.ReactElement) =>
-  render(<MemoryRouter>{ui}</MemoryRouter>).container.innerHTML;
+const shot = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>).container.innerHTML;
 
 const learnerA = {
   student_id: "S-1",
@@ -82,13 +80,29 @@ const results = {
   student_id: "S-1",
   full_name: "Student Two",
   tests: [
-    { lesson_period_id: "P-1", lesson_title: "C", band: "remediate", correct: 1, out_of: 4, taken_at: "", entered_by: "Teacher" },
+    {
+      lesson_period_id: "P-1",
+      lesson_title: "C",
+      band: "remediate",
+      correct: 1,
+      out_of: 4,
+      taken_at: "",
+      entered_by: "Teacher",
+    },
   ],
   objectives: [
     { lesson_period_id: "P-1", lesson_title: "C", objective_text: "Order", band: "remediate", correct: 0, out_of: 2 },
   ],
   lessons: [
-    { lesson_period_id: "P-1", lesson_title: "C", correct: 1, out_of: 4, band: "remediate", revision_note: "to_review", revision_note_id: "AT-9" },
+    {
+      lesson_period_id: "P-1",
+      lesson_title: "C",
+      correct: 1,
+      out_of: 4,
+      band: "remediate",
+      revision_note: "to_review",
+      revision_note_id: "AT-9",
+    },
   ],
 };
 
@@ -108,8 +122,22 @@ it("answers section", () => {
     data: {
       source: "missed_only",
       answers: [
-        { objective_text: "O", question: "Q1", student_answer: "24", correct_answer: "12", correct: false, misconception: "ADD" },
-        { objective_text: "O", question: "Q2", student_answer: "", correct_answer: "5", correct: true, misconception: null },
+        {
+          objective_text: "O",
+          question: "Q1",
+          student_answer: "24",
+          correct_answer: "12",
+          correct: false,
+          misconception: "ADD",
+        },
+        {
+          objective_text: "O",
+          question: "Q2",
+          student_answer: "",
+          correct_answer: "5",
+          correct: true,
+          misconception: null,
+        },
       ],
     },
     isLoading: false,

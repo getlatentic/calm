@@ -4,8 +4,8 @@ import type { NoteSection } from "../content-types";
 export type NoteLayout = "class" | "prepared";
 
 /** The layouts a teacher can switch between, the chosen one marked. */
-export function layoutOptions(layout: NoteLayout): { label: string; selected: boolean; value: NoteLayout; }[] {
-  const options: { label: string; value: NoteLayout; }[] = [
+export function layoutOptions(layout: NoteLayout): { label: string; selected: boolean; value: NoteLayout }[] {
+  const options: { label: string; value: NoteLayout }[] = [
     { value: "prepared", label: "As prepared" },
     { value: "class", label: "As used in class" },
   ];

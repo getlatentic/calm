@@ -21,7 +21,11 @@ const READY: TriggerContext = {
 };
 
 /** Plays a script through a controller and returns what each half-second tick decided. */
-function run(script: readonly ReplaySegment[], context: Partial<TriggerContext> = {}, controller = new TriggerController(DEFAULT_TRIGGER)) {
+function run(
+  script: readonly ReplaySegment[],
+  context: Partial<TriggerContext> = {},
+  controller = new TriggerController(DEFAULT_TRIGGER),
+) {
   const sensor = new ReplaySensor(script, GEOMETRY);
   sensor.subscribe((s) => controller.ingest(classify(s, CONTENT)));
   controller.startWindow(0);
@@ -32,7 +36,9 @@ function run(script: readonly ReplaySegment[], context: Partial<TriggerContext> 
     sensor.advanceTo(t, 0);
     const result = controller.evaluate(t, { ...READY, ...context });
     results.push({ atMs: t, result });
-    if (result.action === "trigger") controller.recordTriggered(t);
+    if (result.action === "trigger") {
+      controller.recordTriggered(t);
+    }
   }
   return { controller, results };
 }
@@ -134,19 +140,27 @@ describe("random probe schedule", () => {
     for (let seed = 1; seed <= 200; seed += 1) {
       const times = scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(seed));
       expect(times).toHaveLength(3);
-      for (let i = 1; i < times.length; i += 1) expect(must(times[i], "probe time") - must(times[i - 1], "previous probe time")).toBeGreaterThanOrEqual(90_000);
+      for (let i = 1; i < times.length; i += 1) {
+        expect(must(times[i], "probe time") - must(times[i - 1], "previous probe time")).toBeGreaterThanOrEqual(90_000);
+      }
       expect(must(times[0], "first probe time")).toBeGreaterThanOrEqual(DEFAULT_PROBES.edgeBufferMs);
       expect(must(times[2], "third probe time")).toBeLessThanOrEqual(SESSION_MS - DEFAULT_PROBES.edgeBufferMs);
     }
   });
 
   it("is replayable from a seed and different across seeds", () => {
-    expect(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(5))).toEqual(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(5)));
-    expect(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(5))).not.toEqual(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(6)));
+    expect(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(5))).toEqual(
+      scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(5)),
+    );
+    expect(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(5))).not.toEqual(
+      scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(6)),
+    );
   });
 
   it("spreads probe times across the session rather than clustering them", () => {
-    const firsts = Array.from({ length: 400 }, (_, i) => must(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(i + 1))[0], "first probe"));
+    const firsts = Array.from({ length: 400 }, (_, i) =>
+      must(scheduleProbes(SESSION_MS, DEFAULT_PROBES, seeded(i + 1))[0], "first probe"),
+    );
     const mean = firsts.reduce((a, b) => a + b, 0) / firsts.length;
     expect(Math.max(...firsts) - Math.min(...firsts)).toBeGreaterThan(60_000);
     expect(mean).toBeGreaterThan(DEFAULT_PROBES.edgeBufferMs);
@@ -155,8 +169,12 @@ describe("random probe schedule", () => {
   it("schedules only as many probes as fit a short session, and none when nothing fits", () => {
     const short = scheduleProbes(3 * 60_000, DEFAULT_PROBES, seeded(1));
     expect(short).toHaveLength(2);
-    expect(must(short[1], "second probe") - must(short[0], "first probe")).toBeGreaterThanOrEqual(DEFAULT_PROBES.minSpacingMs);
-    expect(short.every((t) => t >= DEFAULT_PROBES.edgeBufferMs && t <= 3 * 60_000 - DEFAULT_PROBES.edgeBufferMs)).toBe(true);
+    expect(must(short[1], "second probe") - must(short[0], "first probe")).toBeGreaterThanOrEqual(
+      DEFAULT_PROBES.minSpacingMs,
+    );
+    expect(short.every((t) => t >= DEFAULT_PROBES.edgeBufferMs && t <= 3 * 60_000 - DEFAULT_PROBES.edgeBufferMs)).toBe(
+      true,
+    );
     expect(scheduleProbes(90_000, DEFAULT_PROBES, seeded(1))).toHaveLength(1);
     expect(scheduleProbes(80_000, DEFAULT_PROBES, seeded(1))).toEqual([]);
   });

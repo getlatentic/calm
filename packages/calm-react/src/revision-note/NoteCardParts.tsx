@@ -4,11 +4,7 @@ import type { DotState } from "./progressDots";
 
 export function SectionCardLayout({ capped, children }: { capped: boolean; children: ReactNode }) {
   const padding = capped ? "p-4 md:flex md:min-h-0 md:flex-1 md:flex-col" : "p-5";
-  return (
-    <article className={`rounded-2xl border border-border bg-white ${padding}`}>
-      {children}
-    </article>
-  );
+  return <article className={`rounded-2xl border border-border bg-white ${padding}`}>{children}</article>;
 }
 
 export function CardHeader({ children }: { children: ReactNode }) {
@@ -28,7 +24,9 @@ export function BandInsight({ children }: { children: ReactNode }) {
 }
 
 export function BlockStack({ capped, children }: { capped: boolean; children: ReactNode }) {
-  const scrolling = capped ? "relative max-h-[70dvh] overflow-y-auto overscroll-contain pr-2 md:max-h-none md:min-h-0 md:flex-1" : "";
+  const scrolling = capped
+    ? "relative max-h-[70dvh] overflow-y-auto overscroll-contain pr-2 md:max-h-none md:min-h-0 md:flex-1"
+    : "";
   return <div className={`mt-4 space-y-6 ${scrolling}`}>{children}</div>;
 }
 

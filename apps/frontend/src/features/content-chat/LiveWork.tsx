@@ -3,7 +3,18 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ProgressLine } from "./useProgressLines";
 
 import { ChatTranscript } from "./ChatTranscript";
-import { PanelBody, PanelClock, PanelFooter, PanelHeader, PanelLayout, PanelTitle, StatusDot, StatusHeading, ThreadPanel, WorkEmpty } from "./LivePanel";
+import {
+  PanelBody,
+  PanelClock,
+  PanelFooter,
+  PanelHeader,
+  PanelLayout,
+  PanelTitle,
+  StatusDot,
+  StatusHeading,
+  ThreadPanel,
+  WorkEmpty,
+} from "./LivePanel";
 import { empty, reduce, type Transcript } from "./transcript";
 
 /** Seconds as minutes and seconds, such as 2:05. */
@@ -15,10 +26,7 @@ export function Elapsed() {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
-    const timer = setInterval(
-      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
-      1000,
-    );
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
   return <span className="tabular-nums">{clock(seconds)}</span>;
@@ -29,11 +37,7 @@ function useLiveTranscript(events: readonly ProgressLine[], stopped: boolean) {
   // The progress channel carries no status: an agent that has not stopped is at work.
   return useMemo(
     () => ({
-      ...events.reduce(
-        (state, event) =>
-          reduce(state, { seq: event.id, kind: event.kind, data: event.data }),
-        empty,
-      ),
+      ...events.reduce((state, event) => reduce(state, { seq: event.id, kind: event.kind, data: event.data }), empty),
       working: !stopped,
     }),
     [events, stopped],
@@ -43,12 +47,16 @@ function useLiveTranscript(events: readonly ProgressLine[], stopped: boolean) {
 /** What the agent thought, said and did, without the line saying it is at work. */
 export function WorkLog({ events }: { events: readonly ProgressLine[] }) {
   const transcript = useLiveTranscript(events, false);
-  if (events.length === 0) return null;
+  if (events.length === 0) {
+    return null;
+  }
   return <ChatTranscript queued={[]} transcript={transcript} />;
 }
 
 function ThreadStatus({ stopped }: { stopped: boolean }) {
-  if (stopped) return <>Stopped</>;
+  if (stopped) {
+    return <>Stopped</>;
+  }
   return (
     <>
       Working · <Elapsed />
@@ -65,7 +73,9 @@ function TranscriptOrEmpty({
   events: readonly ProgressLine[];
   transcript: Transcript;
 }) {
-  if (events.length === 0) return <>{placeholder}</>;
+  if (events.length === 0) {
+    return <>{placeholder}</>;
+  }
   return <ChatTranscript queued={[]} transcript={transcript} />;
 }
 
@@ -73,13 +83,7 @@ function TranscriptOrEmpty({
  * An agent's work as a thread, for a panel: a line saying it is at work, then what it thought,
  * said and did.
  */
-export function LiveThread({
-  events,
-  stopped = false,
-}: {
-  events: readonly ProgressLine[];
-  stopped?: boolean;
-}) {
+export function LiveThread({ events, stopped = false }: { events: readonly ProgressLine[]; stopped?: boolean }) {
   const transcript = useLiveTranscript(events, stopped);
   return (
     <ThreadPanel>

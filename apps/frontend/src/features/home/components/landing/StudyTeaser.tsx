@@ -28,7 +28,7 @@ function TeaserGrid({ children }: { children: ReactNode }) {
 
 function HeadlineCard({ children }: { children: ReactNode }) {
   return (
-    <Card data-reveal className="[--card-spacing:--spacing(8)] shadow-(--shadow)">
+    <Card data-reveal className="shadow-(--shadow) [--card-spacing:--spacing(8)]">
       <CardContent>{children}</CardContent>
     </Card>
   );
@@ -36,7 +36,10 @@ function HeadlineCard({ children }: { children: ReactNode }) {
 
 function HeadlineNumber({ children }: { children: string }) {
   return (
-    <p className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-foreground" data-count={children}>
+    <p
+      className="font-serif text-[64px] leading-none font-semibold tracking-[-0.02em] text-foreground"
+      data-count={children}
+    >
       {children}
     </p>
   );
@@ -56,7 +59,10 @@ function HeadlineScope({ children }: { children: ReactNode }) {
 
 function CriteriaList({ children }: { children: ReactNode }) {
   return (
-    <ul data-reveal className="flex flex-col justify-center gap-6 rounded-2xl border border-border bg-card p-8 shadow-(--shadow)">
+    <ul
+      data-reveal
+      className="flex flex-col justify-center gap-6 rounded-2xl border border-border bg-card p-8 shadow-(--shadow)"
+    >
       {children}
     </ul>
   );
@@ -111,7 +117,12 @@ export function StudyTeaser() {
         <Link className={buttonVariants({ size: "lg" })} href="/study">
           Read the study
         </Link>
-        <a className={buttonVariants({ size: "lg", variant: "outline" })} href={OPEN_DATA_URL} rel="noreferrer" target="_blank">
+        <a
+          className={buttonVariants({ size: "lg", variant: "outline" })}
+          href={OPEN_DATA_URL}
+          rel="noreferrer"
+          target="_blank"
+        >
           Open data
           <ArrowUpRightIcon aria-hidden="true" className="size-4" />
         </a>

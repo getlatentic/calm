@@ -19,7 +19,7 @@ function ObjectiveScore({
 }) {
   const id = objective.lesson_objective_id;
   const draft = scores[id] ?? { score: "", max: "" };
-  const setDraft = (next: Partial<{ max: string; score: string; }>) =>
+  const setDraft = (next: Partial<{ max: string; score: string }>) =>
     onChange({ ...scores, [id]: { ...draft, ...next } });
   const label = objectiveLabel(objective);
   return (
@@ -56,8 +56,8 @@ export function ScoreEntry({
   return (
     <Stack gap={2}>
       <Hint>
-        Enter how many each student got right per objective. This gives a band but no
-        misconception (use Per question or Marked work to capture the mistake).
+        Enter how many each student got right per objective. This gives a band but no misconception (use Per question or
+        Marked work to capture the mistake).
       </Hint>
       <ScoreList>
         {objectives.map((objective) => (

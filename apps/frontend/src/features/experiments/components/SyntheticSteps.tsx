@@ -13,11 +13,7 @@ export function StepLine({ children }: { children: ReactNode }) {
 }
 
 export function PhaseHeading({ children }: { children: ReactNode }) {
-  return (
-    <p className="pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-      {children}
-    </p>
-  );
+  return <p className="pt-1 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">{children}</p>;
 }
 
 const HINT_COLOR = {
@@ -25,10 +21,6 @@ const HINT_COLOR = {
   warning: "text-warning",
 } as const;
 
-export function StepHint({ tone = "muted", children }: { children: ReactNode; tone?: keyof typeof HINT_COLOR; }) {
-  return (
-    <p className={`pl-9 text-[11px] ${HINT_COLOR[tone]}`}>
-      {children}
-    </p>
-  );
+export function StepHint({ tone = "muted", children }: { children: ReactNode; tone?: keyof typeof HINT_COLOR }) {
+  return <p className={`pl-9 text-[11px] ${HINT_COLOR[tone]}`}>{children}</p>;
 }

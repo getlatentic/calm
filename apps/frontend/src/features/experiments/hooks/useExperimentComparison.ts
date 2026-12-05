@@ -15,7 +15,7 @@ async function readManifests(experimentId: string, artefactIds: string[]): Promi
       } catch {
         return null;
       }
-    })
+    }),
   );
   return new Map(read.filter((entry) => entry !== null));
 }

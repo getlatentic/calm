@@ -8,11 +8,8 @@ import { PlanDocument } from "./PlanDocument";
 
 vi.mock("../hooks/useTypesetMath", () => ({ useTypesetMath: () => undefined }));
 vi.mock("@/shared/components/references/SourceReferences", () => ({
-  SourceReferences: ({ references }: { references: string[] }) => (
-    <span>{references.join("; ")}</span>
-  ),
+  SourceReferences: ({ references }: { references: string[] }) => <span>{references.join("; ")}</span>,
 }));
-
 
 const PLAN = {
   lesson_plan_objectives: [

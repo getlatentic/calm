@@ -31,10 +31,11 @@ vi.mock("@tanstack/react-query", async (original) => {
   };
 });
 vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
-  useTeachingWorkspace: () => ({ currentWorkspace: { class_id: "c1", id: "w", class_name: "JSS1 Gold", grade: "JSS1", term: "T1" } }),
+  useTeachingWorkspace: () => ({
+    currentWorkspace: { class_id: "c1", id: "w", class_name: "JSS1 Gold", grade: "JSS1", term: "T1" },
+  }),
 }));
 vi.mock("@/features/teaching-workspace/lib/labels", () => ({ formatClassLabel: () => "JSS1 Gold" }));
-
 
 const wrap = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>
@@ -48,9 +49,21 @@ const shot = (ui: React.ReactElement) => {
   return html;
 };
 
-function FormHarness(props: { error: null | string; fields: string[]; selected: null | string; }) {
+function FormHarness(props: { error: null | string; fields: string[]; selected: null | string }) {
   const form = useForm<LearnerFormState>({
-    defaultValues: { code: "ST-1", full_name: "Ada", grade: "JSS1", track: "", class_id: "", field_of_study: "", trade_subject: "", field_core_subjects: [], language_level: "", pace_preference: "", time_budget_minutes: "30" },
+    defaultValues: {
+      code: "ST-1",
+      full_name: "Ada",
+      grade: "JSS1",
+      track: "",
+      class_id: "",
+      field_of_study: "",
+      trade_subject: "",
+      field_core_subjects: [],
+      language_level: "",
+      pace_preference: "",
+      time_budget_minutes: "30",
+    },
   });
   return (
     <StudentForm
@@ -98,7 +111,14 @@ it("learner details, header, reset, card", () => {
 });
 
 it("sign-in cards page", () => {
-  state.signIns = { data: [{ learner_id: "1", full_name: "Ada", username: "ada01", starting_password: "obi" }, { learner_id: "2", full_name: "Bo", username: null, starting_password: null }], isLoading: false, isError: false };
+  state.signIns = {
+    data: [
+      { learner_id: "1", full_name: "Ada", username: "ada01", starting_password: "obi" },
+      { learner_id: "2", full_name: "Bo", username: null, starting_password: null },
+    ],
+    isLoading: false,
+    isError: false,
+  };
   const ok = shot(<SignInCardsPage />);
   state.signIns = { data: undefined, isLoading: false, isError: true };
   const failed = shot(<SignInCardsPage />);
@@ -110,27 +130,99 @@ const RESULTS: LearnerResults = {
   student_id: "ST-1",
   full_name: "Chinedu Eze",
   tests: [
-    { lesson_period_id: "p2", lesson_title: "Week 3 · Fractions", band: "remediate", correct: 3, out_of: 10, taken_at: "2026-11-10T00:00:00Z" },
-    { lesson_period_id: "p1", lesson_title: "Week 2 · Decimals", band: "reinforce", correct: 6, out_of: 10, taken_at: "2026-11-03T00:00:00Z" },
+    {
+      lesson_period_id: "p2",
+      lesson_title: "Week 3 · Fractions",
+      band: "remediate",
+      correct: 3,
+      out_of: 10,
+      taken_at: "2026-11-10T00:00:00Z",
+    },
+    {
+      lesson_period_id: "p1",
+      lesson_title: "Week 2 · Decimals",
+      band: "reinforce",
+      correct: 6,
+      out_of: 10,
+      taken_at: "2026-11-03T00:00:00Z",
+    },
   ],
   objectives: [
-    { objective_text: "Students will be able to add fractions", lesson_period_id: "p2", lesson_title: "Week 3 · Fractions", band: "remediate", correct: 1, out_of: 4 },
+    {
+      objective_text: "Students will be able to add fractions",
+      lesson_period_id: "p2",
+      lesson_title: "Week 3 · Fractions",
+      band: "remediate",
+      correct: 1,
+      out_of: 4,
+    },
   ],
   lessons: [
-    { lesson_period_id: "p2", lesson_title: "Week 3 · Fractions", correct: 3, out_of: 10, band: "remediate", revision_note: "to_review", revision_note_id: "N-2" },
-    { lesson_period_id: "p1", lesson_title: "Week 2 · Decimals", correct: 6, out_of: 10, band: "reinforce", revision_note: "approved", revision_note_id: null },
-    { lesson_period_id: "p0", lesson_title: "Week 1", correct: null, out_of: null, band: null, revision_note: "waiting_for_test", revision_note_id: null },
+    {
+      lesson_period_id: "p2",
+      lesson_title: "Week 3 · Fractions",
+      correct: 3,
+      out_of: 10,
+      band: "remediate",
+      revision_note: "to_review",
+      revision_note_id: "N-2",
+    },
+    {
+      lesson_period_id: "p1",
+      lesson_title: "Week 2 · Decimals",
+      correct: 6,
+      out_of: 10,
+      band: "reinforce",
+      revision_note: "approved",
+      revision_note_id: null,
+    },
+    {
+      lesson_period_id: "p0",
+      lesson_title: "Week 1",
+      correct: null,
+      out_of: null,
+      band: null,
+      revision_note: "waiting_for_test",
+      revision_note_id: null,
+    },
   ],
 };
 
 it("learner results parts", () => {
   const out: string[] = [];
   out.push(shot(<LearnerOverview firstName="Chinedu" overview={learnerOverview(RESULTS)} studentId="ST-1" />));
-  out.push(shot(<LearnerOverview firstName="Chinedu" overview={learnerOverview({ ...RESULTS, tests: [], objectives: [], lessons: [] })} studentId="ST-1" />));
+  out.push(
+    shot(
+      <LearnerOverview
+        firstName="Chinedu"
+        overview={learnerOverview({ ...RESULTS, tests: [], objectives: [], lessons: [] })}
+        studentId="ST-1"
+      />,
+    ),
+  );
   out.push(shot(<LearnerLessons lessons={RESULTS.lessons} />));
   out.push(shot(<LearnerLessons lessons={[]} />));
   out.push(shot(<ScoresChart history={RESULTS.tests} />));
-  out.push(shot(<LearnerFilters classSize={5} counts={{ remediate: 2, reinforce: 0, extend: 1, untested: 2 }} notesToReview={1} value="all" onChange={() => {}} />));
-  out.push(shot(<><ScoreBar score={RESULTS.tests[0]} /><RecentTrend recent={RESULTS.tests} /><RecentTrend recent={[]} /><StandingBadge learner={{ last_test: null } as never} /></>));
+  out.push(
+    shot(
+      <LearnerFilters
+        classSize={5}
+        counts={{ remediate: 2, reinforce: 0, extend: 1, untested: 2 }}
+        notesToReview={1}
+        value="all"
+        onChange={() => {}}
+      />,
+    ),
+  );
+  out.push(
+    shot(
+      <>
+        <ScoreBar score={RESULTS.tests[0]} />
+        <RecentTrend recent={RESULTS.tests} />
+        <RecentTrend recent={[]} />
+        <StandingBadge learner={{ last_test: null } as never} />
+      </>,
+    ),
+  );
   expect(out).toMatchSnapshot();
 });

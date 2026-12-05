@@ -14,11 +14,7 @@ const REFUSALS: Record<string, string> = {
  * approve it. It is made (as pending) on first use, as a job, and the teacher is taken to
  * its review screen once it exists; one made already opens at once.
  */
-export function ReviewBasePackButton({
-  planVersionId,
-}: {
-  planVersionId: string;
-}) {
+export function ReviewBasePackButton({ planVersionId }: { planVersionId: string }) {
   const router = useRouter();
   const note = useGenerateContent(planVersionId, "revision-note");
   const buttonLabel = note.isPending ? "Writing the revision note…" : "Review the revision note";
@@ -32,19 +28,10 @@ export function ReviewBasePackButton({
 
   return (
     <span className="inline-flex items-center gap-2">
-      <Button
-        isLoading={note.isPending}
-        size="sm"
-        variant="ghost"
-        onClick={openNote}
-      >
+      <Button isLoading={note.isPending} size="sm" variant="ghost" onClick={openNote}>
         {buttonLabel}
       </Button>
-      {note.isError && (
-        <span className="text-xs text-destructive">
-          {refusal}
-        </span>
-      )}
+      {note.isError && <span className="text-xs text-destructive">{refusal}</span>}
     </span>
   );
 }

@@ -41,13 +41,7 @@ function NotesReview({ learnerId, focalCase, pair }: NotesReviewProps) {
  * One focal learner's two revision notes compared, read only, as the study's raters compared
  * them: objective by objective, for the objectives the learner has marked class work for.
  */
-export function LearnerPackComparePage({
-  experimentId,
-  learnerId,
-}: {
-  experimentId: string;
-  learnerId: string;
-}) {
+export function LearnerPackComparePage({ experimentId, learnerId }: { experimentId: string; learnerId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data;
   const view = resolveLearnerCompare(experimentQuery.isLoading, experiment, learnerId);

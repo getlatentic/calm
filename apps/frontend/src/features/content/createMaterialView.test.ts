@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { createButtonLabel, failureOf, isStopped, materialWork, optionsToggleLabel, REFUSED, sourcesHint } from "./createMaterialView";
+import {
+  createButtonLabel,
+  failureOf,
+  isStopped,
+  materialWork,
+  optionsToggleLabel,
+  REFUSED,
+  sourcesHint,
+} from "./createMaterialView";
 
 describe("failureOf and isStopped", () => {
   it("uses the server's reason, else the refusal, else nothing", () => {
@@ -36,7 +44,11 @@ describe("labels", () => {
 describe("materialWork", () => {
   const base = { takesInstructions: true, pending: false, failure: null, progressCount: 0, label: "slides" };
   it("shows the agent writing while it runs", () => {
-    expect(materialWork({ ...base, pending: true })).toMatchObject({ kind: "live", stopped: false, title: "The agent is writing the slides" });
+    expect(materialWork({ ...base, pending: true })).toMatchObject({
+      kind: "live",
+      stopped: false,
+      title: "The agent is writing the slides",
+    });
   });
   it("keeps the agent's work with the reason after it stopped, when there is work to show", () => {
     expect(materialWork({ ...base, failure: "bad", progressCount: 2 })).toEqual({
@@ -49,7 +61,10 @@ describe("materialWork", () => {
   it("shows only the reason when there is no work to keep, or the type takes no instructions", () => {
     expect(materialWork({ ...base, failure: "bad" })).toEqual({ kind: "failure", line: "bad" });
     expect(materialWork({ ...base, takesInstructions: false, pending: true })).toEqual({ kind: "none" });
-    expect(materialWork({ ...base, takesInstructions: false, failure: "bad", progressCount: 3 })).toEqual({ kind: "failure", line: "bad" });
+    expect(materialWork({ ...base, takesInstructions: false, failure: "bad", progressCount: 3 })).toEqual({
+      kind: "failure",
+      line: "bad",
+    });
   });
   it("shows nothing when idle", () => {
     expect(materialWork(base)).toEqual({ kind: "none" });

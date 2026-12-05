@@ -5,24 +5,12 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { assertNever } from "@/shared/lib/assertNever";
 import { cn } from "@/shared/lib/utils";
 
-import {
-  ExperimentStatistics as ExperimentStatisticsData,
-  GroupStat,
-  StatContrast,
-} from "../lib/experiments";
+import { ExperimentStatistics as ExperimentStatisticsData, GroupStat, StatContrast } from "../lib/experiments";
 import { resolveLoaded } from "../lib/loadedView";
 import { conditionStat, fmt, spreadSuffix } from "../lib/statisticsFormat";
 import { Emphasis, SmallNote } from "./ExperimentText";
 
-function StatsCard({
-  title,
-  wide,
-  children,
-}: {
-  children: ReactNode;
-  title: string;
-  wide?: boolean;
-}) {
+function StatsCard({ title, wide, children }: { children: ReactNode; title: string; wide?: boolean }) {
   return (
     <Card className={cn("[--card-spacing:--spacing(4)]", wide && "md:col-span-2")}>
       <CardContent>
@@ -65,15 +53,14 @@ function ContrastFooter({ children }: { children: ReactNode }) {
   return <div className="mt-2 space-y-1 border-t border-border pt-2">{children}</div>;
 }
 
-function ContrastLine({ label, contrast }: { contrast: null | StatContrast; label: string; }) {
+function ContrastLine({ label, contrast }: { contrast: null | StatContrast; label: string }) {
   if (!contrast) {
     return <SmallNote italic>{label}: not enough data.</SmallNote>;
   }
   return (
     <SmallNote>
-      {label}: Δ <Emphasis>{fmt(contrast.mean_diff)}</Emphasis> · p{" "}
-      {fmt(contrast.mann_whitney_p)} · Cliff&apos;s δ {fmt(contrast.cliffs_delta)} · d{" "}
-      {fmt(contrast.cohens_d)}
+      {label}: Δ <Emphasis>{fmt(contrast.mean_diff)}</Emphasis> · p {fmt(contrast.mann_whitney_p)} · Cliff&apos;s δ{" "}
+      {fmt(contrast.cliffs_delta)} · d {fmt(contrast.cohens_d)}
     </SmallNote>
   );
 }
@@ -84,19 +71,20 @@ function PairedLine({ paired }: { paired: ExperimentStatisticsData["h2"]["paired
   }
   return (
     <SmallNote>
-      P1 vs P0 (paired): Δ <Emphasis>{fmt(paired.mean_diff)}</Emphasis> ·
-      Wilcoxon p {fmt(paired.wilcoxon_p)} · Cliff&apos;s δ{" "}
-      {fmt(paired.cliffs_delta)} · {paired.n_pairs} paired ratings
+      P1 vs P0 (paired): Δ <Emphasis>{fmt(paired.mean_diff)}</Emphasis> · Wilcoxon p {fmt(paired.wilcoxon_p)} ·
+      Cliff&apos;s δ {fmt(paired.cliffs_delta)} · {paired.n_pairs} paired ratings
     </SmallNote>
   );
 }
 
 function ReliabilityNotes({ notes }: { notes: string[] }) {
-  if (notes.length === 0) return null;
+  if (notes.length === 0) {
+    return null;
+  }
   return (
     <ul className="mt-2 space-y-0.5">
       {notes.map((note) => (
-        <li key={note} className="text-xs italic text-muted-foreground">
+        <li key={note} className="text-xs text-muted-foreground italic">
           • {note}
         </li>
       ))}

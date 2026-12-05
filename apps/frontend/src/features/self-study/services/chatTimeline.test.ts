@@ -10,24 +10,38 @@ const manifest = {
   sections: [{ id: "a" }, { id: "b" }],
   actions: [{ id: "act", sectionId: "b" }],
 } as unknown as LessonManifest;
-const checkin = (id: string, logIndex: number, outcome: unknown) => ({ id, logIndex, outcome }) as unknown as CheckinRecord;
+const checkin = (id: string, logIndex: number, outcome: unknown) =>
+  ({ id, logIndex, outcome }) as unknown as CheckinRecord;
 const exchange = (logLength: number) => ({ question: "q", answer: null, sectionTitle: "s", logLength });
 const none = { strategy: null, reflecting: false, manifest };
 
 describe("chatTimeline", () => {
   it("places a question between the events before and after it", () => {
-    const entries = chatTimeline({ ...none, exchanges: [exchange(3)], checkins: [checkin("c1", 2, { kind: "skipped" }), checkin("c2", 3, { kind: "skipped" })] });
+    const entries = chatTimeline({
+      ...none,
+      exchanges: [exchange(3)],
+      checkins: [checkin("c1", 2, { kind: "skipped" }), checkin("c2", 3, { kind: "skipped" })],
+    });
     expect(entries.map((entry) => entry.key)).toEqual(["c1", "q0", "c2"]);
   });
 
   it("names the section a chosen action leads to", () => {
-    const [entry] = chatTimeline({ ...none, exchanges: [], checkins: [checkin("c1", 0, { kind: "chose", actionId: "act" })] });
+    const [entry] = chatTimeline({
+      ...none,
+      exchanges: [],
+      checkins: [checkin("c1", 0, { kind: "chose", actionId: "act" })],
+    });
     expect(entry).toMatchObject({ kind: "checkin", number: 1, where: "section 2" });
   });
 
   it("marks only the latest check-in as underway while its support is unfinished", () => {
     const strategy = { support: "continue", sectionId: "a", label: "x", finished: false } as const;
-    const entries = chatTimeline({ ...none, strategy, exchanges: [], checkins: [checkin("c1", 0, { kind: "skipped" }), checkin("c2", 1, { kind: "skipped" })] });
+    const entries = chatTimeline({
+      ...none,
+      strategy,
+      exchanges: [],
+      checkins: [checkin("c1", 0, { kind: "skipped" }), checkin("c2", 1, { kind: "skipped" })],
+    });
     expect(entries.map((entry) => entry.kind === "checkin" && entry.underway)).toEqual([false, true]);
   });
 

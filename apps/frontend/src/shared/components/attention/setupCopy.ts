@@ -4,7 +4,7 @@ import type { GazeQuality, SessionState } from "@calm/attention";
 export type SetupReady = {
   quality: GazeQuality;
   sensor: SessionState["sensor"]["kind"];
-}
+};
 
 const QUALITY_COPY: Record<GazeQuality, string> = {
   valid: "Gaze tracking is calibrated, so optional gaze check-ins can run.",

@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { auditSaveCopy, chosenScore, isAuditComplete, toAuditSaveRequest } from "./auditRating";
 
-const scored = { source_relevance: 0, support_sufficiency: 1, faithfulness: 2, scope_correctness: 2, recommendation: "" };
+const scored = {
+  source_relevance: 0,
+  support_sufficiency: 1,
+  faithfulness: 2,
+  scope_correctness: 2,
+  recommendation: "",
+};
 
 describe("auditRating", () => {
   it("is complete only when every criterion has a score, zero included", () => {
@@ -22,7 +28,11 @@ describe("auditRating", () => {
   });
 
   it("words the save controls from completeness and prior rating", () => {
-    expect(auditSaveCopy(true, true)).toEqual({ hint: "Ready to save.", saveLabel: "Update audit", saveDisabled: false });
+    expect(auditSaveCopy(true, true)).toEqual({
+      hint: "Ready to save.",
+      saveLabel: "Update audit",
+      saveDisabled: false,
+    });
     expect(auditSaveCopy(false, false)).toEqual({
       hint: "Score all four criteria to save.",
       saveLabel: "Save audit",

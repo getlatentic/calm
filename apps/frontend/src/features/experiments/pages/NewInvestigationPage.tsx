@@ -11,8 +11,8 @@ export default function NewInvestigationPage() {
     <StudyPage>
       <IntroHeader eyebrow="New study" eyebrowSize="normal" title="Create a study">
         <MutedText>
-          A study groups experiments under a shared hypothesis — it can span several schools and
-          subjects. Name it now; add experiments to it next.
+          A study groups experiments under a shared hypothesis — it can span several schools and subjects. Name it now;
+          add experiments to it next.
         </MutedText>
       </IntroHeader>
       <StudyForm form={form} />

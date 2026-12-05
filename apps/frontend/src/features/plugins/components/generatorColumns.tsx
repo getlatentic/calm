@@ -50,7 +50,9 @@ const defaultColumn = (onChoose: (generator: GeneratorRow) => void, busy: boolea
   meta: { className: "text-right" },
   cell: ({ row: { original: generator } }) => {
     const cells = generatorCells(generator, busy);
-    if (cells.isDefault) return null;
+    if (cells.isDefault) {
+      return null;
+    }
     return (
       <Button
         disabled={cells.chooseDisabled}

@@ -39,7 +39,9 @@ export const useExperimentStatistics = (experimentId: null | string) =>
 export const useSyntheticStudents = (experimentId: null | string) =>
   useMutation({
     mutationFn: (n: number) => {
-      if (!experimentId) throw new Error("experiment_not_selected");
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
       return triggerSyntheticStudents(experimentId, n);
     },
   });
@@ -48,7 +50,9 @@ export const useSyntheticStudents = (experimentId: null | string) =>
 export const useSyntheticRate = (experimentId: null | string) =>
   useMutation({
     mutationFn: () => {
-      if (!experimentId) throw new Error("experiment_not_selected");
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
       return triggerSyntheticRate(experimentId);
     },
   });
@@ -57,7 +61,9 @@ export const useSyntheticRate = (experimentId: null | string) =>
 export const useSyntheticTeacher = (experimentId: null | string) =>
   useMutation({
     mutationFn: () => {
-      if (!experimentId) throw new Error("experiment_not_selected");
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
       return triggerSyntheticTeacher(experimentId);
     },
   });
@@ -66,7 +72,9 @@ export const useSyntheticTeacher = (experimentId: null | string) =>
 export const useSyntheticLoop = (experimentId: null | string) =>
   useMutation({
     mutationFn: () => {
-      if (!experimentId) throw new Error("experiment_not_selected");
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
       return triggerSyntheticLoop(experimentId);
     },
   });

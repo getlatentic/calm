@@ -39,30 +39,18 @@ function Question({ item, number }: { item: Item; number: number }) {
   );
 }
 
-function ObjectiveQuestions({
-  objective,
-  children,
-}: {
-  children: ReactNode;
-  objective: DiagnosticObjectiveQuestions;
-}) {
+function ObjectiveQuestions({ objective, children }: { children: ReactNode; objective: DiagnosticObjectiveQuestions }) {
   const heading = objective.objective_text ?? objective.lesson_objective_id;
   return (
     <section className="space-y-2">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {heading}
-      </h4>
+      <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{heading}</h4>
       {children}
     </section>
   );
 }
 
 /** Renders the lesson's MCQ diagnostic (the questions the student answered). */
-export function JourneyDiagnostic({
-  objectives,
-}: {
-  objectives: DiagnosticObjectiveQuestions[];
-}) {
+export function JourneyDiagnostic({ objectives }: { objectives: DiagnosticObjectiveQuestions[] }) {
   if (objectives.length === 0) {
     return <Note italic>No diagnostic generated for this lesson.</Note>;
   }

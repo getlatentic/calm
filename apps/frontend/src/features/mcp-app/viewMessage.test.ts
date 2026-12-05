@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import {
-  COMMENT_EVENT,
-  commentFromMessage,
-  deliverComment,
-  type ViewComment,
-} from "./viewMessage";
+import { COMMENT_EVENT, commentFromMessage, deliverComment, type ViewComment } from "./viewMessage";
 
 const params = (meta: unknown) => ({
   role: "user",
@@ -41,28 +36,20 @@ describe("commentFromMessage", () => {
   });
 
   it("takes the version a view chose, when it is a whole number", () => {
-    const chose = (given: unknown) =>
-      commentFromMessage(params({ base_version: given }), "AT-1")?.baseVersion;
+    const chose = (given: unknown) => commentFromMessage(params({ base_version: given }), "AT-1")?.baseVersion;
 
     expect(chose(3)).toBe(3);
     expect([chose(0), chose(1.5), chose("2"), chose(null)]).toEqual([null, null, null, null]);
   });
 
   it("has no highlight when no text was selected", () => {
-    expect(
-      commentFromMessage(params({ highlight: null }), "AT-1")?.highlight,
-    ).toBeNull();
+    expect(commentFromMessage(params({ highlight: null }), "AT-1")?.highlight).toBeNull();
     expect(commentFromMessage(params(undefined), "AT-1")?.highlight).toBeNull();
-    expect(
-      commentFromMessage(params({ highlight: { step_id: "s2" } }), "AT-1")
-        ?.highlight,
-    ).toBeNull();
+    expect(commentFromMessage(params({ highlight: { step_id: "s2" } }), "AT-1")?.highlight).toBeNull();
   });
 
   it("is none without text or without content to name", () => {
-    expect(
-      commentFromMessage({ content: [{ type: "text", text: " " }] }, "AT-1"),
-    ).toBeNull();
+    expect(commentFromMessage({ content: [{ type: "text", text: " " }] }, "AT-1")).toBeNull();
     expect(commentFromMessage(params(undefined), undefined)).toBeNull();
     expect(commentFromMessage("nope", "AT-1")).toBeNull();
   });

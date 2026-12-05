@@ -10,7 +10,7 @@ export type DirectoryChoices = {
 
 export const NO_CHOICES: DirectoryChoices = { school: null, workspace: null, class: null, grade: null };
 
-export type DirectoryFilters = { classId: string; grade: string; schoolId: string; workspaceId: string; };
+export type DirectoryFilters = { classId: string; grade: string; schoolId: string; workspaceId: string };
 
 type DirectorySource = {
   choices: DirectoryChoices;
@@ -27,9 +27,17 @@ function workspaceFor({ choices, context, workspaceParam }: DirectorySource): st
   return choices.workspace ?? named;
 }
 
-function classFor(source: DirectorySource, workspace: ResearchWorkspaceOption | undefined, workspaceId: string): string {
-  if (source.choices.class !== null) return source.choices.class;
-  if (workspace) return workspace.class_id;
+function classFor(
+  source: DirectorySource,
+  workspace: ResearchWorkspaceOption | undefined,
+  workspaceId: string,
+): string {
+  if (source.choices.class !== null) {
+    return source.choices.class;
+  }
+  if (workspace) {
+    return workspace.class_id;
+  }
   return workspaceId ? "" : (source.context?.class_id ?? "");
 }
 

@@ -6,14 +6,15 @@ import { type LessonRow, lessonRows } from "./lessonRows";
 
 /** What the design step draws: a placeholder until the design arrives, then its scope, parts and lesson rows. */
 export type DesignView =
-  | { kind: "loading" }
-  | { kind: "ready"; parts: [string, string][]; rows: LessonRow[]; scope: [number, string][]; };
+  { kind: "loading" } | { kind: "ready"; parts: [string, string][]; rows: LessonRow[]; scope: [number, string][] };
 
 const span = (conditions: string[]) =>
   conditions.length > 1 ? `${conditions[0]}–${conditions[conditions.length - 1]}` : conditions[0];
 
 export function resolveDesignView(investigation: InvestigationDetail, design: StudyDesign | undefined): DesignView {
-  if (!design) return { kind: "loading" };
+  if (!design) {
+    return { kind: "loading" };
+  }
   const title = new Map(
     investigation.experiments.map((each) => [each.experiment_id, each.lesson_title ?? each.experiment_code]),
   );

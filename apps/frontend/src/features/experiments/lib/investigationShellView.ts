@@ -1,6 +1,6 @@
 import type { InvestigationDetail } from "./experiments";
 
-type StudyTab = { label: string; slug: string; };
+type StudyTab = { label: string; slug: string };
 
 const TABS: StudyTab[] = [
   { slug: "", label: "Overview" },
@@ -38,8 +38,12 @@ export function resolveInvestigationShell(query: {
   isError: boolean;
   isLoading: boolean;
 }): InvestigationShellView {
-  if (query.isLoading) return { kind: "loading" };
-  if (query.isError || !query.data) return { kind: "notFound" };
+  if (query.isLoading) {
+    return { kind: "loading" };
+  }
+  if (query.isError || !query.data) {
+    return { kind: "notFound" };
+  }
   const ended = query.data.status === "ended";
   return {
     kind: "ready",

@@ -5,13 +5,7 @@ import { Link } from "@/shared/router";
 import type { ExperimentFocalCase } from "../../lib/experiments";
 
 /** The learner whose notes are compared, with a way back to the list of focal learners. */
-export function LearnerHeader({
-  experimentId,
-  focalCase,
-}: {
-  experimentId: string;
-  focalCase: ExperimentFocalCase;
-}) {
+export function LearnerHeader({ experimentId, focalCase }: { experimentId: string; focalCase: ExperimentFocalCase }) {
   const learnerName = focalCase.learner_name ?? focalCase.learner_id;
   return (
     <header className="space-y-1">

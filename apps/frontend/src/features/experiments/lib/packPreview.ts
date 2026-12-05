@@ -17,9 +17,9 @@ export type PreviewFacts<Experiment, Draw, Manifest> = {
 };
 
 export type PreviewStage<Experiment, Draw, Manifest> =
-  | { draw: Draw; experiment: Experiment; manifest: Manifest; stage: "ready"; }
-  | { draw: Draw; stage: "packFailed"; }
-  | { experiment: Experiment; stage: "notGenerated"; }
+  | { draw: Draw; experiment: Experiment; manifest: Manifest; stage: "ready" }
+  | { draw: Draw; stage: "packFailed" }
+  | { experiment: Experiment; stage: "notGenerated" }
   | { stage: "experimentMissing" }
   | { stage: "loadingExperiment" }
   | { stage: "loadingPack" }
@@ -30,11 +30,23 @@ export function previewStage<Experiment, Draw, Manifest>(
   facts: PreviewFacts<Experiment, Draw, Manifest>,
 ): PreviewStage<Experiment, Draw, Manifest> {
   const { experiment, draw, manifest } = facts;
-  if (!facts.validCode) return { stage: "unknownCode" };
-  if (facts.experimentLoading) return { stage: "loadingExperiment" };
-  if (!experiment) return { stage: "experimentMissing" };
-  if (!draw) return { stage: "notGenerated", experiment };
-  if (facts.manifestLoading) return { stage: "loadingPack" };
-  if (!manifest) return { stage: "packFailed", draw };
+  if (!facts.validCode) {
+    return { stage: "unknownCode" };
+  }
+  if (facts.experimentLoading) {
+    return { stage: "loadingExperiment" };
+  }
+  if (!experiment) {
+    return { stage: "experimentMissing" };
+  }
+  if (!draw) {
+    return { stage: "notGenerated", experiment };
+  }
+  if (facts.manifestLoading) {
+    return { stage: "loadingPack" };
+  }
+  if (!manifest) {
+    return { stage: "packFailed", draw };
+  }
   return { stage: "ready", experiment, draw, manifest };
 }

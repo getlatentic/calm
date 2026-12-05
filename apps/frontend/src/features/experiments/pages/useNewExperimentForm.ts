@@ -5,11 +5,7 @@ import { z } from "zod";
 
 import { useRouter, useSearchParams } from "@/shared/router";
 
-import {
-  useCreateExperiment,
-  useExperimentWorkspaceLessons,
-  useExperimentWorkspaces,
-} from "../hooks/useExperiments";
+import { useCreateExperiment, useExperimentWorkspaceLessons, useExperimentWorkspaces } from "../hooks/useExperiments";
 import { useInvestigations } from "../hooks/useInvestigations";
 import { lessonTopic, schoolsOf } from "./newExperimentOptions";
 
@@ -63,7 +59,9 @@ function usePrefill(form: ExperimentForm, schoolId: string, workspaces: { school
   const prefilledInvestigationId = searchParams.get("investigationId");
 
   useEffect(() => {
-    if (!prefilledSchoolId || schoolId) return;
+    if (!prefilledSchoolId || schoolId) {
+      return;
+    }
     if (workspaces.some((workspace) => workspace.school_id === prefilledSchoolId)) {
       form.setValue("school_id", prefilledSchoolId);
     }
@@ -71,7 +69,9 @@ function usePrefill(form: ExperimentForm, schoolId: string, workspaces: { school
 
   // A study's "Add experiment" launches this page with the study already chosen.
   useEffect(() => {
-    if (prefilledInvestigationId) form.setValue("investigation_id", prefilledInvestigationId);
+    if (prefilledInvestigationId) {
+      form.setValue("investigation_id", prefilledInvestigationId);
+    }
   }, [form, prefilledInvestigationId]);
 
   return prefilledInvestigationId;

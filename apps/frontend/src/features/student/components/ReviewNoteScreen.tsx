@@ -1,7 +1,16 @@
 import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
 import type { ReviewNotePdfExport } from "@/features/student/hooks/useReviewNotePdfExport";
 
-import { ActionBar, BackLink, ErrorNote, Eyebrow, MutedText, PageHeading, PageMain, Title } from "@/features/student/components/PageParts";
+import {
+  ActionBar,
+  BackLink,
+  ErrorNote,
+  Eyebrow,
+  MutedText,
+  PageHeading,
+  PageMain,
+  Title,
+} from "@/features/student/components/PageParts";
 import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsight";
 import { ReviewNoteWithSupport } from "@/features/student/components/ReviewNoteWithSupport";
 import { noteMeta, noteTitle, pdfButtonLabel } from "@/features/student/lib/reviewNoteHeader";

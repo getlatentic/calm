@@ -4,8 +4,8 @@ import type { WorkedQuestion } from "./markedWork";
 /** A Select item cannot carry an empty value, so "no student yet" uses this one. */
 export const NO_STUDENT = "none";
 
-type Learner = { full_name: string; student_id: string; };
-type Option = { label: string; value: string; };
+type Learner = { full_name: string; student_id: string };
+type Option = { label: string; value: string };
 
 export function studentOptions(available: Learner[]): Option[] {
   return [
@@ -20,7 +20,7 @@ export const studentChoiceValue = (selectedStudentId: string) => selectedStudent
 export const studentIdOfChoice = (choice: string) => (choice === NO_STUDENT ? "" : choice);
 
 /** How many students are left to record, and a nudge when no classwork items exist. */
-export function rosterLine(input: { availableCount: number; itemCount: number; learnerCount: number; }): string {
+export function rosterLine(input: { availableCount: number; itemCount: number; learnerCount: number }): string {
   const plural = input.learnerCount === 1 ? "" : "s";
   const nudge =
     input.itemCount === 0 ? " No classwork items entered yet — you can still record per-objective scores." : "";
@@ -30,7 +30,8 @@ export function rosterLine(input: { availableCount: number; itemCount: number; l
 export const saveErrorMessage = (error: unknown) =>
   error instanceof Error && error.message !== "" ? error.message : "Could not save — please try again.";
 
-export const objectiveLabel = (objective: OnBehalfObjective) => objective.objective_text?.length ? objective.objective_text : objective.lesson_objective_id;
+export const objectiveLabel = (objective: OnBehalfObjective) =>
+  objective.objective_text?.length ? objective.objective_text : objective.lesson_objective_id;
 
 export const objectiveOptions = (objectives: OnBehalfObjective[]): Option[] =>
   objectives.map((objective) => ({ value: objective.lesson_objective_id, label: objectiveLabel(objective) }));

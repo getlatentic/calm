@@ -34,11 +34,7 @@ export function ReadingChat({ screen }: { screen: ReadingScreen }) {
       <AgentSaid>Here’s the lesson your class used. Ask me anything about it here.</AgentSaid>
       <ChatTimeline history={history} onSeeHow={() => sessionData.show(true)} />
       {state.overlay && (
-        <CheckinStep
-          context={{ label: heading, rows, where, sectionIds }}
-          overlay={state.overlay}
-          session={helper}
-        />
+        <CheckinStep context={{ label: heading, rows, where, sectionIds }} overlay={state.overlay} session={helper} />
       )}
     </ChatDock>
   );

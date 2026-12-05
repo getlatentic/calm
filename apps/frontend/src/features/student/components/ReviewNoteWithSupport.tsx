@@ -11,7 +11,7 @@ function NoteStack({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-4">{children}</div>;
 }
 
-function NoteReading({ contentRef, children }: { children: ReactNode; contentRef: RefObject<HTMLDivElement | null>; }) {
+function NoteReading({ contentRef, children }: { children: ReactNode; contentRef: RefObject<HTMLDivElement | null> }) {
   return <div ref={contentRef}>{children}</div>;
 }
 
@@ -40,7 +40,9 @@ export function ReviewNoteWithSupport({
 
   const goToSection = (sectionId: string) => {
     const index = note.steps.findIndex((step) => step.step_id === sectionId);
-    if (index >= 0) setSection(index);
+    if (index >= 0) {
+      setSection(index);
+    }
     content.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -48,11 +50,15 @@ export function ReviewNoteWithSupport({
 
   return (
     <NoteStack>
-      {showAgent && (
-        <AttentionAgent key={learnerKey} {...agent} />
-      )}
+      {showAgent && <AttentionAgent key={learnerKey} {...agent} />}
       <NoteReading contentRef={content}>
-        <ReviewNoteReader renderBandInsight={renderBandInsight} section={section} sections={note.steps} onDone={onDone} onSectionChange={setSection} />
+        <ReviewNoteReader
+          renderBandInsight={renderBandInsight}
+          section={section}
+          sections={note.steps}
+          onDone={onDone}
+          onSectionChange={setSection}
+        />
       </NoteReading>
     </NoteStack>
   );

@@ -30,16 +30,13 @@ const SECOND = {
   term_class_subject_id: "T2",
 };
 
-vi.mock(
-  "@/features/teaching-workspace/context/TeachingWorkspaceContext",
-  () => ({
-    useTeachingWorkspace: () => ({
-      workspaces: [FIRST, SECOND],
-      currentWorkspace: FIRST,
-      setWorkspace: state.setWorkspace,
-    }),
+vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
+  useTeachingWorkspace: () => ({
+    workspaces: [FIRST, SECOND],
+    currentWorkspace: FIRST,
+    setWorkspace: state.setWorkspace,
   }),
-);
+}));
 vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
   useSchemeOfWork: () => ({
     isLoading: false,
@@ -107,19 +104,13 @@ it("opens a week to its lessons, each lesson one link to its page", () => {
 
   fireEvent.click(screen.getByRole("button", { name: /Fractions/ }));
 
-  expect(
-    screen
-      .getByRole("link", { name: /Meaning of fraction/ })
-      .getAttribute("href"),
-  ).toBe("/app/lessons/P1");
+  expect(screen.getByRole("link", { name: /Meaning of fraction/ }).getAttribute("href")).toBe("/app/lessons/P1");
 });
 
 it("tells a class with nothing planned to open a week and then a lesson", () => {
   open();
 
-  expect(
-    screen.getByText("Open a week, then open a lesson to start planning."),
-  ).toBeTruthy();
+  expect(screen.getByText("Open a week, then open a lesson to start planning.")).toBeTruthy();
 });
 
 it("says nothing of planning once a lesson has a plan", () => {
@@ -144,11 +135,7 @@ it("shows the week the term is in, open, with the day it starts", () => {
 
   expect(screen.getByText("This week")).toBeTruthy();
   expect(screen.getByText("14 Sep")).toBeTruthy();
-  expect(
-    screen
-      .getByRole("button", { name: /Mixed numbers/ })
-      .getAttribute("aria-expanded"),
-  ).toBe("true");
+  expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
 });
 
 it("opens the current week from the button, whatever was open", () => {
@@ -159,16 +146,8 @@ it("opens the current week from the button, whatever was open", () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Go to this week" }));
 
-  expect(
-    screen
-      .getByRole("button", { name: /Mixed numbers/ })
-      .getAttribute("aria-expanded"),
-  ).toBe("true");
-  expect(
-    screen
-      .getByRole("button", { name: /Fractions/ })
-      .getAttribute("aria-expanded"),
-  ).toBe("false");
+  expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("button", { name: /Fractions/ }).getAttribute("aria-expanded")).toBe("false");
 });
 
 it("offers no jump to this week when the term has no dates", () => {
@@ -201,9 +180,7 @@ it("offers the first lesson with no plan as where to start", () => {
   open();
 
   expect(screen.getByText("Meaning of fraction")).toBeTruthy();
-  expect(
-    screen.getByRole("link", { name: "Start planning" }).getAttribute("href"),
-  ).toBe("/app/lessons/P1");
+  expect(screen.getByRole("link", { name: "Start planning" }).getAttribute("href")).toBe("/app/lessons/P1");
 });
 
 it("puts what has waited longest on a card, with the button that reviews it", () => {
@@ -219,9 +196,7 @@ it("puts what has waited longest on a card, with the button that reviews it", ()
   ];
   open();
 
-  expect(
-    screen.getByRole("link", { name: "Review slides" }).getAttribute("href"),
-  ).toBe("/app/lessons/P1");
+  expect(screen.getByRole("link", { name: "Review slides" }).getAttribute("href")).toBe("/app/lessons/P1");
   expect(screen.queryByRole("link", { name: "Start planning" })).toBeNull();
 });
 

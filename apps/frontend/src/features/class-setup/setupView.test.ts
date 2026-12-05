@@ -7,7 +7,13 @@ import type { Curriculum } from "./api";
 import { resolveSetupView } from "./setupView";
 
 const CURRICULA = [{ course_id: "M" }] as Curriculum[];
-const READY = { failed: false, workspacesLoaded: true, curricula: CURRICULA, ownedId: "W-1", teaching: { classes: [] as WorkspaceClass[] } };
+const READY = {
+  failed: false,
+  workspacesLoaded: true,
+  curricula: CURRICULA,
+  ownedId: "W-1",
+  teaching: { classes: [] as WorkspaceClass[] },
+};
 
 it("reports a failed load before anything else", () => {
   expect(resolveSetupView({ ...READY, failed: true, workspacesLoaded: false })).toEqual({ kind: "failed" });

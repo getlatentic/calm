@@ -3,7 +3,7 @@ import type { OnBehalfContext } from "../api/onBehalf";
 import { rosterLine, saveErrorMessage, studentChoiceValue, studentOptions } from "./entryFacts";
 import { resolveEntryFollowUp } from "./entryViews";
 
-type Learner = { full_name: string; student_id: string; };
+type Learner = { full_name: string; student_id: string };
 
 /** What the loaded on-behalf page shows: the student picker, who the entry form is for, and the saved-error text. */
 export function readyEntryView(input: {

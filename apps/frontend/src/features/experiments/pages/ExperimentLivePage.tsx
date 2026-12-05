@@ -8,7 +8,9 @@ import { ActivityLog, ConnectionStatus } from "./parts/LiveParts";
 export default function ExperimentLivePage({ experimentId }: { experimentId: string }) {
   const { entries, connected } = useSyntheticLog(experimentId);
   const ended = useExperiment(experimentId).data?.lifecycle_status === "ended";
-  if (ended) return <EndedNotice />;
+  if (ended) {
+    return <EndedNotice />;
+  }
 
   return (
     <TabPage gap={3}>

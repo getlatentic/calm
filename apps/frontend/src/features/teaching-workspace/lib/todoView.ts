@@ -19,7 +19,7 @@ export type TodoInput = {
   workspaceLoading: boolean;
 };
 
-export type TodoRow = { id: string; planPath: string; showBadge: boolean; title: string; when: string; };
+export type TodoRow = { id: string; planPath: string; showBadge: boolean; title: string; when: string };
 
 export type TodoView = {
   allCaughtUp: boolean;

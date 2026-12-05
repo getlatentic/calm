@@ -2,10 +2,7 @@ import { useCallback, useState } from "react";
 
 import type { ChatHighlight } from "@/features/content-chat/chatApi";
 
-import {
-  COMMENT_EVENT,
-  type ViewComment,
-} from "@/features/mcp-app/viewMessage";
+import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
 import { OPEN_AGENT_EVENT } from "@/shared/components/workspace/RightPanel";
 
 import { useTextSelection } from "./useTextSelection";
@@ -21,7 +18,9 @@ export function usePlanInteraction(contentId: string) {
 
   const agentWorking = useCallback((working: boolean) => {
     setRevising(working);
-    if (!working) setPointedStep(null);
+    if (!working) {
+      setPointedStep(null);
+    }
   }, []);
 
   const messageSent = (pointed: ChatHighlight | null) => {
@@ -30,7 +29,9 @@ export function usePlanInteraction(contentId: string) {
   };
 
   const askAboutSelection = (text: string) => {
-    if (!selection) return;
+    if (!selection) {
+      return;
+    }
     const comment: ViewComment = { contentId, text, highlight: selection };
     window.dispatchEvent(new Event(OPEN_AGENT_EVENT));
     window.dispatchEvent(new CustomEvent(COMMENT_EVENT, { detail: comment }));

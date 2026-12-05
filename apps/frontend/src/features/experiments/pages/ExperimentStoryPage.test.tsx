@@ -32,7 +32,7 @@ vi.mock("../components/JourneySlides", () => ({
     controls,
   }: {
     controls: ReactNode;
-    slides: { body: ReactNode; subtitle?: string; title: string; }[];
+    slides: { body: ReactNode; subtitle?: string; title: string }[];
   }) => (
     <div data-stub="slides">
       <div data-controls>{controls}</div>
@@ -85,9 +85,7 @@ beforeEach(() => {
     data: {
       plan_version_id: "PV-1",
       lesson_title: "Fractions",
-      executions: [
-        { hypothesis: "H2", focal_cases: [{ learner_id: "L2", learner_state_snapshot: {} }] },
-      ],
+      executions: [{ hypothesis: "H2", focal_cases: [{ learner_id: "L2", learner_state_snapshot: {} }] }],
     },
   };
   state.comparison = { data: { h2_bands: bands, h1: [{ condition_code: "C3", manifest: { topic: "x" } }] } };

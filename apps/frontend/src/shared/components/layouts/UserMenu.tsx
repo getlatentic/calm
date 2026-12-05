@@ -25,10 +25,7 @@ type UserMenuProps = {
  * Account menu: the actor's initials, opened to show their name, email, role and Sign out.
  * It keeps the header's space for navigation instead of spelling the identity inline.
  */
-export function UserMenu({
-  actor,
-  onSignOut,
-}: UserMenuProps) {
+export function UserMenu({ actor, onSignOut }: UserMenuProps) {
   const initials = initialsFrom(actor);
   const displayName = actor.full_name ?? actor.email ?? actor.auth_id;
   const subline = actor.full_name ? actor.email : null;
@@ -37,7 +34,9 @@ export function UserMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button aria-label={`Account menu — ${displayName}`} className="rounded-full" size="icon" variant="ghost" />}
+        render={
+          <Button aria-label={`Account menu — ${displayName}`} className="rounded-full" size="icon" variant="ghost" />
+        }
       >
         <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
           {initials}

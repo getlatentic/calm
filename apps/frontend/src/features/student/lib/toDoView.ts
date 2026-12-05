@@ -15,7 +15,9 @@ export type ToDoView =
   | { kind: "nothing" };
 
 export function resolveToDoView(today: LearnerToday): ToDoView {
-  if (!today.now) return { kind: "nothing" };
+  if (!today.now) {
+    return { kind: "nothing" };
+  }
   return {
     kind: "now",
     now: today.now,

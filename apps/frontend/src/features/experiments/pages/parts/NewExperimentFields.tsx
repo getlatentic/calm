@@ -18,17 +18,7 @@ const WIDE_CHOICE_CLASS = "flex min-w-0 flex-col gap-2 md:col-span-2";
 const NARROW_CHOICE_CLASS = "flex min-w-0 flex-col gap-2";
 
 /** A labelled select: the step it belongs to above, the control below. */
-function Choice({
-  id,
-  label,
-  wide,
-  children,
-}: {
-  children: ReactNode;
-  id: string;
-  label: string;
-  wide?: boolean;
-}) {
+function Choice({ id, label, wide, children }: { children: ReactNode; id: string; label: string; wide?: boolean }) {
   const className = wide ? WIDE_CHOICE_CLASS : NARROW_CHOICE_CLASS;
   return (
     <div className={className}>
@@ -43,7 +33,7 @@ function Choice({
 type ChoiceSpec = {
   disabled?: boolean;
   id: string;
-  options: { label: string; value: string; }[];
+  options: { label: string; value: string }[];
   placeholder: string;
 };
 
@@ -83,9 +73,7 @@ export function StudyChoice({ page }: { page: NewExperimentForm }) {
       <Controller
         control={page.form.control}
         name="investigation_id"
-        render={({ field }) => (
-          <ChoiceSelect field={field} spec={spec} />
-        )}
+        render={({ field }) => <ChoiceSelect field={field} spec={spec} />}
       />
       <span className="text-xs text-muted-foreground">
         Every experiment belongs to a study.{" "}
@@ -103,8 +91,8 @@ export function ChosenStudy({ page }: { page: NewExperimentForm }) {
   const title = study?.title ?? "(loading…)";
   const code = study?.investigation_code;
   return (
-    <div className="md:col-span-2 flex flex-wrap items-baseline gap-2 border-l-2 border-primary bg-accent px-3 py-2 text-sm">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Study</span>
+    <div className="flex flex-wrap items-baseline gap-2 border-l-2 border-primary bg-accent px-3 py-2 text-sm md:col-span-2">
+      <span className="text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">Study</span>
       <span className="font-medium text-foreground">{title}</span>
       {code && <span className="font-mono text-xs text-muted-foreground">· {code}</span>}
       <input type="hidden" {...page.form.register("investigation_id")} />
@@ -129,9 +117,7 @@ export function SchoolChoice({ page }: { page: NewExperimentForm }) {
       <Controller
         control={form.control}
         name="school_id"
-        render={({ field }) => (
-          <ChoiceSelect field={field} spec={spec} onPicked={clearWorkspaceAndLesson} />
-        )}
+        render={({ field }) => <ChoiceSelect field={field} spec={spec} onPicked={clearWorkspaceAndLesson} />}
       />
     </Choice>
   );
@@ -154,9 +140,7 @@ export function WorkspaceChoice({ page }: { page: NewExperimentForm }) {
       <Controller
         control={form.control}
         name="teacher_workspace_id"
-        render={({ field }) => (
-          <ChoiceSelect field={field} spec={spec} onPicked={clearLesson} />
-        )}
+        render={({ field }) => <ChoiceSelect field={field} spec={spec} onPicked={clearLesson} />}
       />
     </Choice>
   );
@@ -178,9 +162,7 @@ export function LessonChoice({ page }: { page: NewExperimentForm }) {
       <Controller
         control={page.form.control}
         name="lesson_period_id"
-        render={({ field }) => (
-          <ChoiceSelect field={field} spec={spec} />
-        )}
+        render={({ field }) => <ChoiceSelect field={field} spec={spec} />}
       />
     </Choice>
   );

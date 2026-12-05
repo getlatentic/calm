@@ -26,12 +26,14 @@ function rowClassName(rowId: string, highlightRowId: null | string | undefined) 
 }
 
 function headerContent<Row>(header: Header<Row, unknown>) {
-  if (header.isPlaceholder) return null;
+  if (header.isPlaceholder) {
+    return null;
+  }
   return flexRender(header.column.columnDef.header, header.getContext());
 }
 
 /** What takes the place of the rows while the table has none to show. */
-function ViewNotice<Row>({ view, columnIds }: { columnIds: readonly string[]; view: TableView<Row>; }) {
+function ViewNotice<Row>({ view, columnIds }: { columnIds: readonly string[]; view: TableView<Row> }) {
   switch (view.state) {
     case "empty":
     case "error":
@@ -127,7 +129,11 @@ export function DataTable<Row>({
 }) {
   // TanStack Table and Virtual return mutable objects the compiler must not cache.
   "use no memo";
-  const { scroller, table, rows, items, measureElement, padding, columnIds } = useDataTableRows({ columns, view, getRowId });
+  const { scroller, table, rows, items, measureElement, padding, columnIds } = useDataTableRows({
+    columns,
+    view,
+    getRowId,
+  });
   const columnCount = columnIds.length;
 
   return (

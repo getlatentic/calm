@@ -1,4 +1,4 @@
-type SlideLike = { chapter?: string; subtitle?: string; title: string; };
+type SlideLike = { chapter?: string; subtitle?: string; title: string };
 
 const STEP_BASE =
   "h-auto w-full justify-start gap-0 whitespace-normal rounded-none border-l-2 py-1.5 pr-0 pl-3 text-left hover:bg-transparent";
@@ -48,7 +48,7 @@ export function slideKicker(slide: SlideLike, position: number, total: number): 
   return `${chapter}Step ${position} of ${total}`;
 }
 
-export type DeckNeighbour = { disabled: boolean; index: number; label: string; };
+export type DeckNeighbour = { disabled: boolean; index: number; label: string };
 
 /** The previous and next steps around the current one, named at the foot of the panel. */
 export function deckNeighbours(slides: readonly SlideLike[], current: number) {

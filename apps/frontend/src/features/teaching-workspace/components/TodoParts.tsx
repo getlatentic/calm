@@ -6,15 +6,7 @@ export function TodoLayout({ children }: { children: ReactNode }) {
   return <main className="mx-auto w-full max-w-4xl p-6 md:p-8">{children}</main>;
 }
 
-export function TodoHeader({
-  title,
-  subtitle,
-  action,
-}: {
-  action: ReactNode;
-  subtitle: string;
-  title: string;
-}) {
+export function TodoHeader({ title, subtitle, action }: { action: ReactNode; subtitle: string; title: string }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>

@@ -11,22 +11,10 @@ export function SidebarHeading({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-1 px-4 pt-2">{children}</div>;
 }
 
-export function LessonTitleLink({
-  href,
-  current,
-  title,
-}: {
-  current: boolean;
-  href: string;
-  title: string;
-}) {
+export function LessonTitleLink({ href, current, title }: { current: boolean; href: string; title: string }) {
   const ariaCurrent = current ? "page" : undefined;
   return (
-    <Link
-      aria-current={ariaCurrent}
-      className="text-base font-semibold text-foreground"
-      href={href}
-    >
+    <Link aria-current={ariaCurrent} className="text-base font-semibold text-foreground" href={href}>
       {title}
     </Link>
   );

@@ -17,22 +17,20 @@ export function promptVersions(records: readonly GenerationRecord[]): string[] {
     const version = `${record.prompt_version ?? "unrecorded"} (${record.notes})`;
     byHypothesis.set(record.hypothesis, [...(byHypothesis.get(record.hypothesis) ?? []), version]);
   });
-  return [...byHypothesis.entries()].map(
-    ([hypothesis, versions]) => `${hypothesis} ${versions.join(", ")}`,
-  );
+  return [...byHypothesis.entries()].map(([hypothesis, versions]) => `${hypothesis} ${versions.join(", ")}`);
 }
 
 /** Nothing to show until the experiment has a source or a generation record. */
 export function resolveProvenance(provenance: Provenance): ProvenanceView {
   const { source, generation } = provenance;
-  if (generation.length === 0 && !source) return { kind: "empty" };
+  if (generation.length === 0 && !source) {
+    return { kind: "empty" };
+  }
   const models = [...new Set(generation.map((record) => record.model_name ?? "unrecorded"))];
   return {
     kind: "facts",
     source,
     generation:
-      generation.length > 0
-        ? { models: models.join(", "), promptVersions: promptVersions(generation) }
-        : null,
+      generation.length > 0 ? { models: models.join(", "), promptVersions: promptVersions(generation) } : null,
   };
 }

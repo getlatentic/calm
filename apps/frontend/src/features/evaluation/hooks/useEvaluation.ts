@@ -30,10 +30,7 @@ export const useEvaluationMeta = () =>
   });
 
 /** Lists packet queue items for the active rater and hypothesis lane. */
-export const useEvaluationQueue = (
-  hypothesis: EvaluationHypothesis,
-  raterId?: string
-) =>
+export const useEvaluationQueue = (hypothesis: EvaluationHypothesis, raterId?: string) =>
   useQuery({
     queryKey: ["evaluationQueue", hypothesis, raterId ?? "empty"],
     queryFn: () => listEvaluationPackets(hypothesis, raterId ?? ""),
@@ -41,30 +38,20 @@ export const useEvaluationQueue = (
   });
 
 /** Loads packet detail for one queue item. */
-export const useEvaluationPacket = (
-  hypothesis: EvaluationHypothesis,
-  packetId?: string,
-  raterId?: string
-) =>
+export const useEvaluationPacket = (hypothesis: EvaluationHypothesis, packetId?: string, raterId?: string) =>
   useQuery({
     queryKey: ["evaluationPacket", hypothesis, packetId ?? "empty", raterId ?? "empty"],
     queryFn: () => getEvaluationPacket(hypothesis, packetId ?? "", raterId ?? ""),
     enabled: Boolean(packetId && raterId),
     // A packet outside the rater's queue stays outside it; only transient failures retry.
-    retry: (failures, error) =>
-      failures < 3 && !(error instanceof Error && error.message.includes("_not_found")),
+    retry: (failures, error) => failures < 3 && !(error instanceof Error && error.message.includes("_not_found")),
   });
 
 /** Saves one H1 or H2 packet rating. */
-export const useSaveEvaluationRating = (
-  hypothesis: EvaluationHypothesis,
-  packetId?: string,
-  raterId?: string
-) => {
+export const useSaveEvaluationRating = (hypothesis: EvaluationHypothesis, packetId?: string, raterId?: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: EvaluationRatingSaveRequest) =>
-      saveEvaluationRating(hypothesis, packetId ?? "", payload),
+    mutationFn: (payload: EvaluationRatingSaveRequest) => saveEvaluationRating(hypothesis, packetId ?? "", payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["evaluationQueue", hypothesis, raterId ?? "empty"],
@@ -120,8 +107,7 @@ export const useAuditItem = (auditItemId?: string, raterId?: string) =>
 export const useSaveAuditRating = (auditItemId?: string, raterId?: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: SourceAuditRatingSaveRequest) =>
-      saveAuditRating(auditItemId ?? "", payload),
+    mutationFn: (payload: SourceAuditRatingSaveRequest) => saveAuditRating(auditItemId ?? "", payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["auditQueue", raterId ?? "empty"] });
       void queryClient.invalidateQueries({

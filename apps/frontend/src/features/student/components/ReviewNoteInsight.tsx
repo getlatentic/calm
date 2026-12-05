@@ -7,7 +7,7 @@ function InsightBox({ children }: { children: ReactNode }) {
 }
 
 function InsightLabel({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">{children}</p>;
+  return <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">{children}</p>;
 }
 
 function InsightText({ children }: { children: ReactNode }) {

@@ -13,7 +13,7 @@ const TAB_CLASS = {
   other: "text-muted-foreground",
 } as const;
 
-function PreviewBox({ className, children }: { children: ReactNode; className: string; }) {
+function PreviewBox({ className, children }: { children: ReactNode; className: string }) {
   return (
     <div data-hero-card aria-hidden="true" className={`w-full max-w-[500px] ${className}`}>
       {children}
@@ -33,13 +33,9 @@ function TabRow({ children }: { children: ReactNode }) {
   return <div className="flex gap-1 border-b border-border bg-background px-4 pt-3">{children}</div>;
 }
 
-function Tab({ current, children }: { children: ReactNode; current: boolean; }) {
+function Tab({ current, children }: { children: ReactNode; current: boolean }) {
   const stateClass = current ? TAB_CLASS.current : TAB_CLASS.other;
-  return (
-    <span className={`rounded-t-lg px-3 py-2 text-sm font-semibold ${stateClass}`}>
-      {children}
-    </span>
-  );
+  return <span className={`rounded-t-lg px-3 py-2 text-sm font-semibold ${stateClass}`}>{children}</span>;
 }
 
 function NoteBar({ children }: { children: ReactNode }) {
@@ -51,7 +47,11 @@ function NoteName({ children }: { children: ReactNode }) {
 }
 
 function ReviewBadge({ children }: { children: ReactNode }) {
-  return <span className="shrink-0 whitespace-nowrap rounded-full border border-primary/25 bg-accent px-2.5 py-0.5 text-xs font-semibold text-primary">{children}</span>;
+  return (
+    <span className="shrink-0 rounded-full border border-primary/25 bg-accent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary">
+      {children}
+    </span>
+  );
 }
 
 function NoteText({ children }: { children: ReactNode }) {
@@ -63,7 +63,11 @@ function ObjectiveLine({ children }: { children: ReactNode }) {
 }
 
 function DecisionBar({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-3 border-t border-border bg-background px-6 py-4 sm:flex-row sm:items-center sm:justify-between">{children}</div>;
+  return (
+    <div className="flex flex-col gap-3 border-t border-border bg-background px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      {children}
+    </div>
+  );
 }
 
 function DecisionButtons({ children }: { children: ReactNode }) {

@@ -12,7 +12,9 @@ type ReadyPlan = Extract<PlanToReview, { kind: "ready" }>;
 
 /** The editing workspace once the draft's plan id is known; a placeholder until then. */
 function PlanWorkspaceOrLoading({ experimentId, plan }: { experimentId: string; plan: ReadyPlan }) {
-  if (!plan.planId) return <LoadingPanel label="Loading draft plan" />;
+  if (!plan.planId) {
+    return <LoadingPanel label="Loading draft plan" />;
+  }
   return <PlanReviewWorkspace experimentId={experimentId} isAccepted={plan.isAccepted} planId={plan.planId} />;
 }
 
@@ -22,9 +24,8 @@ function ReadyPlanReview({ experimentId, plan }: { experimentId: string; plan: R
       <IntroHeader eyebrow="Teacher · review &amp; refine" title={plan.heading.name}>
         <MutedText className="text-xs">{plan.heading.where}</MutedText>
         <MutedText>
-          Read the draft below. Edit it directly, or ask the assistant to revise it
-          — then accept it when you&apos;re satisfied and study packs begin preparing
-          for your students.
+          Read the draft below. Edit it directly, or ask the assistant to revise it — then accept it when you&apos;re
+          satisfied and study packs begin preparing for your students.
         </MutedText>
       </IntroHeader>
       <PlanWorkspaceOrLoading experimentId={experimentId} plan={plan} />
@@ -57,8 +58,8 @@ export function TeacherExperimentPlanReviewPage({ experimentId }: { experimentId
           <Panel className="space-y-2">
             <NoticeTitle>No draft to review</NoticeTitle>
             <MutedText>
-              This lesson doesn&apos;t have a draft plan yet — author it from your
-              lessons list and you&apos;ll land here.
+              This lesson doesn&apos;t have a draft plan yet — author it from your lessons list and you&apos;ll land
+              here.
             </MutedText>
           </Panel>
         </PlanReviewLayout>

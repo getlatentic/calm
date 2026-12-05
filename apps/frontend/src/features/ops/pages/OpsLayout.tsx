@@ -6,7 +6,7 @@ import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { OpsTabs } from "../components/OpsTabs";
 
 /** An Operations page: its heading and the three tabs, a filter if it has one, then the page. */
-export function OpsLayout({ lede, toolbar, children }: { children: ReactNode; lede: string; toolbar?: ReactNode; }) {
+export function OpsLayout({ lede, toolbar, children }: { children: ReactNode; lede: string; toolbar?: ReactNode }) {
   return (
     <ListPage
       header={

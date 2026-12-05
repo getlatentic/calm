@@ -24,5 +24,7 @@ export function reactToEvent(event: ServerEvent, { queryClient, chatsKey, setQue
     void queryClient.invalidateQueries({ queryKey: ["plan"] });
     void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });
   }
-  if (TURN_ENDS.includes(event.kind)) void queryClient.invalidateQueries({ queryKey: chatsKey });
+  if (TURN_ENDS.includes(event.kind)) {
+    void queryClient.invalidateQueries({ queryKey: chatsKey });
+  }
 }

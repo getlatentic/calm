@@ -6,15 +6,11 @@ import { firstUnratedIndex, H2Candidate, H2Section, initiallyRevealed } from "./
 export type H2Navigation = ReturnType<typeof useH2Navigation>;
 
 /** Which step the rater is on, which sections show their scoring controls, and the pending skip warning. */
-export function useH2Navigation(
-  sections: H2Section[],
-  candidates: H2Candidate[],
-  seed: H2CandidateDrafts
-) {
-  const [activeIndex, setActiveIndex] = useState(() =>
-    firstUnratedIndex(sections, candidates, seed)
+export function useH2Navigation(sections: H2Section[], candidates: H2Candidate[], seed: H2CandidateDrafts) {
+  const [activeIndex, setActiveIndex] = useState(() => firstUnratedIndex(sections, candidates, seed));
+  const [revealed, setRevealed] = useState<Partial<Record<string, boolean>>>(() =>
+    initiallyRevealed(sections, candidates, seed),
   );
-  const [revealed, setRevealed] = useState<Partial<Record<string, boolean>>>(() => initiallyRevealed(sections, candidates, seed));
   const [warningFor, setWarningFor] = useState<null | string>(null);
 
   return {

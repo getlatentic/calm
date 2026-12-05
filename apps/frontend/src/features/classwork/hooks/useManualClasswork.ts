@@ -26,7 +26,7 @@ export function useCreateExperimentManualClasswork() {
 
 export function useDeriveMisconceptions() {
   return useMutation({
-    mutationFn: (input: { items: DeriveMisconceptionsItem[]; planVersionId: string; }) =>
+    mutationFn: (input: { items: DeriveMisconceptionsItem[]; planVersionId: string }) =>
       deriveMisconceptions(input.planVersionId, input.items),
   });
 }

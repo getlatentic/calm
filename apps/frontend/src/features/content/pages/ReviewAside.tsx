@@ -36,7 +36,7 @@ export function PlanBeside({ planVersionId }: { planVersionId: string }) {
 }
 
 /** The chat with the agent, unless the material can no longer change. */
-export function AgentNote({ item, children }: { children: ReactNode; item: ContentItem; }): ReactElement {
+export function AgentNote({ item, children }: { children: ReactNode; item: ContentItem }): ReactElement {
   const view = agentNoteView(item);
   switch (view.kind) {
     case "chat":

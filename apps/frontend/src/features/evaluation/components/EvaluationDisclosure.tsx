@@ -10,12 +10,7 @@ type EvaluationDisclosureProps = {
 };
 
 /** A restrained disclosure surface for secondary evaluation context. */
-export function EvaluationDisclosure({
-  title,
-  summary,
-  defaultOpen = false,
-  children,
-}: EvaluationDisclosureProps) {
+export function EvaluationDisclosure({ title, summary, defaultOpen = false, children }: EvaluationDisclosureProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const arrowTurn = isOpen ? "rotate-180" : "";
 
@@ -33,9 +28,7 @@ export function EvaluationDisclosure({
         </div>
         <span className={`text-xs font-semibold text-primary transition ${arrowTurn}`}>▾</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="border-t border-border px-4 py-4">
-        {children}
-      </CollapsibleContent>
+      <CollapsibleContent className="border-t border-border px-4 py-4">{children}</CollapsibleContent>
     </Collapsible>
   );
 }

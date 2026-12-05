@@ -9,7 +9,7 @@ function PreviewRow({ children }: { children: ReactNode }) {
   return <div className="flex items-start gap-3">{children}</div>;
 }
 
-function AttachmentPreview({ url, onRemove }: { onRemove: () => void; url: string; }) {
+function AttachmentPreview({ url, onRemove }: { onRemove: () => void; url: string }) {
   return (
     <PreviewRow>
       <img alt="Attached original" className="max-h-32 rounded-sm border border-input" src={url} />
@@ -54,7 +54,9 @@ function AttachmentPicker({
   previewUrl: null | string;
   uploading: boolean;
 }) {
-  if (previewUrl) return <AttachmentPreview url={previewUrl} onRemove={onRemove} />;
+  if (previewUrl) {
+    return <AttachmentPreview url={previewUrl} onRemove={onRemove} />;
+  }
   return <FilePicker disabled={uploading} inputRef={inputRef} onPick={onPick} />;
 }
 
@@ -63,7 +65,9 @@ function FieldLayout({ children }: { children: ReactNode }) {
 }
 
 function FieldLabelText({ children }: { children: ReactNode }) {
-  return <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</span>;
+  return (
+    <span className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">{children}</span>
+  );
 }
 
 function AttachedNote({ children }: { children: ReactNode }) {

@@ -22,7 +22,7 @@ export function verificationPoints(width: number, height: number): Point[] {
 export type VerificationRun = {
   samples: readonly GazeSample[];
   target: Point;
-}
+};
 
 /** A point needs this many valid samples before its error is trusted. */
 export const MIN_SAMPLES_PER_POINT = 8;
@@ -40,16 +40,22 @@ function median(values: number[]): number {
 export function meanErrorPx(runs: readonly VerificationRun[]): null | number {
   const errors = runs.flatMap((run) => {
     const valid = run.samples.filter((s) => s.valid);
-    if (valid.length < MIN_SAMPLES_PER_POINT) return [];
+    if (valid.length < MIN_SAMPLES_PER_POINT) {
+      return [];
+    }
     const x = median(valid.map((s) => s.x));
     const y = median(valid.map((s) => s.y));
     return [Math.hypot(x - run.target.x, y - run.target.y)];
   });
-  if (errors.length < Math.ceil(runs.length / 2)) return null;
+  if (errors.length < Math.ceil(runs.length / 2)) {
+    return null;
+  }
   return errors.reduce((a, b) => a + b, 0) / errors.length;
 }
 
 export function qualityFor(meanError: null | number, maxErrorPx: number): GazeQuality {
-  if (meanError === null) return "missing";
+  if (meanError === null) {
+    return "missing";
+  }
   return meanError <= maxErrorPx ? "valid" : "poor";
 }

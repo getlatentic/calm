@@ -9,16 +9,7 @@ import type { LearnerAnswer, LearnerAnswers } from "../api/studyResults";
 import { useLearnerAnswers } from "../hooks/useStudyResults";
 import { answerFacts } from "../lib/answerFacts";
 import { resolveAnswersView } from "../lib/evidenceViews";
-import {
-  AnswerCard,
-  AnswerList,
-  BlockSection,
-  Body,
-  Muted,
-  SectionHeading,
-  SmallMuted,
-  Strong,
-} from "./EvidenceParts";
+import { AnswerCard, AnswerList, BlockSection, Body, Muted, SectionHeading, SmallMuted, Strong } from "./EvidenceParts";
 
 const MISSED_ONLY = "Only the questions this learner got wrong were kept, so the ones they got right are not shown.";
 

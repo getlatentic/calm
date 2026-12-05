@@ -8,12 +8,17 @@ const learner = (name: string, band?: ClassBand): ClassLearner => ({
   student_id: name,
   full_name: name,
   notes_to_review: 0,
-  notes_approved: 0, recent: [], weakest_objective: null,
-  last_test: band
-    ? { lesson_title: "Fractions", band, correct: 2, out_of: 5, taken_at: "2026-11-04T00:00:00Z" }
-    : null,
+  notes_approved: 0,
+  recent: [],
+  weakest_objective: null,
+  last_test: band ? { lesson_title: "Fractions", band, correct: 2, out_of: 5, taken_at: "2026-11-04T00:00:00Z" } : null,
 });
-const CLASS = [learner("Adaeze", "remediate"), learner("Funmi", "remediate"), learner("Ibrahim", "reinforce"), learner("Kelechi")];
+const CLASS = [
+  learner("Adaeze", "remediate"),
+  learner("Funmi", "remediate"),
+  learner("Ibrahim", "reinforce"),
+  learner("Kelechi"),
+];
 
 it("counts each band, and those who have not answered", () => {
   expect(evidenceCounts(CLASS)).toEqual({ all: 4, remediate: 2, reinforce: 1, extend: 0, none: 1 });
@@ -32,7 +37,11 @@ it("marks the chosen filter and gives each its count", () => {
 });
 
 it("says what a row shows for a learner who answered and one who did not", () => {
-  expect(evidenceRowFacts(CLASS[0], "P-1")).toEqual({ href: "/app/lessons/P-1/evidence/Adaeze", scored: "2 of 5", status: "Needs more practice" });
+  expect(evidenceRowFacts(CLASS[0], "P-1")).toEqual({
+    href: "/app/lessons/P-1/evidence/Adaeze",
+    scored: "2 of 5",
+    status: "Needs more practice",
+  });
   expect(evidenceRowFacts(CLASS[3], "P-1")).toMatchObject({ scored: null, status: "Not answered" });
 });
 

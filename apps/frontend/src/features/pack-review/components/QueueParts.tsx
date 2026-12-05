@@ -4,13 +4,7 @@ export function QueueLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }
 
-export function QueueHeader({
-  title,
-  children,
-}: {
-  children: ReactNode;
-  title: string;
-}) {
+export function QueueHeader({ title, children }: { children: ReactNode; title: string }) {
   return (
     <header className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
@@ -19,15 +13,7 @@ export function QueueHeader({
   );
 }
 
-export function QueueSection({
-  label,
-  title,
-  children,
-}: {
-  children: ReactNode;
-  label: string;
-  title: string;
-}) {
+export function QueueSection({ label, title, children }: { children: ReactNode; label: string; title: string }) {
   return (
     <section aria-label={label} className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>

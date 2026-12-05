@@ -4,8 +4,10 @@ import { AnswerBox, BlockTitle, CheckAnswerButton, Hints, PracticeCard, Question
 import { PracticeBlock as PracticeBlockType } from "./lesson-schema";
 import { usePracticeAnswer } from "./usePracticeAnswer";
 
-function PracticeAnswer({ answer, shown, onReveal }: { answer: string; onReveal: () => void; shown: boolean; }) {
-  if (!shown) return <CheckAnswerButton onCheck={onReveal} />;
+function PracticeAnswer({ answer, shown, onReveal }: { answer: string; onReveal: () => void; shown: boolean }) {
+  if (!shown) {
+    return <CheckAnswerButton onCheck={onReveal} />;
+  }
   return (
     <AnswerBox>
       <RichText prepare={stripSourceCitations} text={answer} />
@@ -27,9 +29,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
 
       <PracticeAnswer answer={block.answer} shown={showAnswer} onReveal={reveal} />
 
-      {hasHints && (
-        <Hints hints={hints}>{(hint) => <RichText prepare={stripSourceCitations} text={hint} />}</Hints>
-      )}
+      {hasHints && <Hints hints={hints}>{(hint) => <RichText prepare={stripSourceCitations} text={hint} />}</Hints>}
     </PracticeCard>
   );
 }

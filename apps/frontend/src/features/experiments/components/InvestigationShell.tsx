@@ -58,13 +58,7 @@ function StudyHeader({
  * One study's frame: the breadcrumb, its title, the end-study action while it runs, and its
  * tabs. Each tab is its own page beneath.
  */
-export function InvestigationShell({
-  investigationId,
-  children,
-}: {
-  children: ReactNode;
-  investigationId: string;
-}) {
+export function InvestigationShell({ investigationId, children }: { children: ReactNode; investigationId: string }) {
   const pathname = usePathname();
   const investigationQuery = useInvestigation(investigationId);
   const endStudy = useEndInvestigation(investigationId);
@@ -79,10 +73,7 @@ export function InvestigationShell({
     case "ready":
       return (
         <StudyLayout>
-          <StudyHeader
-            description={view.description}
-            title={view.investigation.title}
-          >
+          <StudyHeader description={view.description} title={view.investigation.title}>
             {view.canEnd && (
               <EndStudyControl
                 endedBy={view.investigation.ended_by}

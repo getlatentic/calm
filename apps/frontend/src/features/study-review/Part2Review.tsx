@@ -11,15 +11,7 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import { LessonObjective, sectionsFor } from "./objectives";
 import { ObjectiveTaught } from "./ObjectiveTaught";
-import {
-  Fold,
-  FoldList,
-  LabelledBlock,
-  LabelledColumn,
-  ReviewLayout,
-  Spaced,
-  TwoColumns,
-} from "./ReviewParts";
+import { Fold, FoldList, LabelledBlock, LabelledColumn, ReviewLayout, Spaced, TwoColumns } from "./ReviewParts";
 import { classworkSummary, comparedSummary, judgementsFor, objectiveSections, stateAside } from "./reviewView";
 import { Part2View, usePart2Review } from "./usePart2Review";
 
@@ -40,7 +32,7 @@ function TwoNotes({ objective, view }: { objective: LessonObjective; view: Ready
 }
 
 /** The learner's class work on one objective, folded to a line until it is wanted. */
-function Classwork({ view, objectiveId }: { objectiveId: string; view: Ready; }) {
+function Classwork({ view, objectiveId }: { objectiveId: string; view: Ready }) {
   return (
     <Fold summary={classworkSummary(view.classwork, objectiveId)}>
       <ClassworkAnswers classwork={view.classwork} objectiveId={objectiveId} />
@@ -48,15 +40,7 @@ function Classwork({ view, objectiveId }: { objectiveId: string; view: Ready; })
   );
 }
 
-function ComparedObjective({
-  objective,
-  title,
-  view,
-}: {
-  objective: LessonObjective;
-  title: string;
-  view: Ready;
-}) {
+function ComparedObjective({ objective, title, view }: { objective: LessonObjective; title: string; view: Ready }) {
   const state = view.states.get(objective.id);
   const misconception = state?.misconception ?? "";
   const showMisconception = Boolean(misconception);
@@ -86,7 +70,9 @@ function ComparedObjective({
 }
 
 function NotCompared({ view }: { view: Ready }) {
-  if (view.others.length === 0) return null;
+  if (view.others.length === 0) {
+    return null;
+  }
   return (
     <Section aside="No marked class work" title="Not compared">
       <FoldList>
@@ -128,10 +114,7 @@ export function Part2Review({
     case "ready":
       return (
         <ReviewLayout>
-          <Section
-            aside={comparedSummary(view.compared.length, view.total)}
-            title="Rated by"
-          >
+          <Section aside={comparedSummary(view.compared.length, view.total)} title="Rated by">
             <RaterSets documents={view.ratings.documents} />
             <InstrumentDetails comparative criteria={view.criteria} instrument={view.instrument} />
           </Section>

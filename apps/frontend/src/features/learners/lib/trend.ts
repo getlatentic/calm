@@ -11,10 +11,14 @@ const share = (score: Pick<TestScore, "correct" | "out_of">): null | number =>
  */
 export function trendOf(recent: Pick<TestScore, "correct" | "out_of">[]): null | Trend {
   const counted = recent.map(share).filter((value): value is number => value !== null);
-  if (counted.length < 2) return null;
+  if (counted.length < 2) {
+    return null;
+  }
   const first = counted[0];
   const latest = counted[counted.length - 1];
-  if (Math.abs(latest - first) < 0.05) return "level";
+  if (Math.abs(latest - first) < 0.05) {
+    return "level";
+  }
   return latest > first ? "up" : "down";
 }
 

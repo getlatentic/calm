@@ -32,9 +32,7 @@ export function SucceededActions({ hypothesis, packets, onGenerate }: SucceededA
           Export packets
         </Button>
         {hasExportedPackets && <span className="text-xs text-muted-foreground">{packetsLabel}</span>}
-        {exportFailed && (
-          <span className="text-xs text-destructive">Couldn&apos;t export — try again.</span>
-        )}
+        {exportFailed && <span className="text-xs text-destructive">Couldn&apos;t export — try again.</span>}
         {canRegenerate && <RegenerateControl onGenerate={onGenerate} />}
       </div>
       {isFrozen && (

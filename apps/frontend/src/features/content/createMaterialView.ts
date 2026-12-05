@@ -13,18 +13,24 @@ export function failureOf(serverFailure: null | string, refused: boolean): null 
 export const isStopped = (pending: boolean, failure: null | string): boolean => !pending && failure !== null;
 
 export function createButtonLabel(pending: boolean, stopped: boolean): string {
-  if (pending) return "Creating…";
+  if (pending) {
+    return "Creating…";
+  }
   return stopped ? "Try again" : "Create it";
 }
 
 export function optionsToggleLabel(open: boolean, takesInstructions: boolean): string {
-  if (open) return "Hide options";
+  if (open) {
+    return "Hide options";
+  }
   return takesInstructions ? "Add instructions" : "Options";
 }
 
 /** What the lesson note's part in a revision note is, for the source chosen. */
 export function sourcesHint(value: ExpertSources, noteApproved: boolean): string {
-  if (value === "textbook") return "The lesson note is not read.";
+  if (value === "textbook") {
+    return "The lesson note is not read.";
+  }
   return noteApproved
     ? "Your approved lesson note is read; a step it does not cover uses the textbook."
     : "Your lesson note is not approved yet, so the textbook is used until it is.";
@@ -32,7 +38,7 @@ export function sourcesHint(value: ExpertSources, noteApproved: boolean): string
 
 /** What the row shows below its options: the agent's work, why it stopped, or nothing. */
 export type MaterialWork =
-  | { footer: string; kind: "live"; stopped: boolean; title: string; }
+  | { footer: string; kind: "live"; stopped: boolean; title: string }
   | { kind: "failure"; line: string }
   | { kind: "none" };
 
@@ -52,7 +58,12 @@ export function materialWork({
   const stopped = isStopped(pending, failure);
   if (takesInstructions && (pending || (stopped && progressCount > 0))) {
     return stopped
-      ? { kind: "live", stopped, title: `The agent could not finish the ${label}`, footer: failureLine(failure ?? REFUSED) }
+      ? {
+          kind: "live",
+          stopped,
+          title: `The agent could not finish the ${label}`,
+          footer: failureLine(failure ?? REFUSED),
+        }
       : {
           kind: "live",
           stopped,
@@ -60,6 +71,8 @@ export function materialWork({
           footer: "It takes a few minutes. When it is made, keep talking to the same agent from its page.",
         };
   }
-  if (stopped) return { kind: "failure", line: failureLine(failure ?? REFUSED) };
+  if (stopped) {
+    return { kind: "failure", line: failureLine(failure ?? REFUSED) };
+  }
   return { kind: "none" };
 }

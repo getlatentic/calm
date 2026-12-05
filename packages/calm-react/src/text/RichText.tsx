@@ -14,7 +14,7 @@ import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
 import { resolveRichPart } from "./richPartView";
 
 const MARKDOWN_COMPONENTS = {
-  img: ({ src, alt }: { alt?: string; src?: Blob | string; }) =>
+  img: ({ src, alt }: { alt?: string; src?: Blob | string }) =>
     typeof src === "string" ? <TextbookImage alt={alt} src={src} /> : null,
 };
 

@@ -13,7 +13,10 @@ export function HomeAnswer({ answer, onPick }: { answer: HomeAnswerView; onPick:
         <>
           <YouSaid>{answer.asked}</YouSaid>
           <AgentSaid>{answer.intro}</AgentSaid>
-          <Suggestions items={answer.lessons.map((topic) => ({ id: topic.plan_version_id, label: topic.title }))} onPick={onPick} />
+          <Suggestions
+            items={answer.lessons.map((topic) => ({ id: topic.plan_version_id, label: topic.title }))}
+            onPick={onPick}
+          />
         </>
       );
     case "notAskedYet":

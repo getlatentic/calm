@@ -17,7 +17,6 @@ vi.mock("@/features/content/components/ContentAtVersion", () => ({
   ),
 }));
 
-
 const transcript: Transcript = {
   ...empty,
   lines: [

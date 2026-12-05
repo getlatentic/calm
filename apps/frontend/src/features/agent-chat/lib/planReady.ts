@@ -11,7 +11,8 @@ type PlanShape = {
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 function holds(plan: PlanShape): string {
-  const objectives = (plan.lesson_plan_objectives?.length ? plan.lesson_plan_objectives : plan.curriculum_objectives) ?? [];
+  const objectives =
+    (plan.lesson_plan_objectives?.length ? plan.lesson_plan_objectives : plan.curriculum_objectives) ?? [];
   const minutes = totalMinutes(plan.steps);
   const parts = [
     objectives.length > 0 ? counted(objectives.length, "objective", "objectives") : null,

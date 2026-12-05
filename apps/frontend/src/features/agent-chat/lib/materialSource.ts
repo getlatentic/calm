@@ -1,7 +1,7 @@
 import type { ContentSummary } from "@/features/content/types";
 import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
 
-const newest = <T,>(items: T[], at: (item: T) => null | string | undefined): null | T =>
+const newest = <T>(items: T[], at: (item: T) => null | string | undefined): null | T =>
   items.reduce<null | T>((best, item) => (best === null || (at(item) ?? "") > (at(best) ?? "") ? item : best), null);
 
 /** The plan version a lesson's materials are made from: its latest approved one, if any. */

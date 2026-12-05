@@ -43,9 +43,6 @@ export function useExperimentsList({ title, hypothesis, actionPathPrefix }: Sour
     total,
     workspaces,
     columns: experimentColumns((experiment) => `${actionPathPrefix}/${experiment.experiment_id}`),
-    view: tableView(
-      { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
-      MESSAGES,
-    ),
+    view: tableView({ isLoading: query.isLoading, isError: query.isError, rows: query.data?.items }, MESSAGES),
   };
 }

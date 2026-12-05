@@ -14,7 +14,14 @@ const classwork: LearnerClasswork = {
     teacher_total: "5/10",
     capture_complete: true,
     answers: [
-      { n: 1, mark: "incorrect", uncertain: true, working: "2+2=5", misconception_code: "M1", misconception_why: "adds wrong" },
+      {
+        n: 1,
+        mark: "incorrect",
+        uncertain: true,
+        working: "2+2=5",
+        misconception_code: "M1",
+        misconception_why: "adds wrong",
+      },
     ],
   },
 };
@@ -30,14 +37,29 @@ describe("questionRows", () => {
       misconceptionNote: " — adds wrong",
       mark: { label: "incorrect (mark unclear)", variant: "warning" },
     });
-    expect(rows[1]).toMatchObject({ expected: "", hasExpected: false, hasWorking: false, hasMisconception: false, misconceptionNote: "" });
+    expect(rows[1]).toMatchObject({
+      expected: "",
+      hasExpected: false,
+      hasWorking: false,
+      hasMisconception: false,
+      misconceptionNote: "",
+    });
   });
 });
 
 describe("markView", () => {
   it("is not attempted without an answer, and secondary for an unknown mark", () => {
     expect(markView(undefined)).toEqual({ label: "not attempted", variant: "secondary" });
-    expect(markView({ n: 1, mark: "unmarked", uncertain: false, working: "", misconception_code: null, misconception_why: null }).variant).toBe("secondary");
+    expect(
+      markView({
+        n: 1,
+        mark: "unmarked",
+        uncertain: false,
+        working: "",
+        misconception_code: null,
+        misconception_why: null,
+      }).variant,
+    ).toBe("secondary");
   });
 });
 

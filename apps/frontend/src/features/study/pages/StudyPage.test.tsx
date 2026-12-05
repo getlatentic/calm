@@ -6,15 +6,7 @@ import { expect, it, vi } from "vitest";
 import StudyPage from "./StudyPage";
 
 vi.mock("@/shared/router", () => ({
-  Link: ({
-    href,
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-    href: string;
-  }) => (
+  Link: ({ href, children, className }: { children: React.ReactNode; className?: string; href: string }) => (
     <a className={className} href={href}>
       {children}
     </a>
@@ -31,7 +23,6 @@ vi.mock("../api", () => ({
       },
     ]),
 }));
-
 
 function renderPage() {
   const client = new QueryClient({

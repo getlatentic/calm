@@ -15,8 +15,7 @@ import { useStudentNotesMade } from "./useStudentNotesMade";
 export type { PreparedLesson };
 
 /** An ended lesson is closed: it takes no more work, so it is not the teacher's to prepare. */
-export const isOpen = (experiment: ExperimentSummary): boolean =>
-  experiment.lifecycle_status !== "ended";
+export const isOpen = (experiment: ExperimentSummary): boolean => experiment.lifecycle_status !== "ended";
 
 /**
  * The teacher's lessons, each with its progress, and those that still need
@@ -41,10 +40,7 @@ export const useLessonsToPrepare = (teacherId?: string) => {
   );
   const assessmentQuery = useAssessmentStatus(planVersionIds, enabled);
 
-  const assessmentByPlan = useMemo(
-    () => assessmentStateByPlan(assessmentQuery.data ?? []),
-    [assessmentQuery.data],
-  );
+  const assessmentByPlan = useMemo(() => assessmentStateByPlan(assessmentQuery.data ?? []), [assessmentQuery.data]);
   const pendingNotesByPlan = useMemo(
     () => pendingNotesCountByPlan(pendingNotesQuery.data ?? []),
     [pendingNotesQuery.data],
@@ -54,9 +50,7 @@ export const useLessonsToPrepare = (teacherId?: string) => {
     () =>
       (experimentsQuery.data ?? [])
         .filter(isOpen)
-        .map((experiment) =>
-          prepareLesson(experiment, { assessmentByPlan, pendingNotesByPlan, notesMade }),
-        ),
+        .map((experiment) => prepareLesson(experiment, { assessmentByPlan, pendingNotesByPlan, notesMade })),
     [experimentsQuery.data, assessmentByPlan, pendingNotesByPlan, notesMade],
   );
 

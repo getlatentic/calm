@@ -9,21 +9,22 @@ const blockedText = (reasons: string[]): string =>
 
 /** What the start-over panel says about the check: why it cannot, what it would clear, or nothing yet. */
 export type StartOverNotice =
-  | { kind: "blocked"; text: string }
-  | { kind: "clears"; summary: string }
-  | { kind: "none" };
+  { kind: "blocked"; text: string } | { kind: "clears"; summary: string } | { kind: "none" };
 
-export type StartOverPreview = { blocked: string[]; counts: Record<string, number>; };
+export type StartOverPreview = { blocked: string[]; counts: Record<string, number> };
 
 export function startOverNoticeOf(preview: StartOverPreview | undefined): StartOverNotice {
-  if (!preview) return { kind: "none" };
-  if (preview.blocked.length > 0) return { kind: "blocked", text: blockedText(preview.blocked) };
+  if (!preview) {
+    return { kind: "none" };
+  }
+  if (preview.blocked.length > 0) {
+    return { kind: "blocked", text: blockedText(preview.blocked) };
+  }
   return { kind: "clears", summary: summariseStartOver(preview.counts) };
 }
 
 /** The lesson can be cleared only when the check allows it and found something to clear. */
-export const canClear = (notice: StartOverNotice): boolean =>
-  notice.kind === "clears" && notice.summary !== "";
+export const canClear = (notice: StartOverNotice): boolean => notice.kind === "clears" && notice.summary !== "";
 
 export function clearsText(summary: string): string {
   const what = summary

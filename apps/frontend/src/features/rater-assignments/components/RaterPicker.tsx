@@ -60,7 +60,9 @@ type RaterPickerProps = {
 function RaterSelectRow({ options, pending, onAssign }: Omit<RaterPickerProps, "disabled">) {
   const [selected, setSelected] = useState<string>("");
   const submit = () => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     onAssign(selected);
     setSelected("");
   };
@@ -69,17 +71,8 @@ function RaterSelectRow({ options, pending, onAssign }: Omit<RaterPickerProps, "
   const assignLabel = pending ? "Assigning…" : "Assign";
   return (
     <PickerRow>
-      <RaterSelect
-        disabled={pending}
-        options={options}
-        value={selectedValue}
-        onChange={setSelected}
-      />
-      <Button
-        className="px-3 font-semibold"
-        disabled={assignDisabled}
-        onClick={submit}
-      >
+      <RaterSelect disabled={pending} options={options} value={selectedValue} onChange={setSelected} />
+      <Button className="px-3 font-semibold" disabled={assignDisabled} onClick={submit}>
         {assignLabel}
       </Button>
     </PickerRow>

@@ -1,6 +1,6 @@
 import type { WalkthroughExample } from "./useWalkthroughExample";
 
-type PickerOption = { label: string; value: string; };
+type PickerOption = { label: string; value: string };
 
 /** What the three pickers offer for an example; the draw and learner pickers show only when there is a choice. */
 export type PickerChoices = {

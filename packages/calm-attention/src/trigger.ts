@@ -17,28 +17,54 @@ export type TriggerContext = {
   probeOnScreen: boolean;
   sectionVisible: boolean;
   tabVisible: boolean;
-}
+};
 
 export type TriggerResult =
   | { action: "none"; features: GazeFeatures | null }
-  | { action: "suppress"; cooldownRemainingMs: number; features: GazeFeatures | null; reason: SuppressionReason; }
-  | { action: "trigger"; cooldownRemainingMs: number; decider: string; features: GazeFeatures; reason: "gaze_out_of_content"; verdict: Verdict; };
+  | { action: "suppress"; cooldownRemainingMs: number; features: GazeFeatures | null; reason: SuppressionReason }
+  | {
+      action: "trigger";
+      cooldownRemainingMs: number;
+      decider: string;
+      features: GazeFeatures;
+      reason: "gaze_out_of_content";
+      verdict: Verdict;
+    };
 
 /** Gates about the learner's consent and tracking, which are reported without a candidate window. */
-const ENVIRONMENT_GATES: ReadonlySet<SuppressionReason> = new Set(["camera_declined", "no_consent", "support_paused", "poor_quality"]);
+const ENVIRONMENT_GATES: ReadonlySet<SuppressionReason> = new Set([
+  "camera_declined",
+  "no_consent",
+  "support_paused",
+  "poor_quality",
+]);
 
 function consentGate(c: TriggerContext): null | SuppressionReason {
-  if (c.consent === "declined") return "camera_declined";
-  if (c.consent === "none") return "no_consent";
-  if (c.consent === "paused") return "support_paused";
+  if (c.consent === "declined") {
+    return "camera_declined";
+  }
+  if (c.consent === "none") {
+    return "no_consent";
+  }
+  if (c.consent === "paused") {
+    return "support_paused";
+  }
   return c.calibration === "valid" ? null : "poor_quality";
 }
 
 function screenGate(c: TriggerContext): null | SuppressionReason {
-  if (!c.tabVisible) return "tab_hidden";
-  if (!c.sectionVisible) return "section_not_visible";
-  if (c.answerEntryActive) return "answer_entry";
-  if (c.probeOnScreen) return "probe_on_screen";
+  if (!c.tabVisible) {
+    return "tab_hidden";
+  }
+  if (!c.sectionVisible) {
+    return "section_not_visible";
+  }
+  if (c.answerEntryActive) {
+    return "answer_entry";
+  }
+  if (c.probeOnScreen) {
+    return "probe_on_screen";
+  }
   return c.checkinOnScreen ? "checkin_on_screen" : null;
 }
 
@@ -78,10 +104,21 @@ export class TriggerController {
     const candidate = verdict?.propose === true;
 
     if (blocked !== null) {
-      return candidate || ENVIRONMENT_GATES.has(blocked) ? this.suppress(blocked, features, cooldown) : this.quiet(features);
+      return candidate || ENVIRONMENT_GATES.has(blocked)
+        ? this.suppress(blocked, features, cooldown)
+        : this.quiet(features);
     }
-    if (!candidate || features === null) return this.quiet(features);
-    return { action: "trigger", reason: "gaze_out_of_content", features, verdict, decider: this.decider.id, cooldownRemainingMs: cooldown };
+    if (!candidate || features === null) {
+      return this.quiet(features);
+    }
+    return {
+      action: "trigger",
+      reason: "gaze_out_of_content",
+      features,
+      verdict,
+      decider: this.decider.id,
+      cooldownRemainingMs: cooldown,
+    };
   }
 
   ingest(sample: ClassifiedSample): void {
@@ -117,8 +154,15 @@ export class TriggerController {
 
   /** The last half-minute of gaze, for a readout. Null before the window starts. */
   trail(nowMs: number): GazeSlot[] | null {
-    if (this.windowStartedMs === null) return null;
-    return gazeTrail(this.samples, { nowMs, spanMs: Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2), slots: TRAIL_SLOTS, sinceMs: this.windowStartedMs });
+    if (this.windowStartedMs === null) {
+      return null;
+    }
+    return gazeTrail(this.samples, {
+      nowMs,
+      spanMs: Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2),
+      slots: TRAIL_SLOTS,
+      sinceMs: this.windowStartedMs,
+    });
   }
 
   private blockedBy(c: TriggerContext, cooldown: number): null | SuppressionReason {
@@ -132,7 +176,9 @@ export class TriggerController {
   }
 
   private limitGate(cooldown: number): null | SuppressionReason {
-    if (this.triggered >= this.config.maxDetectorCheckins) return "rate_limit";
+    if (this.triggered >= this.config.maxDetectorCheckins) {
+      return "rate_limit";
+    }
     return cooldown > 0 ? "cooldown" : null;
   }
 
@@ -143,14 +189,20 @@ export class TriggerController {
 
   /** Dedupes: the same suppression is reported once, not on every tick. */
   private suppress(reason: SuppressionReason, features: GazeFeatures | null, cooldown: number): TriggerResult {
-    if (this.lastSuppression === reason) return { action: "none", features };
+    if (this.lastSuppression === reason) {
+      return { action: "none", features };
+    }
     this.lastSuppression = reason;
     return { action: "suppress", reason, features, cooldownRemainingMs: cooldown };
   }
 
   private windowFeatures(nowMs: number): GazeFeatures | null {
-    if (this.windowStartedMs === null) return null;
-    if (nowMs - this.windowStartedMs < this.config.offContentDwellMs) return null;
+    if (this.windowStartedMs === null) {
+      return null;
+    }
+    if (nowMs - this.windowStartedMs < this.config.offContentDwellMs) {
+      return null;
+    }
     return featuresOf(this.samples, nowMs, this.config);
   }
 }

@@ -10,7 +10,10 @@ import { PlanComposer, PlanThread } from "./PlanThread";
 
 const delivered = vi.hoisted(() => vi.fn());
 vi.mock("@/features/mcp-app/viewMessage", () => ({ deliverComment: delivered }));
-vi.mock("@/features/content-chat/LiveWork", () => ({ Elapsed: () => <span>0:42</span>, WorkLog: () => <p>The agent's log</p> }));
+vi.mock("@/features/content-chat/LiveWork", () => ({
+  Elapsed: () => <span>0:42</span>,
+  WorkLog: () => <p>The agent's log</p>,
+}));
 vi.mock("@/features/content-chat/ContentChat", () => ({ ContentConversation: () => null }));
 vi.mock("@/features/lesson-plan/components/PlanDocument", () => ({ PlanDocument: () => <p>The plan document</p> }));
 vi.mock("@/features/lesson-plan/components/PlanWriting", () => ({ PlanWriting: () => <p>The plan filling in</p> }));
@@ -54,13 +57,18 @@ const show = (chat: Partial<Chat>) =>
 const PLAN = {
   plan_id: "LP-1",
   version_id: "LPV-1",
-  session_plan: { steps: [{ step_id: "s1", title: "Starter", duration_minutes: 40 }], lesson_plan_objectives: [{ objective_text: "Round" }] },
+  session_plan: {
+    steps: [{ step_id: "s1", title: "Starter", duration_minutes: 40 }],
+    lesson_plan_objectives: [{ objective_text: "Round" }],
+  },
 };
 
 it("while writing: her words, the lesson understood, and how far the agent has come, its log folded", () => {
   show({});
   expect(screen.getByText("A lesson on rounding, about 40 minutes")).toBeTruthy();
-  expect(screen.getByText(/I'll plan/).textContent).toContain("Rounding to the nearest ten, Week 10 of your scheme of work.");
+  expect(screen.getByText(/I'll plan/).textContent).toContain(
+    "Rounding to the nearest ten, Week 10 of your scheme of work.",
+  );
   expect(screen.getByText("Writing the plan")).toBeTruthy();
   expect(screen.getByText("2 of 4 sections written")).toBeTruthy();
   expect(screen.queryByText("The agent's log")).toBeNull();

@@ -18,7 +18,7 @@ type SessionPlanMetadata = {
   topic?: string;
   track?: string;
   week?: number;
-}
+};
 
 /** The structured session plan content from the API. */
 export type SessionPlanData = {
@@ -47,7 +47,7 @@ export type SessionPlanData = {
   references?: null | string[];
   steps: LessonStepStructured[];
   theme?: null | string;
-}
+};
 
 /**
  * Renders a session plan as a document in NERDC format: its objectives, the rest of the plan's
@@ -61,7 +61,7 @@ export function SessionPlanView({
   sessionPlan: SessionPlanData;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const {steps} = sessionPlan;
+  const { steps } = sessionPlan;
 
   useTypesetMath(containerRef, sessionPlan);
 
@@ -74,8 +74,7 @@ export function SessionPlanView({
 
       <Stack as="section" gap={3} label="Steps">
         <h3 className="text-base font-semibold text-foreground">
-          Steps{" "}
-          <span className="font-normal text-muted-foreground/70">· {steps.length}</span>
+          Steps <span className="font-normal text-muted-foreground/70">· {steps.length}</span>
         </h3>
         {steps.map((step, index) => (
           <PlanStepCard key={step.step_id} index={index} step={step} />

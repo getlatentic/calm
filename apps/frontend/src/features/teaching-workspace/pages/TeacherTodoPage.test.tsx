@@ -42,7 +42,12 @@ it("teacher to-do states", () => {
   out.push(shot());
   state.lessons = { todo: [], lessons: [lesson(1, false)], isLoading: false, isError: false };
   out.push(shot());
-  state.lessons = { todo: [lesson(1, true), lesson(2, false)], lessons: [lesson(1, true), lesson(2, false), lesson(3, false)], isLoading: false, isError: false };
+  state.lessons = {
+    todo: [lesson(1, true), lesson(2, false)],
+    lessons: [lesson(1, true), lesson(2, false), lesson(3, false)],
+    isLoading: false,
+    isError: false,
+  };
   out.push(shot());
   expect(out).toMatchSnapshot();
 });

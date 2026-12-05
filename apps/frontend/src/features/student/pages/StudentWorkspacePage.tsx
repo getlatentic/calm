@@ -22,7 +22,15 @@ import { resolveToDoView, type ToDoView } from "../lib/toDoView";
 import { toDoCount, toDoTabLabel, workspaceHeading } from "../lib/workspaceCopy";
 
 /** The heading: a welcome until the learner has taken a test, then their lessons. */
-function Heading({ firstVisit, name, className }: { className: null | string; firstVisit: boolean; name: null | string; }) {
+function Heading({
+  firstVisit,
+  name,
+  className,
+}: {
+  className: null | string;
+  firstVisit: boolean;
+  name: null | string;
+}) {
   const { title, lede } = workspaceHeading(firstVisit, name, className);
   return <PageHeader lede={lede} title={title} />;
 }
@@ -69,7 +77,7 @@ function NowToDo({ view }: { view: Extract<ToDoView, { kind: "now" }> }) {
 }
 
 /** Now: one lesson to act on, the notes to read, and older open tests folded away. */
-function ToDo({ today, onSeeAll }: { onSeeAll: () => void; today: LearnerToday; }) {
+function ToDo({ today, onSeeAll }: { onSeeAll: () => void; today: LearnerToday }) {
   const view = resolveToDoView(today);
   switch (view.kind) {
     case "nothing":
@@ -81,8 +89,10 @@ function ToDo({ today, onSeeAll }: { onSeeAll: () => void; today: LearnerToday; 
   }
 }
 
-function ToDoTab({ loading, today, onSeeAll }: { loading: boolean; onSeeAll: () => void; today: LearnerToday; }) {
-  if (loading) return <ContentSkeleton label="Loading your lessons" />;
+function ToDoTab({ loading, today, onSeeAll }: { loading: boolean; onSeeAll: () => void; today: LearnerToday }) {
+  if (loading) {
+    return <ContentSkeleton label="Loading your lessons" />;
+  }
   return <ToDo today={today} onSeeAll={onSeeAll} />;
 }
 
@@ -94,14 +104,22 @@ const SUBJECT_TOGGLE = {
   className: "flex-wrap",
 } as const;
 
-function AllLessons({ subjects, loading }: { loading: boolean; subjects: ReturnType<typeof useStudentSyllabus>["subjects"]; }) {
+function AllLessons({
+  subjects,
+  loading,
+}: {
+  loading: boolean;
+  subjects: ReturnType<typeof useStudentSyllabus>["subjects"];
+}) {
   const [chosen, setChosen] = useState<null | string>(null);
   const subject = chosen ?? subjects.at(0)?.subject ?? null;
   const lessons = subjects.find((each) => each.subject === subject)?.lessons ?? [];
   const showSubjectPicker = subjects.length > 1;
   const selected = subject ? [subject] : [];
   const choose = (next: string[]) => {
-    if (next[0]) setChosen(next[0]);
+    if (next[0]) {
+      setChosen(next[0]);
+    }
   };
   return (
     <>
@@ -132,7 +150,7 @@ export default function StudentWorkspacePage() {
   const firstName = student?.full_name.trim().split(/\s+/)[0] ?? null;
   const className = student?.class_name ?? null;
   const showLoadError = lessonsQuery.isError;
-  const {isLoading} = lessonsQuery;
+  const { isLoading } = lessonsQuery;
   const showAll = () => setTab("all");
 
   return (

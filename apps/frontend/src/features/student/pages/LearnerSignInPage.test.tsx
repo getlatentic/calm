@@ -21,7 +21,7 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
 vi.mock("@/shared/brand/Wordmark", () => ({ Wordmark: () => null }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -64,8 +64,7 @@ it("changes the starting password only when the new one is typed the same twice"
   render(<ChangePasswordPage />, { wrapper });
   expect(screen.getByRole("heading", { name: "Hi Ada, choose your password" })).toBeTruthy();
   expect(screen.getByText(/Signed in as Ada Obi/)).toBeTruthy();
-  const type = (label: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
   type("Password on your card", "obi");
   type("New password", "sunflower7");

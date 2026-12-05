@@ -8,9 +8,17 @@ const withAll = (allLabel: string, values: string[], label = (value: string) => 
   ...values.map((value) => ({ value, label: label(value) })),
 ];
 
-export const FILTERS: { key: keyof LessonPreviewFilters; label: string; options: { label: string; value: string; }[] }[] = [
+export const FILTERS: {
+  key: keyof LessonPreviewFilters;
+  label: string;
+  options: { label: string; value: string }[];
+}[] = [
   { key: "grade", label: "Class", options: withAll("All classes", ["SS1"]) },
-  { key: "subject", label: "Subject", options: withAll("All subjects", ["Mathematics (General)", "Mathematics (Further)"]) },
+  {
+    key: "subject",
+    label: "Subject",
+    options: withAll("All subjects", ["Mathematics (General)", "Mathematics (Further)"]),
+  },
   { key: "term", label: "Term", options: withAll("All terms", ["First Term", "Second Term", "Third Term"]) },
   {
     key: "week",
@@ -27,7 +35,11 @@ export const FILTERS: { key: keyof LessonPreviewFilters; label: string; options:
 export const selectedValue = (filters: LessonPreviewFilters, key: keyof LessonPreviewFilters) => filters[key] || ALL;
 
 /** The filters after one select changes; choosing "all" clears that filter. */
-export const withFilter = (filters: LessonPreviewFilters, key: keyof LessonPreviewFilters, value: string): LessonPreviewFilters => ({
+export const withFilter = (
+  filters: LessonPreviewFilters,
+  key: keyof LessonPreviewFilters,
+  value: string,
+): LessonPreviewFilters => ({
   ...filters,
   [key]: value === ALL ? "" : value,
 });

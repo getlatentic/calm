@@ -2,18 +2,10 @@ import { useId } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 
-import type {
-  KnowledgeComponentOption,
-  ManualClassworkObjective,
-} from "../api/manualClasswork";
+import type { KnowledgeComponentOption, ManualClassworkObjective } from "../api/manualClasswork";
 import type { ClassworkItemDraft } from "../manualClassworkDraft";
 
-import {
-  DifficultyField,
-  KnowledgeComponentField,
-  ObjectiveField,
-  QuestionField,
-} from "./ClassworkItemFields";
+import { DifficultyField, KnowledgeComponentField, ObjectiveField, QuestionField } from "./ClassworkItemFields";
 import { ClassworkOptionsFieldset } from "./ClassworkOptionsFieldset";
 
 function ItemHeading({ index, onRemove }: { index: number; onRemove: () => void }) {
@@ -64,11 +56,7 @@ export function ManualClassworkItemCard({
         value={item.lessonObjectiveId}
         onChange={(lessonObjectiveId) => onChange({ ...item, lessonObjectiveId })}
       />
-      <QuestionField
-        id={`${id}-stem`}
-        value={item.stem}
-        onChange={(stem) => onChange({ ...item, stem })}
-      />
+      <QuestionField id={`${id}-stem`} value={item.stem} onChange={(stem) => onChange({ ...item, stem })} />
       <ClassworkOptionsFieldset item={item} onChange={onChange} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <KnowledgeComponentField

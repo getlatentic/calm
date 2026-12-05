@@ -15,13 +15,13 @@ function ObjectiveChoice({
   onChoose,
 }: {
   onChoose: (lessonObjectiveId: string, curriculumObjectiveId: string) => void;
-  options: { label: string; value: string; }[];
+  options: { label: string; value: string }[];
   row: ChoiceRowData;
 }) {
   const { id, label, value } = row;
   return (
     <ChoiceItem>
-      <Label className="block font-normal leading-normal text-foreground" htmlFor={`choice-${id}`}>
+      <Label className="block leading-normal font-normal text-foreground" htmlFor={`choice-${id}`}>
         {label}
       </Label>
       <OptionSelect
@@ -63,8 +63,7 @@ export function CurriculumChoices({
           Which curriculum objective does each objective serve?
         </h2>
         <MutedText>
-          This lesson has more than one curriculum objective, so the plan&apos;s
-          objectives need one each.
+          This lesson has more than one curriculum objective, so the plan&apos;s objectives need one each.
         </MutedText>
         <ChoiceList>
           {rows.map((row) => (

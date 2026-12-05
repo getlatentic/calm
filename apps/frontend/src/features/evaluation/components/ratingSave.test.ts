@@ -18,9 +18,7 @@ describe("commentSummary", () => {
 
   it("counts the fields with text, singular and plural", () => {
     expect(commentSummary({ strengths: "a" }, "Optional")).toBe("1 comment field added");
-    expect(commentSummary({ strengths: "a", recommendation: "b" }, "Optional")).toBe(
-      "2 comment fields added"
-    );
+    expect(commentSummary({ strengths: "a", recommendation: "b" }, "Optional")).toBe("2 comment fields added");
   });
 });
 
@@ -44,9 +42,7 @@ describe("saveFooter", () => {
 
   it("names the save button for what it does next", () => {
     expect(saveFooter(facts).saveLabel).toBe("Save rating");
-    expect(saveFooter({ ...facts, hasNextPacket: true }).saveLabel).toBe(
-      "Save & open next revision note"
-    );
+    expect(saveFooter({ ...facts, hasNextPacket: true }).saveLabel).toBe("Save & open next revision note");
   });
 
   it("explains what blocks saving before anything else", () => {

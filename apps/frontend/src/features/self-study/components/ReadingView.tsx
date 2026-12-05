@@ -15,13 +15,7 @@ import { ReadingLayout } from "./SessionPageParts";
  * track gaze, then the lesson opens one slide at a time with the panel above it. The chat waits in the corner, and
  * check-ins arrive there. In the guided tour, two tips point out the panel and the first check-in.
  */
-export function ReadingView({
-  session,
-  guided,
-}: {
-  guided: boolean;
-  session: StudySession;
-}) {
+export function ReadingView({ session, guided }: { guided: boolean; session: StudySession }) {
   const screen = useReadingView(session, guided);
   const { reading, actions, replay, viewRef, dataRef, panelRef, launcherRef } = screen;
   const { sessionData, helper, manifest } = reading;
@@ -36,9 +30,7 @@ export function ReadingView({
   return (
     <ReadingLayout viewRef={viewRef}>
       <ReadingNote screen={screen} session={session} />
-      {sessionData.open && (
-        <SessionDataPanel ref={dataRef} {...dataPanel} />
-      )}
+      {sessionData.open && <SessionDataPanel ref={dataRef} {...dataPanel} />}
       {reading.started && <ReadingChat screen={screen} />}
       <FocusChoiceDialog
         open={reading.choosing}

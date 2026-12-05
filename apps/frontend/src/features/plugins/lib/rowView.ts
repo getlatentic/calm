@@ -42,11 +42,15 @@ export function startsPluginGroup(previous: PluginRevision | undefined, plugin: 
 }
 
 export function pluginStatus(plugin: PluginRevision): { label: string; variant: "outline" | "success" } {
-  return plugin.status === "removed" ? { label: "Removed", variant: "outline" } : { label: "Installed", variant: "success" };
+  return plugin.status === "removed"
+    ? { label: "Removed", variant: "outline" }
+    : { label: "Installed", variant: "success" };
 }
 
 /** Why a plugin cannot be changed, if it cannot. */
 export function frozenReason(plugin: PluginRevision): null | string {
-  if (plugin.system) return SHIPS_WITH_APP;
+  if (plugin.system) {
+    return SHIPS_WITH_APP;
+  }
   return plugin.status === "removed" ? "A removed plugin is not changed." : null;
 }

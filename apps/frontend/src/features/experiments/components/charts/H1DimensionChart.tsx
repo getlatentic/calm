@@ -1,13 +1,4 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { CHART, formatTooltipValue, H1_DIMENSION_LABELS, labelFor, seriesColor } from "./chartTheme";
 
@@ -16,9 +7,7 @@ type DimensionMeans = Record<string, Record<string, null | number>>;
 /** H1 per-dimension means by condition (grouped bars) — shows which dimensions improve. */
 export function H1DimensionChart({ dimensions }: { dimensions: DimensionMeans }) {
   const dimensionIds = Object.keys(dimensions);
-  const codes = Array.from(
-    new Set(dimensionIds.flatMap((id) => Object.keys(dimensions[id])))
-  );
+  const codes = Array.from(new Set(dimensionIds.flatMap((id) => Object.keys(dimensions[id]))));
   const data = codes.map((code) => {
     const row: Record<string, number | string> = { code };
     dimensionIds.forEach((id) => {

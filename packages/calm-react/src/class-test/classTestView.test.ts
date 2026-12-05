@@ -17,7 +17,9 @@ describe("classTestView", () => {
   it("groups paged items by objective, keeping each item's position", () => {
     const view = classTestView([item("a", "o1"), item("b", "o2"), item("c", "o1")], true);
     expect(view.kind).toBe("paged");
-    if (view.kind !== "paged") return;
+    if (view.kind !== "paged") {
+      return;
+    }
     expect(view.groups.map((g) => [g.objectiveId, g.entries.map((e) => e.index)])).toEqual([
       ["o1", [0, 2]],
       ["o2", [1]],
@@ -41,7 +43,9 @@ describe("what a test item shows", () => {
   });
   it("titles an item with its number, and its objective when asked", () => {
     const first = item("a", "o1");
-    expect(itemTitle({ item: first, index: 0, objectives, showObjective: true })).toBe("Q1 · Objective 1: Add fractions");
+    expect(itemTitle({ item: first, index: 0, objectives, showObjective: true })).toBe(
+      "Q1 · Objective 1: Add fractions",
+    );
     expect(itemTitle({ item: first, index: 0, objectives, showObjective: false })).toBe("Q1");
     expect(itemTitle({ item: item("b", "gone"), index: 1, objectives, showObjective: true })).toBe("Q2");
   });

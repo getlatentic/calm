@@ -20,7 +20,9 @@ export function useMakePlan(lessonPeriodId: string) {
   const { lesson } = useLessonHome(lessonPeriodId);
   const draft = useFollowJob(DRAFT_KIND, `lesson:${lessonPeriodId}`, (job) => {
     const planId = job?.result?.plan_id;
-    if (job?.state === "succeeded" && typeof planId === "string") router.replace(planPath(planId));
+    if (job?.state === "succeeded" && typeof planId === "string") {
+      router.replace(planPath(planId));
+    }
   });
   const { lines, outline } = useDraftingProgress(lessonPeriodId, draft.running);
 

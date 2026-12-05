@@ -17,7 +17,7 @@ export function StoryNavigatorPage() {
   const experimentsQuery = useExperiments({});
   const experiments = useMemo(() => experimentsQuery.data ?? [], [experimentsQuery.data]);
   const groups = useMemo(() => groupBySchemeOfWork(experiments), [experiments]);
-  const {isLoading} = experimentsQuery;
+  const { isLoading } = experimentsQuery;
   const isEmpty = !isLoading && experiments.length === 0;
 
   return (
@@ -29,8 +29,8 @@ export function StoryNavigatorPage() {
         title="Browse by scheme of work"
       >
         <MutedText>
-          Pick a subject and lesson to walk its experiment story end to end — rendered artefacts,
-          with every generated step traceable to its raw LLM calls.
+          Pick a subject and lesson to walk its experiment story end to end — rendered artefacts, with every generated
+          step traceable to its raw LLM calls.
         </MutedText>
       </IntroHeader>
 

@@ -5,8 +5,12 @@ import type { SyntheticProgressEvent } from "./experiments";
 import { resolveRunStatus } from "./syntheticFlows";
 
 const none = { loop: null, ratings: null, teacher_review: null, students: null, generation: null };
-const event = (type: SyntheticProgressEvent["type"], extra: Partial<SyntheticProgressEvent> = {}) =>
-  ({ type, flow: "x", phase: "p", ...extra });
+const event = (type: SyntheticProgressEvent["type"], extra: Partial<SyntheticProgressEvent> = {}) => ({
+  type,
+  flow: "x",
+  phase: "p",
+  ...extra,
+});
 
 describe("resolveRunStatus", () => {
   it("has no run when no flow has an event", () => {

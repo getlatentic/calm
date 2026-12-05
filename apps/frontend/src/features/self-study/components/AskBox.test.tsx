@@ -4,7 +4,6 @@ import { expect, it, vi } from "vitest";
 
 import { AskBox } from "./AskBox";
 
-
 it("sends on Enter, then clears the box for the next message", async () => {
   const onSend = vi.fn();
   render(<AskBox placeholder="Ask" onSend={onSend} />);

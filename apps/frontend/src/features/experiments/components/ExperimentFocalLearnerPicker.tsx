@@ -28,9 +28,7 @@ function PickerHeader({ savedCount }: { savedCount: number }) {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <Eyebrow>Focal learners</Eyebrow>
-        <h3 className="mt-1 text-lg font-semibold text-foreground">
-          Save the learner shortlist for H2
-        </h3>
+        <h3 className="mt-1 text-lg font-semibold text-foreground">Save the learner shortlist for H2</h3>
       </div>
       <span className="text-sm text-muted-foreground">{savedCount} saved</span>
     </header>

@@ -21,7 +21,9 @@ function ExpertMeans({ ratings }: { ratings: ExperimentRatingsSummary }) {
 }
 
 function ExpertHeadline({ ratings }: { ratings: ExperimentRatingsSummary }) {
-  if (ratings.total_ratings > 0) return <ExpertMeans ratings={ratings} />;
+  if (ratings.total_ratings > 0) {
+    return <ExpertMeans ratings={ratings} />;
+  }
   return <Note>Not yet evaluated by expert raters.</Note>;
 }
 

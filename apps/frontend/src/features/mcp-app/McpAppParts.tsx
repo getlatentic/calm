@@ -10,11 +10,21 @@ export function LoadingView() {
   );
 }
 
-export function FallbackView({ marker, explained, children }: { children: ReactNode; explained: boolean; marker: "failed" | "none"; }) {
+export function FallbackView({
+  marker,
+  explained,
+  children,
+}: {
+  children: ReactNode;
+  explained: boolean;
+  marker: "failed" | "none";
+}) {
   return (
     <div data-mcp-view={marker}>
       {explained && (
-        <p className="mb-3 text-xs text-muted-foreground">The server&apos;s view could not be shown, so this is the app&apos;s own.</p>
+        <p className="mb-3 text-xs text-muted-foreground">
+          The server&apos;s view could not be shown, so this is the app&apos;s own.
+        </p>
       )}
       {children}
     </div>
@@ -33,7 +43,15 @@ export function FrameLoading() {
   );
 }
 
-export function ViewFrame({ frameRef, height, shown }: { frameRef: Ref<HTMLIFrameElement>; height: number; shown: boolean }) {
+export function ViewFrame({
+  frameRef,
+  height,
+  shown,
+}: {
+  frameRef: Ref<HTMLIFrameElement>;
+  height: number;
+  shown: boolean;
+}) {
   const marker = shown ? "ready" : "starting";
   return (
     <iframe

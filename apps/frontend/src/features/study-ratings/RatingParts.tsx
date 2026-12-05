@@ -6,12 +6,7 @@ import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
 import { judgementCell, raterColumns, raterSetView, type RatingCell, scoreCell } from "./ratingCells";
 import { cellOf, ratersOf } from "./ratingGrid";
 import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
-import {
-  ComparativeJudgement,
-  CriterionScore,
-  InstrumentCriterion,
-  RatingDocument,
-} from "./types";
+import { ComparativeJudgement, CriterionScore, InstrumentCriterion, RatingDocument } from "./types";
 
 /** Each rater's name as their rating documents give it, by rater id. */
 export function raterNames(documents: RatingDocument[]): Map<string, string> {
@@ -80,7 +75,9 @@ export function ObjectiveScores({
   names: Map<string, string>;
   scores: CriterionScore[];
 }) {
-  if (scores.length === 0) return <Notice>No scores.</Notice>;
+  if (scores.length === 0) {
+    return <Notice>No scores.</Notice>;
+  }
   return (
     <RaterGrid
       cell={(rater, criterionId) => <CellContent cell={scoreCell(cellOf(scores, rater, criterionId))} />}
@@ -101,7 +98,9 @@ export function ObjectiveJudgements({
   judgements: ComparativeJudgement[];
   names: Map<string, string>;
 }) {
-  if (judgements.length === 0) return <Notice>No comparison.</Notice>;
+  if (judgements.length === 0) {
+    return <Notice>No comparison.</Notice>;
+  }
   return (
     <RaterGrid
       cell={(rater, criterionId) => <CellContent cell={judgementCell(cellOf(judgements, rater, criterionId))} />}
@@ -128,7 +127,9 @@ function RaterSet({ document }: { document: RatingDocument }) {
 
 /** Who rated the note: each rater's set, when they finished it, and any closing comment. */
 export function RaterSets({ documents }: { documents: RatingDocument[] }) {
-  if (documents.length === 0) return <Notice>Not rated.</Notice>;
+  if (documents.length === 0) {
+    return <Notice>Not rated.</Notice>;
+  }
   return (
     <ul className="space-y-1 text-sm">
       {documents.map((document) => (

@@ -4,7 +4,7 @@ import { type SourceMode, usePlanSourceChoice } from "../hooks/usePlanSourceChoi
 import { PlanSourceFields } from "./PlanSourceFields";
 import { ModeButton, ModeGroup, PickerLayout } from "./SourcePickerParts";
 
-const MODES: { hint: string; label: string; mode: SourceMode; }[] = [
+const MODES: { hint: string; label: string; mode: SourceMode }[] = [
   {
     mode: "lesson",
     label: "Another lesson's plan",

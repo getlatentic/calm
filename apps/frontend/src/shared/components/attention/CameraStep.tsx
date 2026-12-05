@@ -14,21 +14,21 @@ const FAILURE_COPY = {
  * What the camera step of setup shows: a status line, and the action that moves it along. Nothing
  * here is shown until the learner has said they are an adult and chosen to use the camera.
  */
-export function CameraStep({ setup, onCalibrate }: { onCalibrate: () => void; setup: CameraSetup; }) {
+export function CameraStep({ setup, onCalibrate }: { onCalibrate: () => void; setup: CameraSetup }) {
   switch (setup.step) {
     case "calibrating":
     case "off":
       return null;
     case "failed":
       return (
-        <p className="text-sm text-danger-ink" role="alert">
+        <p className="text-danger-ink text-sm" role="alert">
           {FAILURE_COPY[setup.reason]}
         </p>
       );
     case "ready":
       return (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-success-ink" role="status">
+          <p className="text-success-ink text-sm" role="status">
             Camera on. Calibrate so gaze check-ins can work, which takes about a minute.
           </p>
           <Button onClick={onCalibrate}>Calibrate</Button>
@@ -36,8 +36,9 @@ export function CameraStep({ setup, onCalibrate }: { onCalibrate: () => void; se
       );
     case "starting":
       return (
-        <p className="text-sm text-ink-2" role="status">
-          Starting the camera. Your browser may ask you to allow it. The first start downloads the face model and can take a little while.
+        <p className="text-ink-2 text-sm" role="status">
+          Starting the camera. Your browser may ask you to allow it. The first start downloads the face model and can
+          take a little while.
         </p>
       );
     default:

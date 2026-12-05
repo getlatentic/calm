@@ -48,7 +48,9 @@ export function useCreateUserForm(onSuccess: () => void) {
     learnerChoices: learnerOptions(learners.data ?? []),
     selectedLearner: studentId || null,
     chooseLearner: (next: unknown) => {
-      if (typeof next === "string") setStudentId(next);
+      if (typeof next === "string") {
+        setStudentId(next);
+      }
     },
     isCreating: create.isPending,
     createError: create.isError ? createErrorMessage(create.error) : null,

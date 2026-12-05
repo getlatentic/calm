@@ -26,6 +26,8 @@ export function MaterialChatPage({ lessonPeriodId, type }: { lessonPeriodId: str
     arriving,
   };
 
-  if (chat.isLoading) return <PageSkeleton className="p-6" label="Opening the chat" />;
+  if (chat.isLoading) {
+    return <PageSkeleton className="p-6" label="Opening the chat" />;
+  }
   return <ChatLayout {...layout} />;
 }

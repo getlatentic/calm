@@ -16,7 +16,7 @@ function LoadingNotice({ label }: { label: string }) {
   );
 }
 
-type PackNoticeProps = { code: string; conditionCode: string; experimentId: string; notice: Notice; };
+type PackNoticeProps = { code: string; conditionCode: string; experimentId: string; notice: Notice };
 
 function PackNotice({ notice, code, conditionCode, experimentId }: PackNoticeProps) {
   switch (notice.kind) {
@@ -33,15 +33,9 @@ function PackNotice({ notice, code, conditionCode, experimentId }: PackNoticePro
     case "notGenerated":
       return (
         <PreviewNotice stacked>
-          <NoticeTitle>
-            {code} hasn&apos;t been generated yet
-          </NoticeTitle>
-          <MutedText>
-            No succeeded condition run for {code} in this experiment&apos;s executions.
-          </MutedText>
-          <TextLink href={`/research/experiments/${experimentId}/run`}>
-            Open Test tab to trigger a run →
-          </TextLink>
+          <NoticeTitle>{code} hasn&apos;t been generated yet</NoticeTitle>
+          <MutedText>No succeeded condition run for {code} in this experiment&apos;s executions.</MutedText>
+          <TextLink href={`/research/experiments/${experimentId}/run`}>Open Test tab to trigger a run →</TextLink>
         </PreviewNotice>
       );
     case "packFailed":
@@ -81,13 +75,8 @@ export function ConditionPackPreviewPage({
   const preview = usePackPreview(experimentId, conditionCode);
   const code = conditionCode.toUpperCase();
 
-  if (preview.kind === "ready") return <ReadyPackPreview code={code} preview={preview} />;
-  return (
-    <PackNotice
-      code={code}
-      conditionCode={conditionCode}
-      experimentId={experimentId}
-      notice={preview}
-    />
-  );
+  if (preview.kind === "ready") {
+    return <ReadyPackPreview code={code} preview={preview} />;
+  }
+  return <PackNotice code={code} conditionCode={conditionCode} experimentId={experimentId} notice={preview} />;
 }

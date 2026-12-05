@@ -12,7 +12,8 @@ import { NoteChoice, NoteChoices } from "./NoteChoices";
 
 const day = (iso: null | string): string => (iso ? iso.slice(0, 10) : "");
 
-const approvalHint = (note: ContentSummary): string => (note.review_status === "approved" ? "Approved" : "Not approved");
+const approvalHint = (note: ContentSummary): string =>
+  note.review_status === "approved" ? "Approved" : "Not approved";
 
 function Notes({
   notes,
@@ -23,8 +24,9 @@ function Notes({
   notes: ContentSummary[];
   onChoose: (id: string) => void;
 }) {
-  if (notes.length === 0)
-    {return <MutedText>That lesson has no lesson note yet.</MutedText>;}
+  if (notes.length === 0) {
+    return <MutedText>That lesson has no lesson note yet.</MutedText>;
+  }
   return (
     <NoteChoices chosen={chosen} legend="Its lesson note" onChoose={onChoose}>
       {notes.map((note) => (
@@ -54,11 +56,7 @@ function EvaluationNotes({
   switch (view.kind) {
     case "choices":
       return (
-        <NoteChoices
-          chosen={chosen}
-          legend="The evaluation's lesson"
-          onChoose={onChoose}
-        >
+        <NoteChoices chosen={chosen} legend="The evaluation's lesson" onChoose={onChoose}>
           {view.choices.map((choice) => (
             <NoteChoice
               key={choice.planVersionId}
@@ -73,10 +71,7 @@ function EvaluationNotes({
       return null;
     case "none":
       return (
-        <MutedText>
-          None of the evaluation&apos;s lessons has a lesson note that fits this
-          plan&apos;s steps.
-        </MutedText>
+        <MutedText>None of the evaluation&apos;s lessons has a lesson note that fits this plan&apos;s steps.</MutedText>
       );
     default:
       return assertNever(view);
@@ -84,7 +79,7 @@ function EvaluationNotes({
 }
 
 /** Where the note comes from, and the notes to choose among there. */
-export function NoteSources({ reuse, lessonPeriodId }: { lessonPeriodId: string; reuse: ReuseLessonNote; }) {
+export function NoteSources({ reuse, lessonPeriodId }: { lessonPeriodId: string; reuse: ReuseLessonNote }) {
   const { origin, hasSourceLesson, notes, chosen } = reuse;
   switch (origin) {
     case "evaluation":

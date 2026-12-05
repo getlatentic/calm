@@ -20,12 +20,20 @@ type Props = {
     strategy: null | StrategyInNote;
   };
   onSeeHow: () => void;
-}
+};
 
 function TimelineRow({ entry, onSeeHow }: { entry: TimelineEntry; onSeeHow: () => void }) {
   switch (entry.kind) {
     case "checkin":
-      return <CheckinOutcome number={entry.number} record={entry.record} underway={entry.underway} where={entry.where} onSeeHow={onSeeHow} />;
+      return (
+        <CheckinOutcome
+          number={entry.number}
+          record={entry.record}
+          underway={entry.underway}
+          where={entry.where}
+          onSeeHow={onSeeHow}
+        />
+      );
     case "question":
       return <NoteExchange exchange={entry.exchange} />;
     default:

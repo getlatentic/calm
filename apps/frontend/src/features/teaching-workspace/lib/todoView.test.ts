@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { resolveTodoView, type TodoInput } from "./todoView";
 
-const lesson = { lesson_period_id: "p1", lesson_title: "Fractions", under_research_study: true, week_number: 2, period_number: 3 };
+const lesson = {
+  lesson_period_id: "p1",
+  lesson_title: "Fractions",
+  under_research_study: true,
+  week_number: 2,
+  period_number: 3,
+};
 
 const base: TodoInput = {
   workspace: { name: "JSS1 Maths", subject_name: "Maths" },

@@ -352,7 +352,7 @@ export type MyQueue = {
 /** What a rater is asked to do, in plain words: never a hypothesis or condition. */
 export type WorkKind = "learner_comparison" | "revision_note" | "source_check";
 
-export type WorkItem = { done: boolean; item_id: string; kind: WorkKind; label: string; };
+export type WorkItem = { done: boolean; item_id: string; kind: WorkKind; label: string };
 
 /** One page of a rater's work, how much is still to rate, and the next item to open. */
-export type WorkQueuePage = Page<WorkItem> & { next_item: null | WorkItem; to_rate: number; };
+export type WorkQueuePage = Page<WorkItem> & { next_item: null | WorkItem; to_rate: number };

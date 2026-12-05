@@ -11,9 +11,9 @@ export type HomeRow = {
   /** The one thing to do now. */
   action?: { href: string; label: string; primary?: boolean };
   /** A second way to do what the row's button does, as a quiet link: reuse what exists. */
-  alternative?: { href: string; label: string; };
+  alternative?: { href: string; label: string };
   /** A material to make: the row carries the button that makes it. */
-  create?: { label?: string; type: string; };
+  create?: { label?: string; type: string };
   detail?: string;
   /** Opens the thing itself; shown as a chevron when the row has no button. */
   href?: string;
@@ -81,7 +81,9 @@ function materialRow(
 ): HomeRow {
   const base = { key: info.type, title: info.label };
   if (!item) {
-    if (!approvedVersionId) return { ...base, status: "locked", detail: "Opens after the plan is approved" };
+    if (!approvedVersionId) {
+      return { ...base, status: "locked", detail: "Opens after the plan is approved" };
+    }
     const reuse =
       info.type === "lesson-note" && lessonPeriodId
         ? { alternative: { label: "Use an existing note", href: `${LESSONS_PATH}/${lessonPeriodId}/reuse-note` } }
@@ -159,7 +161,7 @@ export const waitingOn = (rows: HomeRow[]): HomeRow[] => rows.filter((row) => ro
 function evidenceRow(
   lessonPeriodId: string,
   testSent: boolean,
-  study: { importedLearners: number; planApproved: boolean; },
+  study: { importedLearners: number; planApproved: boolean },
 ): HomeRow {
   const key = "evidence";
   const title = "Class evidence";
@@ -171,7 +173,9 @@ function evidenceRow(
       : `Imported from the evaluation · ${imported}`;
     return { key, title, status: "complete", detail, href };
   }
-  if (testSent) return { key, title, status: "inProgress", detail: "How the class answered", href };
+  if (testSent) {
+    return { key, title, status: "inProgress", detail: "How the class answered", href };
+  }
   if (study.planApproved) {
     return {
       key,
@@ -187,7 +191,7 @@ function evidenceRow(
 /** The learners' own notes: waiting for the teacher, done, ready to make from imported marks, or not yet open. */
 function personalisedRow(
   lessonPeriodId: string,
-  notes: { awaiting: number; made: number; },
+  notes: { awaiting: number; made: number },
   importedLearners: number,
 ): HomeRow {
   const base = { key: "notes", title: "Personalised notes" } as const;
@@ -220,8 +224,8 @@ function personalisedRow(
 export function learnerRows(
   content: ContentSummary[],
   lessonPeriodId: string,
-  notes: { awaiting: number; made: number; },
-  study: { importedLearners: number; planApproved: boolean; } = { planApproved: false, importedLearners: 0 },
+  notes: { awaiting: number; made: number },
+  study: { importedLearners: number; planApproved: boolean } = { planApproved: false, importedLearners: 0 },
 ): HomeRow[] {
   const testSent = currentContent(content, CLASS_TEST)?.review_status === "approved";
   const evidence = evidenceRow(lessonPeriodId, testSent, study);

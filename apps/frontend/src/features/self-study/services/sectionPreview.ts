@@ -32,9 +32,15 @@ function plainText(markdown: string): string {
  */
 export function sectionPreview(section: ReviewNoteSection): null | string {
   const explanation = section.blocks.find((block) => block.type === "explanation");
-  if (explanation?.type !== "explanation") return null;
+  if (explanation?.type !== "explanation") {
+    return null;
+  }
   const sentences = sentencesOf(plainText(explanation.content));
-  const first = sentences.map((sentence) => sentence.trim()).find((sentence) => !sentence.includes("$") && sentence.length > 12);
-  if (first === undefined) return null;
+  const first = sentences
+    .map((sentence) => sentence.trim())
+    .find((sentence) => !sentence.includes("$") && sentence.length > 12);
+  if (first === undefined) {
+    return null;
+  }
   return first.length > MAX_CHARS ? `${first.slice(0, MAX_CHARS - 1).trimEnd()}…` : first;
 }

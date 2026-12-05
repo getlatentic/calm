@@ -12,9 +12,9 @@ import type { GazeSlot } from "./trail";
 import type { Consent } from "./trigger";
 
 export type Overlay =
-  | { actionId: null | string; body: string; kind: "noticing"; label: string; selectedEventId: string; }
-  | { afterMs: number; kind: "break"; }
-  | { cause: "awareness" | "self_caught"; kind: "support"; options: SupportOption[]; }
+  | { actionId: null | string; body: string; kind: "noticing"; label: string; selectedEventId: string }
+  | { afterMs: number; kind: "break" }
+  | { cause: "awareness" | "self_caught"; kind: "support"; options: SupportOption[] }
   | { kind: "awareness"; refersToEventId: string }
   | { kind: "checkin"; shownAtMs: number }
   | { kind: "probe"; origin: ProbeOrigin }
@@ -25,22 +25,22 @@ export type SensorKind = "camera" | "none" | "replay";
 
 export type SessionState = {
   /** The latest gaze window, rounded to 5%, for the optional readout. Null before one exists. */
-  gaze: null | { outsideProportion: number; quality: GazeQuality; validProportion: number; };
+  gaze: null | { outsideProportion: number; quality: GazeQuality; validProportion: number };
   overlay: null | Overlay;
   phase: "active" | "idle" | "review" | "setup";
   probesShown: number;
   sectionId: string;
-  sensor: { calibration: GazeQuality; consent: Consent; kind: SensorKind; };
+  sensor: { calibration: GazeQuality; consent: Consent; kind: SensorKind };
   /** What this learner's history supports changing, shown at the end of the session. */
   suggestions: Suggestion[];
   /** The last half-minute of gaze, oldest first, for the readout. Null before the lesson starts. */
   trail: GazeSlot[] | null;
-}
+};
 
 /** What the page layer must do on the session's behalf. */
 export type Intent =
-  | { actionId: null | string; sectionId: null | string; type: "open_practice"; }
-  | { actionId: null | string; sectionId: string; type: "navigate"; };
+  | { actionId: null | string; sectionId: null | string; type: "open_practice" }
+  | { actionId: null | string; sectionId: string; type: "navigate" };
 
 export type SessionDeps = {
   /** Builds the decider that proposes check-ins. Defaults to the fixed rule. */
@@ -55,7 +55,7 @@ export type SessionDeps = {
   sessionId: string;
   store: EventStore;
   trigger?: TriggerConfig;
-}
+};
 
 export type PageContext = {
   answerEntryActive: boolean;
@@ -64,7 +64,7 @@ export type PageContext = {
   neutralRects: Rect[];
   sectionVisible: boolean;
   tabVisible: boolean;
-}
+};
 
 export type SessionSummary = {
   actionsChosen: string[];
@@ -75,4 +75,4 @@ export type SessionSummary = {
   randomProbes: number;
   reflection: null | string;
   selfCaught: number;
-}
+};

@@ -17,7 +17,6 @@ vi.mock("../hooks/useLessonHome", () => ({
   useLessonHome: () => ({ rows: state.rows }),
 }));
 
-
 it("lists the plan's conversation and each made material's, and leaves out what is not made", () => {
   state.rows = {
     plan: row("plan", "Lesson plan", {
@@ -48,11 +47,7 @@ it("lists the plan's conversation and each made material's, and leaves out what 
     </MemoryRouter>,
   );
 
-  expect(
-    screen
-      .getAllByRole("link")
-      .map((link) => [link.textContent, link.getAttribute("href")]),
-  ).toEqual([
+  expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
     ["Lesson planOpen chat", "/app/lesson-plan/LP-1"],
     ["Lesson noteOpen chat", "/app/content/C-1"],
     ["Revision noteOpen chat", "/app/content/C-3"],

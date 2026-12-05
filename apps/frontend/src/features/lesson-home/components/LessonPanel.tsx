@@ -14,30 +14,20 @@ const needsItem = (row: HomeRow): NeedsItem => ({
   title: row.title,
   detail: row.detail,
   actions: row.action ? (
-    <Link
-      className={buttonVariants({ variant: "secondary", size: "sm" })}
-      href={row.action.href}
-    >
+    <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href={row.action.href}>
       {row.action.label}
     </Link>
   ) : undefined,
 });
 
-function AgentColumn({
-  lessonPeriodId,
-  planVersionId,
-}: {
-  lessonPeriodId: string;
-  planVersionId: null | string;
-}) {
+function AgentColumn({ lessonPeriodId, planVersionId }: { lessonPeriodId: string; planVersionId: null | string }) {
   return (
     <div className="flex flex-col gap-4">
       <CreationsInProgress planVersionId={planVersionId} />
       <LessonChatEntry lessonId={lessonPeriodId} />
       <LessonConversations lessonPeriodId={lessonPeriodId} />
       <MutedText className="text-muted-foreground/70" size="xs">
-        Chat about the whole lesson, or open a material to talk to its own
-        chat.
+        Chat about the whole lesson, or open a material to talk to its own chat.
       </MutedText>
     </div>
   );
@@ -55,12 +45,7 @@ export function LessonPanel({
 }) {
   return (
     <RightPanel
-      agent={
-        <AgentColumn
-          lessonPeriodId={lessonPeriodId}
-          planVersionId={planVersionId}
-        />
-      }
+      agent={<AgentColumn lessonPeriodId={lessonPeriodId} planVersionId={planVersionId} />}
       needs={waiting.map(needsItem)}
     />
   );

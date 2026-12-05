@@ -15,9 +15,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
 export function SummaryBar({ children }: { children: ReactNode }) {
   return (
     <section className="shrink-0 rounded-none border border-border bg-muted/90 px-4 py-3">
-      <div className="flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:items-start">
-        {children}
-      </div>
+      <div className="flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:items-start">{children}</div>
     </section>
   );
 }
@@ -36,16 +34,11 @@ export function ObjectivesInView({ objectives }: { objectives: EvaluationObjecti
     <div className="min-w-0 flex-1 space-y-2">
       <div className="flex items-center justify-between gap-3">
         <Eyebrow>Objectives in view</Eyebrow>
-        <p className="text-xs font-medium text-primary">
-          {objectiveCount(objectives.length)}
-        </p>
+        <p className="text-xs font-medium text-primary">{objectiveCount(objectives.length)}</p>
       </div>
       <ol className="flex flex-col gap-2 text-sm text-muted-foreground">
         {objectives.map((objective, index) => (
-          <li
-            key={objective.lesson_objective_id}
-            className="border-l-2 border-primary/55 pl-3 leading-6"
-          >
+          <li key={objective.lesson_objective_id} className="border-l-2 border-primary/55 pl-3 leading-6">
             <span className="mr-2 font-semibold text-foreground">{objectiveNumber(index)}.</span>
             {objectiveLine(objective)}
           </li>
@@ -56,16 +49,12 @@ export function ObjectivesInView({ objectives }: { objectives: EvaluationObjecti
 }
 
 export function SummaryActions({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 min-[1200px]:ml-auto min-[1200px]:mt-1">
-      {children}
-    </div>
-  );
+  return <div className="flex flex-wrap items-center gap-2 min-[1200px]:mt-1 min-[1200px]:ml-auto">{children}</div>;
 }
 
 export function ReviewArea({ children }: { children: ReactNode }) {
   return (
-    <section className="rounded-none border border-border bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+    <section className="rounded-none border border-border bg-white p-3 min-[1200px]:min-h-0 min-[1200px]:flex-1 min-[1200px]:overflow-hidden">
       <div className="flex flex-col gap-3 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
         {children}
       </div>

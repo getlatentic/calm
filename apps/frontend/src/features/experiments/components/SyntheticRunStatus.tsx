@@ -25,12 +25,10 @@ function NoRunYet() {
 }
 
 function StatusPanel({ children }: { children: ReactNode }) {
-  return (
-    <div className="space-y-2 rounded-xl border border-border bg-muted/50 px-3 py-3">{children}</div>
-  );
+  return <div className="space-y-2 rounded-xl border border-border bg-muted/50 px-3 py-3">{children}</div>;
 }
 
-function FeaturedFlow({ flow, dotColor }: { dotColor: string; flow: FlowSummary; }) {
+function FeaturedFlow({ flow, dotColor }: { dotColor: string; flow: FlowSummary }) {
   return (
     <div className="flex items-center gap-2">
       <span className={`h-2.5 w-2.5 rounded-none ${dotColor}`} />
@@ -44,10 +42,7 @@ function OtherFlows({ flows }: { flows: FlowSummary[] }) {
   return (
     <ul className="flex gap-1">
       {flows.map((flow) => (
-        <li
-          key={flow.key}
-          className="rounded-none bg-border/60 px-2 py-0.5 text-[10px] text-muted-foreground"
-        >
+        <li key={flow.key} className="rounded-none bg-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">
           {flow.label}: {flow.status}
         </li>
       ))}
@@ -59,13 +54,10 @@ function FlowHeader({ children }: { children: ReactNode }) {
   return <header className="flex items-center justify-between">{children}</header>;
 }
 
-function ProgressBar({ percent, color }: { color: string; percent: number; }) {
+function ProgressBar({ percent, color }: { color: string; percent: number }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-none bg-border">
-      <div
-        className={`h-full rounded-none transition-all ${color}`}
-        style={{ width: `${percent}%` }}
-      />
+      <div className={`h-full rounded-none transition-all ${color}`} style={{ width: `${percent}%` }} />
     </div>
   );
 }
@@ -76,12 +68,8 @@ const MESSAGE_COLOR: Record<FlowTone, string> = {
   active: "text-muted-foreground",
 };
 
-function FlowMessage({ tone, children }: { children: ReactNode; tone: FlowTone; }) {
-  return (
-    <p className={`text-[11px] ${MESSAGE_COLOR[tone]}`}>
-      {children}
-    </p>
-  );
+function FlowMessage({ tone, children }: { children: ReactNode; tone: FlowTone }) {
+  return <p className={`text-[11px] ${MESSAGE_COLOR[tone]}`}>{children}</p>;
 }
 
 /**

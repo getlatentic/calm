@@ -30,19 +30,27 @@ export type RunStatusView =
 
 function percentOf(event: SyntheticProgressEvent): number {
   const total = event.total ?? 0;
-  if (total > 0) return Math.min(100, Math.round(((event.done ?? 0) / total) * 100));
+  if (total > 0) {
+    return Math.min(100, Math.round(((event.done ?? 0) / total) * 100));
+  }
   return event.type === "done" ? 100 : 8;
 }
 
 function statusWord(event: SyntheticProgressEvent): string {
-  if (event.type === "error") return "failed";
-  if (event.type === "done") return "done";
+  if (event.type === "error") {
+    return "failed";
+  }
+  if (event.type === "done") {
+    return "done";
+  }
   const total = event.total ?? 0;
   return total > 0 ? `${event.done ?? 0}/${total}` : "running…";
 }
 
 function toneOf(event: SyntheticProgressEvent): FlowTone {
-  if (event.type === "error") return "error";
+  if (event.type === "error") {
+    return "error";
+  }
   return event.type === "done" ? "done" : "active";
 }
 
@@ -58,7 +66,9 @@ export function resolveRunStatus(progress: FlowEvents): RunStatusView {
     const event = progress[key];
     return event ? [{ key, event }] : [];
   });
-  if (present.length === 0) return { kind: "noRun" };
+  if (present.length === 0) {
+    return { kind: "noRun" };
+  }
 
   const running = present.find(({ event }) => event.type === "progress" || event.type === "start");
   const featured = running ?? present[present.length - 1];

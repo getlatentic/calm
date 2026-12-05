@@ -9,7 +9,12 @@ const experiment = (over: Record<string, unknown>) => over as unknown as Experim
 describe("experimentShellModel", () => {
   it("falls back to a placeholder title and an empty scope while loading", () => {
     const model = experimentShellModel(undefined, "e1", "/research/experiments/e1");
-    expect(model).toMatchObject({ lessonTitle: "Lesson plan unset", workspaceLabel: "", rehearsed: false, base: "/research/experiments/e1" });
+    expect(model).toMatchObject({
+      lessonTitle: "Lesson plan unset",
+      workspaceLabel: "",
+      rehearsed: false,
+      base: "/research/experiments/e1",
+    });
   });
   it("joins grade and subject, and marks synthetic or mixed runs as rehearsed", () => {
     const model = experimentShellModel(

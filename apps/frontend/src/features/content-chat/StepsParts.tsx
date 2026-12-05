@@ -42,10 +42,10 @@ export function Chevron({ open }: { open: boolean }) {
 }
 
 /** One step on the timeline: its mark sits on the line that joins the steps. */
-export function Row({ state, children }: { children: ReactNode; state: StepState; }) {
+export function Row({ state, children }: { children: ReactNode; state: StepState }) {
   return (
-    <li className="relative pl-7 before:absolute before:left-[7px] before:top-0 before:bottom-0 before:w-px before:bg-input">
-      <span className="absolute left-0 top-[7px]">
+    <li className="relative pl-7 before:absolute before:top-0 before:bottom-0 before:left-[7px] before:w-px before:bg-input">
+      <span className="absolute top-[7px] left-0">
         <Mark state={state} />
       </span>
       {children}
@@ -53,24 +53,28 @@ export function Row({ state, children }: { children: ReactNode; state: StepState
   );
 }
 
-export function Part({ label, children }: { children: ReactNode; label: string; }) {
+export function Part({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div>
-      <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">{label}</p>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{children}</p>
+      <p className="mb-0.5 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">{label}</p>
+      <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{children}</p>
     </div>
   );
 }
 
-export function StepText({ tone, children }: { children: ReactNode; tone: string; }) {
+export function StepText({ tone, children }: { children: ReactNode; tone: string }) {
   return <div className={`px-2 py-1.5 ${tone}`}>{children}</div>;
 }
 
 export function StepDetails({ children }: { children: ReactNode }) {
-  return <div className="mx-2 mb-2 space-y-3 border-l-2 border-input bg-muted px-3 py-2 text-[13px] leading-relaxed">{children}</div>;
+  return (
+    <div className="mx-2 mb-2 space-y-3 border-l-2 border-input bg-muted px-3 py-2 text-[13px] leading-relaxed">
+      {children}
+    </div>
+  );
 }
 
-export function StepDetail({ tone, children }: { children: ReactNode; tone: string; }) {
+export function StepDetail({ tone, children }: { children: ReactNode; tone: string }) {
   return <div className={tone}>{children}</div>;
 }
 

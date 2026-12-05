@@ -5,7 +5,6 @@ import { expect, it } from "vitest";
 
 import { LegacyLessonPlanRedirect, NavigateWithSearch } from "./redirects";
 
-
 function Where() {
   const { pathname, search } = useLocation();
   return <p>{`${pathname}${search}`}</p>;
@@ -15,10 +14,7 @@ function visit(entry: string) {
   render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
-        <Route
-          element={<NavigateWithSearch to="/app/lesson-plan" />}
-          path="/lesson-plan"
-        />
+        <Route element={<NavigateWithSearch to="/app/lesson-plan" />} path="/lesson-plan" />
         <Route element={<LegacyLessonPlanRedirect />} path="/lesson-plan/:planId" />
         <Route element={<Where />} path="*" />
       </Routes>

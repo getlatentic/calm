@@ -9,11 +9,17 @@ import { StudyFigures } from "../components/StudyFigures";
 import { PageBackground } from "../components/StudyParts";
 
 function Intro({ children }: { children: ReactNode }) {
-  return <header className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-[clamp(40px,6vw,80px)] sm:px-6">{children}</header>;
+  return (
+    <header className="mx-auto w-full max-w-[1200px] px-4 pt-[clamp(40px,6vw,80px)] pb-12 sm:px-6">{children}</header>
+  );
 }
 
 function StudyTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-[clamp(34px,5vw,52px)] font-semibold leading-tight tracking-[-0.03em] text-foreground">{children}</h1>;
+  return (
+    <h1 className="text-[clamp(34px,5vw,52px)] leading-tight font-semibold tracking-[-0.03em] text-foreground">
+      {children}
+    </h1>
+  );
 }
 
 function StudyLede({ children }: { children: ReactNode }) {

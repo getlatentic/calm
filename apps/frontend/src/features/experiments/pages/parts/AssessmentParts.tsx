@@ -4,10 +4,7 @@ import { ClassTestText } from "@calm/react";
 
 import { numbered } from "@/shared/lib/numbered";
 
-import type {
-  DiagnosticObjectiveQuestions,
-  DiagnosticQuestions,
-} from "../../lib/experiments";
+import type { DiagnosticObjectiveQuestions, DiagnosticQuestions } from "../../lib/experiments";
 
 import { Panel } from "./Panel";
 import { Eyebrow, MutedText } from "./Text";
@@ -19,7 +16,9 @@ export function AssessmentLayout({ children }: { children: ReactNode }) {
 
 /** The subject, topic and subtopic the assessment is for, or null when none is known. */
 export function assessmentPlace(diagnostic: DiagnosticQuestions): null | string {
-  if (!diagnostic.subject && !diagnostic.topic) return null;
+  if (!diagnostic.subject && !diagnostic.topic) {
+    return null;
+  }
   return [diagnostic.subject, diagnostic.topic, diagnostic.subtopic].filter(Boolean).join(" · ");
 }
 
@@ -32,9 +31,8 @@ export function AssessmentHeader({ place }: { place: null | string }) {
           Exit assessment · read only
         </Eyebrow>
         <MutedText>
-          The MCQ items students take after the lesson. View only — answers are intentionally
-          not shown (no answer key in this payload); the per-student responses live in the
-          workflow row above.
+          The MCQ items students take after the lesson. View only — answers are intentionally not shown (no answer key
+          in this payload); the per-student responses live in the workflow row above.
         </MutedText>
       </div>
       {place && <p className="text-xs text-muted-foreground">{place}</p>}
@@ -42,13 +40,7 @@ export function AssessmentHeader({ place }: { place: null | string }) {
   );
 }
 
-function QuestionRow({
-  item,
-  number,
-}: {
-  item: DiagnosticObjectiveQuestions["items"][number];
-  number: number;
-}) {
+function QuestionRow({ item, number }: { item: DiagnosticObjectiveQuestions["items"][number]; number: number }) {
   return (
     <li className="border-l-2 border-border pl-3">
       <div className="flex items-baseline gap-2 text-sm text-foreground">
@@ -69,23 +61,13 @@ function QuestionRow({
 }
 
 /** One lesson objective and the questions that test it. */
-function ObjectiveCard({
-  objective,
-  number,
-}: {
-  number: number;
-  objective: DiagnosticObjectiveQuestions;
-}) {
+function ObjectiveCard({ objective, number }: { number: number; objective: DiagnosticObjectiveQuestions }) {
   const objectiveText = objective.objective_text ?? objective.lesson_objective_id;
   return (
     <Panel className="space-y-3">
       <header className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Objective {number}
-        </p>
-        <p className="text-sm font-semibold text-foreground">
-          {objectiveText}
-        </p>
+        <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">Objective {number}</p>
+        <p className="text-sm font-semibold text-foreground">{objectiveText}</p>
       </header>
       <ol className="space-y-3">
         {numbered(objective.items).map(({ item, number: questionNumber }) => (

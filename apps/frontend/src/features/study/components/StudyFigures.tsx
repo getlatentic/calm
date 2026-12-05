@@ -15,7 +15,7 @@ function FigureList({ children }: { children: ReactNode }) {
 
 function FigureCard({ children }: { children: ReactNode }) {
   return (
-    <Card className="[--card-spacing:--spacing(5)] shadow-(--shadow)">
+    <Card className="shadow-(--shadow) [--card-spacing:--spacing(5)]">
       <CardContent className="flex flex-col-reverse">{children}</CardContent>
     </Card>
   );
@@ -26,7 +26,11 @@ function FigureLabel({ children }: { children: ReactNode }) {
 }
 
 function FigureValue({ children }: { children: ReactNode }) {
-  return <dd className="font-serif text-[40px] font-semibold leading-none tracking-[-0.015em] text-foreground">{children}</dd>;
+  return (
+    <dd className="font-serif text-[40px] leading-none font-semibold tracking-[-0.015em] text-foreground">
+      {children}
+    </dd>
+  );
 }
 
 export function StudyFigures() {

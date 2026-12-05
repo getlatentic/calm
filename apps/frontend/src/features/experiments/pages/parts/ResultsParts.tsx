@@ -5,8 +5,8 @@ import { MutedText } from "./Text";
 export function NothingYet() {
   return (
     <p className="mt-4 rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
-      Nothing to show yet. Start a run on the <span className="font-semibold">Run</span> tab —
-      generation summary, expert ratings, and statistics appear here once it has run.
+      Nothing to show yet. Start a run on the <span className="font-semibold">Run</span> tab — generation summary,
+      expert ratings, and statistics appear here once it has run.
     </p>
   );
 }
@@ -21,9 +21,7 @@ export function NotYetEvaluated({ concluded }: { concluded: boolean }) {
   return (
     <Panel className="text-center">
       <p className="text-sm font-medium text-foreground">Not yet evaluated</p>
-      <MutedText className="mt-1">
-        {explanation}
-      </MutedText>
+      <MutedText className="mt-1">{explanation}</MutedText>
     </Panel>
   );
 }

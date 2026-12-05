@@ -1,9 +1,5 @@
 import { Badge } from "@/shared/components/ui/badge";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Input } from "@/shared/components/ui/input";
 import { Row, Stack } from "@/shared/components/ui/Layout";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -15,7 +11,7 @@ import { FieldLabel } from "./ManualFields";
 import { StepBox, WhoDoes } from "./StepParts";
 
 /** A step being edited, with its number for the teacher and whether it was edited. */
-export type StepFields = { isEdited: boolean; number: number; step: Step; };
+export type StepFields = { isEdited: boolean; number: number; step: Step };
 
 /** One party's activities as fields; nothing when that party does none. */
 function ActivityColumn({
@@ -27,7 +23,9 @@ function ActivityColumn({
   rows: ActivityRow[];
   title: string;
 }) {
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    return null;
+  }
   return (
     <Stack gap={2}>
       <FieldLabel>{title}</FieldLabel>
@@ -47,7 +45,7 @@ function ActivityColumn({
 const MINUTES_FIELD = { type: "number", min: 1, className: "w-20 shrink-0" } as const;
 
 /** The step's number, title and minutes, and a mark when the teacher has edited it. */
-function StepHeading({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields; }) {
+function StepHeading({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields }) {
   const { step, number, isEdited } = row;
   const minutesValue = step.estimated_minutes ?? "";
   return (
@@ -74,7 +72,7 @@ function StepHeading({ row, onChange }: { onChange: (change: Partial<Step>) => v
 /** A step the server sent may carry its material in blocks and have no content text. */
 const contentOf = (step: { content?: string }): string => step.content ?? "";
 
-function StepContent({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields; }) {
+function StepContent({ row, onChange }: { onChange: (change: Partial<Step>) => void; row: StepFields }) {
   const contentValue = contentOf(row.step);
   return (
     <Collapsible>

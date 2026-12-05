@@ -25,15 +25,17 @@ export function NewResearchSchoolPage() {
     <NarrowPage>
       <PageHeader lede="Name the school. Add classes and learners after." title="New school" />
 
-      <Card><CardContent className="space-y-4">
-        <SchoolDetailsForm
-          initialValues={initialValues}
-          isLoading={createSchool.isPending}
-          submitLabel="Create school"
-          onSubmit={createAndOpenDirectory}
-        />
-        <BackLink href="/admin/schools">Back to schools</BackLink>
-      </CardContent></Card>
+      <Card>
+        <CardContent className="space-y-4">
+          <SchoolDetailsForm
+            initialValues={initialValues}
+            isLoading={createSchool.isPending}
+            submitLabel="Create school"
+            onSubmit={createAndOpenDirectory}
+          />
+          <BackLink href="/admin/schools">Back to schools</BackLink>
+        </CardContent>
+      </Card>
     </NarrowPage>
   );
 }

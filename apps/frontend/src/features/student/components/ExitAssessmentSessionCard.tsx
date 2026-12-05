@@ -2,10 +2,7 @@ import type { UseFormReturn } from "react-hook-form";
 
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
-import {
-  type SurveyScaleOption,
-  SurveyScaleSelect,
-} from "@/features/student/components/SurveyScaleSelect";
+import { type SurveyScaleOption, SurveyScaleSelect } from "@/features/student/components/SurveyScaleSelect";
 
 import { Panel, SurveyHeading, SurveyStack } from "./ExitAssessmentParts";
 
@@ -30,11 +27,7 @@ const AFFECT_OPTIONS: readonly SurveyScaleOption[] = [
  * subtopic session (the per-objective confidence/difficulty questions live on
  * each objective card). Learner-model spec: Interest(s,σ), Affect(s,σ) ∈ {1..5}.
  */
-export function ExitAssessmentSessionCard({
-  form,
-}: {
-  form: UseFormReturn<AssessmentFormValues>;
-}) {
+export function ExitAssessmentSessionCard({ form }: { form: UseFormReturn<AssessmentFormValues> }) {
   return (
     <Panel as="article">
       <SurveyHeading>About today&apos;s lesson</SurveyHeading>

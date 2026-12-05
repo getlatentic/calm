@@ -13,7 +13,7 @@ export type TabItem = {
 };
 
 /** A page's tabs as links: shadcn's Tabs, each tab opening its own page. */
-export function TabBar({ tabs, label }: { label: string; tabs: TabItem[]; }) {
+export function TabBar({ tabs, label }: { label: string; tabs: TabItem[] }) {
   const active = tabs.find((tab) => tab.active)?.href ?? null;
   const items = tabs.map((tab) => ({
     ...tab,

@@ -25,8 +25,7 @@ const SCALE_DIMENSIONS: Dimension[] = [
 ];
 
 const toScale = (nextValue: number | string) => nextValue as H2ScaleValue;
-const toScaleOrNa = (nextValue: number | string) =>
-  nextValue === "na" ? "na" : (Number(nextValue) as H2ScaleValue);
+const toScaleOrNa = (nextValue: number | string) => (nextValue === "na" ? "na" : (Number(nextValue) as H2ScaleValue));
 
 function DimensionField({
   control,

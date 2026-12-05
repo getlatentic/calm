@@ -32,12 +32,16 @@ export function useReuseLessonPlanPage(lessonPeriodId: string) {
       reuse.reset();
     },
     submit: () => {
-      if (!source) return;
+      if (!source) {
+        return;
+      }
       reuse.mutate(
         { source, choices: chosen },
         {
           onSuccess: (result) => {
-            if (result.status === "reused") router.push(`/app/lesson-plan/${result.plan.plan_id}`);
+            if (result.status === "reused") {
+              router.push(`/app/lesson-plan/${result.plan.plan_id}`);
+            }
           },
         },
       );

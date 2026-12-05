@@ -105,7 +105,9 @@ function SubjectEntry({
   staff: ClassStaff;
   subject: ClassSubject;
 }) {
-  if (!staff.canChange) return <ReadOnlyTeachers subject={subject} />;
+  if (!staff.canChange) {
+    return <ReadOnlyTeachers subject={subject} />;
+  }
   return <SubjectTeachers assign={staff.assign} classroom={classroom} members={staff.members} subject={subject} />;
 }
 
@@ -143,10 +145,12 @@ function ClassCard({ classroom, staff }: { classroom: WorkspaceClass; staff: Cla
 }
 
 /** A workspace's classes; its owner renames them, ticks who teaches each subject, and adds classes. */
-export function WorkspaceClassList({ workspaceId, members }: { members: Member[]; workspaceId: string; }) {
+export function WorkspaceClassList({ workspaceId, members }: { members: Member[]; workspaceId: string }) {
   const { teaching, isError, assign, rename } = useWorkspaceTeaching(workspaceId);
   if (!teaching) {
-    if (isError) return <ErrorMessage alert>The classes did not load. Refresh to try again.</ErrorMessage>;
+    if (isError) {
+      return <ErrorMessage alert>The classes did not load. Refresh to try again.</ErrorMessage>;
+    }
     return null;
   }
   const noClasses = teaching.classes.length === 0;
@@ -164,7 +168,9 @@ export function WorkspaceClassList({ workspaceId, members }: { members: Member[]
         <Card size="sm">
           <CardHeader>
             <CardTitle>Teach another class</CardTitle>
-            <CardDescription>Another arm, such as JSS1 Blue, or another subject. Each class has its own learners.</CardDescription>
+            <CardDescription>
+              Another arm, such as JSS1 Blue, or another subject. Each class has its own learners.
+            </CardDescription>
             <CardAction>
               <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={SETUP_PATH}>
                 Add a class

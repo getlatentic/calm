@@ -16,6 +16,9 @@ describe("panelTabs", () => {
   });
 
   it("ties each tab to its panel by id", () => {
-    expect(panelTabs({ needsCount: 0, tab: "agent", idPrefix: ":r1:" })[0]).toMatchObject({ tabId: ":r1:-agent-tab", panelId: ":r1:-agent-panel" });
+    expect(panelTabs({ needsCount: 0, tab: "agent", idPrefix: ":r1:" })[0]).toMatchObject({
+      tabId: ":r1:-agent-tab",
+      panelId: ":r1:-agent-panel",
+    });
   });
 });

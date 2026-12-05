@@ -22,7 +22,11 @@ export class AdaptiveDecider implements Decider {
   }
 
   verdict(_nowMs: number, features: GazeFeatures): Verdict {
-    const score = probability(this.learner.model(), featureVector(features), this.learner.profile.preferences.sensitivity);
+    const score = probability(
+      this.learner.model(),
+      featureVector(features),
+      this.learner.profile.preferences.sensitivity,
+    );
     return { propose: score >= this.proposeAbove, score };
   }
 }

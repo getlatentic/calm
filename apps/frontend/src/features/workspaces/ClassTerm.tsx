@@ -20,7 +20,9 @@ function TermChoice({
 }) {
   const chooseTerm = (selectedIds: string[]) => {
     const chosen = termChosen(terms, selectedIds);
-    if (chosen) onChoose(chosen);
+    if (chosen) {
+      onChoose(chosen);
+    }
   };
   const toggleGroup = {
     "aria-label": "Term you are teaching now",

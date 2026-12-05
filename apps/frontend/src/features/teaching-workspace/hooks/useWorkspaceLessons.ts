@@ -15,10 +15,7 @@ export function useWorkspaceLessons(workspaceId: null | string) {
   });
 
   const lessons = useMemo(() => query.data ?? [], [query.data]);
-  const todo = useMemo(
-    () => lessons.filter((lesson) => lesson.approved_version_count === 0),
-    [lessons],
-  );
+  const todo = useMemo(() => lessons.filter((lesson) => lesson.approved_version_count === 0), [lessons]);
 
   return {
     lessons,

@@ -22,7 +22,7 @@ const MADE_BY_THE_JOURNEY = {
 type ReadyPrep = Extract<LessonPrepView, { kind: "ready" }>;
 type PrepProgress = Pick<ReturnType<typeof useLessonPrep>, "assessment" | "studentNotes">;
 
-function LessonPrepWorkspace({ view, progress }: { progress: PrepProgress; view: ReadyPrep; }) {
+function LessonPrepWorkspace({ view, progress }: { progress: PrepProgress; view: ReadyPrep }) {
   const { experiment, heading, contentPlanVersionId } = view;
   return (
     <>
@@ -53,7 +53,7 @@ function LessonPrepWorkspace({ view, progress }: { progress: PrepProgress; view:
   );
 }
 
-function LessonPrepBody({ view, progress }: { progress: PrepProgress; view: LessonPrepView; }) {
+function LessonPrepBody({ view, progress }: { progress: PrepProgress; view: LessonPrepView }) {
   switch (view.kind) {
     case "loading":
       return <LoadingPanel label="Loading lesson" />;

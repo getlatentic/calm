@@ -23,7 +23,7 @@ type PlanObjective = {
   objective_text: string;
 };
 
-type Plan = { lesson_plan_objectives?: null | PlanObjective[]; steps: LessonStepStructured[]; };
+type Plan = { lesson_plan_objectives?: null | PlanObjective[]; steps: LessonStepStructured[] };
 
 const isPractice = (block: { type: string }): block is PracticeBlock => block.type === "practice";
 
@@ -33,7 +33,7 @@ const kindOf = (step: LessonStepStructured) => step.step_role ?? step.step_kind;
 /** The plan's objectives in order, each with the steps that teach it and its questions. */
 export function lessonObjectives(plan: Plan): LessonObjective[] {
   const objectives = [...(plan.lesson_plan_objectives ?? [])].sort(
-    (a, b) => (a.objective_order ?? 0) - (b.objective_order ?? 0)
+    (a, b) => (a.objective_order ?? 0) - (b.objective_order ?? 0),
   );
   const questions = plan.steps
     .filter((step) => kindOf(step) === "evaluation")
@@ -43,19 +43,14 @@ export function lessonObjectives(plan: Plan): LessonObjective[] {
     text: objective.objective_text,
     curriculumTarget: objective.curriculum_objective_text ?? null,
     steps: plan.steps.filter(
-      (step) => kindOf(step) === "core" && step.lesson_objective_id === objective.lesson_objective_id
+      (step) => kindOf(step) === "core" && step.lesson_objective_id === objective.lesson_objective_id,
     ),
-    questions: questions.filter(
-      (question) => question.lesson_objective_id === objective.lesson_objective_id
-    ),
+    questions: questions.filter((question) => question.lesson_objective_id === objective.lesson_objective_id),
   }));
 }
 
 /** The note's sections for one objective, in the note's order. */
-export function sectionsFor(
-  manifest: ComparePackManifest | undefined,
-  objectiveId: string
-): ComparePackStep[] {
+export function sectionsFor(manifest: ComparePackManifest | undefined, objectiveId: string): ComparePackStep[] {
   return (manifest?.steps ?? []).filter((step) => step.lesson_objective_id === objectiveId);
 }
 
@@ -65,17 +60,15 @@ export function sectionsFor(
  */
 export function comparedObjectives(
   objectives: LessonObjective[],
-  classwork: LearnerClasswork | undefined
+  classwork: LearnerClasswork | undefined,
 ): Set<string> {
   const marked = new Set(
-    (classwork?.script?.answers ?? [])
-      .filter((answer) => answer.mark !== "unmarked")
-      .map((answer) => answer.n)
+    (classwork?.script?.answers ?? []).filter((answer) => answer.mark !== "unmarked").map((answer) => answer.n),
   );
   const objectivesMarked = new Set(
     (classwork?.questions ?? [])
       .filter((question) => marked.has(question.n))
-      .map((question) => question.lesson_objective_id)
+      .map((question) => question.lesson_objective_id),
   );
   return new Set(objectives.map((o) => o.id).filter((id) => objectivesMarked.has(id)));
 }

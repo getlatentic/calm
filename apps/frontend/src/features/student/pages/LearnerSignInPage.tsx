@@ -32,18 +32,33 @@ export default function LearnerSignInPage() {
 
   return (
     <SignInLayout aside={<SignInPicture {...TABLET} />}>
-      <SignInHeading line="Your student ID and first password are on the card your teacher gave you." title="Student sign-in" />
+      <SignInHeading
+        line="Your student ID and first password are on the card your teacher gave you."
+        title="Student sign-in"
+      />
       <FormStack onSubmit={form.submit}>
         <FieldLabel label="Student ID">
           <Input {...STUDENT_ID} value={form.username} onChange={(event) => form.setUsername(event.target.value)} />
         </FieldLabel>
         <FieldLabel label="Password">
-          <Input {...STUDENT_PASSWORD} value={form.password} onChange={(event) => form.setPassword(event.target.value)} />
+          <Input
+            {...STUDENT_PASSWORD}
+            value={form.password}
+            onChange={(event) => form.setPassword(event.target.value)}
+          />
         </FieldLabel>
-        <Button className="h-12 w-full text-base" data-testid="student-sign-in" isLoading={form.signIn.isPending} size="lg" type="submit">
+        <Button
+          className="h-12 w-full text-base"
+          data-testid="student-sign-in"
+          isLoading={form.signIn.isPending}
+          size="lg"
+          type="submit"
+        >
           Sign in
         </Button>
-        {form.signIn.isError && <ErrorAlert>{errorDetail(form.signIn.error, "Signing in did not work. Try again.")}</ErrorAlert>}
+        {form.signIn.isError && (
+          <ErrorAlert>{errorDetail(form.signIn.error, "Signing in did not work. Try again.")}</ErrorAlert>
+        )}
       </FormStack>
       <TeacherNote>
         A teacher?{" "}

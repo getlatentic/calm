@@ -5,7 +5,6 @@ import { expect, it } from "vitest";
 
 import { PlanWriting } from "./PlanWriting";
 
-
 const open = (outline: Parameters<typeof PlanWriting>[0]["outline"]) =>
   render(
     <MemoryRouter>
@@ -16,9 +15,7 @@ const open = (outline: Parameters<typeof PlanWriting>[0]["outline"]) =>
 it("shows only the title and what is still to come before anything is written", () => {
   open(null);
 
-  expect(
-    screen.getByRole("heading", { name: "Quantitative reasoning" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Quantitative reasoning" })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Objectives" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Steps" })).toBeNull();
 });

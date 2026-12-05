@@ -25,16 +25,26 @@ export default function StudentLoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    if (!code.trim()) {
+      return;
+    }
     await login(code.trim());
   };
 
   return (
     <LoginMain>
       <LoginCard>
-        <LoginIntro eyebrow="Student Portal" line="See the portal as a learner does. Learners sign in at /student." title="Open a learner's portal" />
+        <LoginIntro
+          eyebrow="Student Portal"
+          line="See the portal as a learner does. Learners sign in at /student."
+          title="Open a learner's portal"
+        />
 
-        <LoginForm onSubmit={(event) => { void handleSubmit(event); }}>
+        <LoginForm
+          onSubmit={(event) => {
+            void handleSubmit(event);
+          }}
+        >
           <LoginField>
             <Label className="text-muted-foreground" htmlFor="code">
               Learner ID
@@ -48,7 +58,6 @@ export default function StudentLoginPage() {
             {submitLabel}
           </Button>
         </LoginForm>
-
       </LoginCard>
     </LoginMain>
   );

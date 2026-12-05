@@ -15,12 +15,7 @@ export function DownloadFileButton({ contentId }: { contentId: string }) {
   const label = download.isPending ? "Preparing file…" : "Download file";
   return (
     <>
-      <Button
-        disabled={download.isPending}
-        size="sm"
-        variant="outline"
-        onClick={() => download.mutate()}
-      >
+      <Button disabled={download.isPending} size="sm" variant="outline" onClick={() => download.mutate()}>
         {label}
       </Button>
       {download.isError && (

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { objectiveCount, objectiveLine, objectiveNumber, referenceAidsSummary, rubricLabels, stepJumpLabel } from "./wording";
+import {
+  objectiveCount,
+  objectiveLine,
+  objectiveNumber,
+  referenceAidsSummary,
+  rubricLabels,
+  stepJumpLabel,
+} from "./wording";
 
 describe("wording", () => {
   it("pluralises the objective count", () => {

@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { Button } from "@/shared/components/ui/button";
 
 /** The ways to choose a plan, side by side on a wide screen. */
-export function ModeGroup({ label, children }: { children: ReactNode; label: string; }) {
+export function ModeGroup({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div aria-label={label} className="grid gap-2 sm:grid-cols-2" role="group">
       {children}
@@ -32,12 +32,7 @@ export function ModeButton({
 }) {
   const className = `${MODE_BUTTON_CLASS} ${MODE_TONE_CLASS[active ? "active" : "idle"]}`;
   return (
-    <Button
-      aria-pressed={active}
-      className={className}
-      variant="ghost"
-      onClick={onClick}
-    >
+    <Button aria-pressed={active} className={className} variant="ghost" onClick={onClick}>
       <span className="text-sm font-semibold text-foreground">{label}</span>
       <span className="text-xs text-muted-foreground">{hint}</span>
     </Button>
@@ -45,7 +40,7 @@ export function ModeButton({
 }
 
 /** The controls for one way of choosing a plan, named for a screen reader. */
-export function SourceFieldset({ legend, children }: { children: ReactNode; legend: string; }) {
+export function SourceFieldset({ legend, children }: { children: ReactNode; legend: string }) {
   return (
     <fieldset className="space-y-2">
       <legend className="sr-only">{legend}</legend>

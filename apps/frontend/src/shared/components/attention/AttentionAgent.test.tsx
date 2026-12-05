@@ -25,8 +25,16 @@ const note: AgentNote = {
   plan_version_id: "plan-1",
   subtopic: "Fractions",
   steps: [
-    { step_id: "a", title: "Review", blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }] },
-    { step_id: "b", title: "Try it", blocks: [{ type: "practice", id: "p1", question: "What is 1/2 of 8?", answer: "4" }] },
+    {
+      step_id: "a",
+      title: "Review",
+      blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }],
+    },
+    {
+      step_id: "b",
+      title: "Try it",
+      blocks: [{ type: "practice", id: "p1", question: "What is 1/2 of 8?", answer: "4" }],
+    },
   ],
 };
 
@@ -41,7 +49,15 @@ afterEach(() => {
 
 function showAgent(onGoToSection = vi.fn()) {
   const content = { current: document.createElement("div") };
-  render(<AttentionAgent content={content} currentSectionId="a" learnerKey="ada" manifest={noteToManifest(note)} onGoToSection={onGoToSection} />);
+  render(
+    <AttentionAgent
+      content={content}
+      currentSectionId="a"
+      learnerKey="ada"
+      manifest={noteToManifest(note)}
+      onGoToSection={onGoToSection}
+    />,
+  );
   return onGoToSection;
 }
 
@@ -88,7 +104,9 @@ it("keeps what it learned on this device under the learner's own key", async () 
   await startWithoutCamera();
   fireEvent.click(screen.getByTestId("self-caught"));
   await screen.findByRole("heading", { name: "What would you like to do next?" });
-  await waitFor(() => expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}")).toMatchObject({ selfCaught: 1 }));
+  await waitFor(() =>
+    expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}")).toMatchObject({ selfCaught: 1 }),
+  );
   expect(localStorage.getItem("calm:attention:profile:bo")).toBeNull();
 });
 

@@ -29,10 +29,7 @@ export function TeacherSyllabusRoute() {
 
   return (
     <SyllabusLayout>
-      <SyllabusHeader
-        lede="Manage your course curriculum, weeks, and lesson sessions."
-        title="Syllabus Management"
-      />
+      <SyllabusHeader lede="Manage your course curriculum, weeks, and lesson sessions." title="Syllabus Management" />
 
       <SyllabusMain>
         <CurriculumPanel term={currentWorkspace?.term} title={title}>

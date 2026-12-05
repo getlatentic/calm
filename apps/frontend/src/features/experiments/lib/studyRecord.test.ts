@@ -3,10 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ExperimentExecution } from "./experiments";
 import { studyDraws, studyRunOf } from "./studyRecord";
 
-const execution = (
-  attempt: number,
-  runtime_snapshot: null | Record<string, unknown>,
-): ExperimentExecution => ({
+const execution = (attempt: number, runtime_snapshot: null | Record<string, unknown>): ExperimentExecution => ({
   execution_id: `EX-${attempt}`,
   experiment_id: "EXP-1",
   hypothesis: "H1",

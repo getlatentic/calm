@@ -1,13 +1,4 @@
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { H2Pair } from "../../lib/experiments";
 import { CHART, formatTooltipValue, learnerSeriesKey, seriesColor } from "./chartTheme";
@@ -16,16 +7,9 @@ import { CHART, formatTooltipValue, learnerSeriesKey, seriesColor } from "./char
 export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
   const usable = pairs.filter((pair) => pair.p0 !== null && pair.p1 !== null);
   if (usable.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        No paired P0/P1 ratings yet.
-      </p>
-    );
+    return <p className="py-8 text-center text-sm text-muted-foreground">No paired P0/P1 ratings yet.</p>;
   }
-  const stages: Record<string, number | string>[] = [
-    { stage: "P0 base" },
-    { stage: "P1 personalised" },
-  ];
+  const stages: Record<string, number | string>[] = [{ stage: "P0 base" }, { stage: "P1 personalised" }];
   usable.forEach((pair, index) => {
     const key = learnerSeriesKey(index);
     stages[0][key] = pair.p0 ?? 0;

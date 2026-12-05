@@ -13,7 +13,7 @@ const tabs: { id: SchoolSetupTab; label: string }[] = [
   { id: "learners", label: "Learners" },
 ];
 
-function TabLink({ href, active, children }: { active: boolean; children: string; href: string; }) {
+function TabLink({ href, active, children }: { active: boolean; children: string; href: string }) {
   const state = active
     ? "border-primary text-foreground"
     : "border-transparent text-muted-foreground hover:text-foreground";

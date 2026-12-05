@@ -15,4 +15,4 @@ export type TeachingWorkspace = {
   teacher_id: string;
   term?: string;
   term_class_subject_id: string;
-}
+};

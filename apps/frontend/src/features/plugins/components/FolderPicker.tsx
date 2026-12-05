@@ -27,23 +27,21 @@ type Props = {
 };
 
 /** A button that opens the folder picker and hands on the folder's text files. */
-export function FolderPicker({
-  label,
-  variant = "outline",
-  busy,
-  frozenReason,
-  onPick,
-}: Props) {
+export function FolderPicker({ label, variant = "outline", busy, frozenReason, onPick }: Props) {
   const input = useRef<HTMLInputElement>(null);
 
   const picked = async (list: FileList | null) => {
-    if (!list || list.length === 0) return;
+    if (!list || list.length === 0) {
+      return;
+    }
     try {
       onPick.files(await filesOfFolder(Array.from(list)));
     } catch (error) {
       onPick.problem(error instanceof Error ? error.message : String(error));
     } finally {
-      if (input.current) input.current.value = "";
+      if (input.current) {
+        input.current.value = "";
+      }
     }
   };
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -66,12 +64,7 @@ export function FolderPicker({
         {...folderAttributes}
         onChange={handleChange}
       />
-      <Button
-        {...BUTTON_LOOK}
-        {...state}
-        variant={variant}
-        onClick={() => input.current?.click()}
-      >
+      <Button {...BUTTON_LOOK} {...state} variant={variant} onClick={() => input.current?.click()}>
         {label}
       </Button>
     </>

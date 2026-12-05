@@ -17,7 +17,7 @@ import { usePart1Review } from "./usePart1Review";
  * beside the part of the note that addresses it, then every rater's scores for that objective.
  * There was no overall score for the whole note.
  */
-export function Part1Review({ planVersionId, noteId }: { noteId: string; planVersionId: string; }) {
+export function Part1Review({ planVersionId, noteId }: { noteId: string; planVersionId: string }) {
   const view = usePart1Review(planVersionId, noteId);
   switch (view.kind) {
     case "failed":
@@ -38,9 +38,7 @@ export function Part1Review({ planVersionId, noteId }: { noteId: string; planVer
                   <ObjectiveTaught note={view.note} objective={objective} />
                 </LabelledColumn>
                 <LabelledColumn title="Revision note">
-                  <JourneyPack
-                    manifest={{ ...view.manifest, steps: sectionsFor(view.manifest, objective.id) }}
-                  />
+                  <JourneyPack manifest={{ ...view.manifest, steps: sectionsFor(view.manifest, objective.id) }} />
                 </LabelledColumn>
               </TwoColumns>
               <LabelledBlock title="Scores">

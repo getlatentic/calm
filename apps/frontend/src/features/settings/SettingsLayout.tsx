@@ -5,7 +5,14 @@ import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { Separator } from "@/shared/components/ui/separator";
 import { usePathname } from "@/shared/router";
 
-import { NavGroup, NavLink, PageColumn, SettingsBody, SettingsNav, SettingsPageLayout } from "./components/SettingsParts";
+import {
+  NavGroup,
+  NavLink,
+  PageColumn,
+  SettingsBody,
+  SettingsNav,
+  SettingsPageLayout,
+} from "./components/SettingsParts";
 import { settingsGroups } from "./settingsNav";
 import { navGroupsView } from "./settingsNavView";
 

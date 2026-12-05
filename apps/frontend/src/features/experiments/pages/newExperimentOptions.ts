@@ -8,20 +8,12 @@ export const STEPS_WITH_STUDY = [
   "Create experiment",
 ];
 
-export const STEPS_PREFILLED_STUDY = [
-  "Choose school",
-  "Choose workspace",
-  "Choose lesson",
-  "Create experiment",
-];
+export const STEPS_PREFILLED_STUDY = ["Choose school", "Choose workspace", "Choose lesson", "Create experiment"];
 
 /** Workspace label WITHOUT the school (already chosen in step 1): class · subject · term · teacher. */
 export const workspaceLabel = (
   workspace: Pick<ExperimentWorkspaceOption, "class_name" | "subject_name" | "teacher_name" | "term">,
-) =>
-  [workspace.class_name, workspace.subject_name, workspace.term, workspace.teacher_name]
-    .filter(Boolean)
-    .join(" · ");
+) => [workspace.class_name, workspace.subject_name, workspace.term, workspace.teacher_name].filter(Boolean).join(" · ");
 
 type LessonNames = Pick<ExperimentLessonOption, "lesson_subtitle" | "lesson_title">;
 
@@ -43,10 +35,7 @@ export const lessonLabel = (lesson: LessonNames & Pick<ExperimentLessonOption, "
 /** The distinct schools that have a workspace, in the order they first appear. */
 export function schoolsOf(workspaces: readonly ExperimentWorkspaceOption[]) {
   const schools = new Map(
-    workspaces.map((workspace) => [
-      workspace.school_id,
-      { id: workspace.school_id, label: workspace.school_name },
-    ]),
+    workspaces.map((workspace) => [workspace.school_id, { id: workspace.school_id, label: workspace.school_name }]),
   );
   return [...schools.values()];
 }

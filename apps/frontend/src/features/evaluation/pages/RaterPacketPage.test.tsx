@@ -25,8 +25,20 @@ vi.mock("../hooks/useEvaluation", () => ({
   useDownloadH2Worksheet: hooks.h2,
 }));
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, className, children, onClick }: { children: ReactNode; className?: string; href: string; onClick?: () => void }) => (
-    <a className={className} href={href} onClick={onClick}>{children}</a>
+  Link: ({
+    href,
+    className,
+    children,
+    onClick,
+  }: {
+    children: ReactNode;
+    className?: string;
+    href: string;
+    onClick?: () => void;
+  }) => (
+    <a className={className} href={href} onClick={onClick}>
+      {children}
+    </a>
   ),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
@@ -39,7 +51,19 @@ const H1: H1PacketDetail = {
   candidate_label: "Candidate B",
   lesson_title: "Fractions",
   objectives: [{ lesson_objective_id: "lop01", objective_text: "Add like fractions" }],
-  reference_sheet: { subject: "Maths", grade: "JSS1", topic: "Fractions", subtopic: "Adding", term: "Term 1", week: 3, curriculum_objectives: [], entry_behaviour: [], lesson_sequence: [], instructional_materials: [], evaluation: [] },
+  reference_sheet: {
+    subject: "Maths",
+    grade: "JSS1",
+    topic: "Fractions",
+    subtopic: "Adding",
+    term: "Term 1",
+    week: 3,
+    curriculum_objectives: [],
+    entry_behaviour: [],
+    lesson_sequence: [],
+    instructional_materials: [],
+    evaluation: [],
+  },
   candidate_pack: { scope: "class_level", manifest: { steps: [] } },
   rubric: [{ criterion_id: "accuracy", label: "accuracy", description: "accuracy", scale_min: 1, scale_max: 5 }],
   major_issue_flags: [],
@@ -65,7 +89,14 @@ const H2: H2PacketDetail = {
   existing_rating: null,
 };
 
-const rating = { rating_id: "R", evaluation_packet_id: "EP-0", rater_id: "RT-1", hypothesis: "H1" as const, overall_score: 4, rubric_scores: {} };
+const rating = {
+  rating_id: "R",
+  evaluation_packet_id: "EP-0",
+  rater_id: "RT-1",
+  hypothesis: "H1" as const,
+  overall_score: 4,
+  rubric_scores: {},
+};
 const QUEUE: EvaluationPacketQueueItem[] = [
   { evaluation_packet_id: "EP-0", packet_code: "H1-000", hypothesis: "H1", status: "rated", rating },
   { evaluation_packet_id: "EP-1", packet_code: "H1-001", hypothesis: "H1", status: "assigned" },
@@ -73,7 +104,11 @@ const QUEUE: EvaluationPacketQueueItem[] = [
 ];
 
 const pending = { isPending: false, mutateAsync: vi.fn(() => Promise.resolve(undefined)) };
-function arrange({ session = { rater_id: "RT-1", display_name: "Ada" }, hydrated = true, packet = { data: H1 } as { data?: H1PacketDetail | H2PacketDetail; isError?: boolean } } = {}) {
+function arrange({
+  session = { rater_id: "RT-1", display_name: "Ada" },
+  hydrated = true,
+  packet = { data: H1 } as { data?: H1PacketDetail | H2PacketDetail; isError?: boolean },
+} = {}) {
   hooks.session.mockReturnValue({ session, isHydrated: hydrated });
   hooks.packet.mockReturnValue({ isError: false, data: undefined, ...packet });
   hooks.queue.mockReturnValue({ data: QUEUE });

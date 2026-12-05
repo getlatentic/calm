@@ -8,7 +8,7 @@ import type { useWorkQueuePage } from "../hooks/useEvaluation";
 import { WORK_ITEM_COLUMNS } from "./workItemColumns";
 
 /** A rater's queue as a table, a page at a time, with the pager under it. */
-export function WorkQueueTable({ queue, empty }: { empty: string; queue: ReturnType<typeof useWorkQueuePage>; }) {
+export function WorkQueueTable({ queue, empty }: { empty: string; queue: ReturnType<typeof useWorkQueuePage> }) {
   const { query, page, setPage } = queue;
   const total = query.data?.total ?? 0;
   const view = tableView(
@@ -17,7 +17,12 @@ export function WorkQueueTable({ queue, empty }: { empty: string; queue: ReturnT
   );
   return (
     <>
-      <DataTable columns={WORK_ITEM_COLUMNS} getRowId={(item) => `${item.kind}:${item.item_id}`} label="Your queue" view={view} />
+      <DataTable
+        columns={WORK_ITEM_COLUMNS}
+        getRowId={(item) => `${item.kind}:${item.item_id}`}
+        label="Your queue"
+        view={view}
+      />
       <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </>
   );

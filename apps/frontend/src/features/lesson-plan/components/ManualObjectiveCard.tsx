@@ -9,7 +9,7 @@ import { ObjectiveBox, ObjectiveHeading } from "./ObjectiveParts";
 import { WorkedExampleEditor } from "./WorkedExampleEditor";
 
 /** The objective being edited and its place in the plan's list. */
-export type ObjectiveEntry = { index: number; objective: ObjectiveDraft; };
+export type ObjectiveEntry = { index: number; objective: ObjectiveDraft };
 
 /**
  * Edit one lesson objective and its instructional content. A concept objective
@@ -29,8 +29,7 @@ export function ManualObjectiveCard({
   onRemove: () => void;
 }) {
   const { objective, index } = entry;
-  const patch = (next: Partial<ObjectiveDraft>) =>
-    onChange({ ...objective, ...next });
+  const patch = (next: Partial<ObjectiveDraft>) => onChange({ ...objective, ...next });
   const displayNumber = index + 1;
   const needsWorkedExample = objective.kcType !== "concept";
 
@@ -60,9 +59,7 @@ export function ManualObjectiveCard({
         />
       </Field>
 
-      {needsWorkedExample && (
-        <WorkedExampleEditor objective={objective} onChange={onChange} />
-      )}
+      {needsWorkedExample && <WorkedExampleEditor objective={objective} onChange={onChange} />}
 
       <PracticeFields objective={objective} patch={patch} />
     </ObjectiveBox>

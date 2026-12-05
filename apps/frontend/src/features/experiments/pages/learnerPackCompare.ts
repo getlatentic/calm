@@ -1,8 +1,4 @@
-import type {
-  ExperimentConditionRun,
-  ExperimentDetail,
-  ExperimentFocalCase,
-} from "../lib/experiments";
+import type { ExperimentConditionRun, ExperimentDetail, ExperimentFocalCase } from "../lib/experiments";
 
 type LearnerNotes = {
   focalCase: ExperimentFocalCase;
@@ -11,16 +7,15 @@ type LearnerNotes = {
 };
 
 /** A focal learner's case and their two notes (P0 and P1) in the latest H2 run, or null if the learner is not focal. */
-function learnerNotesOf(
-  experiment: ExperimentDetail | undefined,
-  learnerId: string,
-): LearnerNotes | null {
+function learnerNotesOf(experiment: ExperimentDetail | undefined, learnerId: string): LearnerNotes | null {
   const execution = (experiment?.executions ?? [])
     .filter((item) => item.hypothesis === "H2")
     .sort((a, b) => b.attempt_number - a.attempt_number)
     .at(0);
   const focalCase = execution?.focal_cases?.find((item) => item.learner_id === learnerId);
-  if (!execution || !focalCase) return null;
+  if (!execution || !focalCase) {
+    return null;
+  }
   const runs = (execution.condition_runs ?? []).filter((run) => run.learner_id === learnerId);
   return {
     focalCase,
@@ -34,7 +29,7 @@ export type LearnerCompareView =
       focalCase: ExperimentFocalCase;
       kind: "ready";
       /** The ids the side-by-side review needs; null when the two notes were not both made. */
-      pair: null | { p0Id: string; p1Id: string; planVersionId: string; };
+      pair: null | { p0Id: string; p1Id: string; planVersionId: string };
     }
   | { kind: "loading" }
   | { kind: "notFocal" };
@@ -45,9 +40,13 @@ export function resolveLearnerCompare(
   experiment: ExperimentDetail | undefined,
   learnerId: string,
 ): LearnerCompareView {
-  if (loading) return { kind: "loading" };
+  if (loading) {
+    return { kind: "loading" };
+  }
   const notes = learnerNotesOf(experiment, learnerId);
-  if (!notes) return { kind: "notFocal" };
+  if (!notes) {
+    return { kind: "notFocal" };
+  }
   const planVersionId = experiment?.plan_version_id;
   const p0Id = notes.p0?.artefact_id;
   const p1Id = notes.p1?.artefact_id;

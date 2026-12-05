@@ -26,7 +26,12 @@ vi.mock("@/features/workspaces/useWorkspaces", () => ({
 vi.mock("./api", () => api);
 
 const JSS1 = "g-jss1";
-const MATHS = { course_id: "c-maths", name: "JSS1 Mathematics", terms: ["First Term", "Second Term"], grade_level_id: JSS1 };
+const MATHS = {
+  course_id: "c-maths",
+  name: "JSS1 Mathematics",
+  terms: ["First Term", "Second Term"],
+  grade_level_id: JSS1,
+};
 const SCIENCE = { course_id: "c-science", name: "JSS1 Basic Science", terms: ["First Term"], grade_level_id: JSS1 };
 const JSS2 = { course_id: "c-jss2", name: "JSS2 Mathematics", terms: ["First Term"], grade_level_id: "g-jss2" };
 const GOLD = {

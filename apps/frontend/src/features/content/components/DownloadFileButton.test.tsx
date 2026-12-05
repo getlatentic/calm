@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { DownloadFileButton } from "./DownloadFileButton";
@@ -45,9 +40,6 @@ it("tells the teacher when the file could not be prepared", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Download file" }));
 
-  expect(await screen.findByRole("alert")).toHaveProperty(
-    "textContent",
-    "The file could not be prepared. Try again.",
-  );
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", "The file could not be prepared. Try again.");
   expect(saveBlob).not.toHaveBeenCalled();
 });

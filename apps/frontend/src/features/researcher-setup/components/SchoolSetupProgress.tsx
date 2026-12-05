@@ -4,13 +4,12 @@ import { Link } from "@/shared/router";
 
 import { setupSteps, type StepState } from "../lib/setupViews";
 
-const MARKER_BASE =
-  "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ";
+const MARKER_BASE = "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ";
 
 const MARKER_CLASS: Record<StepState, string> = {
-  done: `${MARKER_BASE  }bg-primary text-white`,
-  current: `${MARKER_BASE  }border-2 border-primary text-primary`,
-  todo: `${MARKER_BASE  }border border-border text-muted-foreground`,
+  done: `${MARKER_BASE}bg-primary text-white`,
+  current: `${MARKER_BASE}border-2 border-primary text-primary`,
+  todo: `${MARKER_BASE}border border-border text-muted-foreground`,
 };
 
 const LABEL_CLASS: Record<StepState, string> = {
@@ -29,10 +28,7 @@ type SchoolSetupProgressProps = {
  * A numbered progress rail above the school-setup tabs: details, then a class and teacher, then
  *  learners, and for a researcher an experiment. Learners need a class first.
  */
-export function SchoolSetupProgress({
-  schoolId,
-  workspaceCount,
-}: SchoolSetupProgressProps) {
+export function SchoolSetupProgress({ schoolId, workspaceCount }: SchoolSetupProgressProps) {
   const { data: actor } = useAuthMe();
   const steps = setupSteps({ schoolId, workspaceCount, isResearchManager: Boolean(actor?.is_research_manager) });
 
@@ -60,4 +56,3 @@ export function SchoolSetupProgress({
     </Card>
   );
 }
-

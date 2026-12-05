@@ -25,8 +25,26 @@ const htmlOf = (ui: React.ReactElement) => {
 
 const week = { number: 4, title: "Fractions", id: "w4" };
 const ideas = [
-  { key: "a", title: "Week 4 · Fractions", detail: "Write the lesson plan", said: "x", href: "/a", making: "plan", lessonId: "L1", thisWeek: true },
-  { key: "b", title: "Week 5 · Decimals", detail: "Make the slides", said: "y", href: "/b", making: "slide-deck", lessonId: "L2", thisWeek: false },
+  {
+    key: "a",
+    title: "Week 4 · Fractions",
+    detail: "Write the lesson plan",
+    said: "x",
+    href: "/a",
+    making: "plan",
+    lessonId: "L1",
+    thisWeek: true,
+  },
+  {
+    key: "b",
+    title: "Week 5 · Decimals",
+    detail: "Make the slides",
+    said: "y",
+    href: "/b",
+    making: "slide-deck",
+    lessonId: "L2",
+    thisWeek: false,
+  },
 ];
 const waiting = [{ key: "k", title: "Plan to review", detail: "Fractions", href: "/r" }];
 

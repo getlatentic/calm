@@ -2,16 +2,11 @@ import type { ComponentProps, FormEvent, KeyboardEvent, ReactNode, Ref } from "r
 
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
 
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/shared/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/shared/components/ui/input-group";
 
 import { composerView, stopLook } from "./composerView";
 
-type Working = null | { isStopping: boolean; onStop: () => void; };
+type Working = null | { isStopping: boolean; onStop: () => void };
 
 type ComposerText = {
   label?: string;
@@ -91,17 +86,28 @@ function ComposerFoot({ view, hint, working, leading }: ComposerFootProps) {
  * it stops the agent instead, and once words are typed Send takes the round button and Stop steps
  * aside, smaller. `hint` says what sending will do, shown once something is typed.
  */
-export function ChatComposer({ value, onChange, onSend, placeholder, label = "Message the agent", ...extras }: ChatComposerProps) {
+export function ChatComposer({
+  value,
+  onChange,
+  onSend,
+  placeholder,
+  label = "Message the agent",
+  ...extras
+}: ChatComposerProps) {
   const { working = null, hint = null, boxRef, testId, leading = null } = extras;
   const view = composerView({ value, hint, working: working !== null });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (view.typed) onSend();
+    if (view.typed) {
+      onSend();
+    }
   };
   const sendOnEnter = (event: KeyboardEvent) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      if (view.typed) onSend();
+      if (view.typed) {
+        onSend();
+      }
     }
   };
   const textarea = {

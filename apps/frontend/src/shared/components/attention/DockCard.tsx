@@ -47,7 +47,7 @@ export function DockCard({ testId, title, label, description, children, actions 
       aria-label={regionLabel}
       aria-live="polite"
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 animate-in fade-in duration-300 motion-reduce:animate-none",
+        "border-line bg-surface flex animate-in flex-col gap-3 rounded-2xl border p-4 duration-300 fade-in motion-reduce:animate-none",
         placementClass,
       )}
       data-testid={testId}
@@ -57,8 +57,8 @@ export function DockCard({ testId, title, label, description, children, actions 
           <SproutIcon className="size-4" />
         </DockIcon>
         <DockHeading>
-          <h2 className="text-sm leading-snug font-semibold text-ink">{title}</h2>
-          {hasDescription && <p className="mt-1 text-sm text-ink-2">{description}</p>}
+          <h2 className="text-ink text-sm leading-snug font-semibold">{title}</h2>
+          {hasDescription && <p className="text-ink-2 mt-1 text-sm">{description}</p>}
         </DockHeading>
       </DockHeader>
       {children}

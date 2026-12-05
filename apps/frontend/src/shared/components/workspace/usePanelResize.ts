@@ -12,7 +12,9 @@ export function usePanelResize(width: number, onChange: (width: number) => void)
   };
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (drag.current) onChange(widthAfterDrag(drag.current, event.clientX));
+    if (drag.current) {
+      onChange(widthAfterDrag(drag.current, event.clientX));
+    }
   };
 
   const onPointerUp = () => {
@@ -21,7 +23,9 @@ export function usePanelResize(width: number, onChange: (width: number) => void)
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const next = widthAfterKey(event.key, width);
-    if (next === null) return;
+    if (next === null) {
+      return;
+    }
     onChange(next);
     event.preventDefault();
   };

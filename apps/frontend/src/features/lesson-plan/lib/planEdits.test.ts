@@ -4,13 +4,9 @@ import type { EditableSessionPlan } from "../api/manualEdit";
 
 import { changeCount, editedStepIds } from "./planEdits";
 
-const plan = (
-  over: Partial<Record<string, unknown>> = {},
-): EditableSessionPlan =>
+const plan = (over: Partial<Record<string, unknown>> = {}): EditableSessionPlan =>
   ({
-    lesson_plan_objectives: [
-      { lesson_objective_id: "O1", objective_text: "Simplify." },
-    ],
+    lesson_plan_objectives: [{ lesson_objective_id: "O1", objective_text: "Simplify." }],
     entry_behaviour: ["Knows symbols"],
     instructional_materials: [],
     references: [],
@@ -52,15 +48,9 @@ describe("plan edits", () => {
   it("finds the steps whose title, minutes, content or activities changed", () => {
     const before = plan();
 
-    expect(editedStepIds(before, withStep(0, { title: "Recap" }))).toEqual([
-      "S1",
-    ]);
-    expect(
-      editedStepIds(before, withStep(1, { estimated_minutes: 20 })),
-    ).toEqual(["S2"]);
-    expect(editedStepIds(before, withStep(0, { content: "New." }))).toEqual([
-      "S1",
-    ]);
+    expect(editedStepIds(before, withStep(0, { title: "Recap" }))).toEqual(["S1"]);
+    expect(editedStepIds(before, withStep(1, { estimated_minutes: 20 }))).toEqual(["S2"]);
+    expect(editedStepIds(before, withStep(0, { content: "New." }))).toEqual(["S1"]);
     expect(
       editedStepIds(
         before,
@@ -76,9 +66,7 @@ describe("plan edits", () => {
 
   it("counts each changed objective, step and list once", () => {
     const after = plan({
-      lesson_plan_objectives: [
-        { lesson_objective_id: "O1", objective_text: "Simplify well." },
-      ],
+      lesson_plan_objectives: [{ lesson_objective_id: "O1", objective_text: "Simplify well." }],
       entry_behaviour: ["Knows symbols", "Knows brackets"],
     });
     (after.steps as unknown as Record<string, unknown>[])[0] = {

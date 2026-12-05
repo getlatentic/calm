@@ -5,7 +5,15 @@ import type { Slide } from "./slideDeck";
 import { thumbnailViews } from "./thumbnailWindow";
 
 const slides = (count: number): Slide[] =>
-  Array.from({ length: count }, (_, i) => ({ title: `S${i}`, points: [], figure: null, notes: "", step: "", cover: i === 0, objectives: [] }));
+  Array.from({ length: count }, (_, i) => ({
+    title: `S${i}`,
+    points: [],
+    figure: null,
+    notes: "",
+    step: "",
+    cover: i === 0,
+    objectives: [],
+  }));
 
 describe("thumbnail window", () => {
   it("numbers each thumbnail by its place in the deck and marks the current one", () => {

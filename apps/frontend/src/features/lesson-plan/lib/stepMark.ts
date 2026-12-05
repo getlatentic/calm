@@ -6,7 +6,11 @@ export function stepMarkOf(
   revisingStepId: null | string | undefined,
   changedStepIds: ReadonlySet<string> | undefined,
 ): StepMark | undefined {
-  if (stepId === revisingStepId) return "revising";
-  if (changedStepIds?.has(stepId)) return "changed";
+  if (stepId === revisingStepId) {
+    return "revising";
+  }
+  if (changedStepIds?.has(stepId)) {
+    return "changed";
+  }
   return undefined;
 }

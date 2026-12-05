@@ -7,7 +7,9 @@ import { notesNeedDetail } from "../lib/notesNeed";
 
 /** What waits for the teacher on the learner pages: the personalised notes to review, when there are any. */
 export function learnerNeeds(notesToReview: number, whose: string): NeedsItem[] {
-  if (notesToReview <= 0) return [];
+  if (notesToReview <= 0) {
+    return [];
+  }
   return [
     {
       id: "notes",

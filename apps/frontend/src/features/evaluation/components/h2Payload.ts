@@ -6,11 +6,7 @@ import {
   mergeDraft,
   sectionFormKey,
 } from "../services/h2Rating";
-import {
-  H2CandidateScoresSaveRequest,
-  H2PacketDetail,
-  H2SectionRatingSaveRequest,
-} from "../types";
+import { H2CandidateScoresSaveRequest, H2PacketDetail, H2SectionRatingSaveRequest } from "../types";
 import { draftOf, H2Candidate, H2Section } from "./h2Progress";
 import { noteText } from "./noteText";
 
@@ -22,7 +18,7 @@ export const liveDraft = (
   accumulated: H2CandidateDrafts,
   watched: H2CandidateDrafts | undefined,
   candidateKey: string,
-  sectionKey: string
+  sectionKey: string,
 ): H2SectionDraft =>
   mergeDraft(draftOf(accumulated, candidateKey, sectionKey), draftOf(watched, candidateKey, sectionKey));
 
@@ -31,7 +27,7 @@ export const withLiveSection = (
   accumulated: H2CandidateDrafts,
   watched: H2CandidateDrafts | undefined,
   candidates: H2Candidate[],
-  sectionKey: string
+  sectionKey: string,
 ): H2CandidateDrafts => {
   const replaced = candidates.map((candidate) => {
     const candidateKey = candidateFormKey(candidate.display_order);
@@ -49,27 +45,23 @@ const toSectionRow = (sectionId: string, draft: H2SectionDraft): H2SectionRating
   learner_state_suitability: Number(draft.learner_state_suitability),
   scaffolding_appropriateness: Number(draft.scaffolding_appropriateness),
   challenge_calibration: Number(draft.challenge_calibration),
-  misconception_support:
-    draft.misconception_support === "na" ? null : Number(draft.misconception_support),
+  misconception_support: draft.misconception_support === "na" ? null : Number(draft.misconception_support),
   objective_preservation: Number(draft.objective_preservation),
 });
 
 export const toScorePayload = (
   sections: H2Section[],
   candidates: H2Candidate[],
-  drafts: H2CandidateDrafts
+  drafts: H2CandidateDrafts,
 ): H2CandidateScoresSaveRequest[] =>
   candidates.map((candidate) => ({
     candidate_id: candidate.candidate_id,
     section_scores: sections.map((section, index) =>
-      toSectionRow(section.section_id, drafts[candidateFormKey(candidate.display_order)][sectionFormKey(index)])
+      toSectionRow(section.section_id, drafts[candidateFormKey(candidate.display_order)][sectionFormKey(index)]),
     ),
   }));
 
-export const h2FormDefaults = (
-  detail: H2PacketDetail,
-  seed: H2CandidateDrafts
-): H2RubricFormValues => {
+export const h2FormDefaults = (detail: H2PacketDetail, seed: H2CandidateDrafts): H2RubricFormValues => {
   const notes = detail.existing_rating?.notes;
   return {
     candidate_scores: seed,

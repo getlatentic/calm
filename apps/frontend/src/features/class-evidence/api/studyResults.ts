@@ -47,10 +47,7 @@ const lessonPath = (workspaceId: string, lessonPeriodId: string): string =>
 export const getStudySources = (lessonPeriodId: string): Promise<StudySource[]> =>
   apiFetch<StudySource[]>(`/teaching/study-results/sources?lesson_period_id=${lessonPeriodId}`);
 
-export const getStudyResults = (
-  workspaceId: string,
-  lessonPeriodId: string,
-): Promise<StudyResults> =>
+export const getStudyResults = (workspaceId: string, lessonPeriodId: string): Promise<StudyResults> =>
   apiFetch<StudyResults>(lessonPath(workspaceId, lessonPeriodId));
 
 export const importStudyResults = (

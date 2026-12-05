@@ -8,7 +8,13 @@ it("lights Studies on the home and under a study", () => {
 });
 
 it("lights Experiments for an experiment, its rubric forms and its story", () => {
-  const paths = ["/research/experiments", "/research/experiments/e1", "/research/h1/x", "/research/h2", "/research/story/s"];
+  const paths = [
+    "/research/experiments",
+    "/research/experiments/e1",
+    "/research/h1/x",
+    "/research/h2",
+    "/research/story/s",
+  ];
   paths.forEach((path) => {
     expect(activeNavHref(path)).toBe("/research/experiments");
   });

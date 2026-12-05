@@ -23,7 +23,7 @@ const CLOSED: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   expired: "This invitation has expired. Ask for a new one.",
 };
 
-function InvitationCard({ invite, children }: { children: ReactNode; invite: InvitePreview; }) {
+function InvitationCard({ invite, children }: { children: ReactNode; invite: InvitePreview }) {
   return (
     <Stack gap={4}>
       <InviteText>
@@ -34,8 +34,10 @@ function InvitationCard({ invite, children }: { children: ReactNode; invite: Inv
   );
 }
 
-function JoinFailure({ failed, error }: { error: unknown; failed: boolean; }) {
-  if (!failed) return null;
+function JoinFailure({ failed, error }: { error: unknown; failed: boolean }) {
+  if (!failed) {
+    return null;
+  }
   return <ErrorMessage alert>{errorDetail(error, "You could not join.")}</ErrorMessage>;
 }
 
@@ -121,7 +123,12 @@ export default function InvitePage() {
         <Wordmark />
       </Link>
       <InviteHeading>You're invited</InviteHeading>
-      <InviteBody googleBusy={google.busy} token={token} view={resolveInvitePage({ isLoading, signedIn })} onGoogle={google.signIn} />
+      <InviteBody
+        googleBusy={google.busy}
+        token={token}
+        view={resolveInvitePage({ isLoading, signedIn })}
+        onGoogle={google.signIn}
+      />
     </InviteLayout>
   );
 }

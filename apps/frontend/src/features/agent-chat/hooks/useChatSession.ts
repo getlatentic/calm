@@ -11,7 +11,9 @@ import { clearHeld, dropHeld, holdMessage, readHeld } from "../lib/heldMessages"
 export function useChatsRefresh(workspaceId: null | string, writing: boolean) {
   const queryClient = useQueryClient();
   useEffect(() => {
-    if (writing) void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
+    if (writing) {
+      void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
+    }
   }, [writing, queryClient, workspaceId]);
   return () => {
     void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
@@ -21,7 +23,9 @@ export function useChatsRefresh(workspaceId: null | string, writing: boolean) {
 /** Whether this chat saw the agent write, as opposed to opening on something already there. */
 export function useSawWriting(writing: boolean): boolean {
   const [saw, setSaw] = useState(false);
-  if (writing && !saw) setSaw(true);
+  if (writing && !saw) {
+    setSaw(true);
+  }
   return saw;
 }
 
@@ -33,7 +37,9 @@ export function useStartOnce(shouldStart: boolean, start: () => void) {
     start();
   });
   useEffect(() => {
-    if (shouldStart && !started.current) startNow();
+    if (shouldStart && !started.current) {
+      startNow();
+    }
   }, [shouldStart]);
 }
 

@@ -3,14 +3,7 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "@/shared/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/shared/components/ui/item";
 import { Link } from "@/shared/router";
 
 import type { LearnerOverview as Overview } from "../lib/learnerOverview";
@@ -50,7 +43,9 @@ function Stats({ overview }: { overview: Overview }) {
 
 /** The objectives the learner has a gap in, each with their answers; a line when there are none. */
 function GapList({ gaps, studentId }: { gaps: Overview["gaps"]; studentId: string }) {
-  if (gaps.length === 0) return <Notice>No gaps in their tests so far.</Notice>;
+  if (gaps.length === 0) {
+    return <Notice>No gaps in their tests so far.</Notice>;
+  }
   return (
     <ItemGroup className="gap-1">
       {gaps.map((gap, index) => (
@@ -74,7 +69,7 @@ function GapList({ gaps, studentId }: { gaps: Overview["gaps"]; studentId: strin
 }
 
 /** The objectives the learner has a gap in, each with their answers, and the note that covers them. */
-function NeedsHelp({ overview, studentId, firstName }: { firstName: string; overview: Overview; studentId: string; }) {
+function NeedsHelp({ overview, studentId, firstName }: { firstName: string; overview: Overview; studentId: string }) {
   const [showAll, setShowAll] = useState(false);
   const toggleShowAll = () => setShowAll((all) => !all);
   const { shown, canToggle, toggleLabel, reviewNote } = needsHelpView(overview, showAll);
@@ -107,7 +102,15 @@ function NeedsHelp({ overview, studentId, firstName }: { firstName: string; over
 }
 
 /** A learner's page, first tab: where they stand, then what to do about it. */
-export function LearnerOverview({ overview, studentId, firstName }: { firstName: string; overview: Overview; studentId: string; }) {
+export function LearnerOverview({
+  overview,
+  studentId,
+  firstName,
+}: {
+  firstName: string;
+  overview: Overview;
+  studentId: string;
+}) {
   if (!overview.latest) {
     return (
       <Empty className="border">

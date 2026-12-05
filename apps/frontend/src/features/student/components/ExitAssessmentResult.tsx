@@ -15,7 +15,7 @@ type Props = {
   objectives: ExitAssessmentObjective[];
 };
 
-function TallyList({ hidden, children }: { children: ReactNode; hidden: boolean; }) {
+function TallyList({ hidden, children }: { children: ReactNode; hidden: boolean }) {
   const layout = hidden ? "hidden" : "my-2 text-sm text-muted-foreground";
   return <ul className={layout}>{children}</ul>;
 }
@@ -29,11 +29,7 @@ function TallyItem({ children }: { children: ReactNode }) {
  * personalised revision note is generated automatically on submit and held for
  * teacher review — the student sees it later, only once a teacher approves it.
  */
-export function ExitAssessmentSubmittedPanel({
-  objectives,
-  answeredByObjective,
-  alreadySubmitted = false,
-}: Props) {
+export function ExitAssessmentSubmittedPanel({ objectives, answeredByObjective, alreadySubmitted = false }: Props) {
   const view = submittedView(objectives, answeredByObjective, alreadySubmitted);
   return (
     <Panel>
@@ -45,7 +41,9 @@ export function ExitAssessmentSubmittedPanel({
       </TallyList>
       <PanelSpacedNote>{view.note}</PanelSpacedNote>
       <PanelActions>
-        <Link className={buttonVariants()} href="/learn">Back to my lessons</Link>
+        <Link className={buttonVariants()} href="/learn">
+          Back to my lessons
+        </Link>
       </PanelActions>
     </Panel>
   );

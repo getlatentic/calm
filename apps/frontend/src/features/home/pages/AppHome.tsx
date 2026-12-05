@@ -13,7 +13,9 @@ const START: Record<string, string> = {
 
 export function AppHome() {
   const { data: actor } = useAuthMe();
-  if (!actor) return null;
+  if (!actor) {
+    return null;
+  }
   const destination = START[actor.role] ?? "/sign-in";
   return <Navigate replace to={destination} />;
 }

@@ -10,7 +10,7 @@ type HastNode = {
   tagName?: string;
   type: string;
   value?: string;
-}
+};
 
 /**
  * Indentation is layout here, never code: the textbook's working comes indented from
@@ -18,10 +18,7 @@ type HastNode = {
  */
 export function remarkNoIndentedCode(this: { data(): object }) {
   const data = this.data() as { micromarkExtensions?: object[] };
-  data.micromarkExtensions = [
-    ...(data.micromarkExtensions ?? []),
-    { disable: { null: ["codeIndented"] } },
-  ];
+  data.micromarkExtensions = [...(data.micromarkExtensions ?? []), { disable: { null: ["codeIndented"] } }];
 }
 
 function isMathCode(node: HastNode): boolean {
@@ -34,8 +31,12 @@ function textOf(node: HastNode): string {
 }
 
 function rewriteMath(node: HastNode): HastNode {
-  if (isMathCode(node)) return { ...node, children: [{ type: "text", value: asKatex(textOf(node)) }] };
-  if (node.children === undefined) return node;
+  if (isMathCode(node)) {
+    return { ...node, children: [{ type: "text", value: asKatex(textOf(node)) }] };
+  }
+  if (node.children === undefined) {
+    return node;
+  }
   return { ...node, children: node.children.map(rewriteMath) };
 }
 

@@ -12,14 +12,23 @@ describe("raterColumns", () => {
 
 describe("scoreCell", () => {
   it("shows the score out of five, or a dash", () => {
-    expect(scoreCell({ score: 4, comment: "ok" } as CriterionScore)).toEqual({ verdict: "4 / 5", title: undefined, comment: "ok" });
+    expect(scoreCell({ score: 4, comment: "ok" } as CriterionScore)).toEqual({
+      verdict: "4 / 5",
+      title: undefined,
+      comment: "ok",
+    });
     expect(scoreCell(undefined)).toEqual({ verdict: "—", title: undefined, comment: null });
   });
 });
 
 describe("judgementCell", () => {
   it("labels the favoured note and keeps the letters in the title", () => {
-    const judgement = { choice: "A clearly", shown_as: "A", favoured_condition: "P1", comment: null } as ComparativeJudgement;
+    const judgement = {
+      choice: "A clearly",
+      shown_as: "A",
+      favoured_condition: "P1",
+      comment: null,
+    } as ComparativeJudgement;
     expect(judgementCell(judgement)).toEqual({ verdict: "P1, clearly", title: "A clearly (P1 was A)", comment: null });
     expect(judgementCell(undefined).verdict).toBe("—");
   });
@@ -44,6 +53,9 @@ describe("raterSetView", () => {
   });
 
   it("has no detail or shortfall for a complete unpaired set", () => {
-    expect(raterSetView({ ...document, shown_as: null, state: "complete", date_completed: null })).toMatchObject({ detail: "", shortfall: null });
+    expect(raterSetView({ ...document, shown_as: null, state: "complete", date_completed: null })).toMatchObject({
+      detail: "",
+      shortfall: null,
+    });
   });
 });

@@ -5,7 +5,7 @@ import { useProgress } from "@/features/content-chat/useProgressLines";
 /** What of the plan is written so far. */
 export type PlanOutline = {
   objectives: string[];
-  steps: { minutes: null | number; title: string; }[];
+  steps: { minutes: null | number; title: string }[];
   total: number;
   written: number;
 };

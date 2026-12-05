@@ -7,6 +7,6 @@ const GAP = {
   4: "space-y-4",
 } as const;
 
-export function Stack({ gap, children }: { children: ReactNode; gap: keyof typeof GAP; }) {
+export function Stack({ gap, children }: { children: ReactNode; gap: keyof typeof GAP }) {
   return <div className={GAP[gap]}>{children}</div>;
 }

@@ -12,8 +12,14 @@ export function resolveSessionPage(load: {
   isLoading: boolean;
   session: StudySession | undefined;
 }): SessionPageView {
-  if (load.isLoading) return { kind: "loading" };
-  if (load.isError || !load.session) return { kind: "notFound" };
-  if (load.session.status === "ready") return { kind: "reading", session: load.session };
+  if (load.isLoading) {
+    return { kind: "loading" };
+  }
+  if (load.isError || !load.session) {
+    return { kind: "notFound" };
+  }
+  if (load.session.status === "ready") {
+    return { kind: "reading", session: load.session };
+  }
   return { kind: "preparing", session: load.session };
 }

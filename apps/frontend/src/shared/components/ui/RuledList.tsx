@@ -14,28 +14,14 @@ const LINK_LAYOUT = {
 } as const;
 
 /** A list set in one outlined box; `filled` gives the box the card background. */
-export function RuledList({
-  filled = false,
-  className,
-  ...props
-}: ComponentProps<"ul"> & { filled?: boolean }) {
+export function RuledList({ filled = false, className, ...props }: ComponentProps<"ul"> & { filled?: boolean }) {
   const box = filled ? LIST_BOX.filled : LIST_BOX.plain;
-  return (
-    <ul
-      className={cn(box, className)}
-      {...props}
-    />
-  );
+  return <ul className={cn(box, className)} {...props} />;
 }
 
 /** One item of a RuledList, separated from the one above by a rule. */
 export function RuledItem({ className, ...props }: ComponentProps<"li">) {
-  return (
-    <li
-      className={cn("border-t border-border first:border-t-0", className)}
-      {...props}
-    />
-  );
+  return <li className={cn("border-t border-border first:border-t-0", className)} {...props} />;
 }
 
 /** A RuledItem that is one link: a title, and a hint under it or beside it. */

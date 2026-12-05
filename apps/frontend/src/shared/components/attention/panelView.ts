@@ -1,14 +1,22 @@
 import type { SessionState } from "@calm/attention";
 
 function activeStatus(sensor: SessionState["sensor"]): string {
-  if (sensor.kind === "replay") return "On · Recorded gaze, not your camera";
-  if (sensor.kind !== "camera") return "On · No camera";
+  if (sensor.kind === "replay") {
+    return "On · Recorded gaze, not your camera";
+  }
+  if (sensor.kind !== "camera") {
+    return "On · No camera";
+  }
   return sensor.consent === "paused" ? "On · Camera paused" : "On · Camera on";
 }
 
 function statusOf(state: SessionState): string {
-  if (state.phase === "active") return activeStatus(state.sensor);
-  if (state.phase === "review") return "This session has ended.";
+  if (state.phase === "active") {
+    return activeStatus(state.sensor);
+  }
+  if (state.phase === "review") {
+    return "This session has ended.";
+  }
   return "Optional. Helps you notice when your attention drifts.";
 }
 

@@ -13,7 +13,8 @@ const test = (correct: number): LearnerTest => ({
   out_of: 10,
   taken_at: "2026-11-01T00:00:00Z",
 });
-const gap = (n: number) => ({ lesson_period_id: `l${n}`, objective_text: `o${n}` }) as unknown as LearnerObjectiveResult;
+const gap = (n: number) =>
+  ({ lesson_period_id: `l${n}`, objective_text: `o${n}` }) as unknown as LearnerObjectiveResult;
 const note = (revision_note: string) =>
   ({ revision_note, revision_note_id: "N-1", lesson_title: "Lesson l" }) as unknown as LearnerLesson;
 
@@ -63,13 +64,18 @@ describe("needsHelpView", () => {
   });
 
   it("labels the toggle and offers it only past the limit", () => {
-    expect(needsHelpView(overview({ gaps: many }), false)).toMatchObject({ canToggle: true, toggleLabel: `Show all ${many.length}` });
+    expect(needsHelpView(overview({ gaps: many }), false)).toMatchObject({
+      canToggle: true,
+      toggleLabel: `Show all ${many.length}`,
+    });
     expect(needsHelpView(overview({ gaps: many }), true).toggleLabel).toBe("Show fewer");
     expect(needsHelpView(overview({ gaps: [gap(1)] }), false).canToggle).toBe(false);
   });
 
   it("links the revision note only while it waits for review", () => {
-    expect(needsHelpView(overview({ note: note("to_review") }), false).reviewNote?.lessonTitle).toEqual(expect.any(String));
+    expect(needsHelpView(overview({ note: note("to_review") }), false).reviewNote?.lessonTitle).toEqual(
+      expect.any(String),
+    );
     expect(needsHelpView(overview({ note: note("approved") }), false).reviewNote).toBeNull();
     expect(needsHelpView(overview({}), false).hasGaps).toBe(false);
   });

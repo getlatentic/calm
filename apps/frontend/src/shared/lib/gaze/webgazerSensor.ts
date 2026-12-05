@@ -13,8 +13,11 @@ const START_TIMEOUT_MS = 90_000;
 /** WebGazer draws its camera preview large in a corner; keep it a small tile the learner can see. */
 function shrinkPreview(): void {
   const tile = document.getElementById("webgazerVideoContainer");
-  if (tile === null) return;
-  tile.style.cssText = "position:fixed;left:1rem;bottom:4.25rem;width:7rem;height:5.25rem;z-index:30;border-radius:0.75rem;overflow:hidden;pointer-events:none;box-shadow:0 0 0 2px var(--success, #3fae3f),0 2px 8px rgb(0 0 0 / 0.2);";
+  if (tile === null) {
+    return;
+  }
+  tile.style.cssText =
+    "position:fixed;left:1rem;bottom:4.25rem;width:7rem;height:5.25rem;z-index:30;border-radius:0.75rem;overflow:hidden;pointer-events:none;box-shadow:0 0 0 2px var(--success, #3fae3f),0 2px 8px rgb(0 0 0 / 0.2);";
   tile.querySelectorAll<HTMLElement>("video, canvas").forEach((child) => {
     child.setAttribute("style", "width:100%;height:100%;object-fit:cover;");
   });
@@ -23,7 +26,9 @@ function shrinkPreview(): void {
 /** Turns the camera off and removes WebGazer's preview, including one a failed start left behind. */
 function releaseCamera(webgazer: WebGazer): void {
   const feed = document.getElementById("webgazerVideoFeed");
-  if (feed instanceof HTMLVideoElement && feed.srcObject instanceof MediaStream) feed.srcObject.getTracks().forEach((track) => track.stop());
+  if (feed instanceof HTMLVideoElement && feed.srcObject instanceof MediaStream) {
+    feed.srcObject.getTracks().forEach((track) => track.stop());
+  }
   try {
     webgazer.end();
   } catch {
@@ -62,7 +67,9 @@ export class WebGazerSensor implements GazeSensor {
    * the estimates, so its light goes out. WebGazer keeps its calibration in memory meanwhile.
    */
   pause(): void {
-    if (!this.running) return;
+    if (!this.running) {
+      return;
+    }
     void this.load().then((webgazer) => {
       webgazer.pause();
       releaseCamera(webgazer);
@@ -71,7 +78,9 @@ export class WebGazerSensor implements GazeSensor {
 
   /** Turns the camera back on after a pause, with the calibration it had. */
   resume(): void {
-    if (!this.running) return;
+    if (!this.running) {
+      return;
+    }
     void this.load()
       .then(async (webgazer) => {
         await webgazer.begin();
@@ -84,7 +93,9 @@ export class WebGazerSensor implements GazeSensor {
 
   /** Opens the camera. Rejects with a CameraError if it is denied, missing or too slow. */
   async start(): Promise<void> {
-    if (this.running) return;
+    if (this.running) {
+      return;
+    }
     const timeout = new Promise<never>((_, reject) => {
       setTimeout(() => reject(new CameraError("timeout", "the camera did not start in time")), START_TIMEOUT_MS);
     });
@@ -100,7 +111,9 @@ export class WebGazerSensor implements GazeSensor {
   /** Stops the camera and removes WebGazer's elements from the page. */
   stop(): void {
     this.running = false;
-    if (!this.opened) return;
+    if (!this.opened) {
+      return;
+    }
     this.opened = false;
     void this.load().then(releaseCamera);
   }
@@ -119,16 +132,31 @@ export class WebGazerSensor implements GazeSensor {
   private async open(): Promise<void> {
     this.opened = true;
     const webgazer = await this.load();
-    webgazer.saveDataAcrossSessions(false).applyKalmanFilter(true).showVideoPreview(true).showFaceOverlay(false).showFaceFeedbackBox(false).showPredictionPoints(false);
+    webgazer
+      .saveDataAcrossSessions(false)
+      .applyKalmanFilter(true)
+      .showVideoPreview(true)
+      .showFaceOverlay(false)
+      .showFaceFeedbackBox(false)
+      .showPredictionPoints(false);
     webgazer.setGazeListener((data) => {
       const now = performance.now();
-      if (now - this.lastSentMs < SAMPLE_INTERVAL_MS) return;
+      if (now - this.lastSentMs < SAMPLE_INTERVAL_MS) {
+        return;
+      }
       this.lastSentMs = now;
       // Only the derived pose is kept, never the landmarks themselves.
       const pose = poseFromLandmarks(webgazer.getTracker().getPositions());
       const valid = data !== null && Number.isFinite(data.x) && Number.isFinite(data.y);
       // No face mesh in the frame means no face in view: nobody is looking at the screen.
-      const sample: GazeSample = { tsMs: now, x: valid ? data.x : 0, y: valid ? data.y : 0, valid, faceFound: pose !== null, ...(pose === null ? {} : { pose }) };
+      const sample: GazeSample = {
+        tsMs: now,
+        x: valid ? data.x : 0,
+        y: valid ? data.y : 0,
+        valid,
+        faceFound: pose !== null,
+        ...(pose === null ? {} : { pose }),
+      };
       this.listeners.forEach((listener) => listener(sample));
     });
     await webgazer.begin();

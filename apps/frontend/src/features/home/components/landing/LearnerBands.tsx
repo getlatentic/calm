@@ -9,8 +9,7 @@ const BANDS = [
     name: "Needs more practice",
     score: "Below 50%",
     note: "Step-by-step explanations, every line of the example worked, easier questions first.",
-    example:
-      "Write 7/4 as a mixed fraction. Hint: how many times does 4 go into 7?",
+    example: "Write 7/4 as a mixed fraction. Hint: how many times does 4 go into 7?",
   },
   {
     name: "On track",

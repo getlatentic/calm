@@ -13,7 +13,7 @@ export type StudentSession = {
   logout: () => void;
   student: LearnerProfile | null;
   studentId: null | string;
-}
+};
 
 /** The slice of /auth/me the portal needs: the signed-in student binding. */
 type AuthMeSlice = { role: string; student_id: null | string };
@@ -80,8 +80,11 @@ export function useStudentSession(): StudentSession {
     const restore = async () => {
       const bound = await boundStudentId();
       const storedId = bound ?? localStorage.getItem(STORED_ID_KEY);
-      if (storedId) await verify(storedId);
-      else setIsLoading(false);
+      if (storedId) {
+        await verify(storedId);
+      } else {
+        setIsLoading(false);
+      }
     };
     void restore();
   }, [verify, setIsLoading]);

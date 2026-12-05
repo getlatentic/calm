@@ -14,11 +14,18 @@ import {
   ratersCount,
 } from "./slotView";
 
-const audit = { raters: [1, 2], capacity: 2, adjudicators: [], adjudicator_capacity: 1 } as unknown as AuditAssignmentSlot;
+const audit = {
+  raters: [1, 2],
+  capacity: 2,
+  adjudicators: [],
+  adjudicator_capacity: 1,
+} as unknown as AuditAssignmentSlot;
 
 describe("bundleSummary", () => {
   it("counts one case without a plural and omits audit items when none", () => {
-    expect(bundleSummary({ h1_assigned: 1, h2_assigned: 1, audit_assigned: 0 })).toBe("Assigned — lesson ✓ · 1 focal case");
+    expect(bundleSummary({ h1_assigned: 1, h2_assigned: 1, audit_assigned: 0 })).toBe(
+      "Assigned — lesson ✓ · 1 focal case",
+    );
   });
   it("pluralises and lists audit items", () => {
     expect(bundleSummary({ h1_assigned: 0, h2_assigned: 3, audit_assigned: 4 })).toBe(

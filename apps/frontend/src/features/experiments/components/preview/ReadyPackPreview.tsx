@@ -22,11 +22,15 @@ type PackBodyProps = {
 
 /** The note itself: the reviewed plan's note when the plan is known, else the pack manifest. */
 function PackBody({ planVersionId, artefactId, manifest }: PackBodyProps) {
-  if (planVersionId) return <Part1Review noteId={artefactId} planVersionId={planVersionId} />;
+  if (planVersionId) {
+    return <Part1Review noteId={artefactId} planVersionId={planVersionId} />;
+  }
   return (
-    <Card><CardContent>
-      <JourneyPack manifest={manifest} />
-    </CardContent></Card>
+    <Card>
+      <CardContent>
+        <JourneyPack manifest={manifest} />
+      </CardContent>
+    </Card>
   );
 }
 

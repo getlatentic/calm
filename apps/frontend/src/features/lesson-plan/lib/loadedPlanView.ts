@@ -31,7 +31,7 @@ export function loadedPlanView<Change, Rect>({
   };
 }
 
-type MenuHandlers = { rewrite: () => void; withdraw: () => void; };
+type MenuHandlers = { rewrite: () => void; withdraw: () => void };
 
 /** The "···" menu of a plan, in the order its actions are offered. */
 export function planMenuItems(

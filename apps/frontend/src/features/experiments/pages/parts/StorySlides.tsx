@@ -93,9 +93,7 @@ function notesSlide({ band, bandLabel: label, classNote }: StoryJourney): Journe
     return {
       title: "Class and personalised notes",
       subtitle: `P0 beside P1 for ${band.learner_id} · ${label}`,
-      body: (
-        <SectionCompare {...compare} />
-      ),
+      body: <SectionCompare {...compare} />,
     };
   }
   return {
@@ -123,7 +121,9 @@ export function storySlides(journey: StoryJourney): JourneySlide[] {
 
 /** Chooses which focal learner the story follows; nothing when there is none. */
 export function LearnerPicker({ journey }: { journey: StoryJourney }) {
-  if (journey.bands.length === 0) return null;
+  if (journey.bands.length === 0) {
+    return null;
+  }
   const options = [...journey.bands]
     .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
     .map((entry) => ({

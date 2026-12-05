@@ -17,7 +17,7 @@ export type LoadedView = {
 };
 
 export type McpViewState =
-  | { message: string; status: "error"; }
+  | { message: string; status: "error" }
   | { status: "loading" }
   /** The server has no view for the tool: nothing went wrong. */
   | { status: "none" }
@@ -41,7 +41,9 @@ export async function loadView(tool: string, input: Record<string, unknown>): Pr
     }
     const { _meta: pageMeta } = page;
     const result = await client.callTool({ name: tool, arguments: input });
-    if (result.isError) throw new Error(`${tool} refused the request`);
+    if (result.isError) {
+      throw new Error(`${tool} refused the request`);
+    }
     return {
       status: "ready",
       view: { client, tool, html: page.text, csp: cspOf(pageMeta), input, result },
@@ -63,12 +65,19 @@ export function useMcpView(tool: string, input: Record<string, unknown>): McpVie
     setState({ status: "loading" });
     loadView(tool, JSON.parse(key) as Record<string, unknown>)
       .then((next) => {
-        if (next.status === "ready") loaded = next.view;
-        if (current) setState(next);
-        else void loaded?.client.close();
+        if (next.status === "ready") {
+          loaded = next.view;
+        }
+        if (current) {
+          setState(next);
+        } else {
+          void loaded?.client.close();
+        }
       })
       .catch((error: unknown) => {
-        if (current) setState({ status: "error", message: String(error) });
+        if (current) {
+          setState({ status: "error", message: String(error) });
+        }
       });
     return () => {
       current = false;

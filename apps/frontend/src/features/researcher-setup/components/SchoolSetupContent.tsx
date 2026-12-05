@@ -34,9 +34,7 @@ function SchoolSetupSection({ school, tab, catalog, workspaces, actions }: Schoo
           catalog={catalog}
           isLoading={createWorkspace.isPending}
           workspaces={workspaces}
-          onCreate={(values) =>
-            createWorkspace.mutateAsync({ ...values, school_id: school.id }).then(() => undefined)
-          }
+          onCreate={(values) => createWorkspace.mutateAsync({ ...values, school_id: school.id }).then(() => undefined)}
         />
       );
     case "details":
@@ -78,13 +76,7 @@ export function SchoolSetupContent({ school, tab, catalog, workspaces, actions }
 
       <SchoolSetupTabs activeTab={tab} schoolId={school.id} />
 
-      <SchoolSetupSection
-        actions={actions}
-        catalog={catalog}
-        school={school}
-        tab={tab}
-        workspaces={workspaces}
-      />
+      <SchoolSetupSection actions={actions} catalog={catalog} school={school} tab={tab} workspaces={workspaces} />
     </SetupPageLayout>
   );
 }

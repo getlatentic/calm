@@ -4,11 +4,7 @@ import type { ExperimentConditionRun, ExperimentDetail, ExperimentExecution } fr
 
 import { conditionsViewOf, executionsOf, laneOf } from "./hypothesisLab";
 
-const execution = (
-  attempt: number,
-  hypothesis: "H1" | "H2" = "H1",
-  studyRun?: string,
-): ExperimentExecution => ({
+const execution = (attempt: number, hypothesis: "H1" | "H2" = "H1", studyRun?: string): ExperimentExecution => ({
   execution_id: `EX-${attempt}-${hypothesis}`,
   experiment_id: "EXP",
   hypothesis,

@@ -1,10 +1,8 @@
 import type { EvaluationHypothesis, EvaluationPacketQueueItem } from "../types";
 
-export const laneHref = (hypothesis: EvaluationHypothesis) =>
-  `/research/rater/${hypothesis.toLowerCase()}`;
+export const laneHref = (hypothesis: EvaluationHypothesis) => `/research/rater/${hypothesis.toLowerCase()}`;
 
-export const packetHref = (hypothesis: EvaluationHypothesis, packetId: string) =>
-  `${laneHref(hypothesis)}/${packetId}`;
+export const packetHref = (hypothesis: EvaluationHypothesis, packetId: string) => `${laneHref(hypothesis)}/${packetId}`;
 
 /** Where one packet stands in the rater's queue. */
 export type QueuePosition = {
@@ -24,7 +22,7 @@ export type QueuePosition = {
 export function queuePosition(
   queue: EvaluationPacketQueueItem[],
   packetId: string,
-  hasSavedRating: boolean
+  hasSavedRating: boolean,
 ): QueuePosition {
   const index = queue.findIndex((packet) => packet.evaluation_packet_id === packetId);
   const queueSaysRated = index >= 0 && Boolean(queue[index].rating);

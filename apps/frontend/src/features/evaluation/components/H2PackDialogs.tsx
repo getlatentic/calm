@@ -1,9 +1,4 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 
 import type { H2PacketDetail } from "../types";
 
@@ -19,7 +14,9 @@ type CandidateDialogProps = {
 function CandidatePackDialog({ candidate, packetId, openPackId, onClose }: CandidateDialogProps) {
   const isOpen = openPackId === candidate.candidate_id;
   const handleOpenChange = (open: boolean) => {
-    if (!open) onClose();
+    if (!open) {
+      onClose();
+    }
   };
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>

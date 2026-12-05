@@ -9,13 +9,9 @@ import { lessonHref, lessonResultText, noteHref, revisionNoteView } from "../lib
 import { LearnerLesson } from "../types";
 import { Notice } from "./LearnerParts";
 
-
-function LessonLink({ title, periodId }: { periodId: string; title: string; }) {
+function LessonLink({ title, periodId }: { periodId: string; title: string }) {
   return (
-    <Link
-      className="underline underline-offset-2 hover:text-primary"
-      href={lessonHref(periodId)}
-    >
+    <Link className="underline underline-offset-2 hover:text-primary" href={lessonHref(periodId)}>
       {title}
     </Link>
   );
@@ -60,7 +56,9 @@ function LessonRow({ lesson }: { lesson: LearnerLesson }) {
 
 /** Each lesson the learner was taught: their test, their band, and where their revision note stands. */
 export function LearnerLessons({ lessons }: { lessons: LearnerLesson[] }) {
-  if (lessons.length === 0) return <Notice>No lesson has been taught to this learner yet.</Notice>;
+  if (lessons.length === 0) {
+    return <Notice>No lesson has been taught to this learner yet.</Notice>;
+  }
   return (
     <section aria-label="Lessons" className="flex flex-col gap-2">
       <Table>

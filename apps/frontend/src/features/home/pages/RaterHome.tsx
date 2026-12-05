@@ -36,7 +36,14 @@ export function RaterHome({ greeting }: { greeting: string }) {
         </RoleMain>
       );
     case "queues":
-      return <RoleLanding cards={view.cards} eyebrow="Rater" lede="Your assigned review work." title={`Welcome, ${greeting}`} />;
+      return (
+        <RoleLanding
+          cards={view.cards}
+          eyebrow="Rater"
+          lede="Your assigned review work."
+          title={`Welcome, ${greeting}`}
+        />
+      );
     default:
       return assertNever(view);
   }

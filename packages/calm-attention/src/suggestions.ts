@@ -10,7 +10,7 @@ export type Suggestion = {
   detail: string;
   id: SuggestionId;
   title: string;
-}
+};
 
 const SUPPORT_NAME: Record<SupportKind, string> = {
   continue: "Continuing",
@@ -41,15 +41,27 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 0 ? ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2 : (sorted[mid] ?? 0);
 }
 
-type SupportRecord = { helped: number; kind: SupportKind; tried: number; };
+type SupportRecord = { helped: number; kind: SupportKind; tried: number };
 
 const helpedShare = (s: SupportRecord): number => s.helped / s.tried;
 
 function preferSupport(profile: LearnerProfile): null | Suggestion {
-  const records = (Object.entries(profile.supports) as [SupportKind, { helped: number; tried: number; }][]).map(([kind, s]) => ({ kind, ...s }));
-  const candidates = records.filter((s) => s.tried >= MIN_TRIES_TO_SUGGEST && helpedShare(s) >= MIN_HELPED_SHARE && s.kind !== profile.preferences.preferredSupport);
-  const best = candidates.reduce<null | SupportRecord>((top, s) => (top === null || helpedShare(s) > helpedShare(top) ? s : top), null);
-  if (best === null) return null;
+  const records = (Object.entries(profile.supports) as [SupportKind, { helped: number; tried: number }][]).map(
+    ([kind, s]) => ({ kind, ...s }),
+  );
+  const candidates = records.filter(
+    (s) =>
+      s.tried >= MIN_TRIES_TO_SUGGEST &&
+      helpedShare(s) >= MIN_HELPED_SHARE &&
+      s.kind !== profile.preferences.preferredSupport,
+  );
+  const best = candidates.reduce<null | SupportRecord>(
+    (top, s) => (top === null || helpedShare(s) > helpedShare(top) ? s : top),
+    null,
+  );
+  if (best === null) {
+    return null;
+  }
   return {
     id: "prefer_support",
     title: `Offer “${SUPPORT_NAME[best.kind].toLowerCase()}” first`,
@@ -60,7 +72,9 @@ function preferSupport(profile: LearnerProfile): null | Suggestion {
 
 function breakReminder(profile: LearnerProfile): null | Suggestion {
   const onsets = profile.driftOnsetsMs;
-  if (onsets.length < MIN_ONSETS || profile.preferences.breakAfterMs !== null) return null;
+  if (onsets.length < MIN_ONSETS || profile.preferences.breakAfterMs !== null) {
+    return null;
+  }
   const typical = median(onsets);
   const breakAt = Math.max(MIN_BREAK_MS, Math.round((typical - BREAK_LEAD_MS) / BREAK_STEP_MS) * BREAK_STEP_MS);
   return {
@@ -74,7 +88,9 @@ function breakReminder(profile: LearnerProfile): null | Suggestion {
 function askLess(profile: LearnerProfile): null | Suggestion {
   const { shown, confirmed } = profile.checkins;
   const { sensitivity } = profile.preferences;
-  if (shown < MIN_CHECKINS_TO_JUDGE || confirmed / shown > MAX_CONFIRMED_SHARE) return null;
+  if (shown < MIN_CHECKINS_TO_JUDGE || confirmed / shown > MAX_CONFIRMED_SHARE) {
+    return null;
+  }
   return {
     id: "ask_less",
     title: "Ask about attention less often",
@@ -86,7 +102,9 @@ function askLess(profile: LearnerProfile): null | Suggestion {
 function askMore(profile: LearnerProfile): null | Suggestion {
   const { shown } = profile.checkins;
   const { selfCaught } = profile;
-  if (selfCaught < MIN_SELF_REPORTS || shown * 2 >= selfCaught) return null;
+  if (selfCaught < MIN_SELF_REPORTS || shown * 2 >= selfCaught) {
+    return null;
+  }
   return {
     id: "ask_more",
     title: "Ask about attention more often",

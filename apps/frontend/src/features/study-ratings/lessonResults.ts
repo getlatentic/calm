@@ -35,8 +35,6 @@ export function outcomeCounts(counts: ChoiceCount[], criterionId: string): numbe
   const mine = counts.filter((count) => count.criterion_id === criterionId);
   return OUTCOMES.map(
     (outcome) =>
-      mine.find(
-        (count) => count.favoured === outcome.favoured && count.strength === outcome.strength
-      )?.count ?? 0
+      mine.find((count) => count.favoured === outcome.favoured && count.strength === outcome.strength)?.count ?? 0,
   );
 }

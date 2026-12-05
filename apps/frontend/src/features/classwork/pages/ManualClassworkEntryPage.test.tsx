@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../api/manualClasswork", () => api);
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children }: { children: ReactNode; href: string; }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
 const lesson = (over: object = {}) => ({
@@ -100,7 +100,11 @@ it("opens the saved items, saves them and shows which objectives have none", asy
   expect(screen.getByText("no items — no diagnostic signal")).toBeTruthy();
   expect(screen.getByText(/1 objective have no classwork/)).toBeTruthy();
   expect(api.createExperimentManualClasswork).toHaveBeenCalledWith("ex1", [
-    expect.objectContaining({ stem: "1/4 + 1/4 = ?", options: { A: "1/2", B: "2/8", C: "1/8" }, option_misconceptions: { B: "adds_denominators" } }),
+    expect.objectContaining({
+      stem: "1/4 + 1/4 = ?",
+      options: { A: "1/2", B: "2/8", C: "1/8" },
+      option_misconceptions: { B: "adds_denominators" },
+    }),
   ]);
 });
 

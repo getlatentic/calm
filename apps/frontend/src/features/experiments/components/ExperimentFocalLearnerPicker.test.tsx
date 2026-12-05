@@ -4,7 +4,6 @@ import { expect, it } from "vitest";
 
 import { ExperimentFocalLearnerPicker } from "./ExperimentFocalLearnerPicker";
 
-
 const CANDIDATES = ["L1", "L2"].map((id) => ({
   learner_id: id,
   learner_name: `Learner ${id}`,
@@ -18,8 +17,6 @@ it("shows a shortlist saved after it opened", () => {
 
   rerender(<ExperimentFocalLearnerPicker {...props} selectedLearnerIds={["L2"]} />);
 
-  const checked = screen
-    .getAllByRole("checkbox")
-    .map((box) => box.getAttribute("aria-checked") === "true");
+  const checked = screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-checked") === "true");
   expect(checked).toEqual([false, true]);
 });

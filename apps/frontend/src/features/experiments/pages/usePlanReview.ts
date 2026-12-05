@@ -1,10 +1,7 @@
 import { useState } from "react";
 
 import { useManualEdit } from "@/features/lesson-plan/hooks/useManualEdit";
-import {
-  type PlanGenerationResponse,
-  usePlanGenerator,
-} from "@/features/lesson-plan/hooks/usePlanGenerator";
+import { type PlanGenerationResponse, usePlanGenerator } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { useTextSelection } from "@/features/lesson-plan/hooks/useTextSelection";
 import { useRouter } from "@/shared/router";
 
@@ -12,8 +9,7 @@ import { useFreezeExperimentPlan } from "../hooks/useExperiments";
 
 type SessionPlan = PlanGenerationResponse["session_plan"];
 
-const messageOf = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
+const messageOf = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
 /** One draft plan being read, edited by hand or revised in chat, and accepted. */
 export function usePlanReview(experimentId: string, planId: string) {

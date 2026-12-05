@@ -15,7 +15,48 @@ import { resolveDesignView } from "./designView";
 import { LimitsSection, PartList, PartRow, ScopeItem, ScopeList, StepStack } from "./StepParts";
 import { LessonRecord } from "./useLessonRecord";
 
-function DesignTable({ scope, parts, rows }: { parts: [string, string][]; rows: LessonRow[]; scope: [number, string][]; }) {
+function LessonsTable({ rows }: { rows: LessonRow[] }) {
+  return (
+    <Section title="Lessons">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Topic</TableHead>
+              <TableHead>Objectives</TableHead>
+              <TableHead>Class notes</TableHead>
+              <TableHead>Part 1 forms</TableHead>
+              <TableHead>Learners</TableHead>
+              <TableHead>Part 2 forms</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className="align-top font-medium whitespace-normal text-foreground">{row.topic}</TableCell>
+                <TableCell>{row.objectives}</TableCell>
+                <TableCell>{row.classNotes}</TableCell>
+                <TableCell>{row.part1Sets}</TableCell>
+                <TableCell>{row.learners}</TableCell>
+                <TableCell>{row.part2Sets}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </Section>
+  );
+}
+
+function DesignTable({
+  scope,
+  parts,
+  rows,
+}: {
+  parts: [string, string][];
+  rows: LessonRow[];
+  scope: [number, string][];
+}) {
   return (
     <StepStack gap={10}>
       <ScopeList>
@@ -28,34 +69,7 @@ function DesignTable({ scope, parts, rows }: { parts: [string, string][]; rows: 
           <PartRow key={part} part={part} what={what} />
         ))}
       </PartList>
-      <Section title="Lessons">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Topic</TableHead>
-                <TableHead>Objectives</TableHead>
-                <TableHead>Class notes</TableHead>
-                <TableHead>Part 1 forms</TableHead>
-                <TableHead>Learners</TableHead>
-                <TableHead>Part 2 forms</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="align-top font-medium whitespace-normal text-foreground">{row.topic}</TableCell>
-                  <TableCell>{row.objectives}</TableCell>
-                  <TableCell>{row.classNotes}</TableCell>
-                  <TableCell>{row.part1Sets}</TableCell>
-                  <TableCell>{row.learners}</TableCell>
-                  <TableCell>{row.part2Sets}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </Section>
+      <LessonsTable rows={rows} />
     </StepStack>
   );
 }
@@ -89,11 +103,7 @@ export function ResultsStep({ investigationId }: { investigationId: string }) {
 }
 
 /** What the study did not cover, read from its record rather than asserted. */
-function limitsOf(
-  investigation: InvestigationDetail,
-  tallies: StudyRatingsTally[],
-  record: LessonRecord,
-): string[] {
+function limitsOf(investigation: InvestigationDetail, tallies: StudyRatingsTally[], record: LessonRecord): string[] {
   const lessons = investigation.experiments.length;
   const compared = tallies.filter((tally) => tally.judgements > 0).length;
   const schools = new Set(investigation.experiments.map((experiment) => experiment.school_name));
