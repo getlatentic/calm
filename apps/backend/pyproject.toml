@@ -226,7 +226,7 @@ source = ["src/app"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-fail_under = 77  # measured 78% on 2026-12-05; raise it when coverage rises.
+fail_under = 75  # 76% on the CI runner on 2026-12-05, which skips tests that need LaTeX, a browser or a model; raise it when coverage rises.
 
 # --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
 [tool.bandit]
