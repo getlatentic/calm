@@ -55,7 +55,7 @@ def audit(label: str) -> dict:
     hard, soft, n_sections = [], [], 0
     for case_id, section in _sections(label):
         n_sections += 1
-        blocks = map(json_object, json_list(section.get("blocks", [])))
+        blocks = map(json_object, json_list(section.get("blocks") or []))
         text = "\n".join(json_str(block.get("text") or "") for block in blocks)
         for match in _HARD.finditer(text):
             line = text[max(0, match.start() - 60) : match.end() + 40].replace("\n", " ")
