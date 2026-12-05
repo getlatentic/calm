@@ -103,7 +103,7 @@ google_oauth_client_secret: ""
 hf_token: CHANGE_ME
 
 # ── One-time data ───────────────────────────────────────────────────────────
-# Run the fresh-DB seed chain (scripts/seed_all.py) after migrations. Leave
+# Run the fresh-DB seed chain (scripts/seeds/seed_all.py) after migrations. Leave
 # false after the first successful run; the seeds are idempotent but there is no
 # reason to re-run them on every deploy.
 run_seeds: false

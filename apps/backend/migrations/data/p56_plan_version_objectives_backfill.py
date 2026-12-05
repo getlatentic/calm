@@ -16,7 +16,7 @@ This function:
 3. Reports the count of rows written and re-confirms 0 orphans for the
    ``exit_ticket_items.lesson_objective_id`` references against the new table.
 
-Invocation: see ``scripts/seed_plan_version_objectives.py``.
+Invocation: see ``scripts/seeds/seed_plan_version_objectives.py``.
 """
 
 from __future__ import annotations

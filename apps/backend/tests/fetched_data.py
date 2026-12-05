@@ -17,7 +17,7 @@ FETCHED = (
     EXPERIMENTS / "h1_condition_eval/runs/c0c3-prism-objective/run.json",
     EXPERIMENTS / "h2_personalisation_eval/runs/h2-deepseek-clean/run.json",
 )
-FETCH = "PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments"
+FETCH = "PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments"
 REASON = (
     f"the lesson plans, eval sets, allocation workbooks and study runs are not fetched; run {FETCH}"
 )

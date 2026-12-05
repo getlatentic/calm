@@ -66,7 +66,7 @@ experiments/human_rating/.figures/
 # transcribed working under an external packet id, and the only personal names in them are
 # characters in the generated maths. The documents are fetched, not committed: the ratings
 # dataset on the Hub carries them and dataset/datasets.lock.json pins the revision, so
-# scripts/fetch_datasets.py --experiments puts them back byte for byte, with the build.json of
+# scripts/seeds/fetch_datasets.py --experiments puts them back byte for byte, with the build.json of
 # Part 2's build. README.md stays committed beside them.
 experiments/human_rating/delivered/**/*.docx
 experiments/human_rating/delivered/build.json
@@ -74,7 +74,7 @@ experiments/human_rating/delivered/build.json
 # The lesson plans, the teacher's notes and the study's coding inputs are fetched, not
 # committed: the lesson-plans dataset on the Hub carries them and
 # dataset/datasets.lock.json pins the revision, so
-#   PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments
+#   PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments
 # puts them back byte for byte.
 experiments/h1_condition_eval/lessons/
 experiments/h1_condition_eval/notes-clean/

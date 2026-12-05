@@ -46,7 +46,7 @@ import pytest
 BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "")
 TIMEOUT_S: float = 10.0
 
-# Minimal personas seeded by ``scripts/seed_minimal_users.py`` (2026-06-11).
+# Minimal personas seeded by ``scripts/seeds/seed_minimal_users.py`` (2026-06-11).
 # ``teacher-1`` is the sole teacher and owns every workspace — the role-wide
 # denial of ``experiment:*`` makes owner-vs-non-owner moot for these routes.
 pytestmark = pytest.mark.skipif(
