@@ -102,6 +102,18 @@ export function HomeCrumb({ hasTitle }: { hasTitle: boolean }) {
   );
 }
 
+/** Says the page is a research preview: a working study tool, not a finished product. */
+export function ResearchPreviewBadge() {
+  return (
+    <span
+      className="bg-accent-soft text-accent-deep ml-auto shrink-0 rounded-full border border-accent/30 px-2.5 py-0.5 text-xs font-medium"
+      data-testid="research-preview"
+    >
+      Research preview
+    </span>
+  );
+}
+
 export function TitleCrumb({ children }: { children: ReactNode }) {
   return (
     <>
