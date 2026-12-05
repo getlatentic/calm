@@ -1,93 +1,27 @@
+import type { ReactElement } from "react";
+
+import { assertNever } from "../lib/assertNever";
 import { Pager } from "../controls/Pager";
 import { Tag } from "../controls/Tag";
 import { ClassTestText } from "../text/ClassTestText";
 import type { DiagnosticItem, PlanObjective } from "./class-test-types";
-import { humaniseMisconceptionCode } from "./misconception";
-import { objectiveLabel } from "./objectiveLabel";
-
-/** The class test as a teacher reviews it: each item with its answer key and distractor tags. */
-export function ClassTestItems({
-  items,
-  objectives,
-  paged = false,
-}: {
-  items: DiagnosticItem[];
-  /** The lesson plan's objectives, which each question names. */
-  objectives: PlanObjective[];
-  /** One objective's questions at a time, filling the height it is given, for the review page. */
-  paged?: boolean;
-}) {
-
-  if (items.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
-        No diagnostic items yet for this lesson — generate the assessment to
-        start.
-      </p>
-    );
-  }
-
-  if (paged) {
-    const groups = groupByObjective(items);
-    return (
-      <Pager count={groups.length} label="Objective">
-        {(page) => (
-          <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-white px-4 md:max-h-none md:min-h-0 md:flex-1">
-            <p className="sticky top-0 z-10 -mx-4 border-b border-border bg-white px-4 py-3 text-xs font-semibold text-primary">
-              {objectiveLabel(objectives, groups[page].objectiveId) ||
-                "Questions"}
-            </p>
-            <div className="divide-y divide-border">
-              {groups[page].entries.map(({ item, index }) => (
-                <div key={item.item_id || `item-${index}`} className="py-4">
-                  <DiagnosticItemBody
-                    item={item}
-                    index={index}
-                    objectives={objectives}
-                    showObjective={false}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </Pager>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {items.map((item, index) => (
-        <article
-          key={item.item_id || `item-${index}`}
-          className="rounded-2xl border border-border bg-white p-4"
-        >
-          <DiagnosticItemBody
-            item={item}
-            index={index}
-            objectives={objectives}
-          />
-        </article>
-      ))}
-    </div>
-  );
-}
-
-interface ObjectiveGroup {
-  objectiveId: string;
-  entries: { item: DiagnosticItem; index: number }[];
-}
-
-function groupByObjective(items: DiagnosticItem[]): ObjectiveGroup[] {
-  const groups = new Map<string, ObjectiveGroup>();
-  items.forEach((item, index) => {
-    const key = item.lesson_objective_id;
-    const group = groups.get(key) ?? { objectiveId: key, entries: [] };
-    group.entries.push({ item, index });
-    groups.set(key, group);
-  });
-  return [...groups.values()];
-}
+import {
+  EmptyTest,
+  ItemCard,
+  ItemDivider,
+  ItemHeader,
+  ItemList,
+  ItemStem,
+  ItemTitle,
+  MisconceptionNote,
+  ObjectiveHeading,
+  ObjectivePage,
+  OptionKey,
+  OptionList,
+  OptionRow,
+  PagedItem,
+} from "./ClassTestParts";
+import { classTestView, itemKey, itemTitle, objectiveHeading, optionViews } from "./classTestView";
 
 function DiagnosticItemBody({
   item,
@@ -102,48 +36,74 @@ function DiagnosticItemBody({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">
-          {[
-            `Q${index + 1}`,
-            showObjective
-              ? objectiveLabel(objectives, item.lesson_objective_id)
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+      <ItemHeader>
+        <ItemTitle>
+          {itemTitle({ item, index, objectives, showObjective })}
+        </ItemTitle>
         <Tag tone="outline">{item.difficulty}</Tag>
-      </div>
-      <div className="mt-2 font-medium text-foreground">
+      </ItemHeader>
+      <ItemStem>
         <ClassTestText text={item.stem} />
-      </div>
+      </ItemStem>
 
-      <ul className="mt-3 space-y-1">
-        {Object.entries(item.options).map(([key, text]) => {
-          const isCorrect = key === item.correct_option;
-          const misconception = item.distractor_misconceptions?.[key];
-          return (
-            <li
-              key={key}
-              className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${
-                isCorrect
-                  ? "bg-success/10 text-success"
-                  : "text-foreground"
-              }`}
-            >
-              <span className="font-semibold">{key}.</span>
-              <ClassTestText text={text} />
-              {isCorrect ? <Tag tone="success">correct</Tag> : null}
-              {misconception ? (
-                <span className="text-xs text-muted-foreground">
-                  ↳ {humaniseMisconceptionCode(misconception)}
-                </span>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      <OptionList>
+        {optionViews(item).map((option) => (
+          <OptionRow key={option.key} correct={option.correct}>
+            <OptionKey>{option.key}.</OptionKey>
+            <ClassTestText text={option.text} />
+            {option.correct && <Tag tone="success">correct</Tag>}
+            {option.hasMisconception && <MisconceptionNote>↳ {option.misconception}</MisconceptionNote>}
+          </OptionRow>
+        ))}
+      </OptionList>
     </>
   );
+}
+
+/** The class test as a teacher reviews it: each item with its answer key and distractor tags. */
+export function ClassTestItems({
+  items,
+  objectives,
+  paged = false,
+}: {
+  items: DiagnosticItem[];
+  /** The lesson plan's objectives, which each question names. */
+  objectives: PlanObjective[];
+  /** One objective's questions at a time, filling the height it is given, for the review page. */
+  paged?: boolean;
+}): ReactElement {
+  const view = classTestView(items, paged);
+  switch (view.kind) {
+    case "empty":
+      return <EmptyTest>No diagnostic items yet for this lesson — generate the assessment to start.</EmptyTest>;
+    case "paged":
+      return (
+        <Pager count={view.groups.length} label="Objective">
+          {(page) => (
+            <ObjectivePage>
+              <ObjectiveHeading>{objectiveHeading(objectives, view.groups[page].objectiveId)}</ObjectiveHeading>
+              <ItemDivider>
+                {view.groups[page].entries.map(({ item, index }) => (
+                  <PagedItem key={itemKey(item, index)}>
+                    <DiagnosticItemBody item={item} index={index} objectives={objectives} showObjective={false} />
+                  </PagedItem>
+                ))}
+              </ItemDivider>
+            </ObjectivePage>
+          )}
+        </Pager>
+      );
+    case "list":
+      return (
+        <ItemList>
+          {items.map((item, index) => (
+            <ItemCard key={itemKey(item, index)}>
+              <DiagnosticItemBody item={item} index={index} objectives={objectives} />
+            </ItemCard>
+          ))}
+        </ItemList>
+      );
+    default:
+      return assertNever(view);
+  }
 }

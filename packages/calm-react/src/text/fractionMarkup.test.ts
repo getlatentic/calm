@@ -36,9 +36,9 @@ describe("withFractionsAsMath", () => {
   });
 
   it("leaves what is not a fraction", () => {
-    for (const text of ["27/09/2026", "2.5/10", "km/h", "3/4x"]) {
+    ["27/09/2026", "2.5/10", "km/h", "3/4x"].forEach((text) => {
       expect(withFractionsAsMath(text)).toBe(text);
-    }
+    });
   });
 
   it("marks the fraction beside a missing numerator, and leaves the gap", () => {

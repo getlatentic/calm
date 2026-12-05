@@ -1,10 +1,13 @@
-import Markdown from "react-markdown";
+import type { ReactElement } from "react";
+import Markdown, { type Options } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
-import { splitFigures } from "../figures/figures";
+import { splitFigures, type TextPart } from "../figures/figures";
+import { assertNever } from "../lib/assertNever";
 import { tidyMathMarkdown } from "./mathMarkdown";
+import { resolveRichPart } from "./richPartView";
 
 import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
 import { TextbookImage } from "../figures/TextbookImage";
@@ -14,6 +17,32 @@ const MARKDOWN_COMPONENTS = {
   img: ({ src, alt }: { src?: string | Blob; alt?: string }) =>
     typeof src === "string" ? <TextbookImage src={src} alt={alt} /> : null,
 };
+
+function RichPart({
+  part,
+  prepare,
+  remarkPlugins,
+}: {
+  part: TextPart;
+  prepare: (markdown: string) => string;
+  remarkPlugins: Options["remarkPlugins"];
+}): ReactElement | null {
+  const view = resolveRichPart(part);
+  switch (view.kind) {
+    case "figure":
+      return <TikzFigure source={view.source} />;
+    case "blank":
+      return null;
+    case "markdown":
+      return (
+        <Markdown remarkPlugins={remarkPlugins} rehypePlugins={mathRehypePlugins} components={MARKDOWN_COMPONENTS}>
+          {tidyMathMarkdown(prepare(view.text))}
+        </Markdown>
+      );
+    default:
+      return assertNever(view);
+  }
+}
 
 /**
  * Markdown with maths, and any TikZ drawing in it drawn as a figure. A textbook image loads
@@ -40,20 +69,9 @@ export function RichText({
   ];
   return (
     <>
-      {splitFigures(text).map((part, index) =>
-        part.kind === "figure" ? (
-          <TikzFigure key={index} source={part.source} />
-        ) : part.text.trim() ? (
-          <Markdown
-            key={index}
-            remarkPlugins={remarkPlugins}
-            rehypePlugins={mathRehypePlugins}
-            components={MARKDOWN_COMPONENTS}
-          >
-            {tidyMathMarkdown(prepare(part.text))}
-          </Markdown>
-        ) : null,
-      )}
+      {splitFigures(text).map((part, index) => (
+        <RichPart key={index} part={part} prepare={prepare} remarkPlugins={remarkPlugins} />
+      ))}
     </>
   );
 }

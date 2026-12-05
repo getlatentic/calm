@@ -1,59 +1,72 @@
 import { useState } from "react";
 
 import { Pager } from "../controls/Pager";
+import { EmptyNote } from "../layout/NoteParts";
 import { RichText } from "../text/RichText";
 import { TikzFigure } from "../figures/TikzFigure";
 
-import { Slide, slidesOf } from "./slideDeck";
+import { Slide, slideHeading, slidesOf } from "./slideDeck";
 import { EngineManifest } from "../content-types";
+import { CoverCard, CoverObjectives, CoverPoint, CoverTitle, DeckColumn, PointItem, PointList, SlideCard, SlideTitle, SpeakerNotes } from "./SlideParts";
 import { SlideThumbnails } from "./SlideThumbnails";
 
 /** The title slide: the lesson's title, its subject line and what the class will learn. */
 function CoverSlide({ slide }: { slide: Slide }) {
+  const hasObjectives = slide.objectives.length > 0;
   return (
-    <article className="relative flex max-h-[60dvh] flex-col justify-center gap-6 overflow-y-auto overscroll-contain rounded-2xl bg-primary p-10 text-white md:max-h-none md:min-h-0 md:flex-1">
-      <h2 className="text-5xl font-semibold leading-tight [&_p]:inline">
+    <CoverCard>
+      <CoverTitle>
         <RichText text={slide.title} breaks={false} />
-      </h2>
+      </CoverTitle>
       {slide.points.map((point, at) => (
-        <p key={at} className="text-2xl text-white/85">
-          {point}
-        </p>
+        <CoverPoint key={at}>{point}</CoverPoint>
       ))}
-      {slide.objectives.length > 0 ? (
-        <ul className="space-y-2 border-t border-white/30 pt-5 text-xl text-white">
-          {slide.objectives.map((objective, at) => (
-            <li key={at}>{objective}</li>
-          ))}
-        </ul>
-      ) : null}
-    </article>
+      {hasObjectives && <CoverObjectives items={slide.objectives} />}
+    </CoverCard>
   );
 }
 
 /** A slide of the lesson: an accent band, a title, large points and its drawing. */
 function ContentSlide({ slide }: { slide: Slide }) {
+  const hasPoints = slide.points.length > 0;
   return (
-    <article className="relative max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border border-l-[14px] border-l-primary bg-white p-10 md:max-h-none md:min-h-0 md:flex-1">
-      <h2 className="text-3xl font-semibold text-foreground [&_p]:inline">
+    <SlideCard>
+      <SlideTitle>
         <RichText text={slide.title} breaks={false} />
-      </h2>
-      {slide.points.length > 0 ? (
-        <ul className="mt-6 space-y-4">
+      </SlideTitle>
+      {hasPoints && (
+        <PointList>
           {slide.points.map((point, at) => (
-            <li key={at} className="flex gap-3 text-2xl text-foreground">
-              <span aria-hidden className="text-primary">
-                •
-              </span>
-              <div className="prose prose-xl max-w-none">
-                <RichText text={point} />
-              </div>
-            </li>
+            <PointItem key={at}>
+              <RichText text={point} />
+            </PointItem>
           ))}
-        </ul>
-      ) : null}
-      {slide.figure ? <TikzFigure source={slide.figure} /> : null}
-    </article>
+        </PointList>
+      )}
+      {slide.figure && <TikzFigure source={slide.figure} />}
+    </SlideCard>
+  );
+}
+
+function SlideFace({ slide }: { slide: Slide }) {
+  if (slide.cover) return <CoverSlide slide={slide} />;
+  return <ContentSlide slide={slide} />;
+}
+
+/** One slide as the class sees it, the strip of slides above it and the teacher's notes beneath. */
+function DeckPage({ slides, index, onSelect }: { slides: Slide[]; index: number; onSelect: (index: number) => void }) {
+  const slide = slides[index];
+  const hasNotes = slide.notes !== "";
+  return (
+    <DeckColumn>
+      <SlideThumbnails slides={slides} current={index} onSelect={onSelect} />
+      <SlideFace slide={slide} />
+      {hasNotes && (
+        <SpeakerNotes>
+          <RichText text={slide.notes} />
+        </SpeakerNotes>
+      )}
+    </DeckColumn>
   );
 }
 
@@ -62,9 +75,7 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
   const slides = slidesOf(manifest);
   const [shown, setShown] = useState(0);
   if (slides.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">This deck has no slides yet.</p>
-    );
+    return <EmptyNote>This deck has no slides yet.</EmptyNote>;
   }
   return (
     <>
@@ -72,40 +83,9 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
         index={shown}
         onIndexChange={setShown}
         count={slides.length}
-        heading={(index) =>
-          `Slide ${index + 1} of ${slides.length} · ${slides[index].step}`
-        }
+        heading={(index) => slideHeading(slides, index)}
       >
-        {(index) => {
-          const slide = slides[index];
-          return (
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <SlideThumbnails
-                slides={slides}
-                current={index}
-                onSelect={setShown}
-              />
-              {slide.cover ? (
-                <CoverSlide slide={slide} />
-              ) : (
-                <ContentSlide slide={slide} />
-              )}
-              {slide.notes ? (
-                <section
-                  aria-label="Speaker notes"
-                  className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4"
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    Speaker notes
-                  </p>
-                  <div className="prose prose-sm mt-1 max-w-none text-muted-foreground">
-                    <RichText text={slide.notes} />
-                  </div>
-                </section>
-              ) : null}
-            </div>
-          );
-        }}
+        {(index) => <DeckPage slides={slides} index={index} onSelect={setShown} />}
       </Pager>
     </>
   );

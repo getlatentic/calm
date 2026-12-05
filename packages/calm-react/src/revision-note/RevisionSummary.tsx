@@ -19,10 +19,9 @@ export function RevisionSummary({
   className?: string;
   blocks?: boolean;
 }) {
+  const shape = blocks ? BLOCKS : "prose max-w-none [&_p]:inline";
   return (
-    <div
-      className={`${blocks ? BLOCKS : "prose max-w-none [&_p]:inline"} ${className}`}
-    >
+    <div className={`${shape} ${className}`}>
       <RichText
         text={withoutInternalIds(text)}
         breaks={false}

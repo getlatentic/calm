@@ -15,7 +15,7 @@ export function ContentBlockRenderer({ block }: { block: ContentBlock }) {
     case "practice":
       return <PracticeBlock block={block} />;
     default:
-      console.warn("Unknown block type:", (block as { type?: string }).type);
+      // Content from a newer server can carry a block type this version cannot draw; it is skipped.
       return null;
   }
 }

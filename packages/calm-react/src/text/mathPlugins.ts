@@ -3,7 +3,7 @@ import rehypeKatex from "rehype-katex";
 
 import { asKatex } from "./katexDialect";
 
-interface HastNode {
+type HastNode = {
   type: string;
   tagName?: string;
   value?: string;
@@ -23,26 +23,24 @@ export function remarkNoIndentedCode(this: { data(): object }) {
   ];
 }
 
-/** Each piece of maths, rewritten for KaTeX before KaTeX reads it. */
-function rehypeKatexDialect() {
-  return (tree: HastNode) => rewriteMath(tree);
-}
-
-function rewriteMath(node: HastNode): void {
+function isMathCode(node: HastNode): boolean {
   const classes = node.properties?.className;
-  if (
-    node.tagName === "code" &&
-    Array.isArray(classes) &&
-    classes.includes("language-math")
-  ) {
-    node.children = [{ type: "text", value: asKatex(textOf(node)) }];
-    return;
-  }
-  node.children?.forEach(rewriteMath);
+  return node.tagName === "code" && Array.isArray(classes) && classes.includes("language-math");
 }
 
 function textOf(node: HastNode): string {
   return node.value ?? (node.children ?? []).map(textOf).join("");
+}
+
+function rewriteMath(node: HastNode): HastNode {
+  if (isMathCode(node)) return { ...node, children: [{ type: "text", value: asKatex(textOf(node)) }] };
+  if (node.children === undefined) return node;
+  return { ...node, children: node.children.map(rewriteMath) };
+}
+
+/** Each piece of maths, rewritten for KaTeX before KaTeX reads it. */
+function rehypeKatexDialect() {
+  return (tree: HastNode) => rewriteMath(tree);
 }
 
 /**

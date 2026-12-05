@@ -18,13 +18,10 @@ export function ExplanationBlock({
   block: ExplanationBlockType;
   keepSourceCitations?: boolean;
 }) {
+  const prepare = keepSourceCitations ? undefined : stripSourceCitations;
   return (
     <div className="prose prose-slate max-w-none text-foreground">
-      <RichText
-        text={block.content}
-        prepare={keepSourceCitations ? undefined : stripSourceCitations}
-        tables
-      />
+      <RichText text={block.content} prepare={prepare} tables />
     </div>
   );
 }

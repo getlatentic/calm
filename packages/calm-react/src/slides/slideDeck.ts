@@ -57,3 +57,7 @@ export function slidesOf(manifest: EngineManifest): Slide[] {
     ),
   ];
 }
+
+/** The line above a slide: its place in the deck and the step it belongs to. */
+export const slideHeading = (slides: readonly Slide[], index: number): string =>
+  `Slide ${index + 1} of ${slides.length} · ${slides[index].step}`;

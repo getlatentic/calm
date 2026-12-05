@@ -1,0 +1,19 @@
+import type { VisualBlock } from "./lesson-schema";
+
+/** What a visual block draws: a textbook image, a teacher's TikZ drawing, a gap, or nothing. */
+export type VisualFigure =
+  | { kind: "image"; url: string; alt: string }
+  | { kind: "tikz"; source: string }
+  | { kind: "missingImage" }
+  | { kind: "none" };
+
+export function visualFigure(block: VisualBlock): VisualFigure {
+  if (block.variant === "image" && block.url) {
+    return { kind: "image", url: block.url, alt: block.caption || "Lesson visual" };
+  }
+  if (block.variant === "diagram_tikz" && block.source_tikz) {
+    return { kind: "tikz", source: block.source_tikz };
+  }
+  if (block.variant === "image") return { kind: "missingImage" };
+  return { kind: "none" };
+}

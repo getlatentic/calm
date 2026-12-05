@@ -1,10 +1,12 @@
+import { ApprovedMark, ObjectiveChip, StackedLink, StageCard, StageItem, StageKind, StageList } from "./AlignmentParts";
+
 /**
  * One curriculum objective, carried through everything CALM makes from it. The objective and
  * the lesson are real: JSS1 Mathematics, Fractions, Mixed fractions.
  */
 const OBJECTIVE = "Convert improper fractions to mixed fractions and vice versa";
 
-interface Stage {
+type Stage = {
   kind: string;
   item: string;
   approved: boolean;
@@ -17,59 +19,22 @@ const STAGES: Stage[] = [
   { kind: "Learner's note", item: "A revision note for one learner", approved: true },
 ];
 
-// The thread through each chip reaches half the gap past the card's padding on each side, so
-// neighbouring segments meet in the gap. The first starts at its chip; the last ends there.
-const SEGMENT = [
-  "left-0 -right-[calc(1rem+10px)]",
-  "-left-[calc(1rem+10px)] -right-[calc(1rem+10px)]",
-  "-left-[calc(1rem+10px)] -right-[calc(1rem+10px)]",
-  "-left-[calc(1rem+10px)] right-0",
-];
-
-function Tick() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0">
-      <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.75" />
-    </svg>
-  );
-}
+const CARDS = STAGES.map((stage, index) => ({ ...stage, position: index, stacked: index < STAGES.length - 1 }));
 
 export function AlignmentThread() {
   return (
     <figure aria-label={`One objective in every material: ${OBJECTIVE}`}>
-      <ol className="grid gap-4 md:grid-cols-4 md:gap-5">
-        {STAGES.map((stage, index) => (
-          <li
-            key={stage.kind}
-            className="relative flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
-          >
-            {index < STAGES.length - 1 ? (
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-4 left-1/2 h-4 w-px bg-primary md:hidden"
-              />
-            ) : null}
-            <span className="text-xs font-semibold text-muted-foreground">{stage.kind}</span>
-            <span className="text-[15px] leading-snug text-foreground md:min-h-[2lh]">{stage.item}</span>
-            <span className="relative">
-              <span
-                aria-hidden="true"
-                style={{ animationDelay: `${index * 160}ms` }}
-                className={`calm-thread-segment absolute top-1/2 hidden h-px bg-primary md:block ${SEGMENT[index]}`}
-              />
-              <span className="relative block rounded-sm border border-primary/30 bg-accent px-2.5 py-1.5 font-mono text-[11.5px] leading-snug text-primary">
-                {OBJECTIVE}
-              </span>
-            </span>
-            {stage.approved ? (
-              <span className="mt-auto flex items-center gap-1.5 text-xs font-medium text-success">
-                <Tick />
-                Approved
-              </span>
-            ) : null}
-          </li>
+      <StageList>
+        {CARDS.map((card) => (
+          <StageCard key={card.kind}>
+            {card.stacked && <StackedLink />}
+            <StageKind>{card.kind}</StageKind>
+            <StageItem>{card.item}</StageItem>
+            <ObjectiveChip position={card.position}>{OBJECTIVE}</ObjectiveChip>
+            {card.approved && <ApprovedMark />}
+          </StageCard>
         ))}
-      </ol>
+      </StageList>
     </figure>
   );
 }

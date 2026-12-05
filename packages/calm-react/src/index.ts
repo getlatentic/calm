@@ -9,7 +9,7 @@ export { type DiagnosticItem, type PlanObjective } from "./class-test/class-test
 export { humaniseMisconceptionCode } from "./class-test/misconception";
 export { SectionCompare } from "./compare/SectionCompare";
 export { type ComparePackManifest, type ComparePackStep } from "./compare/compare-types";
-export { type ContentTypeSlug, type EngineManifest, type LessonNoteManifest, type Level, type PartField, type Spec } from "./content-types";
+export { type EngineManifest, type LessonNoteManifest, type Level, type PartField, type Spec } from "./content-types";
 export { EngineContentView } from "./engine-content/EngineContentView";
 export { fieldTitle, fieldsOf, kindOf, partsFor } from "./engine-content/engineParts";
 export { ExamQuestionsView } from "./exam-questions/ExamQuestionsView";

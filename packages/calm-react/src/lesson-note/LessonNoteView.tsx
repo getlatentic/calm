@@ -7,10 +7,11 @@ import type {
 
 import { Pager } from "../controls/Pager";
 
+import { SectionItem, SectionLabel, SectionList } from "../layout/NoteParts";
+import { Activity, NoteColumn, PagedNote, StepActivities, StepBody, StepCard, SwitchBar, SwitchButton, SwitchGroup } from "./LessonNoteParts";
 import { LessonNoteManifest } from "../content-types";
 import { NoteText } from "../text/NoteText";
-
-type NoteLayout = "prepared" | "class";
+import { layoutOptions, noteSectionViews, type NoteLayout, type NoteSectionView } from "./noteSections";
 
 const WHO: Record<StepActivity["who"], string> = {
   teacher: "Teacher",
@@ -21,52 +22,37 @@ const WHO: Record<StepActivity["who"], string> = {
 function StepProse({ step }: { step: LessonStepStructured }) {
   if (!step.activities?.length) return null;
   return (
-    <ul className="space-y-1 border-l-2 border-border pl-3 text-sm italic text-muted-foreground">
+    <StepActivities>
       {step.activities.map((activity, index) => (
-        <li key={index}>
-          <span className="font-semibold not-italic">
-            {WHO[activity.who]}:{" "}
-          </span>
+        <Activity key={index} who={WHO[activity.who]}>
           <NoteText text={activity.what} />
-        </li>
+        </Activity>
       ))}
-    </ul>
+    </StepActivities>
   );
 }
 
-function LayoutSwitch({
-  layout,
-  onChange,
-}: {
-  layout: NoteLayout;
-  onChange: (next: NoteLayout) => void;
-}) {
-  const options: [NoteLayout, string][] = [
-    ["prepared", "As prepared"],
-    ["class", "As used in class"],
-  ];
+function LayoutSwitch({ layout, onChange }: { layout: NoteLayout; onChange: (next: NoteLayout) => void }) {
   return (
-    <div
-      className="inline-flex rounded-full border border-border p-0.5"
-      role="group"
-      aria-label="Note layout"
-    >
-      {options.map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={layout === value}
-          onClick={() => onChange(value)}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            layout === value
-              ? "bg-primary text-card"
-              : "text-muted-foreground"
-          }`}
-        >
-          {label}
-        </button>
+    <SwitchGroup>
+      {layoutOptions(layout).map((option) => (
+        <SwitchButton key={option.value} selected={option.selected} onSelect={() => onChange(option.value)}>
+          {option.label}
+        </SwitchButton>
       ))}
-    </div>
+    </SwitchGroup>
+  );
+}
+
+function PagedStep({ view }: { view: NoteSectionView }) {
+  return (
+    <StepCard>
+      <SectionLabel fixed>{view.label}</SectionLabel>
+      <StepBody>
+        {view.prose && <StepProse step={view.prose} />}
+        <NoteText text={view.body} />
+      </StepBody>
+    </StepCard>
   );
 }
 
@@ -88,58 +74,33 @@ export function LessonNoteView({
   paged?: boolean;
 }) {
   const [layout, setLayout] = useState<NoteLayout>("prepared");
-  const byId = new Map((steps ?? []).map((step) => [step.step_id, step]));
-  const prepared = Boolean(steps) && layout === "prepared";
+  const views = noteSectionViews({ sections: manifest.sections, steps, layout });
   if (paged) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <PagedNote>
         {steps && (
-          <div className="shrink-0">
+          <SwitchBar>
             <LayoutSwitch layout={layout} onChange={setLayout} />
-          </div>
+          </SwitchBar>
         )}
-        <Pager count={manifest.sections.length} label="Step">
-          {(index) => {
-            const section = manifest.sections[index];
-            const step = byId.get(section.step_id);
-            return (
-              <article className="flex min-h-0 flex-1 flex-col rounded-2xl border border-border bg-white p-4">
-                <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                  Step {index + 1}
-                  {step?.title ? ` · ${step.title}` : ""}
-                </p>
-                <div className="relative mt-3 max-h-[70dvh] space-y-3 overflow-y-auto overscroll-contain pr-2 md:max-h-none md:min-h-0 md:flex-1">
-                  {prepared && step && <StepProse step={step} />}
-                  <NoteText text={section.body} />
-                </div>
-              </article>
-            );
-          }}
+        <Pager count={views.length} label="Step">
+          {(index) => <PagedStep view={views[index]} />}
         </Pager>
-      </div>
+      </PagedNote>
     );
   }
   return (
-    <div className="space-y-3">
+    <NoteColumn>
       {steps && <LayoutSwitch layout={layout} onChange={setLayout} />}
-      <ol className="space-y-5">
-        {manifest.sections.map((section, index) => {
-          const step = byId.get(section.step_id);
-          return (
-            <li
-              key={section.step_id}
-              className="space-y-3 rounded-2xl border border-border bg-card p-5"
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                Step {index + 1}
-                {step?.title ? ` · ${step.title}` : ""}
-              </p>
-              {prepared && step && <StepProse step={step} />}
-              <NoteText text={section.body} />
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+      <SectionList>
+        {views.map((view) => (
+          <SectionItem key={view.key}>
+            <SectionLabel>{view.label}</SectionLabel>
+            {view.prose && <StepProse step={view.prose} />}
+            <NoteText text={view.body} />
+          </SectionItem>
+        ))}
+      </SectionList>
+    </NoteColumn>
   );
 }

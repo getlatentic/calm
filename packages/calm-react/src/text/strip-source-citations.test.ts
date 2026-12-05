@@ -19,9 +19,9 @@ describe("stripSourceCitations", () => {
     const out = stripSourceCitations(
       "Numbers share multiples (REF-1), as [REF-2], ⟦REF-3⟧ and 【REF-4】 show; see REF-5.",
     );
-    for (const ref of ["REF-1", "REF-2", "REF-3", "REF-4", "REF-5"]) {
+    ["REF-1", "REF-2", "REF-3", "REF-4", "REF-5"].forEach((ref) => {
       expect(out).not.toContain(ref);
-    }
+    });
     expect(out).not.toContain("⟦");
     expect(out).not.toContain("【");
     // Prose survives with no double spaces or space-before-punctuation.
@@ -74,5 +74,16 @@ describe("stripSourceCitations", () => {
   it("is a no-op for prose and markdown structure without citations", () => {
     const raw = "### Worked example\nStep 1: list multiples.\n- two\n- three";
     expect(stripSourceCitations(raw)).toBe(raw);
+  });
+
+  it("takes the blank lines in front of a Sources footer with it", () => {
+    expect(stripSourceCitations("a\n\nSources: X\nb")).toBe("a\n\nb");
+    expect(stripSourceCitations("a\n_\n\nSources: X_\nb")).toBe("a\n\nb");
+  });
+
+  it("keeps the space it removes linear in a long run of blanks", () => {
+    const blanks = " ".repeat(50_000);
+    expect(stripSourceCitations(`a${blanks}b`)).toBe("a b");
+    expect(stripSourceCitations(`a${blanks},`)).toBe("a,");
   });
 });

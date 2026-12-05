@@ -13,13 +13,12 @@ export type TextPart = { kind: "text"; text: string } | { kind: "figure"; source
 /** The text in order, each drawing lifted out as a figure of its own. */
 export function splitFigures(text: string): TextPart[] {
   const parts: TextPart[] = [];
-  let last = 0;
-  for (const match of text.matchAll(FIGURE)) {
+  const last = [...text.matchAll(FIGURE)].reduce((end, match) => {
     const start = match.index ?? 0;
-    if (start > last) parts.push({ kind: "text", text: text.slice(last, start) });
+    if (start > end) parts.push({ kind: "text", text: text.slice(end, start) });
     parts.push({ kind: "figure", source: match[1].trim() });
-    last = start + match[0].length;
-  }
+    return start + match[0].length;
+  }, 0);
   if (last < text.length) parts.push({ kind: "text", text: text.slice(last) });
   return parts;
 }
@@ -27,4 +26,9 @@ export function splitFigures(text: string): TextPart[] {
 export async function figureId(source: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source.trim()));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Whether an image that failed to load should be loaded again from the URL the material names. */
+export function needsOriginal({ local, src, shown }: { local: string; src: string; shown: string }): boolean {
+  return local !== src && shown !== src;
 }

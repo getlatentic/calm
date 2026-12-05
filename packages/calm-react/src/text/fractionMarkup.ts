@@ -1,18 +1,3 @@
-/**
- * Fractions in prose, marked as maths so KaTeX stacks them.
- *
- * The class-test generator writes a fraction however the model likes: `8/5`, `⁸⁄₅`,
- * `8⁄5` or `⅗`. A font draws each of the last three as a small slanted glyph, and all
- * four read worse than the stacked fraction the lesson notes set, in a test about
- * numerators and denominators. Maths already delimited is left as written.
- */
-export function withFractionsAsMath(text: string): string {
-  return text
-    .split(DELIMITED_MATH)
-    .map((part, index) => (index % 2 === 1 ? part : fractionsMarked(part)))
-    .join("");
-}
-
 const DELIMITED_MATH = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/;
 
 const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
@@ -42,6 +27,14 @@ const SCRIPT_FRACTION = new RegExp(`([${SUPERSCRIPT_DIGITS}]+)[⁄/]([${SUBSCRIP
 const SLASHED_FRACTION = /(?<![\w./\\])(\d+)[⁄/](\d+)(?![\w/]|\.\d)/g;
 const VULGAR_FRACTION = new RegExp(`[${Object.keys(VULGAR_FRACTIONS).join("")}]`, "g");
 
+function digitsOf(script: string, alphabet: string): string {
+  return [...script].map((glyph) => String(alphabet.indexOf(glyph))).join("");
+}
+
+function fraction(top: string, bottom: string): string {
+  return `\\(\\frac{${top}}{${bottom}}\\)`;
+}
+
 function fractionsMarked(prose: string): string {
   return prose
     .replace(SCRIPT_FRACTION, (_whole, top: string, bottom: string) =>
@@ -54,10 +47,17 @@ function fractionsMarked(prose: string): string {
     });
 }
 
-function digitsOf(script: string, alphabet: string): string {
-  return [...script].map((glyph) => String(alphabet.indexOf(glyph))).join("");
-}
-
-function fraction(top: string, bottom: string): string {
-  return `\\(\\frac{${top}}{${bottom}}\\)`;
+/**
+ * Fractions in prose, marked as maths so KaTeX stacks them.
+ *
+ * The class-test generator writes a fraction however the model likes: `8/5`, `⁸⁄₅`,
+ * `8⁄5` or `⅗`. A font draws each of the last three as a small slanted glyph, and all
+ * four read worse than the stacked fraction the lesson notes set, in a test about
+ * numerators and denominators. Maths already delimited is left as written.
+ */
+export function withFractionsAsMath(text: string): string {
+  return text
+    .split(DELIMITED_MATH)
+    .map((part, index) => (index % 2 === 1 ? part : fractionsMarked(part)))
+    .join("");
 }

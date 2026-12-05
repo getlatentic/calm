@@ -18,7 +18,7 @@ const RECORDS = path.resolve(
   "../../../../apps/backend/dataset/processed/textbook/jsonl/linked/records.jsonl",
 );
 
-interface TextbookRecord {
+type TextbookRecord = {
   record_id: string;
   prompt_text?: string | string[];
   answer_text?: string | string[];
@@ -76,7 +76,7 @@ describe.skipIf(!existsSync(RECORDS))("the textbook's maths", () => {
   it("never shows a dollar sign", () => {
     expect(
       drawn
-        .filter(({ html }) => html.replace(/<[^>]+>/g, "").includes("$$"))
+        .filter(({ html }) => html.replace(/<[^<>]+>/g, "").includes("$$"))
         .map(({ id }) => id),
     ).toEqual([]);
   });
