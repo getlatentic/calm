@@ -15,8 +15,27 @@ export const jsonPreset = [
     rules: {
       "jsonc/sort-keys": [
         "error",
-        { pathPattern: "^$", order: ["name", "private", "version", "description", "type", "workspaces", "packageManager", "scripts", "dependencies", "devDependencies", "peerDependencies", "overrides"] },
-        { pathPattern: "^(?:dependencies|devDependencies|peerDependencies|overrides|scripts)$", order: { type: "asc" } },
+        {
+          pathPattern: "^$",
+          order: [
+            "name",
+            "private",
+            "version",
+            "description",
+            "type",
+            "workspaces",
+            "packageManager",
+            "scripts",
+            "dependencies",
+            "devDependencies",
+            "peerDependencies",
+            "overrides",
+          ],
+        },
+        {
+          pathPattern: "^(?:dependencies|devDependencies|peerDependencies|overrides|scripts)$",
+          order: { type: "asc" },
+        },
       ],
     },
   },

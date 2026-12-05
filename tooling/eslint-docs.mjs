@@ -20,7 +20,11 @@ export const docsPreset = [
       "spaced-comment": ["error", "always", { markers: ["/"] }],
       "no-warning-comments": ["error", { terms: ["todo", "fixme", "xxx", "hack"], location: "start" }],
       "no-inline-comments": "error",
-      "capitalized-comments": ["error", "always", { ignoreConsecutiveComments: true, ignorePattern: "eslint|istanbul|c8|v8|prettier|vitest|pragma" }],
+      "capitalized-comments": [
+        "error",
+        "always",
+        { ignoreConsecutiveComments: true, ignorePattern: "eslint|istanbul|c8|v8|prettier|vitest|pragma" },
+      ],
     },
   },
 ];

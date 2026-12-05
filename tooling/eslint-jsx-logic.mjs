@@ -1,4 +1,5 @@
-const COMPUTE = "filter|sort|toSorted|reduce|some|every|find|findIndex|includes|join|slice|concat|flatMap|startsWith|endsWith|indexOf|replace|split|trim|toFixed|toLowerCase|toUpperCase";
+const COMPUTE =
+  "filter|sort|toSorted|reduce|some|every|find|findIndex|includes|join|slice|concat|flatMap|startsWith|endsWith|indexOf|replace|split|trim|toFixed|toLowerCase|toUpperCase";
 
 const message = (what) =>
   `${what} in JSX or a prop is logic. Compute it in a pure function or hook and pass the result.`;
@@ -24,8 +25,7 @@ export const jsxLogicRules = [
     message: message("A filter, sort, search or string operation"),
   },
   {
-    selector:
-      "JSXExpressionContainer ArrowFunctionExpression > BlockStatement > :not(ReturnStatement):nth-child(2)",
+    selector: "JSXExpressionContainer ArrowFunctionExpression > BlockStatement > :not(ReturnStatement):nth-child(2)",
     message: message("A handler with several statements"),
   },
 ];
