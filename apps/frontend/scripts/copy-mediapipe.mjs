@@ -5,7 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const candidates = [path.join(root, "node_modules/webgazer/dist/mediapipe/face_mesh"), path.join(root, "../../node_modules/webgazer/dist/mediapipe/face_mesh")];
+const candidates = [
+  path.join(root, "node_modules/webgazer/dist/mediapipe/face_mesh"),
+  path.join(root, "../../node_modules/webgazer/dist/mediapipe/face_mesh"),
+];
 const source = candidates.find((candidate) => existsSync(candidate));
 if (source === undefined) throw new Error("WebGazer's MediaPipe files are missing; run npm install");
 const target = path.join(root, "public/mediapipe/face_mesh");

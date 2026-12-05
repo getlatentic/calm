@@ -29,12 +29,12 @@ Run `demo_lesson` and `mcp_app_view` with `--spec`.
 Start the backend and the app first. For a local backend on port 8000, set `CYPRESS_API_URL=http://localhost:8000`.
 The specs sign in with the seeded codes `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`.
 
-| Variable | Sets | Default |
-| --- | --- | --- |
-| `CYPRESS_BASE_URL` | The app address | `http://localhost:3000` |
-| `CYPRESS_API_URL` | The API address | `http://localhost:8010` |
-| `CYPRESS_LESSON_ID` | The lesson for `everyday_path` | A random lesson that no experiment studies |
-| `CYPRESS_EXPERIMENT_ID` | The experiment for `research_path` | The experiment that `everyday_path` made |
+| Variable                | Sets                               | Default                                    |
+| ----------------------- | ---------------------------------- | ------------------------------------------ |
+| `CYPRESS_BASE_URL`      | The app address                    | `http://localhost:3000`                    |
+| `CYPRESS_API_URL`       | The API address                    | `http://localhost:8010`                    |
+| `CYPRESS_LESSON_ID`     | The lesson for `everyday_path`     | A random lesson that no experiment studies |
+| `CYPRESS_EXPERIMENT_ID` | The experiment for `research_path` | The experiment that `everyday_path` made   |
 
 ## Visual regression tests
 
@@ -50,11 +50,11 @@ npm run visual:report   # open the HTML report of the last run
 
 The routes and roles are in `tests/visual/data/routes.ts`. The pages open records of the seeded development database (`tests/visual/data/seed-ids.ts`). Roles sign in with the seeded codes (`teacher-1`, `researcher`, `admin`, `student-1`, `rater-1`).
 
-| Variable | Sets | Default |
-| --- | --- | --- |
-| `VISUAL_BASE_URL` | The app address | `http://localhost:3000` |
-| `VISUAL_API_URL` | The API address that the loading and failed states block | `http://localhost:8010` |
-| `VISUAL_BROWSER_CHANNEL` | An installed browser, such as `chrome`, in place of Playwright's Chromium | Playwright's Chromium |
+| Variable                 | Sets                                                                      | Default                 |
+| ------------------------ | ------------------------------------------------------------------------- | ----------------------- |
+| `VISUAL_BASE_URL`        | The app address                                                           | `http://localhost:3000` |
+| `VISUAL_API_URL`         | The API address that the loading and failed states block                  | `http://localhost:8010` |
+| `VISUAL_BROWSER_CHANNEL` | An installed browser, such as `chrome`, in place of Playwright's Chromium | Playwright's Chromium   |
 
 ### Baselines
 

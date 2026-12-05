@@ -12,9 +12,9 @@
 #   ./lima-prepare.sh               # writes .lima/ and mirrors the repository into the VM
 # Then deploy as deploy/ansible/README.md ("Test on a local VM") says.
 
-vmType: qemu           # works on Intel and Apple Silicon (Rosetta for x86 emulation)
+vmType: qemu # works on Intel and Apple Silicon (Rosetta for x86 emulation)
 os: Linux
-arch: x86_64           # like greencloud; MySQL's APT repository has no arm64 packages
+arch: x86_64 # like greencloud; MySQL's APT repository has no arm64 packages
 images:
   - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
     arch: x86_64
@@ -32,5 +32,5 @@ portForwards:
 # SSH public-key auth only — Lima injects your ~/.ssh/id_*.pub automatically.
 # No password needed for ansible.
 ssh:
-  localPort: 0     # let Lima pick a free port; use `limactl show-ssh ptt-test` to get it
+  localPort: 0 # let Lima pick a free port; use `limactl show-ssh ptt-test` to get it
   loadDotSSHPubKeys: true
