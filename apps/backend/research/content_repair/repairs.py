@@ -71,5 +71,5 @@ def embed_missing_figures(step: JsonObject, grounded_images: list[JsonObject]) -
         step_id=str(step.get("step_id") or "step"),
     )
     blocks.extend(new_blocks)
-    step["blocks"] = blocks
+    step["blocks"] = list(blocks)
     return [str(block["url"]).rsplit("/", 1)[-1] for block in new_blocks]

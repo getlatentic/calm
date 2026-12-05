@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from calm.json_types import JsonObject
+from calm.json_types import JsonObject, JsonValue
 
 _ARRAY = re.compile(r"\\begin\{array\}.*?\\end\{array\}", re.DOTALL)
 _IMAGE_MD = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
@@ -71,7 +71,7 @@ def assemble_step(
     grounded_records: list[JsonObject],
 ) -> JsonObject:
     """A step = the LLM's prose block, then the verbatim source assets spliced after it."""
-    blocks: list[JsonObject] = [
+    blocks: list[JsonValue] = [
         {"id": f"{step_id}-prose", "type": "explanation", "content": prose_markdown}
     ]
     for record in grounded_records:

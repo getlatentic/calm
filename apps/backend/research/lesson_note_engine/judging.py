@@ -20,6 +20,8 @@ from pathlib import Path
 
 from calm.json_types import JsonObject
 
+from research.json_shape import json_list, json_object, json_str
+
 HERE = Path(__file__).parent
 SOURCES = ("teacher", "current", "engine")
 LABELS = ("A", "B", "C")
@@ -93,8 +95,11 @@ def _note(source: str, text: str, *, generator_heading: bool) -> str:
 
 
 def _item_text(number: int, item: JsonObject, order: list[str]) -> str:
-    step, lesson = item["step"], item["lesson"]
-    activities = "\n".join(f"  - {a.get('who')}: {a.get('what')}" for a in step["activities"])
+    step, lesson = json_object(item["step"]), json_object(item["lesson"])
+    activities = "\n".join(
+        f"  - {a.get('who')}: {a.get('what')}"
+        for a in map(json_object, json_list(step["activities"]))
+    )
     lines = [
         f"## Item {number}",
         f"Lesson: {lesson['subject']}, {lesson['grade']}, {lesson['topic']}",
@@ -104,7 +109,9 @@ def _item_text(number: int, item: JsonObject, order: list[str]) -> str:
     ]
     for label, source in zip(LABELS, order, strict=True):
         note = _note(
-            source, item["notes"][source], generator_heading=bool(item["generator_heading"])
+            source,
+            json_str(json_object(item["notes"])[source]),
+            generator_heading=bool(item["generator_heading"]),
         )
         lines.append(f"### Note {label}\n\n{note}")
     return "\n\n".join(lines)

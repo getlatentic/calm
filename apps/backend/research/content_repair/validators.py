@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import cast
 
 from calm.json_types import JsonObject
 
@@ -19,7 +18,7 @@ def block_list(step: JsonObject) -> list[JsonObject]:
     raw = step.get("blocks")
     if not isinstance(raw, list):
         return []
-    return [cast(JsonObject, item) for item in raw if isinstance(item, dict)]
+    return [item for item in raw if isinstance(item, dict)]
 
 
 # Tabular / aligned math environments that use `\\` row terminators.

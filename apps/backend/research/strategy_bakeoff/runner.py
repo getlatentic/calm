@@ -43,7 +43,7 @@ from calm_study.working_records import working_input
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.lesson_plan.application.service import (
+from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (

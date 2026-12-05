@@ -66,7 +66,10 @@ class GenerationBackend(Protocol):
 
 def _curriculum_objective_texts(curriculum_context: JsonObject) -> list[str]:
     texts: list[str] = []
-    for objective in curriculum_context.get("curriculum_objectives") or []:
+    objectives = curriculum_context.get("curriculum_objectives") or []
+    if isinstance(objectives, (int, float)):
+        raise TypeError(f"curriculum_objectives is not iterable: {objectives!r}")
+    for objective in objectives:
         if isinstance(objective, Mapping):
             text = str(objective.get("objective_text") or "").strip()
         else:

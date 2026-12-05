@@ -17,7 +17,11 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections.abc import Iterator
 
+from calm.json_types import JsonObject
+
+from research.json_shape import json_list, json_object, json_str
 from research.p1_prompt_eval.runner import RUNS_DIR
 
 # Problems/answers/solutions attributed to the source — never legitimate for
@@ -40,7 +44,7 @@ _SOFT = re.compile(
 )
 
 
-def _sections(label: str):
+def _sections(label: str) -> Iterator[tuple[str, JsonObject]]:
     data = json.loads((RUNS_DIR / label / "run.json").read_text())
     for case in data["cases"]:
         for section in case["sections"]:
@@ -51,7 +55,8 @@ def audit(label: str) -> dict:
     hard, soft, n_sections = [], [], 0
     for case_id, section in _sections(label):
         n_sections += 1
-        text = "\n".join(block.get("text") or "" for block in section.get("blocks", []))
+        blocks = map(json_object, json_list(section.get("blocks", [])))
+        text = "\n".join(json_str(block.get("text") or "") for block in blocks)
         for match in _HARD.finditer(text):
             line = text[max(0, match.start() - 60) : match.end() + 40].replace("\n", " ")
             hard.append((case_id, section["lesson_objective_id"], line.strip()))

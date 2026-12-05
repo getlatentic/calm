@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from math import comb
 from pathlib import Path
 
+from research.json_shape import json_object
 from research.lesson_note_engine.judging import comparable
 
 HERE = Path(__file__).parent
@@ -97,7 +98,7 @@ def sign_test(higher: int, lower: int) -> float:
     counted = higher + lower
     if counted == 0:
         return 1.0
-    tail = sum(comb(counted, k) for k in range(min(higher, lower) + 1)) / 2**counted
+    tail: float = sum(comb(counted, k) for k in range(min(higher, lower) + 1)) / 2**counted
     return min(1.0, 2 * tail)
 
 
@@ -172,8 +173,8 @@ def head_to_head(folder: Path) -> HeadToHead:
         len(means),
         sum(mean > 0 for mean in means),
         sum(mean < 0 for mean in means),
-        sum(len(str(item["notes"]["engine"]).split()) for item in items),
-        sum(len(str(item["notes"]["current"]).split()) for item in items),
+        sum(len(str(json_object(item["notes"])["engine"]).split()) for item in items),
+        sum(len(str(json_object(item["notes"])["current"]).split()) for item in items),
     )
 
 

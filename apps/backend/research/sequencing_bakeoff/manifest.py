@@ -9,7 +9,6 @@ assets by id; the resolver turns a ref id into the verbatim, provenance-tagged s
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import cast
 
 from calm.json_types import JsonObject
 
@@ -29,9 +28,7 @@ def _image_assets(record: JsonObject) -> list[JsonObject]:
     if not isinstance(raw, list):
         return []
     return [
-        cast(JsonObject, a)
-        for a in raw
-        if isinstance(a, dict) and a.get("asset_type") == "image" and a.get("src")
+        a for a in raw if isinstance(a, dict) and a.get("asset_type") == "image" and a.get("src")
     ]
 
 

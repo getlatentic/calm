@@ -22,7 +22,7 @@ from statistics import mean, pstdev
 from typing import cast
 
 import dspy
-from calm.json_types import JsonObject
+from calm.json_types import JsonObject, JsonValue
 from calm_dspy.models.lm import active_model_name
 
 import app.db.metadata  # noqa: F401
@@ -162,7 +162,8 @@ def _generate_runs(records: dict[str, JsonObject]) -> list[JsonObject]:
 def _judge_runs(runs: list[JsonObject]) -> None:
     judge_lms = {name: dspy.LM(model=name) for name in JUDGE_MODELS}
     for cell in runs:
-        cell["judges"] = {}
+        judges: JsonObject = {}
+        cell["judges"] = judges
         if cell.get("error") is not None:
             continue
         for name, lm in judge_lms.items():
@@ -173,14 +174,14 @@ def _judge_runs(runs: list[JsonObject]) -> None:
                     grade=str(cell["grade"]),
                     lm=lm,
                 )
-                cell["judges"][name] = {
+                judges[name] = {
                     "seq": score.sequencing,
                     "coh": score.coherence,
                     "ped": score.pedagogy,
                     "mean": score.mean,
                 }
             except Exception as exc:  # noqa: BLE001
-                cell["judges"][name] = {"error": f"{type(exc).__name__}: {exc}"[:120]}
+                judges[name] = {"error": f"{type(exc).__name__}: {exc}"[:120]}
         print(f"  judge {cell['topic']}/{cell['variant']}/seed{cell['seed']}: done", flush=True)
 
 
@@ -204,7 +205,7 @@ def _mint(cell: JsonObject, key: str) -> int:
     return int(value) if isinstance(value, (int, float)) else 0
 
 
-def _mlist(cell: JsonObject, key: str) -> list[object]:
+def _mlist(cell: JsonObject, key: str) -> list[JsonValue]:
     value = _met(cell).get(key)
     return value if isinstance(value, list) else []
 

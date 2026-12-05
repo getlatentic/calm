@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 import dspy
-from calm.json_types import JsonObject
+from calm.json_types import JsonObject, JsonValue
 from pydantic import BaseModel
 
 from research.sequencing_bakeoff.manifest import Asset, manifest_text, resolve
@@ -67,7 +67,7 @@ def generate_markers(
     )
     markdown = str(prediction.markdown)
     parts = _MARKER.split(markdown)
-    blocks: list[JsonObject] = []
+    blocks: list[JsonValue] = []
     referenced: list[str] = []
     for index, part in enumerate(parts):
         if index % 2 == 0:
@@ -113,7 +113,7 @@ def generate_blocklist(
     prediction = dspy.Predict(WriteProseBlocks)(
         objective=objective, grade=grade, asset_manifest=manifest_text(assets)
     )
-    blocks: list[JsonObject] = []
+    blocks: list[JsonValue] = []
     referenced: list[str] = []
     llm_text_parts: list[str] = []
     for index, item in enumerate(prediction.blocks):
@@ -153,7 +153,7 @@ def generate_append(
         objective=objective, grade=grade, available_assets=manifest_text(assets)
     )
     prose = str(prediction.explanation_markdown)
-    blocks: list[JsonObject] = [_prose_block("v3", 0, prose)]
+    blocks: list[JsonValue] = [_prose_block("v3", 0, prose)]
     blocks.extend(dict(asset.block) for asset in assets)  # fixed append, manifest order
     step: JsonObject = {"step_id": "v3", "title": "Understanding millions", "blocks": blocks}
     return Variant("append", "V3 APPEND", step, prose, [])  # no LLM-chosen placement
