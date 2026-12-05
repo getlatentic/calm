@@ -23,14 +23,16 @@ type ExperimentContextEnvelope = {
 export const listResearchLearnerSchools = async () =>
   (await apiFetch<Page<ResearchSchoolOption>>("/school/schools?page=1&page_size=100")).items;
 
+const schoolQuery = (schoolId?: string): string => (schoolId ? `?school_id=${schoolId}` : "");
+
 /** Lists classes for a selected school. */
 export const listResearchLearnerClasses = async (schoolId?: string) =>
-  apiFetch<ClassResponse[]>(`/school/classes${schoolId ? `?school_id=${schoolId}` : ""}`);
+  apiFetch<ClassResponse[]>(`/school/classes${schoolQuery(schoolId)}`);
 
 /** Lists researcher-visible workspaces for context filtering. */
 export const listResearchLearnerWorkspaces = async (schoolId?: string) =>
   apiFetch<ResearchWorkspaceOption[]>(
-    `/experiments/workspaces${schoolId ? `?school_id=${schoolId}` : ""}`
+    `/experiments/workspaces${schoolQuery(schoolId)}`
   );
 
 /** Loads experiment context so the learner directory can be opened from a study lane. */

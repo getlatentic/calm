@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 
-export interface PlanStatusSummary {
+export type PlanStatusSummary = {
   plan_id: string;
   session_id: string;
   status: string;
   version_id: string;
 }
 
-interface UseCoursePlanStatusesParams {
+type UseCoursePlanStatusesParams = {
   subject?: string;
   grade?: string;
   term?: string;
@@ -20,8 +20,7 @@ export const useCoursePlanStatuses = ({
   grade,
   term,
   teacherId,
-}: UseCoursePlanStatusesParams) => {
-  return useQuery({
+}: UseCoursePlanStatusesParams) => useQuery({
     queryKey: ["coursePlanStatuses", subject, grade, term, teacherId],
     queryFn: async () => {
       // If we don't have enough context, return empty or try fetching all if backend allows?
@@ -48,4 +47,3 @@ export const useCoursePlanStatuses = ({
     // Only fetch if we have some context
     enabled: !!(subject || term),
   });
-};

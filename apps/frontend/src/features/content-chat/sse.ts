@@ -1,9 +1,50 @@
+
+
 /** One server-sent event: its sequence number when the server kept it, its kind and its data. */
 export type ServerEvent = {
   seq: number | null;
   kind: string;
   data: Record<string, unknown>;
 };
+
+type Field = { name: string; value: string };
+
+/** A frame line as its field and value; a blank line or a keep-alive comment has none. */
+function fieldOf(line: string): Field | null {
+  if (line === "" || line.startsWith(":")) return null;
+  const at = line.indexOf(":");
+  if (at < 0) return { name: line, value: "" };
+  return { name: line.slice(0, at), value: line.slice(at + 1).replace(/^ /, "") };
+}
+
+const isDigits = (value: string): boolean => /^\d+$/.test(value);
+
+/** The value of the last field called `name` that `accepts` the value. */
+const lastValue = (fields: Field[], name: string, accepts: (value: string) => boolean = () => true): string | undefined =>
+  fields.filter((field) => field.name === name && accepts(field.value)).at(-1)?.value;
+
+function parseObject(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    const isObject = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
+    return isObject ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseFrame(frame: string): ServerEvent | null {
+  const fields = frame.split("\n").flatMap((line) => {
+    const field = fieldOf(line);
+    return field ? [field] : [];
+  });
+  const data = fields.filter((field) => field.name === "data").map((field) => field.value);
+  if (data.length === 0) return null;
+  const parsed = parseObject(data.join("\n"));
+  if (!parsed) return null;
+  const id = lastValue(fields, "id", isDigits);
+  return { seq: id === undefined ? null : Number(id), kind: lastValue(fields, "event") ?? "message", data: parsed };
+}
 
 /**
  * Reads server-sent frames out of text that arrives in pieces. A frame ends at a blank line and
@@ -21,29 +62,5 @@ export class SseParser {
       const event = parseFrame(frame);
       return event ? [event] : [];
     });
-  }
-}
-
-function parseFrame(frame: string): ServerEvent | null {
-  let seq: number | null = null;
-  let kind = "message";
-  const data: string[] = [];
-  for (const line of frame.split("\n")) {
-    if (line === "" || line.startsWith(":")) continue;
-    const at = line.indexOf(":");
-    const field = at < 0 ? line : line.slice(0, at);
-    const value = at < 0 ? "" : line.slice(at + 1).replace(/^ /, "");
-    if (field === "id" && /^\d+$/.test(value)) seq = Number(value);
-    else if (field === "event") kind = value;
-    else if (field === "data") data.push(value);
-  }
-  if (data.length === 0) return null;
-  try {
-    const parsed: unknown = JSON.parse(data.join("\n"));
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-      return null;
-    return { seq, kind, data: parsed as Record<string, unknown> };
-  } catch {
-    return null;
   }
 }

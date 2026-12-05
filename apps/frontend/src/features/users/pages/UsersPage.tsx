@@ -13,8 +13,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-grou
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { ChangeRoleDialog } from "../components/ChangeRoleDialog";
+import { PageTop } from "../components/UserFormParts";
 import { userColumns } from "../components/userColumns";
 import { ALL_ROLES, useUserList } from "../hooks/useUsers";
+import { experimentFilterValue, experimentFromOption, experimentOptions, showExperimentFilter } from "../services/userView";
 import type { UserSummary } from "../types";
 import { CreateUserForm } from "./CreateUserForm";
 
@@ -27,61 +29,18 @@ const ROLE_FILTERS: readonly { value: string; label: string }[] = [
   { value: "student", label: "Students" },
 ];
 
-/** ``/admin/users``: every account, a page at a time, filterable by role, with a form to add one. */
-export function UsersPage() {
-  const { data: me } = useAuthMe();
-  const [creating, setCreating] = useState(false);
-  const [changingRole, setChangingRole] = useState<UserSummary | null>(null);
-  const users = useUserList();
-  const view = tableView(
-    { isLoading: users.query.isLoading, isError: users.query.isError, rows: users.query.data?.items },
-    { empty: "No users match this filter.", error: "The users did not load. Refresh to try again." },
-  );
-
-  return (
-    <ListPage
-      header={
-        <div className="flex shrink-0 flex-col gap-4">
-          <PageHeader
-            title="Users"
-            lede="Every account. Change a staff member's role here; raters and students keep theirs."
-            action={<Button onClick={() => setCreating((value) => !value)}>{creating ? "Cancel" : "Add user"}</Button>}
-          />
-          {creating ? <CreateUserForm onSuccess={() => setCreating(false)} onCancel={() => setCreating(false)} /> : null}
-        </div>
-      }
-      toolbar={
-        <>
-          <RoleFilter value={users.role} onChange={users.chooseRole} />
-          {users.role === "student" && me?.is_research_manager ? (
-            <ExperimentFilter value={users.experimentId} onChange={users.chooseExperiment} />
-          ) : null}
-        </>
-      }
-    >
-      <DataTable
-        label="Users"
-        columns={userColumns(me?.teacher_id ?? null, setChangingRole)}
-        view={view}
-        getRowId={(user) => user.id}
-      />
-      <DataTablePager page={users.page} pageSize={PAGE_SIZE} total={users.query.data?.total ?? 0} onPage={users.setPage} />
-      <ChangeRoleDialog user={changingRole} onClose={() => setChangingRole(null)} />
-    </ListPage>
-  );
-}
+const ROLE_TOGGLE = {
+  "aria-label": "Role",
+  variant: "outline",
+  size: "sm",
+  spacing: 1,
+  className: "flex-wrap",
+} as const;
 
 function RoleFilter({ value, onChange }: { value: string; onChange: (role: string) => void }) {
+  const choose = (next: string[]) => onChange(next[0] ?? ALL_ROLES);
   return (
-    <ToggleGroup
-      aria-label="Role"
-      variant="outline"
-      size="sm"
-      spacing={1}
-      value={[value]}
-      onValueChange={(next) => onChange(next[0] ?? ALL_ROLES)}
-      className="flex-wrap"
-    >
+    <ToggleGroup {...ROLE_TOGGLE} value={[value]} onValueChange={choose}>
       {ROLE_FILTERS.map((option) => (
         <ToggleGroupItem key={option.value} value={option.value}>
           {option.label}
@@ -91,26 +50,72 @@ function RoleFilter({ value, onChange }: { value: string; onChange: (role: strin
   );
 }
 
-const ANY_EXPERIMENT = "any";
+const EXPERIMENT_SELECT = {
+  "aria-label": "In experiment",
+  className: "w-auto min-w-64",
+  size: "sm",
+} as const;
 
 /** Narrows the student list to one experiment's participants. */
 function ExperimentFilter({ value, onChange }: { value: string; onChange: (next: string) => void }) {
   const { data: experiments, isLoading } = useExperiments({});
+  const options = experimentOptions(experiments ?? []);
+  const choose = (next: string) => onChange(experimentFromOption(next));
   return (
     <OptionSelect
-      aria-label="In experiment"
-      className="w-auto min-w-64"
-      size="sm"
+      {...EXPERIMENT_SELECT}
       disabled={isLoading}
-      onValueChange={(next) => onChange(next === ANY_EXPERIMENT ? "" : next)}
-      options={[
-        { value: ANY_EXPERIMENT, label: "Any experiment" },
-        ...(experiments ?? []).map((experiment) => ({
-          value: experiment.experiment_id,
-          label: `${experiment.experiment_code}${experiment.lesson_title ? ` · ${experiment.lesson_title}` : ""}`,
-        })),
-      ]}
-      value={value || ANY_EXPERIMENT}
+      onValueChange={choose}
+      options={options}
+      value={experimentFilterValue(value)}
     />
+  );
+}
+
+/** ``/admin/users``: every account, a page at a time, filterable by role, with a form to add one. */
+export function UsersPage() {
+  const { data: me } = useAuthMe();
+  const [creating, setCreating] = useState(false);
+  const [changingRole, setChangingRole] = useState<UserSummary | null>(null);
+  const users = useUserList();
+  const teacherId = me?.teacher_id ?? null;
+  const total = users.query.data?.total ?? 0;
+  const addLabel = creating ? "Cancel" : "Add user";
+  const toggleCreating = () => setCreating((value) => !value);
+  const closeForm = () => setCreating(false);
+  const filtersExperiments = showExperimentFilter(users.role, Boolean(me?.is_research_manager));
+  const view = tableView(
+    { isLoading: users.query.isLoading, isError: users.query.isError, rows: users.query.data?.items },
+    { empty: "No users match this filter.", error: "The users did not load. Refresh to try again." },
+  );
+
+  return (
+    <ListPage
+      header={
+        <PageTop>
+          <PageHeader
+            title="Users"
+            lede="Every account. Change a staff member's role here; raters and students keep theirs."
+            action={<Button onClick={toggleCreating}>{addLabel}</Button>}
+          />
+          {creating && <CreateUserForm onSuccess={closeForm} onCancel={closeForm} />}
+        </PageTop>
+      }
+      toolbar={
+        <>
+          <RoleFilter value={users.role} onChange={users.chooseRole} />
+          {filtersExperiments && <ExperimentFilter value={users.experimentId} onChange={users.chooseExperiment} />}
+        </>
+      }
+    >
+      <DataTable
+        label="Users"
+        columns={userColumns(teacherId, setChangingRole)}
+        view={view}
+        getRowId={(user) => user.id}
+      />
+      <DataTablePager page={users.page} pageSize={PAGE_SIZE} total={total} onPage={users.setPage} />
+      <ChangeRoleDialog user={changingRole} onClose={() => setChangingRole(null)} />
+    </ListPage>
   );
 }

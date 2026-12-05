@@ -52,13 +52,9 @@ const plan: SessionPlanData = {
 it("shows every step open, with what the teacher does, and no paging", () => {
   render(<SessionPlanView sessionPlan={plan} />);
 
-  for (const title of [
-    "Activating prior knowledge",
-    "Convert improper fractions",
-    "Convert mixed fractions",
-  ]) {
+  ["Activating prior knowledge", "Convert improper fractions", "Convert mixed fractions"].forEach((title) => {
     expect(screen.getByText(title)).toBeTruthy();
-  }
+  });
   expect(screen.getByText("Explain the four-step algorithm.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   expect(screen.queryByText(/Overview ·/)).toBeNull();

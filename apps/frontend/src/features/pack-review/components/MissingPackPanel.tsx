@@ -6,22 +6,62 @@ import {
   isGenerationInFlight,
 } from "../hooks/useGenerationStatuses";
 import { useMissingPacks } from "../hooks/useMissingPacks";
+import { MissingPackHeader, MissingPackLayout, StudentList, StudentRow } from "./MissingPackParts";
 import { StudentPackGenerationStatusRow } from "../types";
+import { assertNever } from "@/shared/lib/assertNever";
+import { resolveGenerationBadge } from "./generationBadge";
+import { awaitingPackTitle, failedBadgeText } from "../lib/missingPackText";
 
 /** Render the generation-status badge for a student (generating / failed), if any. */
 function StatusBadge({ status }: { status?: StudentPackGenerationStatusRow }) {
-  if (!status) return null;
-  if (isGenerationInFlight(status.status)) {
-    return <Badge variant="default">Generating…</Badge>;
+  const badge = resolveGenerationBadge(status);
+  switch (badge.kind) {
+    case "none":
+      return null;
+    case "generating":
+      return <Badge variant="default">Generating…</Badge>;
+    case "failed":
+      return <Badge variant="destructive">{failedBadgeText(badge.category)}</Badge>;
+    default:
+      return assertNever(badge);
   }
-  if (status.status === "failed") {
-    return (
-      <Badge variant="destructive">
-        Failed{status.error_category ? ` (${status.error_category})` : ""}
-      </Badge>
-    );
-  }
-  return null;
+}
+
+type MissingStudent = ReturnType<typeof useMissingPacks>["students"][number];
+
+/** One student with no pack: their generation status, and the button that makes the pack again. */
+function StudentPackRow({
+  student,
+  status,
+  regeneratingFor,
+  onRegenerate,
+}: {
+  student: MissingStudent;
+  status: StudentPackGenerationStatusRow | undefined;
+  /** The student a regeneration is running for, when it is running for one student. */
+  regeneratingFor: string | undefined;
+  onRegenerate: (studentId: string) => void;
+}) {
+  const generating = isGenerationInFlight(status?.status);
+  const isLoading = generating || regeneratingFor === student.student_id;
+  const label = status?.status === "failed" ? "Retry" : "Regenerate";
+  return (
+    <StudentRow
+      name={student.full_name}
+      status={<StatusBadge status={status} />}
+      action={
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onRegenerate(student.student_id)}
+          disabled={generating}
+          isLoading={isLoading}
+        >
+          {label}
+        </Button>
+      }
+    />
+  );
 }
 
 /**
@@ -38,65 +78,43 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
   const { byStudent } = useGenerationStatuses(planVersionId);
 
   if (isLoading || students.length === 0) return null;
+  const title = awaitingPackTitle(students.length);
+  const regeneratingFor = regenerate.isPending ? regenerate.variables : undefined;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-warning/10 bg-warning/60 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">
-            {students.length} student{students.length === 1 ? "" : "s"} awaiting
-            a pack
-          </h2>
-          <p className="text-[11px] text-muted-foreground">
-            Submitted the exit assessment but have no pack yet — regenerate via
-            the same worker. Each lands as{" "}
-            <span className="font-medium">pending</span> for review.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="ghost" onClick={() => refetch()}>
-            Refresh
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => regenerate.mutate(undefined)}
-            isLoading={regenerate.isPending}
-          >
-            Regenerate all
-          </Button>
-        </div>
-      </div>
-
-      <ul className="divide-y divide-amber-200/70 rounded-xl border border-warning/70 bg-card">
-        {students.map((student) => {
-          const status = byStudent.get(student.student_id);
-          const generating = isGenerationInFlight(status?.status);
-          return (
-            <li
-              key={student.student_id}
-              className="flex items-center justify-between gap-3 px-3 py-2"
+    <MissingPackLayout>
+      <MissingPackHeader
+        title={title}
+        actions={
+          <>
+            <Button size="sm" variant="ghost" onClick={() => refetch()}>
+              Refresh
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => regenerate.mutate(undefined)}
+              isLoading={regenerate.isPending}
             >
-              <span className="flex items-center gap-2 text-sm text-foreground">
-                {student.full_name}
-                <StatusBadge status={status} />
-              </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => regenerate.mutate(student.student_id)}
-                disabled={generating}
-                isLoading={
-                  generating ||
-                  (regenerate.isPending &&
-                    regenerate.variables === student.student_id)
-                }
-              >
-                {status?.status === "failed" ? "Retry" : "Regenerate"}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+              Regenerate all
+            </Button>
+          </>
+        }
+      >
+        Submitted the exit assessment but have no pack yet — regenerate via the same worker. Each
+        lands as <span className="font-medium">pending</span> for review.
+      </MissingPackHeader>
+
+      <StudentList>
+        {students.map((student) => (
+          <StudentPackRow
+            key={student.student_id}
+            student={student}
+            status={byStudent.get(student.student_id)}
+            regeneratingFor={regeneratingFor}
+            onRegenerate={regenerate.mutate}
+          />
+        ))}
+      </StudentList>
+    </MissingPackLayout>
   );
 }

@@ -31,8 +31,7 @@ export const useCurriculumTopics = (params: {
   grade?: string;
   term?: string;
   week?: number;
-}) => {
-  return useQuery({
+}) => useQuery({
     queryKey: ["curriculum", "topics", params],
     queryFn: () => {
       const queryParams = new URLSearchParams();
@@ -53,7 +52,6 @@ export const useCurriculumTopics = (params: {
     },
     enabled: !!params.subject && !!params.grade && !!params.term,
   });
-};
 
 export const useCurriculumSessions = (params: {
   subject: string;
@@ -77,9 +75,7 @@ export const useCurriculumSessions = (params: {
   });
 };
 
-export const useCurriculum = () => {
-  return {
+export const useCurriculum = () => ({
     useCurriculumTopics,
     useCurriculumSessions,
-  };
-};
+  });

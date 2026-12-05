@@ -1,16 +1,18 @@
 import { Card, CardContent } from "@/shared/components/ui/card";
 
+import { reviewPackView, stepAnchor } from "../services/reviewPackView";
 import { EvaluationReviewPackManifest } from "../types";
+import { MisconceptionList, PackHeader, SectionJumpList, StepList } from "./ReviewPackParts";
 import { ReviewPackStepCard } from "./ReviewPackStepCard";
 
 type ReviewPackPreviewProps = {
-  label: string;
+  /** The pack's heading above its steps; left out when the page already names it. */
+  label?: string;
   /** Any pack-shaped object carrying a manifest (full packs or blinded candidates). */
   pack: { manifest: EvaluationReviewPackManifest };
   tone?: "base" | "candidate";
   showStepNavigator?: boolean;
   anchorPrefix?: string;
-  showLabel?: boolean;
 };
 
 /** Renders a full review pack in a read-only layout suitable for rating. */
@@ -20,77 +22,28 @@ export function ReviewPackPreview({
   tone = "candidate",
   showStepNavigator = false,
   anchorPrefix = "review-pack",
-  showLabel = true,
 }: ReviewPackPreviewProps) {
-  const manifest = pack.manifest;
-  // Position, never step_id: a raw id reads `objective:<lop>` for the
-  // objective-unit condition and `step:<plan step id>` for the others, so
-  // exposing it in a link target would let a blinded rater sort packs by
-  // condition. Pairing and provenance keep using step_id server-side.
-  const stepAnchor = (index: number) =>
-    `${anchorPrefix}-section-${String(index + 1).padStart(2, "0")}`;
-  const heading = manifest.subtopic ?? manifest.topic ?? "Review pack";
-  const supportingMeta =
-    [
-      manifest.subject,
-      manifest.grade,
-      manifest.term,
-      manifest.week ? `Week ${manifest.week}` : null,
-      `${manifest.steps.length} section${manifest.steps.length === 1 ? "" : "s"}`,
-    ]
-      .filter(Boolean)
-      .join(" · ") || "Structured review material";
+  const {manifest} = pack;
+  const view = reviewPackView(manifest, showStepNavigator);
+  const anchorOf = (index: number) => stepAnchor(anchorPrefix, index);
 
   return (
-    <Card><CardContent className="space-y-6">
-      <div className="space-y-2">
-        {showLabel ? (
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        ) : null}
-        <div className="space-y-1">
-          <h3 className="text-2xl font-semibold text-foreground">{heading}</h3>
-          <p className="text-base text-muted-foreground">{supportingMeta}</p>
-        </div>
-      </div>
-
-      {showStepNavigator && manifest.steps.length > 0 ? (
-        <div className="space-y-3 rounded-none border border-border bg-muted p-4">
-          <p className="text-sm font-semibold text-foreground">Jump to section</p>
-          <div className="flex flex-wrap gap-2">
-            {manifest.steps.map((step, index) => (
-              <a
-                key={step.step_id}
-                className="rounded-none border border-border bg-white px-3 py-2 text-sm font-medium text-foreground transition hover:border-primary"
-                href={`#${stepAnchor(index)}`}
-              >
-                {index + 1}. {step.title ?? `Section ${index + 1}`}
-              </a>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {manifest.misconceptions?.length ? (
-        <div className="rounded-none border border-border bg-muted p-4">
-          <p className="text-sm font-semibold text-foreground">Known misconceptions</p>
-          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-            {manifest.misconceptions.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className="space-y-4">
-        {manifest.steps.map((step, index) => (
-          <ReviewPackStepCard
-            key={step.step_id}
-            anchorId={stepAnchor(index)}
-            step={step}
-            tone={tone}
-          />
-        ))}
-      </div>
-    </CardContent></Card>
+    <Card>
+      <CardContent className="space-y-6">
+        <PackHeader label={label} heading={view.heading} meta={view.meta} />
+        {view.showNavigator && <SectionJumpList steps={manifest.steps} anchorOf={anchorOf} />}
+        {view.hasMisconceptions && <MisconceptionList items={view.misconceptions} />}
+        <StepList>
+          {manifest.steps.map((step, index) => (
+            <ReviewPackStepCard
+              key={step.step_id}
+              anchorId={anchorOf(index)}
+              step={step}
+              tone={tone}
+            />
+          ))}
+        </StepList>
+      </CardContent>
+    </Card>
   );
 }

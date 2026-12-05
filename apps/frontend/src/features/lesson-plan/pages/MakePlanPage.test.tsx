@@ -8,7 +8,13 @@ import { MakePlanPage } from "./MakePlanPage";
 const state = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
-  draft: { job: null as null | { state: string; result: Record<string, unknown> | null }, running: false },
+  draft: {
+    job: null as null | {
+      state: string;
+      result: Record<string, unknown> | null;
+    },
+    running: false,
+  },
 }));
 
 vi.mock("@/shared/hooks/useFollowJob", () => ({

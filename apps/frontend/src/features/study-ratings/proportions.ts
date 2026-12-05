@@ -24,22 +24,21 @@ export const bothFavourable = (mean: ConditionMean): Share =>
 
 export type ShareRow = { criterion: string } & Record<string, number | string>;
 
+/** Each condition's favourable percentage, keyed by condition. */
+function percentsByCondition(means: Iterable<ConditionMean>): Record<string, number> {
+  return Object.fromEntries([...means].map((mean) => [mean.condition, favourable(mean).percent]));
+}
+
 /** One row per criterion, and one for all criteria, each condition's favourable percentage. */
 export function favourableRows(
   results: LessonResults,
   criteria: InstrumentCriterion[],
 ): ShareRow[] {
-  const rows: ShareRow[] = criteria.map((criterion) => {
-    const row: ShareRow = { criterion: shortName(criterion) };
-    for (const mean of results.part_1.filter((m) => m.criterion_id === criterion.id)) {
-      row[mean.condition] = favourable(mean).percent;
-    }
-    return row;
-  });
-  const all: ShareRow = { criterion: "All criteria" };
-  for (const [condition, mean] of overallMeans(results.part_1)) {
-    all[condition] = favourable(mean).percent;
-  }
+  const rows: ShareRow[] = criteria.map((criterion) => ({
+    ...percentsByCondition(results.part_1.filter((m) => m.criterion_id === criterion.id)),
+    criterion: shortName(criterion),
+  }));
+  const all: ShareRow = { ...percentsByCondition(overallMeans(results.part_1).values()), criterion: "All criteria" };
   return [...rows, all];
 }
 

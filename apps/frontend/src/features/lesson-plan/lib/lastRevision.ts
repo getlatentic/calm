@@ -11,7 +11,7 @@ export function lastRevision(
   const before = versions.at(-2);
   if (!latest || !before) return null;
   if (latest.source_type !== "revised" || latest.status !== "draft")
-    return null;
+    {return null;}
   return { latest, before };
 }
 

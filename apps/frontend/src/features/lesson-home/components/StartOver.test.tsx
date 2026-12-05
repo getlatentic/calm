@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { StartOver } from "./StartOver";
 
 const state = vi.hoisted(() => ({
-  preview: { counts: {}, blocked: [] } as { counts: Record<string, number>; blocked: string[] },
+  preview: { counts: {}, blocked: [] as unknown[] },
   clear: vi.fn(),
 }));
 

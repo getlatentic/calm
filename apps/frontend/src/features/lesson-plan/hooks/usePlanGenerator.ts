@@ -6,12 +6,12 @@ import {
   closeLessonPlan,
   generateContent,
 } from "@/features/content/api/content";
+import { LessonStepStructured } from "@calm/react";
 import type { FormValues } from "../schemas";
+
 
 /** What a plan is generated from: the lesson, and the teacher it is for. */
 export type GenerateRequest = Pick<FormValues, "session_id" | "teacher_id">;
-
-import { LessonStepStructured } from "@calm/react";
 
 type CurriculumObjectiveRef = {
   curriculum_objective_id: string;
@@ -97,25 +97,10 @@ export async function latestVersionOf(
       );
 }
 
-export const usePlanGenerator = (initialPlanId?: string) => {
+/** Drafting runs as a job for its minutes; asking again for the same lesson while it runs follows the same job. */
+function useGeneratePlan() {
   const queryClient = useQueryClient();
-  const activePlanId =
-    initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
-
-  const {
-    data: fetchedPlan,
-    isLoading: isFetching,
-    isError: loadFailed,
-    refetch,
-  } = useQuery({
-    queryKey: ["plan", activePlanId],
-    queryFn: () => latestVersionOf(activePlanId as string),
-    enabled: !!activePlanId,
-  });
-
-  // Drafting runs as a job for its minutes; asking again for the same lesson while it runs
-  // follows the same job. The plan it made is then read as any saved plan is.
-  const generateMutation = useMutation({
+  return useMutation({
     mutationFn: async (payload: GenerateRequest) => {
       const drafted = await runJob<{ plan_id: string }>(() =>
         apiFetch<JobAccepted>("/artefacts/lesson-plans/generate", {
@@ -135,8 +120,11 @@ export const usePlanGenerator = (initialPlanId?: string) => {
       queryClient.setQueryData(["plan", data.plan_id], data);
     },
   });
+}
 
-  const approveMutation = useMutation({
+function useApprovePlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
     // The approver is the signed-in teacher, read server-side. A plan made here gets its class
     // test queued on approval; if that fails the teacher can still create it from the lesson.
     mutationFn: async (versionId: string) => {
@@ -149,8 +137,11 @@ export const usePlanGenerator = (initialPlanId?: string) => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
     },
   });
+}
 
-  const closeMutation = useMutation({
+function useClosePlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: ({
       versionId,
       reason,
@@ -164,6 +155,25 @@ export const usePlanGenerator = (initialPlanId?: string) => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
     },
   });
+}
+
+export const usePlanGenerator = (initialPlanId?: string) => {
+  const activePlanId =
+    initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
+
+  const {
+    data: fetchedPlan,
+    isLoading: isFetching,
+    isError: loadFailed,
+    refetch,
+  } = useQuery({
+    queryKey: ["plan", activePlanId],
+    queryFn: () => latestVersionOf(activePlanId as string),
+    enabled: !!activePlanId,
+  });
+  const generateMutation = useGeneratePlan();
+  const approveMutation = useApprovePlan();
+  const closeMutation = useClosePlan();
 
   // Prefer fetched plan (persistent), fallback to just-generated plan (ephemeral before redirect)
   const planData = fetchedPlan || generateMutation.data || null;

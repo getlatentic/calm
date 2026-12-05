@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
+
 import { Card, CardContent } from "@/shared/components/ui/card";
+
 const FIGURES = [
   { value: "6", label: "lessons taught" },
   { value: "9", label: "learners" },
@@ -6,20 +9,35 @@ const FIGURES = [
   { value: "1,212", label: "expert ratings" },
 ];
 
+function FigureList({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">{children}</dl>;
+}
+
+function FigureCard({ children }: { children: ReactNode }) {
+  return (
+    <Card className="[--card-spacing:--spacing(5)] shadow-(--shadow)">
+      <CardContent className="flex flex-col-reverse">{children}</CardContent>
+    </Card>
+  );
+}
+
+function FigureLabel({ children }: { children: ReactNode }) {
+  return <dt className="mt-1 text-sm text-muted-foreground">{children}</dt>;
+}
+
+function FigureValue({ children }: { children: ReactNode }) {
+  return <dd className="font-serif text-[40px] font-semibold leading-none tracking-[-0.015em] text-foreground">{children}</dd>;
+}
+
 export function StudyFigures() {
   return (
-    <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <FigureList>
       {FIGURES.map((figure) => (
-        <Card
-     key={figure.label}
-     className="[--card-spacing:--spacing(5)] shadow-(--shadow)"
-   ><CardContent className="flex flex-col-reverse">
-          <dt className="mt-1 text-sm text-muted-foreground">{figure.label}</dt>
-          <dd className="font-serif text-[40px] font-semibold leading-none tracking-[-0.015em] text-foreground">
-            {figure.value}
-          </dd>
-        </CardContent></Card>
+        <FigureCard key={figure.label}>
+          <FigureLabel>{figure.label}</FigureLabel>
+          <FigureValue>{figure.value}</FigureValue>
+        </FigureCard>
       ))}
-    </dl>
+    </FigureList>
   );
 }

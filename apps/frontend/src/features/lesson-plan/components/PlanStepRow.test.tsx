@@ -18,14 +18,7 @@ const step = {
 
 const open = (mark?: "changed" | "revising") =>
   render(
-    <PlanStepRow
-      step={step}
-      number={3}
-      share={40}
-      open={false}
-      onToggle={() => undefined}
-      mark={mark}
-    />,
+    <PlanStepRow row={{ step, number: 3, share: 40, mark }} open={false} onToggle={() => undefined} />,
   );
 
 it("says nothing more about a step the agent has not touched", () => {

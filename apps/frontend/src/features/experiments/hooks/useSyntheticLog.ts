@@ -15,7 +15,7 @@ export const useSyntheticLog = (experimentId: string | null) => {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!experimentId) return;
+    if (!experimentId) return undefined;
     const socket = new WebSocket(syntheticProgressWsUrl(experimentId));
     socket.onopen = () => setConnected(true);
     socket.onclose = () => setConnected(false);

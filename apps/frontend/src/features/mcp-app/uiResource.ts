@@ -15,7 +15,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** The `ui://` resource a tool draws its result in, from the tool's metadata. */
 export function viewUriOf(tool: { _meta?: Record<string, unknown> }): string | null {
-  const meta = tool._meta;
+  const { _meta: meta } = tool;
   if (!meta) return null;
   const nested = isRecord(meta.ui) ? meta.ui.resourceUri : undefined;
   const uri = typeof nested === "string" ? nested : meta["ui/resourceUri"];

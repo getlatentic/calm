@@ -1,9 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Stack } from "@/shared/components/ui/Layout";
+import { ErrorText } from "@/shared/components/ui/Text";
 
+import { changeSummary } from "../lib/changeSummary";
 import type { PlanDiff } from "../lib/planDiff";
 import { PlanDiffView } from "./PlanDiffView";
+
+function ChangeBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 bg-accent px-4 py-3 text-sm text-primary">
+      {children}
+    </div>
+  );
+}
 
 /** What the agent just changed in the plan, with a way to see it beside the old words and to go back. */
 export function AgentChangeBanner({
@@ -20,25 +31,18 @@ export function AgentChangeBanner({
   error?: string | null;
 }) {
   const [comparing, setComparing] = useState(false);
-  const steps = diff.steps.length;
+  const summary = changeSummary(diff.steps.length);
+  const toggleComparing = () => setComparing((was) => !was);
+  const compareLabel = comparing ? "Hide" : "Compare";
   return (
-    <section
-      aria-label="What the agent changed"
-      className="flex flex-col gap-3"
-    >
-      <div className="flex items-center gap-3 bg-accent px-4 py-3 text-sm text-primary">
+    <Stack gap={3} as="section" label="What the agent changed">
+      <ChangeBar>
         <span className="flex-1">
           Version {number} ·{" "}
-          {steps === 0
-            ? "changed"
-            : `${steps} ${steps === 1 ? "step" : "steps"} changed`}
+          {summary}
         </span>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setComparing(!comparing)}
-        >
-          {comparing ? "Hide" : "Compare"}
+        <Button size="sm" variant="outline" onClick={toggleComparing}>
+          {compareLabel}
         </Button>
         <Button
           size="sm"
@@ -48,13 +52,9 @@ export function AgentChangeBanner({
         >
           Undo
         </Button>
-      </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      {comparing ? <PlanDiffView diff={diff} /> : null}
-    </section>
+      </ChangeBar>
+      {error && <ErrorText role="alert">{error}</ErrorText>}
+      {comparing && <PlanDiffView diff={diff} />}
+    </Stack>
   );
 }

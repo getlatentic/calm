@@ -1,26 +1,69 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
+
+import type { ClassLearner } from "@/features/learners/types";
 
 import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { waitingOn } from "@/features/lesson-home/lib/lessonHome";
-import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { scoreText } from "@/features/learners/lib/learnerResults";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
+import { assertNever } from "@/shared/lib/assertNever";
 
+import {
+  AgentHint,
+  Chevron,
+  EvidenceHeader,
+  EvidenceLayout,
+  LinkRow,
+  Muted,
+  RowDetail,
+  RowList,
+  RowStatus,
+  RowText,
+  RowTitle,
+} from "../components/EvidenceParts";
+import { FilterButtons } from "../components/FilterButtons";
 import { StudyResultsSection } from "../components/StudyResultsSection";
 import { useLessonEvidence } from "../hooks/useLessonEvidence";
-import { FILTERS, evidenceCounts, filterEvidence, type EvidenceFilter } from "../lib/evidence";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { resolveEvidenceRows, type EvidenceRowsView } from "../lib/evidenceViews";
+import { answeredLearners, evidenceCounts, evidenceRowFacts, filterEvidence, type EvidenceFilter } from "../lib/evidence";
 
-function Chevron() {
+const AGENT_HINT = "Each material has its own chat with the agent. Open a material to talk to it.";
+
+function EvidenceRow({ learner, lessonPeriodId }: { learner: ClassLearner; lessonPeriodId: string }) {
+  const facts = evidenceRowFacts(learner, lessonPeriodId);
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="text-muted-foreground">
-      <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
+    <LinkRow href={facts.href}>
+      <RowText>
+        <RowTitle>{learner.full_name}</RowTitle>
+        {facts.scored && <RowDetail>Scored {facts.scored}</RowDetail>}
+      </RowText>
+      <RowStatus>{facts.status}</RowStatus>
+      <Chevron />
+    </LinkRow>
   );
+}
+
+function EvidenceRows({ view, lessonPeriodId }: { view: EvidenceRowsView<ClassLearner>; lessonPeriodId: string }): ReactElement | null {
+  switch (view.kind) {
+    case "waiting":
+      return null;
+    case "nobody":
+      return <Muted>Nobody to show for this filter.</Muted>;
+    case "rows":
+      return (
+        <RowList>
+          {view.learners.map((learner) => (
+            <EvidenceRow key={learner.student_id} learner={learner} lessonPeriodId={lessonPeriodId} />
+          ))}
+        </RowList>
+      );
+    default:
+      return assertNever(view);
+  }
 }
 
 /** How the class answered one lesson's class test: each learner's score and band. */
@@ -28,8 +71,10 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
   const [filter, setFilter] = useState<EvidenceFilter>("all");
   const evidence = useLessonEvidence(lessonPeriodId);
   const home = useLessonHome(lessonPeriodId);
-  const counts = evidenceCounts(evidence.learners);
   const shown = filterEvidence(evidence.learners, filter);
+  const lessonTitle = home.lesson?.title ?? "";
+  const planApproved = Boolean(home.planVersionId);
+  const classLearners = answeredLearners(evidence.learners);
 
   const needs: NeedsItem[] = waitingOn(home.rows.learners).map((row) => ({
     id: row.key,
@@ -41,80 +86,29 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
       </Link>
     ) : undefined,
   }));
-  const panel = (
-    <RightPanel
-      needs={needs}
-      agent={<p className="text-xs text-muted-foreground/70">Each material has its own chat with the agent. Open a material to talk to it.</p>}
-    />
-  );
 
   return (
-    <WorkspacePage panel={panel}>
-      <div className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-foreground">Class test evidence</h1>
-          <p className="text-xs text-muted-foreground">{home.lesson?.title ?? ""}</p>
-        </header>
+    <WorkspacePage panel={<RightPanel needs={needs} agent={<AgentHint>{AGENT_HINT}</AgentHint>} />}>
+      <EvidenceLayout>
+        <EvidenceHeader title="Class test evidence" subtitle={lessonTitle} />
 
         <StudyResultsSection
           lessonPeriodId={lessonPeriodId}
-          planApproved={Boolean(home.planVersionId)}
+          planApproved={planApproved}
           lesson={home.lesson}
-          classLearners={evidence.learners.map((learner) => ({
-            student_id: learner.student_id,
-            full_name: learner.full_name,
-            answered: learner.last_test !== null,
-          }))}
+          classLearners={classLearners}
         />
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-          {FILTERS.map(({ key, label }) => (
-            <Button
-              key={key}
-              variant="outline"
-              size="sm"
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-              className={cn(
-                "h-auto gap-1 rounded-none px-3 py-1.5 font-normal",
-                filter === key ? "border-foreground text-foreground" : "border-input bg-transparent text-muted-foreground",
-              )}
-            >
-              {label} <span className="text-muted-foreground/70">{counts[key]}</span>
-            </Button>
-          ))}
-        </div>
+        <FilterButtons
+          selected={filter}
+          counts={evidenceCounts(evidence.learners)}
+          onSelect={setFilter}
+        />
 
-        {evidence.isError ? <p className="text-sm text-destructive">Couldn&apos;t load the evidence.</p> : null}
-        {evidence.isLoading ? <ContentSkeleton label="Loading" /> : null}
-        {shown.length > 0 ? (
-          <ul className="border border-border bg-card">
-            {shown.map((learner) => (
-              <li key={learner.student_id}>
-                <Link
-                  href={`/app/lessons/${lessonPeriodId}/evidence/${learner.student_id}`}
-                  className="flex items-center gap-4 border-t border-border px-4 py-3 first:border-t-0 hover:bg-muted"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-sm font-semibold text-foreground">{learner.full_name}</span>
-                    {learner.last_test ? (
-                      <span className="text-xs text-muted-foreground">
-                        Scored {scoreText(learner.last_test.correct, learner.last_test.out_of)}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {learner.last_test ? BAND_LABEL[learner.last_test.band] : "Not answered"}
-                  </span>
-                  <Chevron />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : evidence.isLoading ? null : (
-          <p className="text-sm text-muted-foreground">Nobody to show for this filter.</p>
-        )}
-      </div>
+        {evidence.isError && <ErrorMessage>Couldn&apos;t load the evidence.</ErrorMessage>}
+        {evidence.isLoading && <ContentSkeleton label="Loading" />}
+        <EvidenceRows view={resolveEvidenceRows({ shown, isLoading: evidence.isLoading })} lessonPeriodId={lessonPeriodId} />
+      </EvidenceLayout>
     </WorkspacePage>
   );
 }

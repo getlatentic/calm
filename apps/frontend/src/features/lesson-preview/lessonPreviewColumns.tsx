@@ -7,17 +7,28 @@ import { Link } from "@/shared/router";
 
 import type { LessonPreview } from "./api";
 
+function LessonName({ lesson }: { lesson: LessonPreview }) {
+  const name = lesson.subtopic ?? lesson.session_id;
+  const topic = lesson.topic ?? "Lesson";
+  return (
+    <>
+      <div className="font-medium text-foreground">{name}</div>
+      <div className="text-xs text-muted-foreground">{topic}</div>
+    </>
+  );
+}
+
+function StatusBadge({ status }: { status: LessonPreview["status"] }) {
+  const variant = status === "approved" ? "success" : "outline";
+  return <Badge variant={variant}>{status}</Badge>;
+}
+
 /** The lesson previews table's columns; each row opens the pack, its review and its assessment. */
 export const LESSON_PREVIEW_COLUMNS: ColumnDef<LessonPreview>[] = [
   {
     id: "lesson",
     header: "Lesson",
-    cell: ({ row: { original: lesson } }) => (
-      <>
-        <div className="font-medium text-foreground">{lesson.subtopic ?? lesson.session_id}</div>
-        <div className="text-xs text-muted-foreground">{lesson.topic ?? "Lesson"}</div>
-      </>
-    ),
+    cell: ({ row: { original: lesson } }) => <LessonName lesson={lesson} />,
   },
   {
     id: "when",
@@ -28,9 +39,7 @@ export const LESSON_PREVIEW_COLUMNS: ColumnDef<LessonPreview>[] = [
   {
     id: "status",
     header: "Status",
-    cell: ({ row }) => (
-      <Badge variant={row.original.status === "approved" ? "success" : "outline"}>{row.original.status}</Badge>
-    ),
+    cell: ({ row: { original: lesson } }) => <StatusBadge status={lesson.status} />,
   },
   {
     id: "actions",

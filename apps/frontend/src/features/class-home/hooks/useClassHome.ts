@@ -11,6 +11,7 @@ import { useLessonReviews } from "@/features/teaching-workspace/hooks/useLessonR
 import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWorkspaceLessons";
 
 import { homeIdeas, weekNow, type Idea, type MaterialType } from "../lib/homeIdeas";
+import { approvedLessonsOf, approvedVersionsOf, draftedLessonsOf, workspaceFacts } from "../lib/classHomeFacts";
 import { waitingItems, type WaitingItem } from "../lib/waitingItems";
 
 export type ClassHome = {
@@ -27,6 +28,20 @@ export type ClassHome = {
   waiting: WaitingItem[];
 };
 
+/** The material types already made for each of the given lessons, looked up by their approved plan version. */
+function useMadeInWeek(lessons: { id: string; versionId: string }[]) {
+  const contents = useQueries({
+    queries: lessons.map((lesson) => ({
+      queryKey: ["content", "lesson", lesson.versionId],
+      queryFn: () => findContent(lesson.versionId),
+    })),
+  });
+  const made = new Map(
+    lessons.map((lesson, index) => [lesson.id, new Set((contents[index]?.data ?? []).map((content) => content.type))]),
+  );
+  return { made, isLoading: contents.some((content) => content.isLoading) };
+}
+
 /** Everything Home shows for the open class: the ideas to make, and what waits for the teacher. */
 export function useClassHome(): ClassHome {
   const { currentWorkspace, isLoading: workspaceLoading } = useTeachingWorkspace();
@@ -37,50 +52,25 @@ export function useClassHome(): ClassHome {
   const packs = usePendingPacks();
 
   const weeks = weekRows(scheme.data, reviews);
-  const approvedVersion = new Map(
-    lessons.lessons
-      .filter((lesson) => lesson.latest_approved_version_id)
-      .map((lesson) => [lesson.lesson_period_id, lesson.latest_approved_version_id as string]),
-  );
-  const approved = new Set(approvedVersion.keys());
-  const drafted = new Set(reviews.filter((r) => r.plans_to_approve > 0).map((r) => r.lesson_period_id));
+  const versions = approvedVersionsOf(lessons.lessons);
+  const approved = new Set(versions.keys());
+  const drafted = draftedLessonsOf(reviews);
   const teachingWeek = weekNow(weeks, { approved, drafted }) ?? null;
   // Ideas come from the week being taught, so that is the week whose materials are looked up.
-  const approvedThisWeek = (teachingWeek?.lessons ?? []).filter((lesson) => approvedVersion.has(lesson.id));
-  const contents = useQueries({
-    queries: approvedThisWeek.map((lesson) => ({
-      queryKey: ["content", "lesson", approvedVersion.get(lesson.id) ?? null],
-      queryFn: () => findContent(approvedVersion.get(lesson.id) as string),
-    })),
-  });
-  const made = new Map(
-    approvedThisWeek.map((lesson, index) => [
-      lesson.id,
-      new Set((contents[index]?.data ?? []).map((content) => content.type as string)),
-    ]),
-  );
+  const thisWeek = useMadeInWeek(approvedLessonsOf(teachingWeek, versions));
   // A revision note is each learner's, made after the class test: it is reviewed, not proposed.
   const materials: MaterialType[] = materialsToMake(types.data ?? [])
     .filter((type) => type.type !== "revision-note")
     .map((type) => ({ type: type.type, label: type.label }));
+  const loading = [workspaceLoading, scheme.isLoading, lessons.isLoading, types.isLoading, thisWeek.isLoading];
 
   return {
-    isLoading:
-      workspaceLoading || scheme.isLoading || lessons.isLoading || types.isLoading ||
-      contents.some((content) => content.isLoading),
-    classLabel: [currentWorkspace?.class_name, currentWorkspace?.subject_name].filter(Boolean).join(" "),
-    term: currentWorkspace?.term ?? null,
+    isLoading: loading.some(Boolean),
+    ...workspaceFacts(currentWorkspace),
     weeks,
     teachingWeek,
     materials,
-    settingsHref: currentWorkspace ? `/app/settings/workspaces/${currentWorkspace.school_id}/classes` : null,
-    ideas: homeIdeas({
-      weeks,
-      approved,
-      drafted,
-      made,
-      materials,
-    }),
+    ideas: homeIdeas({ weeks, approved, drafted, made: thisWeek.made, materials }),
     waiting: waitingItems(weeks, packs.packs.length),
   };
 }

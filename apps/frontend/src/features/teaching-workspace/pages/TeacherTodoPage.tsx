@@ -1,13 +1,42 @@
-import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
 import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { buttonVariants } from "@/shared/components/ui/button";
 
+import {
+  AllCaughtUp,
+  EmptyNotice,
+  LessonCard,
+  LessonList,
+  LoadError,
+  Summary,
+  TodoHeader,
+  TodoLayout,
+} from "../components/TodoParts";
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
-import { Card, CardContent } from "@/shared/components/ui/card";
+import { resolveTodoView, type TodoRow } from "../lib/todoView";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+
+function TodoLessons({ rows }: { rows: TodoRow[] }) {
+  return (
+    <LessonList>
+      {rows.map((row) => (
+        <LessonCard
+          key={row.id}
+          title={row.title}
+          badge={row.showBadge && <Badge variant="default">Under research study</Badge>}
+          when={row.when}
+          action={
+            <Link href={row.planPath} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              Create plan
+            </Link>
+          }
+        />
+      ))}
+    </LessonList>
+  );
+}
 
 /**
  * Teacher "lessons to create" to-do: the subtopics in the current workspace that
@@ -21,79 +50,44 @@ export default function TeacherTodoPage() {
     currentWorkspace?.id ?? null,
   );
 
-  return (
-    <main className="mx-auto w-full max-w-4xl p-6 md:p-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Lessons to create
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {currentWorkspace
-              ? `${currentWorkspace.name} · ${currentWorkspace.subject_name}`
-              : "Subtopics that still need a lesson plan."}
-          </p>
-        </div>
-        <Link href="/app/lesson-plan" className={buttonVariants()}>Open lesson plan</Link>
-      </header>
+  const view = resolveTodoView({
+    workspace: currentWorkspace,
+    workspaceLoading,
+    isLoading,
+    isError,
+    todo,
+    lessonCount: lessons.length,
+  });
 
-      {!workspaceLoading && !currentWorkspace ? (
-        <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+  return (
+    <TodoLayout>
+      <TodoHeader
+        title="Lessons to create"
+        subtitle={view.subtitle}
+        action={
+          <Link href="/app/lesson-plan" className={buttonVariants()}>
+            Open lesson plan
+          </Link>
+        }
+      />
+
+      {view.showNoWorkspace && (
+        <EmptyNotice>
           You aren&apos;t assigned to a workspace yet. Ask a researcher to
           assign your class — subjects, term and the scheme of work are
           configured under Setup.
-        </p>
-      ) : null}
-      {isError ? (
-        <p className="mb-4 text-sm text-destructive">
-          Couldn&apos;t load lessons.
-        </p>
-      ) : null}
-      {isLoading ? (
-        <ContentSkeleton label="Loading lessons" />
-      ) : null}
+        </EmptyNotice>
+      )}
+      {view.showError && <LoadError>Couldn&apos;t load lessons.</LoadError>}
+      {view.showLoading && <ContentSkeleton label="Loading lessons" />}
 
-      {!isLoading && currentWorkspace ? (
+      {view.showLessons && (
         <>
-          <p className="mb-3 text-sm text-muted-foreground">
-            {todo.length} of {lessons.length} lessons still need a plan.
-          </p>
-          {todo.length === 0 ? (
-            <Card className="border-dashed [--card-spacing:--spacing(8)]"><CardContent className="text-center">
-              <h3 className="font-semibold text-foreground">All caught up 🎉</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Every lesson in this class has a plan.
-              </p>
-            </CardContent></Card>
-          ) : (
-            <ul className="space-y-2">
-              {todo.map((lesson) => (
-                <li key={lesson.lesson_period_id}>
-                  <Card className="[--card-spacing:--spacing(4)]"><CardContent className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-foreground">
-                          {lesson.lesson_title}
-                        </span>
-                        {lesson.under_research_study ? (
-                          <Badge variant="default">Under research study</Badge>
-                        ) : null}
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Week {lesson.week_number} · Period{" "}
-                        {lesson.period_number}
-                      </p>
-                    </div>
-                    <Link href={makePlanPath(lesson.lesson_period_id)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                        Create plan
-                      </Link>
-                  </CardContent></Card>
-                </li>
-              ))}
-            </ul>
-          )}
+          <Summary>{view.summary}</Summary>
+          {view.allCaughtUp && <AllCaughtUp />}
+          {view.hasRows && <TodoLessons rows={view.rows} />}
         </>
-      ) : null}
-    </main>
+      )}
+    </TodoLayout>
   );
 }

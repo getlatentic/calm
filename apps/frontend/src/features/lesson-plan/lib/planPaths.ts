@@ -13,3 +13,7 @@ export const reusePlanPath = (lessonPeriodId: string): string =>
 /** A plan's own page, opened by the plan's id or one of its versions'. */
 export const planPath = (planId: string): string =>
   `/app/lesson-plan/${planId}`;
+
+/** The page of an experiment's plan, where a hand-entered or imported plan lands. */
+export const experimentPlanPath = (experimentId: string): string =>
+  `/app/experiment-plans/${experimentId}`;

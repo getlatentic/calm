@@ -9,5 +9,5 @@ export function lessonShort(title: string): string {
 
 /** The week a lesson's title names, such as "10"; null when it names none. */
 export function weekOf(title: string): string | null {
-  return title.match(WEEK)?.[1] ?? null;
+  return WEEK.exec(title)?.[1] ?? null;
 }

@@ -19,7 +19,7 @@ export function FigureCard({ title, caption, filename, children }: FigureCardPro
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-medium text-foreground">{title}</h3>
-          {caption ? <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{caption}</p> : null}
+          {caption && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{caption}</p>}
         </div>
         <div className="flex shrink-0 gap-3 text-xs">
           <Button

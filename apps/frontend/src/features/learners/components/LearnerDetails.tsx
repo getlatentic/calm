@@ -4,6 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import { useLearnerDetail } from "../hooks/useStudentDetail";
 import type { LearnerProfile } from "../types";
+import { DetailsLayout, LabelledSection, RecordItem, RecordList, SectionHeader, SectionTitle } from "./LearnerParts";
 import { ResetSignIn } from "./ResetSignIn";
 import { StudentForm } from "./StudentForm";
 
@@ -21,61 +22,69 @@ export function recordRows(learner: LearnerProfile): [string, string][] {
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
-/** The learner's record, edited in place, and their sign-in. */
-export function LearnerDetails({ learner }: { learner: LearnerProfile }) {
-  const [editing, setEditing] = useState(false);
-  return (
-    <div className="flex flex-col gap-8">
-      {editing ? (
-        <LearnerEdit learnerId={learner.student_id} onDone={() => setEditing(false)} />
-      ) : (
-        <section aria-label="Record" className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-medium text-foreground">Record</h2>
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-          </div>
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-8 gap-y-3 rounded-lg border p-4 text-sm">
-            {recordRows(learner).map(([term, value]) => (
-              <div key={term} className="contents">
-                <dt className="text-muted-foreground">{term}</dt>
-                <dd className="text-foreground">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-      <ResetSignIn learnerId={learner.student_id} />
-    </div>
-  );
-}
-
 function LearnerEdit({ learnerId, onDone }: { learnerId: string; onDone: () => void }) {
   const detail = useLearnerDetail(learnerId, onDone);
+  const catalog = detail.catalogQuery.data;
+  const tradeSubjects = catalog?.trade_subjects ?? [];
+  const fieldsOfStudy = Object.keys(catalog?.fields_of_study ?? {});
   return (
-    <section aria-label="Edit record" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-foreground">Edit record</h2>
+    <LabelledSection label="Edit record" gap={4}>
+      <SectionHeader>
+        <SectionTitle>Edit record</SectionTitle>
         <Button variant="ghost" size="sm" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+      </SectionHeader>
       <StudentForm
         form={detail.form}
         onSubmit={detail.submitHandler}
-        isBusy={detail.isBusy}
-        selectedLearnerId={learnerId}
-        formError={detail.formError}
+        status={{ isBusy: detail.isBusy, selectedLearnerId: learnerId, formError: detail.formError }}
         classOptions={detail.classOptions}
-        fieldOptions={detail.fieldOptions}
-        tradeSubjects={detail.catalogQuery.data?.trade_subjects ?? []}
-        fieldsOfStudy={Object.keys(detail.catalogQuery.data?.fields_of_study ?? {})}
-        toggleCoreSubject={detail.toggleCoreSubject}
-        selectedCoreSubjects={detail.selectedCoreSubjects}
-        subjectSummary={detail.subjectSummary}
-        onFieldOfStudyChange={detail.handleFieldOfStudyChange}
+        subjects={{
+          fieldOptions: detail.fieldOptions,
+          tradeSubjects,
+          fieldsOfStudy,
+          selectedCoreSubjects: detail.selectedCoreSubjects,
+          subjectSummary: detail.subjectSummary,
+          toggleCoreSubject: detail.toggleCoreSubject,
+          onFieldOfStudyChange: detail.handleFieldOfStudyChange,
+        }}
       />
-    </section>
+    </LabelledSection>
+  );
+}
+
+/** The record as label and value, with a button that swaps it for the edit form. */
+function LearnerRecord({ learner }: { learner: LearnerProfile }) {
+  const [editing, setEditing] = useState(false);
+  const startEditing = () => setEditing(true);
+  const stopEditing = () => setEditing(false);
+  if (editing) return <LearnerEdit learnerId={learner.student_id} onDone={stopEditing} />;
+  return (
+    <LabelledSection label="Record" gap={4}>
+      <SectionHeader>
+        <SectionTitle>Record</SectionTitle>
+        <Button variant="outline" size="sm" onClick={startEditing}>
+          Edit
+        </Button>
+      </SectionHeader>
+      <RecordList>
+        {recordRows(learner).map(([term, value]) => (
+          <RecordItem key={term} term={term}>
+            {value}
+          </RecordItem>
+        ))}
+      </RecordList>
+    </LabelledSection>
+  );
+}
+
+/** The learner's record, edited in place, and their sign-in. */
+export function LearnerDetails({ learner }: { learner: LearnerProfile }) {
+  return (
+    <DetailsLayout>
+      <LearnerRecord learner={learner} />
+      <ResetSignIn learnerId={learner.student_id} />
+    </DetailsLayout>
   );
 }

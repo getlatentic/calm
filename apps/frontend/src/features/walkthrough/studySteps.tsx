@@ -1,68 +1,32 @@
 import { Section } from "@/shared/components/ui/Section";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { ProvenanceSection } from "@/features/experiments/components/ProvenanceSection";
 import type { InvestigationDetail } from "@/features/experiments/lib/experiments";
 import { StudyWideResults } from "@/features/study-ratings/StudyWideResults";
 import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
-import type { LessonDesign, StudyDesign } from "./studyData";
+import { LimitsSection, PartList, PartRow, ScopeItem, ScopeList, StepStack } from "./StepParts";
+import { resolveDesignView } from "./designView";
+import type { LessonRow } from "./lessonRows";
+import type { StudyDesign } from "./studyData";
 import { LessonRecord } from "./useLessonRecord";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
-const span = (conditions: string[]) =>
-  conditions.length > 1 ? `${conditions[0]}–${conditions[conditions.length - 1]}` : conditions[0];
-
-/** What the study was: its scope counted from the record, its two parts, and each lesson's share. */
-export function DesignStep({
-  investigation,
-  design,
-}: {
-  investigation: InvestigationDetail;
-  design: StudyDesign | undefined;
-}) {
-  if (!design) return <TableSkeleton label="Loading the study design" />;
-  const title = new Map(
-    investigation.experiments.map((each) => [each.experiment_id, each.lesson_title ?? each.experiment_code]),
-  );
-  const total = (count: (lesson: LessonDesign) => number) =>
-    design.lessons.reduce((sum, lesson) => sum + count(lesson), 0);
-  const inPart2 = design.lessons.filter((lesson) => lesson.learners > 0).length;
-  const scope: [number, string][] = [
-    [design.lessons.length, "lessons"],
-    [total((lesson) => lesson.objectives), "objectives"],
-    [total((lesson) => lesson.class_notes), "class notes"],
-    [total((lesson) => lesson.learners), "Part 2 cases"],
-    [design.raters, "raters"],
-  ];
-  const parts: [string, string][] = [
-    [
-      "Part 1 · H1",
-      `Each lesson's class note written under ${span(design.conditions)}, ${design.draws} draws each; every note scored objective by objective.`,
-    ],
-    [
-      "Part 2 · H2",
-      `In ${inPart2} lessons, each learner's personalised note (P1) set blind beside the class note (P0); raters chose the better.`,
-    ],
-  ];
+function DesignTable({ scope, parts, rows }: { scope: [number, string][]; parts: [string, string][]; rows: LessonRow[] }) {
   return (
-    <div className="space-y-10">
-      <dl className="grid grid-cols-2 gap-6 sm:grid-cols-5">
+    <StepStack gap={10}>
+      <ScopeList>
         {scope.map(([count, label]) => (
-          <div key={label}>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums text-foreground">{count}</dd>
-          </div>
+          <ScopeItem key={label} label={label} count={count} />
         ))}
-      </dl>
-      <dl className="space-y-3 text-sm">
+      </ScopeList>
+      <PartList>
         {parts.map(([part, what]) => (
-          <div key={part} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
-            <dt className="font-medium text-foreground">{part}</dt>
-            <dd className="text-muted-foreground">{what}</dd>
-          </div>
+          <PartRow key={part} part={part} what={what} />
         ))}
-      </dl>
+      </PartList>
       <Section title="Lessons">
         <div className="overflow-x-auto">
           <Table>
@@ -77,30 +41,49 @@ export function DesignStep({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {design.lessons.map((lesson) => (
-                <TableRow key={lesson.experiment_id}>
-                  <TableCell className="align-top font-medium whitespace-normal text-foreground">{title.get(lesson.experiment_id)}</TableCell>
-                  <TableCell>{lesson.objectives}</TableCell>
-                  <TableCell>{lesson.class_notes}</TableCell>
-                  <TableCell>{lesson.part_1_sets}</TableCell>
-                  <TableCell>{lesson.learners || "—"}</TableCell>
-                  <TableCell>{lesson.part_2_sets || "—"}</TableCell>
+              {rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="align-top font-medium whitespace-normal text-foreground">{row.topic}</TableCell>
+                  <TableCell>{row.objectives}</TableCell>
+                  <TableCell>{row.classNotes}</TableCell>
+                  <TableCell>{row.part1Sets}</TableCell>
+                  <TableCell>{row.learners}</TableCell>
+                  <TableCell>{row.part2Sets}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
       </Section>
-    </div>
+    </StepStack>
   );
+}
+
+/** What the study was: its scope counted from the record, its two parts, and each lesson's share. */
+export function DesignStep({
+  investigation,
+  design,
+}: {
+  investigation: InvestigationDetail;
+  design: StudyDesign | undefined;
+}) {
+  const view = resolveDesignView(investigation, design);
+  switch (view.kind) {
+    case "loading":
+      return <TableSkeleton label="Loading the study design" />;
+    case "ready":
+      return <DesignTable scope={view.scope} parts={view.parts} rows={view.rows} />;
+    default:
+      return assertNever(view);
+  }
 }
 
 /** The study's ratings across all its lessons, each objective a data point. */
 export function ResultsStep({ investigationId }: { investigationId: string }) {
   return (
-    <div className="space-y-10">
+    <StepStack gap={10}>
       <StudyWideResults investigationId={investigationId} />
-    </div>
+    </StepStack>
   );
 }
 
@@ -114,11 +97,11 @@ function limitsOf(
   const compared = tallies.filter((tally) => tally.judgements > 0).length;
   const schools = new Set(investigation.experiments.map((experiment) => experiment.school_name));
   const classes = new Set(investigation.experiments.map((experiment) => experiment.class_name));
+  const schoolCount = schools.size === 1 ? "One school" : `${schools.size} schools`;
+  const classCount = classes.size === 1 ? "one class" : `${classes.size} classes`;
   const limits = [
     `Part 2 compared learners in ${compared} of ${lessons} lessons, those with marked class work.`,
-    `${schools.size === 1 ? "One school" : `${schools.size} schools`}, ${
-      classes.size === 1 ? "one class" : `${classes.size} classes`
-    }.`,
+    `${schoolCount}, ${classCount}.`,
   ];
   if (record.conditions.length > 0 && !record.conditions.includes("C4")) {
     limits.unshift("C4, the teacher-reviewed class note, was not run.");
@@ -137,18 +120,9 @@ export function ProvenanceStep({
   record: LessonRecord;
 }) {
   return (
-    <div className="space-y-8">
-      {record.experiment ? (
-        <ProvenanceSection experimentId={record.experiment.experiment_id} />
-      ) : null}
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold text-foreground">Limits</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          {limitsOf(investigation, tallies, record).map((limit) => (
-            <li key={limit}>{limit}</li>
-          ))}
-        </ul>
-      </section>
-    </div>
+    <StepStack gap={8}>
+      {record.experiment && <ProvenanceSection experimentId={record.experiment.experiment_id} />}
+      <LimitsSection limits={limitsOf(investigation, tallies, record)} />
+    </StepStack>
   );
 }

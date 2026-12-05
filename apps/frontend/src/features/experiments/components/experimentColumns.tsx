@@ -29,6 +29,30 @@ export function experimentState(experiment: ExperimentSummary): string {
   return join([experiment.status ?? "created", ...ready]);
 }
 
+function TopicCell({ experiment, href }: { experiment: ExperimentSummary; href: string }) {
+  const modeLabel = MODE_LABEL[experiment.evaluation_mode ?? ""];
+  return (
+    <>
+      <Link className={LINK} href={href}>
+        {experimentTitle(experiment)}
+      </Link>
+      <p className="font-mono text-xs font-normal text-muted-foreground">
+        {join([experiment.experiment_code, modeLabel])}
+      </p>
+    </>
+  );
+}
+
+function WhereCell({ experiment }: { experiment: ExperimentSummary }) {
+  const school = experiment.school_name ?? "—";
+  return (
+    <>
+      {school}
+      <p className="text-xs">{join([experiment.grade_level, experiment.subject_name, experiment.term])}</p>
+    </>
+  );
+}
+
 /** The experiments table's columns; the topic opens the experiment at ``openHref``. */
 export function experimentColumns(openHref: (experiment: ExperimentSummary) => string): ColumnDef<ExperimentSummary>[] {
   return [
@@ -37,26 +61,14 @@ export function experimentColumns(openHref: (experiment: ExperimentSummary) => s
       header: "Topic",
       meta: { className: "max-w-md", cellClassName: "font-medium whitespace-normal text-foreground" },
       cell: ({ row: { original: experiment } }) => (
-        <>
-          <Link className={LINK} href={openHref(experiment)}>
-            {experimentTitle(experiment)}
-          </Link>
-          <p className="font-mono text-xs font-normal text-muted-foreground">
-            {join([experiment.experiment_code, MODE_LABEL[experiment.evaluation_mode ?? ""]])}
-          </p>
-        </>
+        <TopicCell experiment={experiment} href={openHref(experiment)} />
       ),
     },
     {
       id: "where",
       header: "Where",
       meta: { cellClassName: "text-muted-foreground" },
-      cell: ({ row: { original: experiment } }) => (
-        <>
-          {experiment.school_name ?? "—"}
-          <p className="text-xs">{join([experiment.grade_level, experiment.subject_name, experiment.term])}</p>
-        </>
-      ),
+      cell: ({ row: { original: experiment } }) => <WhereCell experiment={experiment} />,
     },
     {
       id: "state",

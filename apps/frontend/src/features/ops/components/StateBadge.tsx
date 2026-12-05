@@ -9,5 +9,6 @@ const VARIANT: Record<string, "success" | "destructive" | "default" | "secondary
 
 /** A job's or a run's state as a tag: green when it finished, red when it failed, blue while it waits or runs. */
 export function StateBadge({ state }: { state: string }) {
-  return <Badge variant={VARIANT[state] ?? "secondary"}>{state}</Badge>;
+  const variant = VARIANT[state] ?? "secondary";
+  return <Badge variant={variant}>{state}</Badge>;
 }

@@ -6,6 +6,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { PlanPage } from "./PlanPage";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
 const change = vi.hoisted(() => ({ value: null as unknown, undo: vi.fn() }));
 
 const generator = vi.hoisted(() => ({
@@ -16,6 +18,10 @@ const generator = vi.hoisted(() => ({
   reload: vi.fn(),
 }));
 
+vi.mock("@/shared/router", async (original) => ({
+  ...(await original<typeof import("@/shared/router")>()),
+  useRouter: () => ({ push: router.push }),
+}));
 vi.mock("../hooks/usePlanGenerator", () => ({
   usePlanGenerator: () => ({
     planData: generator.planData,
@@ -72,6 +78,7 @@ afterEach(() => {
   generator.approve.mockClear();
   generator.close.mockClear();
   generator.reload.mockClear();
+  router.push.mockClear();
   generator.loadFailed = false;
 });
 
@@ -257,4 +264,73 @@ it("does not offer to undo a change in a plan that is approved", () => {
   );
 
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});
+
+it("opens the lesson's plan-writing page from the menu of a draft", () => {
+  open(plan("draft"));
+
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: "Write a new version" }),
+  );
+
+  expect(router.push).toHaveBeenCalledWith("/app/lessons/S-1/plan/new");
+});
+
+it("offers no menu on a closed plan, and sends it on to writing by hand", () => {
+  open(plan("rejected", [], "Too much lecturing."));
+
+  expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Write it by hand" }));
+
+  expect(router.push).toHaveBeenCalledWith("/app/lessons/S-1/plan/write");
+});
+
+it("shows the plan's own title, falling back to the topic and then a plain name", () => {
+  open({
+    ...plan("draft"),
+    session_plan: { steps: [], topic: "Fractions" },
+  });
+  expect(screen.getByRole("heading", { name: "Fractions" })).toBeTruthy();
+
+  cleanup();
+  open({
+    ...plan("draft"),
+    session_plan: { steps: [] },
+  });
+  expect(screen.getByRole("heading", { name: "Lesson plan" })).toBeTruthy();
+});
+
+it("closes the withdrawal dialog once the approval has been withdrawn", () => {
+  const view = open(plan("approved"));
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Withdraw approval" }));
+  expect(
+    screen.getByRole("button", { name: "Confirm withdrawal" }),
+  ).toBeTruthy();
+
+  generator.planData = plan("withdrawn", [], "Wrong objective.");
+  view.rerender(
+    <MemoryRouter>
+      <PlanPage planId="LP-1" />
+    </MemoryRouter>,
+  );
+
+  expect(
+    screen.queryByRole("button", { name: "Confirm withdrawal" }),
+  ).toBeNull();
+});
+
+it("says a draft was imported from a document, and says nothing once it is decided", () => {
+  const imported = { run_metadata: { source: "document_import" } };
+  open({ ...plan("draft"), ...imported });
+  expect(screen.getByText("Imported from your document.")).toBeTruthy();
+
+  cleanup();
+  open({ ...plan("approved"), ...imported });
+  expect(screen.queryByText("Imported from your document.")).toBeNull();
+
+  cleanup();
+  open(plan("draft"));
+  expect(screen.queryByText("Imported from your document.")).toBeNull();
 });

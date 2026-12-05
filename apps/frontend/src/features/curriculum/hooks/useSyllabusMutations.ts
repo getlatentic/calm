@@ -2,84 +2,53 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 import { SchemeOfWork, LessonPeriod } from "./useSchemeOfWork";
 
-export interface UpdateWeekPayload {
+export type UpdateWeekPayload = {
   title?: string;
   objectives?: Record<string, unknown>;
 }
 
-export interface AddLessonPeriodPayload {
+export type AddLessonPeriodPayload = {
   period_number: number;
   subtopic_id: string;
 }
 
-export interface UpdateLessonPeriodPayload {
+export type UpdateLessonPeriodPayload = {
   subtopic_id?: string;
   period_number?: number;
 }
 
-export const useSyllabusMutations = () => {
+/** A mutation of the syllabus that refreshes the scheme of work once it succeeds. */
+function useSchemeMutation<Variables, Result>(mutationFn: (variables: Variables) => Promise<Result>) {
   const queryClient = useQueryClient();
-
-  const invalidateScheme = () => {
-    queryClient.invalidateQueries({ queryKey: ["teaching", "term-class-subject"] });
-  };
-
-  const updateWeek = useMutation({
-    mutationFn: async ({
-      weekId,
-      payload,
-    }: {
-      weekId: string;
-      payload: UpdateWeekPayload;
-    }) => {
-      return apiFetch<SchemeOfWork>(`/teaching/scheme-of-work/${weekId}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teaching", "term-class-subject"] });
     },
-    onSuccess: () => invalidateScheme(),
   });
+}
 
-  const addDay = useMutation({
-    mutationFn: async ({
-      weekId,
-      payload,
-    }: {
-      weekId: string;
-      payload: AddLessonPeriodPayload;
-    }) => {
-      return apiFetch<LessonPeriod>(`/teaching/scheme-of-work/${weekId}/lesson-periods`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-    },
-    onSuccess: () => invalidateScheme(),
-  });
+const sendJson = (method: "PUT" | "POST", payload: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(payload),
+});
 
-  const updateDay = useMutation({
-    mutationFn: async ({
-      dayId,
-      payload,
-    }: {
-      dayId: string;
-      payload: UpdateLessonPeriodPayload;
-    }) => {
-      return apiFetch<LessonPeriod>(`/teaching/lesson-periods/${dayId}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-    },
-    onSuccess: () => invalidateScheme(),
-  });
+export const useSyllabusMutations = () => {
+  const updateWeek = useSchemeMutation(({ weekId, payload }: { weekId: string; payload: UpdateWeekPayload }) =>
+    apiFetch<SchemeOfWork>(`/teaching/scheme-of-work/${weekId}`, sendJson("PUT", payload))
+  );
 
-  const deleteDay = useMutation({
-    mutationFn: async (dayId: string) => {
-      return apiFetch<void>(`/teaching/lesson-periods/${dayId}`, {
-        method: "DELETE",
-      });
-    },
-    onSuccess: () => invalidateScheme(),
-  });
+  const addDay = useSchemeMutation(({ weekId, payload }: { weekId: string; payload: AddLessonPeriodPayload }) =>
+    apiFetch<LessonPeriod>(`/teaching/scheme-of-work/${weekId}/lesson-periods`, sendJson("POST", payload))
+  );
+
+  const updateDay = useSchemeMutation(({ dayId, payload }: { dayId: string; payload: UpdateLessonPeriodPayload }) =>
+    apiFetch<LessonPeriod>(`/teaching/lesson-periods/${dayId}`, sendJson("PUT", payload))
+  );
+
+  const deleteDay = useSchemeMutation((dayId: string) =>
+    apiFetch<void>(`/teaching/lesson-periods/${dayId}`, { method: "DELETE" })
+  );
 
   return {
     updateWeek,

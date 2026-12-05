@@ -13,7 +13,7 @@ type Objective = { lesson_objective_id: string; objective_text: string };
 const stepsOf = (plan: EditableSessionPlan): Step[] =>
   (plan.steps ?? []) as unknown as Step[];
 const objectivesOf = (plan: EditableSessionPlan): Objective[] =>
-  (plan.lesson_plan_objectives ?? []) as unknown as Objective[];
+  plan.lesson_plan_objectives ?? [];
 
 const wordsOf = (step: Step): string =>
   JSON.stringify([

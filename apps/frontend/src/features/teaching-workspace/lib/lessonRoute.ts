@@ -1,3 +1,4 @@
+
 /** Which lesson a teacher page belongs to, as far as its address says. */
 export type LessonRoute =
   | { kind: "lesson"; lessonPeriodId: string }
@@ -30,14 +31,6 @@ const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
   ],
 ];
 
-export function lessonRouteOf(pathname: string): LessonRoute | null {
-  for (const [pattern, make] of ROUTES) {
-    const match = pattern.exec(pathname);
-    if (match) return decoded(match[1], make);
-  }
-  return null;
-}
-
 /** An address a visitor typed can hold a ``%`` that is no escape: that address names no lesson. */
 function decoded(segment: string, make: (id: string) => LessonRoute): LessonRoute | null {
   try {
@@ -46,4 +39,12 @@ function decoded(segment: string, make: (id: string) => LessonRoute): LessonRout
     if (error instanceof URIError) return null;
     throw error;
   }
+}
+
+export function lessonRouteOf(pathname: string): LessonRoute | null {
+  const hit = ROUTES.flatMap(([pattern, make]) => {
+    const match = pattern.exec(pathname);
+    return match ? [{ segment: match[1], make }] : [];
+  })[0];
+  return hit ? decoded(hit.segment, hit.make) : null;
 }

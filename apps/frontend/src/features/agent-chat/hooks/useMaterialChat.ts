@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { contentGenerationSubject, GENERATE_CONTENT, stopGeneration } from "@/features/content/api/content";
 import {
@@ -9,59 +8,73 @@ import {
   useGenerateContent,
   useLessonContent,
 } from "@/features/content/hooks/useContent";
+import type { ContentSummary } from "@/features/content/types";
 import { useGenerationProgress } from "@/features/content/hooks/useGenerationProgress";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { followedJobKey } from "@/shared/hooks/useFollowJob";
-import { ContentTypeSlug } from "@calm/react";
 
-import { classChatsKey } from "../api/classChats";
 import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
 import { failureReference } from "../lib/failureText";
-import { clearHeld, dropHeld, holdMessage, readHeld } from "../lib/heldMessages";
 import { approvedVersionOf, madeOfType } from "../lib/materialSource";
+import { useChatsRefresh, useHeldMessages, useSawWriting, useStartOnce } from "./useChatSession";
 
-/**
- * A lesson's chat about one material: what she asked, the agent making it from the lesson's
- * approved plan (followed on the server, so a reload keeps showing it), and the material once made.
- * Opened with a request to start, it starts once, when there is an approved plan to make it from.
- */
-export function useMaterialChat(lessonPeriodId: string, type: string) {
-  const queryClient = useQueryClient();
-  const { currentWorkspace } = useTeachingWorkspace();
-  const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
-  const lesson = lessonOf(scheme.data, lessonPeriodId);
+const labelOfType = (types: { type: string; label: string }[] | undefined, type: string): string =>
+  types?.find((info) => info.type === type)?.label ?? type;
+
+/** What the material is made from and what has been made: the lesson, its approved plan, the material. */
+function useMaterialSource(lessonPeriodId: string, type: string, classSubjectId: string | undefined) {
+  const scheme = useSchemeOfWork(classSubjectId);
   const types = useClassContentTypes();
-  const label = types.data?.find((info) => info.type === type)?.label ?? type;
   const plans = useSessionPlans(lessonPeriodId);
   const versionId = approvedVersionOf(plans.data ?? []);
   const made = useLessonContent(versionId);
   const summary = madeOfType(made.data ?? [], type);
   const item = useContent(summary?.id ?? "");
-  const slug = type as ContentTypeSlug;
-  const generate = useGenerateContent(versionId, slug);
-  const writing = generate.isPending;
-  const lines = useGenerationProgress(versionId, slug, writing);
-  const approval = useApproveContent(summary?.id ?? "");
-  const [sawWriting, setSawWriting] = useState(false);
-  if (writing && !sawWriting) setSawWriting(true);
-  const asked = readAsk(lessonPeriodId, type);
-  const workspaceId = currentWorkspace?.id ?? null;
-  const chatted = () => void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
-  useEffect(() => {
-    if (writing) void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
-  }, [writing, queryClient, workspaceId]);
+  const isLoading = [plans.isLoading, scheme.isLoading, types.isLoading, versionId !== null && made.isLoading].some(Boolean);
+  return {
+    lesson: lessonOf(scheme.data, lessonPeriodId),
+    label: labelOfType(types.data, type),
+    versionId,
+    ready: versionId !== null && made.isSuccess,
+    /** Whether there is an approved plan to make it from; without one, nothing can be made yet. */
+    hasPlan: versionId !== null,
+    made: summary,
+    item: item.data ?? null,
+    isLoading,
+  };
+}
 
-  const [held, setHeld] = useState(() => readHeld(lessonPeriodId, type));
+/** The agent making the material: its progress, how it stands, and the ways to start and stop it. */
+function useMaterialWriter({
+  lessonPeriodId,
+  type,
+  versionId,
+  hasMade,
+}: {
+  lessonPeriodId: string;
+  type: string;
+  versionId: string | null;
+  hasMade: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const generate = useGenerateContent(versionId, type);
+  const writing = generate.isPending;
+  const lines = useGenerationProgress(versionId, type, writing);
+  const wrote = useSawWriting(writing);
   const stop = useMutation({
-    mutationFn: () => stopGeneration(versionId as string, slug),
-    onSettled: () =>
+    mutationFn: async () => {
+      if (versionId) await stopGeneration(versionId, type);
+    },
+    onSettled: () => {
+      if (!versionId) return;
       void queryClient.invalidateQueries({
-        queryKey: followedJobKey(GENERATE_CONTENT, contentGenerationSubject(versionId as string, slug)),
-      }),
+        queryKey: followedJobKey(GENERATE_CONTENT, contentGenerationSubject(versionId, type)),
+      });
+    },
   });
   const start = () => {
     if (!versionId) return;
@@ -69,50 +82,43 @@ export function useMaterialChat(lessonPeriodId: string, type: string) {
     stop.reset();
     generate.create({});
   };
-
-  const started = useRef(false);
-  const startAsked = useEffectEvent(() => {
-    started.current = true;
-    start();
-  });
-  const ready = Boolean(versionId) && made.isSuccess;
-  useEffect(() => {
-    if (ready && !started.current && asked?.start && !summary && !writing) startAsked();
-  }, [ready, asked?.start, summary, writing]);
-
-  const phase = chatPhase({
-    writing,
-    hasPlan: Boolean(summary),
-    ended: draftEnd(generate.jobState, generate.error),
-  });
   return {
-    lessonPeriodId,
-    lesson,
-    label,
-    askedText: asked?.text ?? null,
-    /** Whether there is an approved plan to make it from; without one, nothing can be made yet. */
-    hasPlan: Boolean(versionId),
-    phase,
-    failure: generate.failure ?? (generate.error ? generate.error.message : null),
+    writing,
     lines,
-    reference: failureReference(generate.job),
-    made: summary,
-    item: item.data ?? null,
-    wrote: sawWriting,
-    approved: summary?.review_status === "approved",
-    approve: () => summary && approval.mutate(summary.version),
-    isApproving: approval.isPending,
     start,
+    phase: chatPhase({ writing, hasPlan: hasMade, ended: draftEnd(generate.jobState, generate.error) }),
+    failure: generate.failure ?? generate.error?.message ?? null,
+    reference: failureReference(generate.job),
+    wrote,
     stop: () => stop.mutate(),
     isStopping: stop.isPending,
-    held,
-    hold: (text: string) => setHeld(holdMessage(lessonPeriodId, text, type)),
-    unhold: (index: number) => setHeld(dropHeld(lessonPeriodId, index, type)),
-    heldSent: () => {
-      clearHeld(lessonPeriodId, type);
-      setHeld([]);
-    },
-    chatted,
-    isLoading: plans.isLoading || scheme.isLoading || types.isLoading || (Boolean(versionId) && made.isLoading),
   };
+}
+
+function useMaterialApproval(summary: ContentSummary | null) {
+  const approval = useApproveContent(summary?.id ?? "");
+  return {
+    approved: summary?.review_status === "approved",
+    approve: () => {
+      if (summary) approval.mutate(summary.version);
+    },
+    isApproving: approval.isPending,
+  };
+}
+
+/**
+ * A lesson's chat about one material: what she asked, the agent making it from the lesson's
+ * approved plan (followed on the server, so a reload keeps showing it), and the material once made.
+ * Opened with a request to start, it starts once, when there is an approved plan to make it from.
+ */
+export function useMaterialChat(lessonPeriodId: string, type: string) {
+  const { currentWorkspace } = useTeachingWorkspace();
+  const source = useMaterialSource(lessonPeriodId, type, currentWorkspace?.term_class_subject_id);
+  const writer = useMaterialWriter({ lessonPeriodId, type, versionId: source.versionId, hasMade: source.made !== null });
+  const approval = useMaterialApproval(source.made);
+  const held = useHeldMessages(lessonPeriodId, type);
+  const chatted = useChatsRefresh(currentWorkspace?.id ?? null, writer.writing);
+  const asked = readAsk(lessonPeriodId, type);
+  useStartOnce(source.ready && asked?.start === true && source.made === null && !writer.writing, writer.start);
+  return { lessonPeriodId, askedText: asked?.text ?? null, chatted, ...source, ...writer, ...approval, ...held };
 }

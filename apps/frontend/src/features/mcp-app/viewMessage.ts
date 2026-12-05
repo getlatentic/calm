@@ -28,12 +28,10 @@ function highlightOf(meta: unknown): ChatHighlight | null {
   const given = record(record(meta).highlight);
   const selected = text(given.selected_text);
   if (!selected) return null;
-  const highlight: ChatHighlight = { selected_text: selected };
-  for (const key of POINTS) {
-    const value = text(given[key]);
-    if (value) highlight[key] = value;
-  }
-  return highlight;
+  const pointed = POINTS.map((key) => [key, text(given[key])] as const).filter(
+    ([, value]) => value,
+  );
+  return { selected_text: selected, ...Object.fromEntries(pointed) };
 }
 
 /** The version a view chose, which it puts in the `_meta` of its text block; a whole number. */
@@ -52,7 +50,7 @@ export function commentFromMessage(
   params: unknown,
   contentId: unknown,
 ): ViewComment | null {
-  const content = record(params).content;
+  const {content} = record(params);
   const blocks = (Array.isArray(content) ? content : []).map(record);
   const said = blocks
     .map((block) => text(block.text))
@@ -60,8 +58,8 @@ export function commentFromMessage(
     .join("\n\n");
   const id = text(contentId);
   if (!said || !id) return null;
-  const pointed = blocks.map((block) => highlightOf(block._meta)).find(Boolean);
-  const chosen = blocks.map((block) => baseVersionOf(block._meta)).find(Boolean);
+  const pointed = blocks.map(({ _meta: meta }) => highlightOf(meta)).find(Boolean);
+  const chosen = blocks.map(({ _meta: meta }) => baseVersionOf(meta)).find(Boolean);
   return { contentId: id, text: said, highlight: pointed ?? null, baseVersion: chosen ?? null };
 }
 

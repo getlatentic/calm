@@ -13,6 +13,8 @@ const PRIMARY_TRAIT_KEYS = [
   "time_budget_minutes",
 ] as const;
 
+const MAX_COMPACT_TRAITS = 3;
+
 const labelize = (value: string) => value.replaceAll("_", " ");
 
 const titleize = (value: string) =>
@@ -66,40 +68,19 @@ export function formatRaterDisplayName(displayName: string) {
 /** Selects the most important learner traits for compact packet navigation. */
 export function getCompactLearnerTraits(
   preferences: Record<string, unknown> | null | undefined
-) {
+) : CompactLearnerTrait[] {
   const entries = Object.entries(preferences ?? {}).filter(
     ([, value]) => value !== null && value !== ""
   );
-  const chosen: CompactLearnerTrait[] = [];
-  const seenKeys = new Set<string>();
-
-  for (const key of PRIMARY_TRAIT_KEYS) {
-    const match = entries.find(([entryKey]) => entryKey === key);
-    if (!match) {
-      continue;
-    }
-    seenKeys.add(match[0]);
-    chosen.push({
-      key: labelize(match[0]),
-      value: String(match[1]),
-    });
-  }
-
-  for (const [key, value] of entries) {
-    if (chosen.length >= 3) {
-      break;
-    }
-    if (seenKeys.has(key)) {
-      continue;
-    }
-    seenKeys.add(key);
-    chosen.push({
-      key: labelize(key),
-      value: String(value),
-    });
-  }
-
-  return chosen;
+  const primary = PRIMARY_TRAIT_KEYS.map((key) => entries.find(([entryKey]) => entryKey === key)).filter(
+    (entry) => entry !== undefined
+  );
+  const others = entries.filter(([key]) => !PRIMARY_TRAIT_KEYS.some((primaryKey) => primaryKey === key));
+  const room = Math.max(MAX_COMPACT_TRAITS - primary.length, 0);
+  return [...primary, ...others.slice(0, room)].map(([key, value]) => ({
+    key: labelize(key),
+    value: String(value),
+  }));
 }
 
 /**

@@ -47,7 +47,7 @@ const base = {
 const show = (chat: Partial<Chat>) =>
   render(
     <MemoryRouter>
-      <PlanThread chat={{ ...base, ...chat } as Chat} />
+      <PlanThread chat={{ ...base, ...chat }} />
     </MemoryRouter>,
   );
 
@@ -81,7 +81,7 @@ it("the plan beside the chat is approved from its own header", () => {
   const approve = vi.fn();
   render(
     <MemoryRouter>
-      <PlanPane chat={{ ...base, phase: "done", plan: PLAN as never, approve } as Chat} />
+      <PlanPane chat={{ ...base, phase: "done", plan: PLAN as never, approve }} />
     </MemoryRouter>,
   );
   expect(screen.getByText("The plan document")).toBeTruthy();
@@ -122,14 +122,14 @@ it("a stopped draft is the same card, without a reason, and the plan pane says n
   expect(startDraft).toHaveBeenCalled();
 
   cleanup();
-  render(<PlanPane chat={{ ...base, phase: "stopped" } as Chat} />);
+  render(<PlanPane chat={{ ...base, phase: "stopped" }} />);
   expect(screen.getByText("No plan saved")).toBeTruthy();
 });
 
 it("while writing, the composer's round button stops it, and what she types is queued", () => {
   const stopDraft = vi.fn();
   const hold = vi.fn();
-  render(<PlanComposer chat={{ ...base, stopDraft, hold } as Chat} />);
+  render(<PlanComposer chat={{ ...base, stopDraft, hold }} />);
   expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(stopDraft).toHaveBeenCalled();

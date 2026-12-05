@@ -19,5 +19,5 @@ export function NeedsAClass({ children }: { children: ReactNode }) {
   if (teachesNothing && !OPEN_WITHOUT_A_CLASS.includes(pathname)) {
     return <Navigate to={CLASS_SETUP_PATH} replace />;
   }
-  return children;
+  return <>{children}</>;
 }

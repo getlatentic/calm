@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ChatTranscript } from "./ChatTranscript";
-import { empty, reduce } from "./transcript";
+import { PanelBody, PanelClock, PanelFooter, PanelHeader, PanelLayout, PanelTitle, StatusDot, StatusHeading, ThreadPanel, WorkEmpty } from "./LivePanel";
+import { empty, reduce, type Transcript } from "./transcript";
 import type { ProgressLine } from "./useProgressLines";
 
 /** Seconds as minutes and seconds, such as 2:05. */
@@ -45,6 +46,28 @@ export function WorkLog({ events }: { events: readonly ProgressLine[] }) {
   return <ChatTranscript transcript={transcript} queued={[]} />;
 }
 
+function ThreadStatus({ stopped }: { stopped: boolean }) {
+  if (stopped) return <>Stopped</>;
+  return (
+    <>
+      Working · <Elapsed />
+    </>
+  );
+}
+
+function TranscriptOrEmpty({
+  events,
+  transcript,
+  empty: placeholder,
+}: {
+  events: readonly ProgressLine[];
+  transcript: Transcript;
+  empty: ReactNode;
+}) {
+  if (events.length === 0) return <>{placeholder}</>;
+  return <ChatTranscript transcript={transcript} queued={[]} />;
+}
+
 /**
  * An agent's work as a thread, for a panel: a line saying it is at work, then what it thought,
  * said and did.
@@ -58,24 +81,13 @@ export function LiveThread({
 }) {
   const transcript = useLiveTranscript(events, stopped);
   return (
-    <section aria-label="The agent at work" className="flex flex-col gap-3">
-      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        <span
-          aria-hidden
-          className={`h-2 w-2 rounded-full ${stopped ? "bg-destructive" : "animate-pulse bg-primary"}`}
-        />
-        {stopped ? (
-          "Stopped"
-        ) : (
-          <>
-            Working · <Elapsed />
-          </>
-        )}
-      </p>
-      {events.length === 0 ? null : (
-        <ChatTranscript transcript={transcript} queued={[]} />
-      )}
-    </section>
+    <ThreadPanel>
+      <StatusHeading>
+        <StatusDot stopped={stopped} />
+        <ThreadStatus stopped={stopped} />
+      </StatusHeading>
+      <TranscriptOrEmpty events={events} transcript={transcript} empty={null} />
+    </ThreadPanel>
   );
 }
 
@@ -96,37 +108,21 @@ export function LiveWork({
   stopped?: boolean;
 }) {
   const transcript = useLiveTranscript(events, stopped);
+  const showClock = !stopped;
   return (
-    <section
-      aria-label="The agent at work"
-      className="flex max-h-[30rem] min-h-[12rem] flex-col border border-border bg-card"
-    >
-      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className={`h-2 w-2 rounded-full ${stopped ? "bg-destructive" : "animate-pulse bg-primary"}`}
-          />
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        </div>
-        {stopped ? null : (
-          <span className="text-xs text-muted-foreground">
+    <PanelLayout>
+      <PanelHeader>
+        <PanelTitle stopped={stopped}>{title}</PanelTitle>
+        {showClock && (
+          <PanelClock>
             <Elapsed />
-          </span>
+          </PanelClock>
         )}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
-        {events.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Starting the agent…</p>
-        ) : (
-          <ChatTranscript transcript={transcript} queued={[]} />
-        )}
-      </div>
-      <footer
-        className={`border-t border-border px-4 py-2 text-xs ${stopped ? "text-destructive" : "text-muted-foreground"}`}
-      >
-        {footer}
-      </footer>
-    </section>
+      </PanelHeader>
+      <PanelBody>
+        <TranscriptOrEmpty events={events} transcript={transcript} empty={<WorkEmpty />} />
+      </PanelBody>
+      <PanelFooter stopped={stopped}>{footer}</PanelFooter>
+    </PanelLayout>
   );
 }

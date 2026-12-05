@@ -198,7 +198,7 @@ export const sectionStatusSummary = (draft?: H2SectionDraft) => {
 
 /** Short status across all candidates' drafts for one section, by candidate label. */
 export const sectionCandidatesStatus = (
-  drafts: Array<{ label: string; draft?: H2SectionDraft }>
+  drafts: { label: string; draft?: H2SectionDraft }[]
 ) => {
   if (drafts.every(({ draft }) => isSectionComplete(draft))) {
     return "All candidates rated";
@@ -212,6 +212,20 @@ export const sectionCandidatesStatus = (
   return `In progress · ${parts.join(" · ")}`;
 };
 
+const scoreOrUndefined = (value: unknown): H2ScaleValue | undefined =>
+  isValidScore(value) ? value : undefined;
+
+/** Convert one stored pack score into an editable draft (null misconception → "na"). */
+const toDraft = (stored?: EvaluationH2StoredSectionScore | null): H2SectionDraft => {
+  const fields: Partial<EvaluationH2StoredSectionScore> = stored ?? {};
+  return {
+    learner_state_suitability: scoreOrUndefined(fields.learner_state_suitability),
+    scaffolding_appropriateness: scoreOrUndefined(fields.scaffolding_appropriateness),
+    challenge_calibration: scoreOrUndefined(fields.challenge_calibration),
+    misconception_support: fields.misconception_support === null ? "na" : scoreOrUndefined(fields.misconception_support),
+    objective_preservation: scoreOrUndefined(fields.objective_preservation),
+  };
+};
 /**
  * Build the initial candidate-keyed drafts from the blinded packet detail.
  *
@@ -219,37 +233,14 @@ export const sectionCandidatesStatus = (
  * re-keys the stored roles), so each candidate's draft prefills independently
  * without revealing which candidate is which.
  */
-export const buildInitialDrafts = (detail: H2PacketDetail): H2CandidateDrafts => {
-  const drafts: H2CandidateDrafts = {};
-  for (const candidate of detail.candidates) {
-    const perSection: Record<string, H2SectionDraft> = {};
-    detail.sections.forEach((section, index) => {
-      const stored = detail.existing_rating?.section_scores?.[section.section_id];
-      perSection[sectionFormKey(index)] = toDraft(stored?.[candidate.candidate_id]);
-    });
-    drafts[candidateFormKey(candidate.display_order)] = perSection;
-  }
-  return drafts;
-};
+export const buildInitialDrafts = (detail: H2PacketDetail): H2CandidateDrafts =>
+  Object.fromEntries(
+    detail.candidates.map((candidate) => {
+      const perSection = detail.sections.map((section, index) => {
+        const stored = detail.existing_rating?.section_scores?.[section.section_id];
+        return [sectionFormKey(index), toDraft(stored?.[candidate.candidate_id])] as const;
+      });
+      return [candidateFormKey(candidate.display_order), Object.fromEntries(perSection)] as const;
+    })
+  );
 
-/** Convert one stored pack score into an editable draft (null misconception → "na"). */
-const toDraft = (stored?: EvaluationH2StoredSectionScore | null): H2SectionDraft => ({
-  learner_state_suitability: isValidScore(stored?.learner_state_suitability)
-    ? stored.learner_state_suitability
-    : undefined,
-  scaffolding_appropriateness: isValidScore(stored?.scaffolding_appropriateness)
-    ? stored.scaffolding_appropriateness
-    : undefined,
-  challenge_calibration: isValidScore(stored?.challenge_calibration)
-    ? stored.challenge_calibration
-    : undefined,
-  misconception_support:
-    stored?.misconception_support === null
-      ? "na"
-      : isValidScore(stored?.misconception_support)
-      ? stored.misconception_support
-      : undefined,
-  objective_preservation: isValidScore(stored?.objective_preservation)
-    ? stored.objective_preservation
-    : undefined,
-});

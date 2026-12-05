@@ -29,11 +29,11 @@ export function toolLine(line: Tool): string {
   const verb = VERBS[line.tool];
   if (verb) return `${verb} ${partOf(line.unit)}`;
   if (line.tool === "skill")
-    return line.detail
+    {return line.detail
       ? `Loaded the skill \u201c${line.detail}\u201d`
-      : "Loaded a skill";
+      : "Loaded a skill";}
   if (line.tool === "read")
-    return line.detail ? `Read ${line.detail}` : "Read a file";
+    {return line.detail ? `Read ${line.detail}` : "Read a file";}
   return FIXED[line.tool] ?? line.tool;
 }
 

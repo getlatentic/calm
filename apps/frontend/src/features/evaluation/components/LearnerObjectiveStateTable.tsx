@@ -1,5 +1,8 @@
+import type { ReactNode } from "react";
+
 import { misconceptionText } from "../services/raterPresentation";
 import { EvaluationObjectiveState } from "../types";
+import { Eyebrow } from "./Eyebrow";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /**
@@ -35,6 +38,44 @@ function objectiveLabel(state: EvaluationObjectiveState, ordinal: number): strin
   return text ? `Objective ${ordinal}: ${text}` : `Objective ${ordinal}`;
 }
 
+function StateRow({ state, index }: { state: EvaluationObjectiveState; index: number }) {
+  const ordinal = index + 1;
+  const misconception = misconceptionText(state) ?? "None recorded";
+  return (
+    <TableRow>
+      <TableCell className="leading-snug">{objectiveLabel(state, ordinal)}</TableCell>
+      <TableCell className="font-medium">{friendlyBand(state.band)}</TableCell>
+      <TableCell>{friendlySignal(state.confidence)}</TableCell>
+      <TableCell>{friendlySignal(state.perceived_difficulty)}</TableCell>
+      <TableCell className="leading-snug">{misconception}</TableCell>
+    </TableRow>
+  );
+}
+
+function StatePanel({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-3 rounded-none border border-border bg-muted p-4">
+      <div className="space-y-1">
+        <Eyebrow>{title}</Eyebrow>
+        <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function TableScroll({ children }: { children: ReactNode }) {
+  return <div className="overflow-x-auto">{children}</div>;
+}
+
 /**
  * Render the per-objective learner-state card for the H2 worksheet.
  *
@@ -55,14 +96,8 @@ export function LearnerObjectiveStateTable({
 }) {
   if (!states || states.length === 0) return null;
   return (
-    <div className="space-y-3 rounded-none border border-border bg-muted p-4">
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          {title}
-        </p>
-        <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>
-      </div>
-      <div className="overflow-x-auto">
+    <StatePanel title={title} hint={hint}>
+      <TableScroll>
         <Table className="text-foreground">
           <TableHeader>
             <TableRow>
@@ -75,21 +110,11 @@ export function LearnerObjectiveStateTable({
           </TableHeader>
           <TableBody>
             {states.map((state, index) => (
-              <TableRow
-                key={state.lesson_objective_id}
-              >
-                <TableCell className="leading-snug">{objectiveLabel(state, index + 1)}</TableCell>
-                <TableCell className="font-medium">{friendlyBand(state.band)}</TableCell>
-                <TableCell>{friendlySignal(state.confidence)}</TableCell>
-                <TableCell>{friendlySignal(state.perceived_difficulty)}</TableCell>
-                <TableCell className="leading-snug">
-                  {misconceptionText(state) ?? "None recorded"}
-                </TableCell>
-              </TableRow>
+              <StateRow key={state.lesson_objective_id} index={index} state={state} />
             ))}
           </TableBody>
         </Table>
-      </div>
-    </div>
+      </TableScroll>
+    </StatePanel>
   );
 }

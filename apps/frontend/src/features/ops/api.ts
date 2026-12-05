@@ -62,9 +62,10 @@ const post = (path: string) =>
   apiFetch<OpsActionResponse>(path, { method: "POST" });
 
 function query(params: Record<string, string | null | undefined>): string {
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value) search.set(key, value);
-  return search.toString();
+  const present = Object.entries(params).filter(
+    (entry): entry is [string, string] => Boolean(entry[1]),
+  );
+  return new URLSearchParams(present).toString();
 }
 
 export const opsApi = {

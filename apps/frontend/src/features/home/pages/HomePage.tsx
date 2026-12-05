@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { useRouter } from "@/shared/router";
@@ -12,6 +12,18 @@ import { StudyTeaser } from "../components/landing/StudyTeaser";
 import { FinalCall } from "../components/landing/FinalCall";
 import { useLandingMotion } from "../motion/useLandingMotion";
 
+function PageBackground({ pageRef, children }: { pageRef: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  return (
+    <div ref={pageRef} className="min-h-screen bg-background">
+      {children}
+    </div>
+  );
+}
+
+function PageBody({ children }: { children: ReactNode }) {
+  return <main>{children}</main>;
+}
+
 /** The front door (``/``): what CALM does, how it was tested, and how to start. */
 export default function HomePage() {
   const router = useRouter();
@@ -24,16 +36,16 @@ export default function HomePage() {
   }, [me, router]);
 
   return (
-    <div ref={page} className="min-h-screen bg-background">
+    <PageBackground pageRef={page}>
       <SiteHeader />
-      <main>
+      <PageBody>
         <Hero />
         <HowItWorks />
         <LearnerBands />
         <StudyTeaser />
         <FinalCall />
-      </main>
+      </PageBody>
       <SiteFooter />
-    </div>
+    </PageBackground>
   );
 }

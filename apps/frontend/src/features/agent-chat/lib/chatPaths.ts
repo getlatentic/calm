@@ -13,15 +13,15 @@ export const lessonChatPath = (lessonPeriodId: string, type: string = PLAN_TYPE)
 /** The address parameter that opens a lesson chat with something already asked of the agent. */
 export const ASK = "ask";
 
-/** The lesson's chats, started with `request` said to the agent in a new chat. */
-export const lessonChatAsking = (lessonPeriodId: string, request: string): string =>
-  `${lessonChatsPath(lessonPeriodId)}?${ASK}=${encodeURIComponent(request)}`;
-
 /** A chat about the whole lesson, whose agent makes and changes any of its materials. */
 export const lessonChatsPath = (lessonPeriodId: string, chatId?: string): string => {
   const chats = `/app/lessons/${encodeURIComponent(lessonPeriodId)}/chats`;
   return chatId ? `${chats}/${encodeURIComponent(chatId)}` : chats;
 };
+
+/** The lesson's chats, started with `request` said to the agent in a new chat. */
+export const lessonChatAsking = (lessonPeriodId: string, request: string): string =>
+  `${lessonChatsPath(lessonPeriodId)}?${ASK}=${encodeURIComponent(request)}`;
 
 /** What a lesson's chat is about when it is about the whole lesson, not one thing to make. */
 export const LESSON_ABOUT = "lesson";

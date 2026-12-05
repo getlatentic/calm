@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -38,24 +39,39 @@ const deck: Material = {
   status: "pending",
 };
 
-const pane = (open: { contentId: string; version: number } | null, over: object = {}) =>
-  render(
+type PaneInputs = ComponentProps<typeof MaterialsPane>["shown"] &
+  ComponentProps<typeof MaterialsPane>["navigate"] &
+  ComponentProps<typeof MaterialsPane>["making"];
+
+const pane = (open: { contentId: string; version: number } | null, over: Partial<PaneInputs> = {}) => {
+  const inputs: PaneInputs = {
+    materials: [deck],
+    isLoading: false,
+    open,
+    chatNameOf: (id) => (id === "RVT-b" ? "Second chat" : null),
+    onOpen: vi.fn(),
+    onClose: vi.fn(),
+    onChange: vi.fn(),
+    toMake: [],
+    onMake: vi.fn(),
+    planState: "approved",
+    ...over,
+  };
+  return render(
     <MemoryRouter>
       <MaterialsPane
-        materials={[deck]}
-        isLoading={false}
-        open={open}
-        chatNameOf={(id) => (id === "RVT-b" ? "Second chat" : null)}
-        onOpen={vi.fn()}
-        onClose={vi.fn()}
-        onChange={vi.fn()}
-        toMake={[]}
-        onMake={vi.fn()}
-        planState="approved"
-        {...over}
+        shown={{ materials: inputs.materials, isLoading: inputs.isLoading, open: inputs.open }}
+        navigate={{
+          chatNameOf: inputs.chatNameOf,
+          onOpen: inputs.onOpen,
+          onClose: inputs.onClose,
+          onChange: inputs.onChange,
+        }}
+        making={{ toMake: inputs.toMake, onMake: inputs.onMake, planState: inputs.planState }}
       />
     </MemoryRouter>,
   );
+};
 
 it("opens a material at its newest version from the list", () => {
   const onOpen = vi.fn();

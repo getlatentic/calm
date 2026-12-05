@@ -1,0 +1,70 @@
+import type { ReactNode } from "react";
+
+import { RevisionSummary } from "@calm/react";
+
+import { Badge } from "@/shared/components/ui/badge";
+
+import { DiagnosticRevisionTurn } from "../types";
+
+export function ChatHeader({ turnCount }: { turnCount: number }) {
+  const plural = turnCount === 1 ? "" : "s";
+  return (
+    <header className="flex items-center justify-between">
+      <h3 className="text-base font-semibold text-foreground">Revise with feedback</h3>
+      <Badge variant="default">
+        {turnCount} turn{plural}
+      </Badge>
+    </header>
+  );
+}
+
+export function NoRevisions() {
+  return (
+    <p className="text-xs italic text-muted-foreground/70">
+      No revisions yet — this is the generated diagnostic.
+    </p>
+  );
+}
+
+function Turn({ turn }: { turn: DiagnosticRevisionTurn }) {
+  const summary = turn.summary || "Updated the diagnostic.";
+  return (
+    <li className="space-y-1">
+      <div className="rounded-lg bg-accent/40 p-2 text-sm text-foreground">{turn.instruction}</div>
+      <div className="rounded-lg border border-border p-2 text-xs text-muted-foreground">
+        <span className="font-semibold text-muted-foreground">Revised:</span>{" "}
+        <RevisionSummary text={summary} className="inline" />
+      </div>
+    </li>
+  );
+}
+
+export function TurnList({ turns }: { turns: DiagnosticRevisionTurn[] }) {
+  return (
+    <ol className="max-h-64 space-y-3 overflow-y-auto pr-1">
+      {turns.map((turn) => (
+        <Turn key={turn.revision_turn_id} turn={turn} />
+      ))}
+    </ol>
+  );
+}
+
+function FooterStatus({ error }: { error: boolean }) {
+  if (error) return <p className="text-xs text-destructive">Revision failed — please try again.</p>;
+  return <span />;
+}
+
+/** The turns so far, or a note that there are none. */
+export function RevisionHistory({ turns }: { turns: DiagnosticRevisionTurn[] }) {
+  if (turns.length === 0) return <NoRevisions />;
+  return <TurnList turns={turns} />;
+}
+
+export function ChatFooter({ error, children }: { error: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between">
+      <FooterStatus error={error} />
+      {children}
+    </div>
+  );
+}

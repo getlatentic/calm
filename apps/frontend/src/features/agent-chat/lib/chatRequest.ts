@@ -3,9 +3,9 @@
  * words. `start` asks the chat to start the draft; it is taken once, so a reload never starts
  * another (the server also follows one draft per lesson).
  */
-export type ChatRequest = { text: string; start: boolean };
-
 import { chatStoreKey } from "./chatPaths";
+
+export type ChatRequest = { text: string; start: boolean };
 
 function store(): Storage | null {
   try {

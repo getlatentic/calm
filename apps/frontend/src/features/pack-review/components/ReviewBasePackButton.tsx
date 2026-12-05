@@ -23,6 +23,14 @@ export function ReviewBasePackButton({
 }) {
   const router = useRouter();
   const note = useGenerateContent(planVersionId, "revision-note");
+  const buttonLabel = note.isPending ? "Writing the revision note…" : "Review the revision note";
+  const refusal = REFUSALS[parseGenerateError(note.error)] ?? "Couldn't make it — try again.";
+  const openNote = () => {
+    note
+      .createAsync({})
+      .then((made) => router.push(`/app/pack-reviews/${made.content_id}`))
+      .catch(() => undefined);
+  };
 
   return (
     <span className="inline-flex items-center gap-2">
@@ -30,25 +38,15 @@ export function ReviewBasePackButton({
         size="sm"
         variant="ghost"
         isLoading={note.isPending}
-        onClick={() =>
-          void note
-            .createAsync({})
-            .then((made) =>
-              router.push(`/app/pack-reviews/${made.content_id}`),
-            )
-            .catch(() => undefined)
-        }
+        onClick={openNote}
       >
-        {note.isPending
-          ? "Writing the revision note…"
-          : "Review the revision note"}
+        {buttonLabel}
       </Button>
-      {note.isError ? (
+      {note.isError && (
         <span className="text-xs text-destructive">
-          {REFUSALS[parseGenerateError(note.error)] ??
-            "Couldn't make it — try again."}
+          {refusal}
         </span>
-      ) : null}
+      )}
     </span>
   );
 }

@@ -1,17 +1,11 @@
-import { useState } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
 import { askHref, resolveAsk, type LessonMatch, type Making } from "../lib/askIntent";
+import type { AskOutcome } from "../lib/askView";
 import type { MaterialType } from "../lib/homeIdeas";
-
-/** What the box shows under itself after a send: lessons to choose from, or why nothing opened. */
-export type AskOutcome =
-  | { kind: "idle" }
-  | { kind: "empty" }
-  | { kind: "none" }
-  | { kind: "choose"; lessons: LessonMatch[]; making: Making };
 
 type AskInputs = {
   weeks: WeekRow[];
@@ -36,10 +30,13 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
   };
 
   const send = () => {
-    if (!text.trim()) return setOutcome({ kind: "empty" });
+    if (!text.trim()) {
+      setOutcome({ kind: "empty" });
+      return;
+    }
     const result = resolveAsk(text, weeks, teachingWeek?.number ?? null, materials);
-    if (result.kind === "lesson") return open(result.lesson, result.making);
-    setOutcome(result.kind === "none" ? { kind: "none" } : result);
+    if (result.kind === "lesson") open(result.lesson, result.making);
+    else setOutcome(result);
   };
 
   const type = (next: string) => {
@@ -47,5 +44,16 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
     if (outcome.kind !== "idle") setOutcome({ kind: "idle" });
   };
 
-  return { text, type, send, outcome, open };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    send();
+  };
+
+  const submitOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    event.preventDefault();
+    send();
+  };
+
+  return { text, type, send, submit, submitOnEnter, outcome, open };
 }

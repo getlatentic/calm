@@ -170,7 +170,7 @@ export type EvaluationLearnerStateCard = {
   focal_case_type: string;
   curriculum_profile?: Record<string, unknown> | null;
   preferences?: Record<string, unknown> | null;
-  mastered_sections: Array<Record<string, unknown>>;
+  mastered_sections: Record<string, unknown>[];
   objective_states?: EvaluationObjectiveState[];
   selection_metadata?: Record<string, unknown> | null;
 };

@@ -9,7 +9,10 @@ import {
   lessonCountText,
   lessonToStart,
   longestWaiting,
+  nothingPlanned,
   sinceText,
+  termOptions,
+  termWithId,
   termsOf,
   waitingText,
   weekRows,
@@ -108,7 +111,7 @@ it("starts with the first lesson that has no plan, this week's before the others
   const rows = weekRows({
     ...scheme,
     current_week_number: 2,
-  } as TermClassSubject);
+  });
   const noPlan = new Set(["P1", "P2"]);
 
   expect(lessonToStart(rows, noPlan, [])).toEqual({
@@ -152,4 +155,23 @@ it("says a day of the week for a wait of under a week, and the date for longer",
   expect(
     sinceText("2026-10-02T09:00:00Z", new Date("2026-11-04T12:00:00Z")),
   ).toBe("2 Oct");
+});
+
+it("offers each term by name and finds one by id", () => {
+  const terms = [
+    { id: "T-1", term: "Term 1" },
+    { id: "T-2", term: "Term 2" },
+  ] as TeachingWorkspace[];
+  expect(termOptions(terms)).toEqual([
+    { value: "T-1", label: "Term 1" },
+    { value: "T-2", label: "Term 2" },
+  ]);
+  expect(termWithId(terms, "T-2")).toBe(terms[1]);
+  expect(termWithId(terms, "T-9")).toBeUndefined();
+});
+
+it("says nothing is planned only for a class with lessons and no plan among them", () => {
+  expect(nothingPlanned(3, 3)).toBe(true);
+  expect(nothingPlanned(3, 2)).toBe(false);
+  expect(nothingPlanned(0, 0)).toBe(false);
 });

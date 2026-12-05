@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 
-export interface PlanVersionSummary {
+export type PlanVersionSummary = {
   plan_id: string;
   version_id: string;
   session_id: string;
@@ -21,8 +21,7 @@ export interface PlanVersionSummary {
   artefact_id?: string;
 }
 
-export const useSessionPlans = (sessionId?: string) => {
-  return useQuery({
+export const useSessionPlans = (sessionId?: string) => useQuery({
     queryKey: ["sessionPlans", sessionId],
     queryFn: async () => {
       if (!sessionId) return [];
@@ -33,4 +32,3 @@ export const useSessionPlans = (sessionId?: string) => {
     },
     enabled: !!sessionId,
   });
-};

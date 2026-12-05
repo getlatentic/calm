@@ -1,0 +1,171 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a lesson whose plan is accepted 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← All lessons to prepare
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Lesson preparation
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Maths · JSS1 · T1
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-5"
+        data-slot="card-content"
+      >
+        <div
+          data-stub="LessonPrepChecklist"
+        />
+        <div
+          data-stub="ExperimentPlanGate"
+        />
+        <div
+          data-stub="ExperimentLessonNoteGate"
+        />
+        <div
+          data-stub="ExperimentBasePackGate"
+        />
+        <div
+          data-stub="ExperimentAssessmentGate"
+        />
+      </div>
+    </div>
+    <div
+      data-stub="LessonContentCard"
+    />
+  </main>
+</div>
+`;
+
+exports[`draws a lesson whose plan is not accepted 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← All lessons to prepare
+    </a>
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Lesson preparation
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Fractions
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Maths · JSS1 · T1
+      </p>
+    </header>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing) space-y-5"
+        data-slot="card-content"
+      >
+        <div
+          data-stub="LessonPrepChecklist"
+        />
+        <div
+          data-stub="ExperimentPlanGate"
+        />
+        <div
+          data-stub="ExperimentLessonNoteGate"
+        />
+        <div
+          data-stub="ExperimentBasePackGate"
+        />
+        <div
+          data-stub="ExperimentAssessmentGate"
+        />
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the loading state 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <a
+      class="hover:underline text-primary text-sm"
+      href="/app/experiment-plans"
+    >
+      ← All lessons to prepare
+    </a>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <div
+          aria-label="Loading lesson"
+          class="flex flex-col gap-2.5 py-1 w-full"
+          role="status"
+        >
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-full"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+            data-slot="skeleton"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;

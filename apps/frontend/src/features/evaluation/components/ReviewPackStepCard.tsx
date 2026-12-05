@@ -1,6 +1,8 @@
 import { ContentBlockRenderer } from "@calm/react";
 
+import { stepBlockKey } from "../services/reviewPackView";
 import { EvaluationReviewPackStep } from "../types";
+import { EmptyStep, StepBlock, StepBlocks, StepHeader } from "./ReviewPackParts";
 
 type ReviewPackStepCardProps = {
   step: EvaluationReviewPackStep;
@@ -20,38 +22,26 @@ export function ReviewPackStepCard({
   anchorId,
 }: ReviewPackStepCardProps) {
   const blocks = step.blocks ?? [];
+  const hasBlocks = blocks.length > 0;
+  const isEmpty = !hasBlocks;
+  const title = step.title ?? "Untitled section";
 
   return (
     <article
       className={`rounded-none border border-border p-5 ${toneClassName[tone]}`}
       id={anchorId}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h4 className="text-lg font-semibold text-foreground">
-            {step.title ?? "Untitled section"}
-          </h4>
-          {step.estimated_minutes ? (
-            <p className="text-sm text-muted-foreground">
-              Estimated reading time: {step.estimated_minutes} min
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {blocks.length > 0 ? (
-        <div className="mt-5 space-y-4">
+      <StepHeader title={title} minutes={step.estimated_minutes} />
+      {hasBlocks && (
+        <StepBlocks>
           {blocks.map((block, index) => (
-            <div key={block.id ?? `${step.step_id}-${index}`} className="space-y-3">
+            <StepBlock key={stepBlockKey(step.step_id, block, index)}>
               <ContentBlockRenderer block={block} />
-            </div>
+            </StepBlock>
           ))}
-        </div>
-      ) : (
-        <p className="mt-4 text-sm text-muted-foreground">
-          No learner-facing blocks were recorded for this section.
-        </p>
+        </StepBlocks>
       )}
+      {isEmpty && <EmptyStep />}
     </article>
   );
 }

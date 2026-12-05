@@ -1,3 +1,4 @@
+import { BAND_LABEL } from "@/features/learners/lib/bands";
 import type { ClassBand } from "@/features/learners/types";
 
 import type { StudyLearnerResult } from "../api/studyResults";
@@ -30,4 +31,26 @@ export function suggestStandIns(
   return free.flatMap((learner, at) =>
     order[at] ? [{ studentId: learner.student_id, studyStudentId: order[at].student_id }] : [],
   );
+}
+
+/** The class learners a stand-in can be made for, as choices. */
+export function learnerOptions(free: { student_id: string; full_name: string }[]): { value: string; label: string }[] {
+  return free.map((learner) => ({ value: learner.student_id, label: learner.full_name }));
+}
+
+/** The study learners whose marks can be taken, each with their band and score. */
+export function studyOptions(studyLearners: StudyLearnerResult[]): { value: string; label: string }[] {
+  return studyLearners.map((learner) => ({
+    value: learner.student_id,
+    label: `${learner.full_name} · ${BAND_LABEL[learner.band]} · ${learner.correct} of ${learner.out_of}`,
+  }));
+}
+
+/** What a screen reader calls the pair's class-learner and study-learner choices; pairs count from one. */
+export const learnerLabel = (at: number): string => `Learner ${at + 1}`;
+export const studyLearnerLabel = (at: number): string => `Study learner ${at + 1}`;
+
+/** The request that makes the notes: each pair as the server names it. */
+export function standInRequests(rows: { student: string; study: string }[]): { student_id: string; study_student_id: string }[] {
+  return rows.map((row) => ({ student_id: row.student, study_student_id: row.study }));
 }

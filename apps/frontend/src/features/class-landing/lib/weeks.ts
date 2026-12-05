@@ -34,6 +34,33 @@ const dayAndMonth = (isoDate: string): string => {
   return `${day} ${MONTHS[month - 1]}`;
 };
 
+const waitingCount = (review: LessonReview | undefined): number =>
+  review
+    ? review.plans_to_approve +
+      review.materials_to_review +
+      review.notes_to_review
+    : 0;
+
+const counted = (count: number, one: string, many: string): string | null => {
+  const noun = count === 1 ? one : many;
+  return count === 0 ? null : `${count} ${noun}`;
+};
+
+/** What waits in a lesson, as "Plan to approve · 2 notes to review"; null when nothing does. */
+export function waitingText(review: LessonReview | undefined): string | null {
+  if (!review) return null;
+  const parts = [
+    review.plans_to_approve > 0 ? "Plan to approve" : null,
+    counted(
+      review.materials_to_review,
+      "material to review",
+      "materials to review",
+    ),
+    counted(review.notes_to_review, "note to review", "notes to review"),
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 /** The class's weeks in order, each with its lessons. */
 export function weekRows(
   scheme: TermClassSubject | undefined,
@@ -67,31 +94,6 @@ export function weekRows(
     }));
 }
 
-const waitingCount = (review: LessonReview | undefined): number =>
-  review
-    ? review.plans_to_approve +
-      review.materials_to_review +
-      review.notes_to_review
-    : 0;
-
-const counted = (count: number, one: string, many: string): string | null =>
-  count === 0 ? null : `${count} ${count === 1 ? one : many}`;
-
-/** What waits in a lesson, as "Plan to approve · 2 notes to review"; null when nothing does. */
-export function waitingText(review: LessonReview | undefined): string | null {
-  if (!review) return null;
-  const parts = [
-    review.plans_to_approve > 0 ? "Plan to approve" : null,
-    counted(
-      review.materials_to_review,
-      "material to review",
-      "materials to review",
-    ),
-    counted(review.notes_to_review, "note to review", "notes to review"),
-  ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
 export type LessonToStart = { id: string; title: string; weekNumber: number };
 
 /** The first lesson with no plan at all, starting with this week and then the weeks in order. */
@@ -109,15 +111,18 @@ export function lessonToStart(
     ...weeks.filter((week) => week.current),
     ...weeks.filter((week) => !week.current),
   ];
-  for (const week of ordered) {
+  const starts = ordered.flatMap((week): LessonToStart[] => {
     const lesson = week.lessons.find(
       (l) => lessonsWithoutApprovedPlan.has(l.id) && !drafted.has(l.id),
     );
-    if (lesson)
-      return { id: lesson.id, title: lesson.title, weekNumber: week.number };
-  }
-  return null;
+    return lesson ? [{ id: lesson.id, title: lesson.title, weekNumber: week.number }] : [];
+  });
+  return starts[0] ?? null;
 }
+
+/** Whether the class has lessons and none of them has a plan yet. */
+export const nothingPlanned = (lessonCount: number, withoutPlanCount: number): boolean =>
+  lessonCount > 0 && withoutPlanCount === lessonCount;
 
 export const lessonCountText = (count: number): string =>
   `${count} ${count === 1 ? "lesson" : "lessons"}`;
@@ -153,6 +158,7 @@ export type LessonWaiting = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
+
 const WEEKDAYS = [
   "Sunday",
   "Monday",
@@ -181,17 +187,27 @@ export function longestWaiting(
     a.waiting_since.localeCompare(b.waiting_since),
   )[0];
   if (!oldest) return null;
-  for (const week of weeks) {
+  const label = WAITING_LABEL[oldest.oldest_kind];
+  const waiting = weeks.flatMap((week): LessonWaiting[] => {
     const lesson = week.lessons.find((l) => l.id === oldest.lesson_period_id);
-    if (!lesson) continue;
-    const label = WAITING_LABEL[oldest.oldest_kind];
-    return {
-      id: lesson.id,
-      title: lesson.title,
-      weekNumber: week.number,
-      since: sinceText(oldest.waiting_since, now),
-      action: label ? `Review ${label}` : "Review",
-    };
-  }
-  return null;
+    if (!lesson) return [];
+    return [
+      {
+        id: lesson.id,
+        title: lesson.title,
+        weekNumber: week.number,
+        since: sinceText(oldest.waiting_since, now),
+        action: label ? `Review ${label}` : "Review",
+      },
+    ];
+  });
+  return waiting[0] ?? null;
 }
+
+/** The terms to choose from, by name. */
+export const termOptions = (terms: TeachingWorkspace[]) =>
+  terms.map((term) => ({ value: term.id, label: term.term }));
+
+/** The term with this id, when the class has it. */
+export const termWithId = (terms: TeachingWorkspace[], id: string): TeachingWorkspace | undefined =>
+  terms.find((term) => term.id === id);

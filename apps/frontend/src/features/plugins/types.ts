@@ -1,5 +1,3 @@
-import type { ContentTypeSlug } from "@calm/react";
-
 import type { GeneratorInfo } from "@/features/content/types";
 
 /** One plugin at its latest revision, as the API lists it. */
@@ -23,7 +21,7 @@ export type PluginRevision = {
 
 /** One generator of one content type, as the Generators list shows it. */
 export type GeneratorRow = GeneratorInfo & {
-  type: ContentTypeSlug;
+  type: string;
   type_label: string;
   /** A native pipeline while another native pipeline is the default: it cannot take over. */
   locked: boolean;

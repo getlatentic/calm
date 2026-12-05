@@ -16,6 +16,14 @@ export type PlanState = "none" | "draft" | "approved";
 
 const PLAN = "lesson-plan";
 
+/** The materials a lesson can have that none of its materials is, in the order they are met. */
+export function notMade(types: readonly ContentTypeInfo[], made: readonly Material[]): ToMake[] {
+  const have = new Set(made.map((material) => material.type));
+  return materialsToMake([...types])
+    .filter((info) => !have.has(info.type))
+    .map((info) => ({ type: info.type, label: info.label }));
+}
+
 /**
  * What the lesson can have and has not. With no plan, the plan; while it waits for review, nothing,
  * since materials are made from the approved plan; once approved, the materials not yet made.
@@ -28,14 +36,6 @@ export function toMake(
 ): ToMake[] {
   if (state === "none") return [{ type: PLAN, label: "Lesson plan", ways: plansPage }];
   return state === "draft" ? [] : notMade(types, made);
-}
-
-/** The materials a lesson can have that none of its materials is, in the order they are met. */
-export function notMade(types: readonly ContentTypeInfo[], made: readonly Material[]): ToMake[] {
-  const have = new Set(made.map((material) => material.type));
-  return materialsToMake([...types])
-    .filter((info) => !have.has(info.type))
-    .map((info) => ({ type: info.type, label: info.label }));
 }
 
 /** A button's words for making it: `Make slides`. */

@@ -8,6 +8,9 @@ import {
   viewUriOf,
 } from "./uiResource";
 
+const SCHEME = "javascript";
+const SCRIPT_URL = `${SCHEME}:alert(1)`;
+
 describe("viewUriOf", () => {
   it("reads the resource a tool draws in, nested or flat", () => {
     expect(viewUriOf({ _meta: { ui: { resourceUri: "ui://content/viewer.html" } } })).toBe(
@@ -55,12 +58,12 @@ describe("contentSecurityPolicy", () => {
 
   it("drops an origin that is not one, so a declaration cannot add a directive", () => {
     const policy = contentSecurityPolicy({
-      connectDomains: ["https://api.example.org", "https://x.org; script-src *", "javascript:alert(1)"],
+      connectDomains: ["https://api.example.org", "https://x.org; script-src *", SCRIPT_URL],
     });
 
     expect(policy).toContain("connect-src https://api.example.org;");
     expect(policy).not.toContain("script-src *");
-    expect(policy).not.toContain("javascript:");
+    expect(policy).not.toContain(`${SCHEME}:`);
   });
 
   it("allows a wildcard subdomain and a port", () => {
@@ -87,7 +90,7 @@ describe("isOpenableLink", () => {
   it("opens web pages only", () => {
     expect(isOpenableLink("https://example.org/a")).toBe(true);
     expect(isOpenableLink("http://localhost:3000")).toBe(true);
-    expect(isOpenableLink("javascript:alert(1)")).toBe(false);
+    expect(isOpenableLink(SCRIPT_URL)).toBe(false);
     expect(isOpenableLink("data:text/html,x")).toBe(false);
     expect(isOpenableLink("not a url")).toBe(false);
   });

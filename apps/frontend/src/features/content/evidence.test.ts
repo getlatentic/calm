@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { ContentItem, ReviewRecord } from "@/features/content/types";
 import {
   checkLabel,
   passageFor,
   sectionCitations,
   specRevisionOf,
 } from "./evidence";
-import { ContentItem, ReviewRecord } from "@/features/content/types";
 
 const item = (content: Record<string, unknown>): ContentItem => ({
   id: "AT-1",

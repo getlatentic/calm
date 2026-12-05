@@ -1,34 +1,60 @@
-import { termsOf } from "@/features/class-landing/lib/weeks";
+import type { ComponentProps } from "react";
+
+import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+import { assertNever } from "@/shared/lib/assertNever";
 
-/** The term the teacher is on for the class they have open; choosing one opens that term. */
-export function ClassTerm({ classId }: { classId: string }) {
-  const { workspaces, currentWorkspace, setWorkspace } = useTeachingWorkspace();
-  if (currentWorkspace?.class_id !== classId) return null;
-  const terms = termsOf(workspaces, currentWorkspace);
-  if (terms.length < 2) return null;
+import { resolveClassTerm, termChosen } from "./classTermModel";
+import { BlockLabel, Stack } from "./WorkspaceParts";
+
+function TermChoice({
+  current,
+  terms,
+  onChoose,
+}: {
+  current: TeachingWorkspace;
+  terms: TeachingWorkspace[];
+  onChoose: (term: TeachingWorkspace) => void;
+}) {
+  const chooseTerm = (selectedIds: string[]) => {
+    const chosen = termChosen(terms, selectedIds);
+    if (chosen) onChoose(chosen);
+  };
+  const toggleGroup = {
+    "aria-label": "Term you are teaching now",
+    variant: "outline",
+    size: "sm",
+    spacing: 1,
+    value: [current.id],
+    onValueChange: chooseTerm,
+    className: "flex-wrap",
+  } satisfies ComponentProps<typeof ToggleGroup>;
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium">Term you are teaching now</span>
-      <ToggleGroup
-        aria-label="Term you are teaching now"
-        variant="outline"
-        size="sm"
-        spacing={1}
-        value={[currentWorkspace.id]}
-        onValueChange={(next) => {
-          const chosen = terms.find((term) => term.id === next[0]);
-          if (chosen) setWorkspace(chosen);
-        }}
-        className="flex-wrap"
-      >
+    <Stack gap={2}>
+      <BlockLabel>Term you are teaching now</BlockLabel>
+      <ToggleGroup {...toggleGroup}>
         {terms.map((term) => (
           <ToggleGroupItem key={term.id} value={term.id}>
             {term.term}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-    </div>
+    </Stack>
   );
+}
+
+/** The term the teacher is on for the class they have open; choosing one opens that term. */
+export function ClassTerm({ classId }: { classId: string }) {
+  const { workspaces, currentWorkspace, setWorkspace } = useTeachingWorkspace();
+  const view = resolveClassTerm(classId, workspaces, currentWorkspace);
+
+  switch (view.kind) {
+    case "hidden":
+      return null;
+    case "choose":
+      return <TermChoice current={view.current} terms={view.terms} onChoose={setWorkspace} />;
+    default:
+      return assertNever(view);
+  }
 }

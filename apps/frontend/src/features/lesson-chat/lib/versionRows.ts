@@ -15,25 +15,33 @@ export type VersionRow = {
   createdAt: string | null;
 };
 
+function leavesOutLine(leftOut: readonly number[]): string | null {
+  if (leftOut.length === 0) return null;
+  const versionNames = leftOut.map((n) => `v${n}`).join(", ");
+  return `Leaves out ${versionNames}`;
+}
+
+function versionState(number: number, approved: number | null, newest: number): VersionState {
+  if (number === approved) return "approved";
+  const isAfterApproved = approved !== null && number > approved;
+  const isNewestUnapproved = approved === null && number === newest;
+  return isAfterApproved || isNewestUnapproved ? "draft" : "earlier";
+}
+
 /**
  * The versions newest first. The approved version is the one learners see; a version after it, or
  * the newest while none is approved, is a draft waiting to be read; the rest are earlier.
  */
 export function versionRows({ approved, versions }: MaterialVersions): VersionRow[] {
   const newest = Math.max(0, ...versions.map((v) => v.number));
-  const stateOf = (number: number): VersionState =>
-    number === approved
-      ? "approved"
-      : (approved !== null && number > approved) || (approved === null && number === newest)
-        ? "draft"
-        : "earlier";
+  const stateOf = (number: number): VersionState => versionState(number, approved, newest);
   return [...versions]
     .sort((a, b) => b.number - a.number)
     .map((v) => ({
       number: v.number,
       state: stateOf(v.number),
       from: v.based_on ? `From v${v.based_on}` : null,
-      leavesOut: v.left_out.length ? `Leaves out ${v.left_out.map((n) => `v${n}`).join(", ")}` : null,
+      leavesOut: leavesOutLine(v.left_out),
       summary: v.summary,
       chatId: v.chat_id,
       createdAt: v.created_at,

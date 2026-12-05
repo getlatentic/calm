@@ -1,99 +1,81 @@
-import { Link } from "@/shared/router";
-
-import { Card, CardContent } from "@/shared/components/ui/card";
-
-import { SourceAuditQueueItem } from "../types";
-import { useAuditQueue } from "../hooks/useEvaluation";
-import { useRaterSession } from "../hooks/useRaterSession";
+import { assertNever } from "@/shared/lib/assertNever";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
-/** One grouped section of audit items (e.g. "To score" or "Completed"). */
-function AuditItemGroup({ items, label }: { items: SourceAuditQueueItem[]; label: string }) {
-  if (items.length === 0) {
-    return null;
+import { AuditCard, AuditHeader, AuditLayout, CardStack } from "../components/AuditParts";
+import { Notice } from "../components/Notice";
+import { AuditQueueGroup } from "../components/AuditQueueGroup";
+import { useAuditQueue } from "../hooks/useEvaluation";
+import { useRaterSession } from "../hooks/useRaterSession";
+import { SourceAuditQueueItem } from "../types";
+
+type QueueView =
+  | { kind: "loading" }
+  | { kind: "signed-out" }
+  | { kind: "empty" }
+  | { kind: "items"; toScore: SourceAuditQueueItem[]; completed: SourceAuditQueueItem[]; total: number };
+
+function queueView(
+  isHydrated: boolean,
+  signedIn: boolean,
+  items: SourceAuditQueueItem[],
+): QueueView {
+  if (!isHydrated) return { kind: "loading" };
+  if (!signedIn) return { kind: "signed-out" };
+  if (items.length === 0) return { kind: "empty" };
+  return {
+    kind: "items",
+    toScore: items.filter((item) => !item.rated),
+    completed: items.filter((item) => item.rated),
+    total: items.length,
+  };
+}
+
+function QueueBody({ view }: { view: QueueView }) {
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading your queue" />;
+    case "signed-out":
+      return <Notice>Sign in with your rater account to view this queue.</Notice>;
+    case "empty":
+      return (
+        <AuditCard gap="large">
+          <Notice>0 of 0 audit items still need a score.</Notice>
+          <Notice>
+            No audit items yet. They appear once an experiment has been run and the audit pack has
+            been built.
+          </Notice>
+        </AuditCard>
+      );
+    case "items":
+      return (
+        <AuditCard gap="large">
+          <Notice>
+            {view.toScore.length} of {view.total} audit items still need a score.
+          </Notice>
+          <CardStack>
+            <AuditQueueGroup items={view.toScore} label="To score" />
+            <AuditQueueGroup items={view.completed} label="Completed" />
+          </CardStack>
+        </AuditCard>
+      );
+    default:
+      return assertNever(view);
   }
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-foreground">
-        {label} ({items.length})
-      </h3>
-      <ul className="divide-y divide-border">
-        {items.map((item) => (
-          <li key={item.audit_item_id}>
-            <Link
-              className="flex items-center justify-between gap-3 py-3 transition hover:text-primary"
-              href={`/research/rater/audit/${item.audit_item_id}`}
-            >
-              <span className="min-w-0 text-sm text-foreground">
-                <span className="font-semibold">{item.objective_text ?? "Objective —"}</span>
-                {" · cited "}
-                {item.source_ref ?? "—"}
-              </span>
-              <span
-                className={`shrink-0 rounded-none px-2.5 py-1 text-xs font-semibold ${
-                  item.rated
-                    ? "bg-accent text-primary"
-                    : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {item.rated ? "Scored" : "Needs score"}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }
 
 /** Source-grounding audit queue: items to score, split from already-scored ones. */
 export function AuditQueuePage() {
   const { session, isHydrated } = useRaterSession();
   const queueQuery = useAuditQueue(session?.rater_id);
-  const items = queueQuery.data ?? [];
-  const toScore = items.filter((item) => !item.rated);
-  const completed = items.filter((item) => item.rated);
-  const pending = toScore.length;
+  const view = queueView(isHydrated, session !== null, queueQuery.data ?? []);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-          Source-grounding audit
-        </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-foreground">
-          Source-grounding audit queue
-        </h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          Check whether each cited textbook source actually supports the generated excerpt. This is
-          a separate evidence layer from the revision-note quality ratings.
-        </p>
-      </header>
-
-      {!isHydrated ? (
-        <ContentSkeleton label="Loading your queue" />
-      ) : !session ? (
-        <p className="text-sm text-muted-foreground">
-          Sign in with your rater account to view this queue.
-        </p>
-      ) : (
-        <Card><CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {pending} of {items.length} audit items still need a score.
-          </p>
-          {items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No audit items yet. They appear once an experiment has been run and the audit pack
-              has been built.
-            </p>
-          ) : (
-            <div className="space-y-6">
-              <AuditItemGroup items={toScore} label="To score" />
-              <AuditItemGroup items={completed} label="Completed" />
-            </div>
-          )}
-        </CardContent></Card>
-      )}
-    </main>
+    <AuditLayout spacing="roomy">
+      <AuditHeader kicker="Source-grounding audit" title="Source-grounding audit queue">
+        Check whether each cited textbook source actually supports the generated excerpt. This is a
+        separate evidence layer from the revision-note quality ratings.
+      </AuditHeader>
+      <QueueBody view={view} />
+    </AuditLayout>
   );
 }

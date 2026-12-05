@@ -35,3 +35,15 @@ export const AUDIT_CRITERION_LABELS: Record<string, string> = {
 /** A readable label for any id, falling back to a title-cased form. */
 export const labelFor = (map: Record<string, string>, id: string): string =>
   map[id] ?? id.replace(/_/g, " ");
+
+/** A tooltip value to two digits. */
+export const formatTooltipValue = (value: unknown): string => Number(value).toFixed(2);
+
+/** The series colour for the nth series; the palette repeats when there are more series. */
+export const seriesColor = (index: number): string => SERIES[index % SERIES.length];
+
+/** A gain is drawn in the accent, a loss in the danger colour. */
+export const deltaColor = (delta: number): string => (delta >= 0 ? CHART.accent : CHART.danger);
+
+/** The data key of the nth learner's line in the paired chart. */
+export const learnerSeriesKey = (index: number): string => `Learner ${index + 1}`;

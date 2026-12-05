@@ -22,7 +22,9 @@ export function useStartLessonChat(lessonId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (title?: string) => startLessonChat(lessonId, title),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: lessonChatsKey(lessonId) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: lessonChatsKey(lessonId) });
+    },
   });
 }
 
@@ -39,7 +41,9 @@ export function useSendLessonMessage(lessonId: string) {
       attached: readonly Attachment[];
     }) => sendLessonMessage(lessonId, chatId, text, attached),
     // The first message names the chat.
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: lessonChatsKey(lessonId) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: lessonChatsKey(lessonId) });
+    },
   });
 }
 

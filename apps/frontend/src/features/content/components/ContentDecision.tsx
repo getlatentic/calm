@@ -6,6 +6,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 
+import { rejectionDetail } from "../lib/reviewReason";
 import { useApproveContent, useRejectContent, useReviseContent } from "../hooks/useContent";
 import { ContentItem } from "@/features/content/types";
 
@@ -13,18 +14,16 @@ import { ContentItem } from "@/features/content/types";
 export function Rejection({ item }: { item: ContentItem }) {
   const reject = useRejectContent(item.id);
   const withdrawing = item.review_status === "approved";
+  const verb = withdrawing ? "Withdraw approval" : "Reject";
+  const error = reject.isError ? "It changed since you opened it. Review the current version, then try again." : null;
+  const withdrawsLearnerNotes = withdrawing && item.type === "revision-note" && item.level === "class";
+  const note = withdrawsLearnerNotes ? "The learners' notes made from this one are withdrawn with it." : undefined;
   return (
     <ReasonAction
-      verb={withdrawing ? "Withdraw approval" : "Reject"}
+      verb={verb}
       isPending={reject.isPending}
-      error={
-        reject.isError ? "It changed since you opened it. Review the current version, then try again." : null
-      }
-      note={
-        withdrawing && item.type === "revision-note" && item.level === "class"
-          ? "The learners' notes made from this one are withdrawn with it."
-          : undefined
-      }
+      error={error}
+      note={note}
       onSubmit={(reason) => reject.mutate({ expectedVersion: item.version, reason })}
     />
   );
@@ -34,6 +33,8 @@ export function Rejection({ item }: { item: ContentItem }) {
 function ReviseWithFeedback({ item }: { item: ContentItem }) {
   const revise = useReviseContent(item.id);
   const [feedback, setFeedback] = useState("");
+  const cannotSend = feedback.trim() === "";
+  const send = () => revise.mutate(feedback.trim(), { onSuccess: () => setFeedback("") });
   return (
     <Collapsible className="text-sm">
       <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-foreground">
@@ -47,15 +48,13 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
           onChange={(event) => setFeedback(event.target.value)}
           placeholder="Say what to change; everything else is kept as it is."
         />
-        {revise.isError ? (
-          <p className="text-xs text-destructive">The revision failed. Please try again.</p>
-        ) : null}
+        {revise.isError && <p className="text-xs text-destructive">The revision failed. Please try again.</p>}
         <Button
           size="sm"
           variant="secondary"
           isLoading={revise.isPending}
-          disabled={!feedback.trim()}
-          onClick={() => revise.mutate(feedback.trim(), { onSuccess: () => setFeedback("") })}
+          disabled={cannotSend}
+          onClick={send}
         >
           Send revision
         </Button>
@@ -67,19 +66,20 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
 /** Reject, ask the agent for changes, or approve: the way to decide on a version waiting for review. */
 function DecisionActions({ item, openAgent }: { item: ContentItem; openAgent: () => void }) {
   const approve = useApproveContent(item.id);
+  const approveLabel = item.type === "class-test" ? "Approve and send" : "Approve";
   return (
     <>
-      {approve.isError ? (
+      {approve.isError && (
         <p className="w-full text-xs text-destructive">
           It changed since you opened it. Review the current version, then approve again.
         </p>
-      ) : null}
+      )}
       <Rejection item={item} />
       <Button size="sm" variant="secondary" onClick={openAgent}>
         Ask for changes
       </Button>
       <Button size="sm" isLoading={approve.isPending} onClick={() => approve.mutate(item.version)}>
-        {item.type === "class-test" ? "Approve and send" : "Approve"}
+        {approveLabel}
       </Button>
     </>
   );
@@ -92,7 +92,7 @@ export function decisionOf(item: ContentItem, label: string, grounding: string |
     return {
       id: "rejected",
       title: `The ${label} was rejected`,
-      detail: item.review_reason ? item.review_reason.replace(/[.\s]+$/, "") : "Ask the agent to revise it, then review it again.",
+      detail: rejectionDetail(item.review_reason),
       body: <ReviseWithFeedback item={item} />,
       actions: ({ openAgent }) => (
         <Button size="sm" variant="secondary" onClick={openAgent}>

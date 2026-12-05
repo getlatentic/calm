@@ -1,20 +1,40 @@
-import { Badge } from "@/shared/components/ui/badge";
 import { NoteText } from "@calm/react";
+import { Badge } from "@/shared/components/ui/badge";
 
-import { ClassworkAnswer, LearnerClasswork } from "./types";
+import { ExpectedAnswer, Misconception, MutedNote, QuestionHeader, QuestionItem, QuestionList, QuestionNumber, Working } from "./ClassworkParts";
+import { questionRows, type MarkView, type QuestionRow } from "./classworkView";
+import type { LearnerClasswork } from "./types";
 
-const MARK_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
-  correct: "success",
-  incorrect: "warning",
-};
+function Mark({ mark }: { mark: MarkView }) {
+  return <Badge variant={mark.variant}>{mark.label}</Badge>;
+}
 
-function Mark({ answer }: { answer: ClassworkAnswer | undefined }) {
-  if (!answer) return <Badge variant="secondary">not attempted</Badge>;
+function QuestionEntry({ row }: { row: QuestionRow }) {
   return (
-    <Badge variant={MARK_VARIANT[answer.mark] ?? "secondary"}>
-      {answer.mark}
-      {answer.uncertain ? " (mark unclear)" : ""}
-    </Badge>
+    <QuestionItem>
+      <QuestionHeader>
+        <QuestionNumber>Question {row.n}</QuestionNumber>
+        <Mark mark={row.mark} />
+      </QuestionHeader>
+      <NoteText text={row.text} />
+      {row.hasExpected && (
+        <ExpectedAnswer>
+          Expected answer:
+          <NoteText text={row.expected} />
+        </ExpectedAnswer>
+      )}
+      {row.hasWorking && (
+        <Working>
+          <NoteText text={row.working} />
+        </Working>
+      )}
+      {row.hasMisconception && (
+        <Misconception>
+          <span className="font-mono text-xs">{row.misconceptionCode}</span>
+          {row.misconceptionNote}
+        </Misconception>
+      )}
+    </QuestionItem>
   );
 }
 
@@ -30,42 +50,15 @@ export function ClassworkAnswers({
   classwork: LearnerClasswork;
   objectiveId: string;
 }) {
-  const questions = classwork.questions.filter((q) => q.lesson_objective_id === objectiveId);
-  const answers = new Map((classwork.script?.answers ?? []).map((answer) => [answer.n, answer]));
-  if (questions.length === 0) {
-    return <p className="text-sm text-muted-foreground">No class work question was set on it.</p>;
+  const rows = questionRows(classwork, objectiveId);
+  if (rows.length === 0) {
+    return <MutedNote>No class work question was set on it.</MutedNote>;
   }
   return (
-    <ol className="space-y-3">
-      {questions.map((question) => {
-        const answer = answers.get(question.n);
-        return (
-          <li key={question.n} className="space-y-1 border-t border-border pt-2 first:border-t-0 first:pt-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">Question {question.n}</p>
-              <Mark answer={answer} />
-            </div>
-            <NoteText text={question.text} />
-            {question.answer ? (
-              <div className="text-xs text-muted-foreground">
-                Expected answer:
-                <NoteText text={question.answer} />
-              </div>
-            ) : null}
-            {answer?.working ? (
-              <div className="rounded-md bg-muted p-2">
-                <NoteText text={answer.working} />
-              </div>
-            ) : null}
-            {answer?.misconception_code ? (
-              <p className="text-sm text-muted-foreground">
-                <span className="font-mono text-xs">{answer.misconception_code}</span>
-                {answer.misconception_why ? ` — ${answer.misconception_why}` : ""}
-              </p>
-            ) : null}
-          </li>
-        );
-      })}
-    </ol>
+    <QuestionList>
+      {rows.map((row) => (
+        <QuestionEntry key={row.n} row={row} />
+      ))}
+    </QuestionList>
   );
 }

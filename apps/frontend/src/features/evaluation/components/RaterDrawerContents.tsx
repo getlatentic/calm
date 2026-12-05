@@ -1,0 +1,57 @@
+import type { ReactNode } from "react";
+import { Link } from "@/shared/router";
+
+import { buttonVariants } from "@/shared/components/ui/button";
+
+import { revisionNoteLabel } from "../services/queuePosition";
+import type { EvaluationHypothesis } from "../types";
+import { BAR_CLASS, laneLabel } from "./raterShell";
+
+const WIDE_LINK_CLASS = `${BAR_CLASS} w-full hover:border-primary`;
+
+/** What the drawer holds: where the packet sits in the queue, the lane's details, and the way back. */
+export function RaterDrawerContents({
+  hypothesis,
+  packetCode,
+  packetPosition,
+  queueLength,
+  backHref,
+  onLeave,
+  fillHeight = false,
+  children,
+}: {
+  hypothesis: EvaluationHypothesis;
+  packetCode: string;
+  packetPosition: number | null;
+  queueLength: number;
+  backHref: string;
+  onLeave?: () => void;
+  fillHeight?: boolean;
+  children: ReactNode;
+}) {
+  const positionLabel = revisionNoteLabel(packetPosition, queueLength);
+  const bodyClass = fillHeight ? "flex-1 py-5" : "py-5";
+  return (
+    <>
+      <header className="space-y-2 border-b border-border pb-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          {laneLabel[hypothesis]}
+        </p>
+        {positionLabel && <p className="text-sm font-semibold text-foreground">{positionLabel}</p>}
+        <p className="text-sm text-muted-foreground">{packetCode}</p>
+      </header>
+
+      <div className={bodyClass}>{children}</div>
+
+      <footer className="space-y-3 border-t border-border pt-4">
+        <Link
+          className={buttonVariants({ variant: "outline", className: WIDE_LINK_CLASS })}
+          href={backHref}
+          onClick={onLeave}
+        >
+          Back to queue
+        </Link>
+      </footer>
+    </>
+  );
+}

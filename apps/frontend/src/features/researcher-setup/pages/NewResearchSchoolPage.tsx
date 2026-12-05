@@ -1,11 +1,11 @@
-import { Link } from "@/shared/router";
-import { useRouter } from "@/shared/router";
 import { useMemo } from "react";
+import { useRouter } from "@/shared/router";
 
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
+import { BackLink, NarrowPage } from "../components/SetupParts";
 import { useCreateResearchSchool } from "../hooks/useSchoolSetup";
 
 /** Standalone "create a school" page — the form, on its own route, separated from the
@@ -14,9 +14,13 @@ export function NewResearchSchoolPage() {
   const router = useRouter();
   const createSchool = useCreateResearchSchool();
   const initialValues = useMemo(() => ({ name: "" }), []);
+  const createAndOpenDirectory = async (values: { name: string }) => {
+    const school = await createSchool.mutateAsync(values);
+    router.push(`/admin/schools?created=${school.id}`);
+  };
 
   return (
-    <main className="flex w-full max-w-xl flex-col gap-6">
+    <NarrowPage>
       <PageHeader title="New school" lede="Name the school. Add classes and learners after." />
 
       <Card><CardContent className="space-y-4">
@@ -24,18 +28,10 @@ export function NewResearchSchoolPage() {
           initialValues={initialValues}
           isLoading={createSchool.isPending}
           submitLabel="Create school"
-          onSubmit={async (values) => {
-            const school = await createSchool.mutateAsync(values);
-            router.push(`/admin/schools?created=${school.id}`);
-          }}
+          onSubmit={createAndOpenDirectory}
         />
-        <Link
-          className="inline-flex text-sm font-semibold text-primary hover:underline"
-          href="/admin/schools"
-        >
-          Back to schools
-        </Link>
+        <BackLink href="/admin/schools">Back to schools</BackLink>
       </CardContent></Card>
-    </main>
+    </NarrowPage>
   );
 }

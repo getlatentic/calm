@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { McpAppFrame } from "./McpAppFrame";
+import { mcpAppMode } from "./mcpAppMode";
+import { FallbackView, LoadingView } from "./McpAppParts";
 import { useMcpView } from "./useMcpView";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * What an MCP server draws for a tool's result, in the page. The server's own page is used
@@ -20,25 +23,20 @@ export function McpAppView({
   input: Record<string, unknown>;
   revision: string;
   fallback: ReactNode;
-}) {
-  const state = useMcpView(tool, input);
-
-  if (state.status === "ready") return <McpAppFrame view={state.view} revision={revision} />;
-  if (state.status === "loading") {
-    return (
-      <div data-mcp-view="loading">
-        <ContentSkeleton label="Loading" />
-      </div>
-    );
+}): ReactElement {
+  const mode = mcpAppMode(useMcpView(tool, input));
+  switch (mode.kind) {
+    case "frame":
+      return <McpAppFrame view={mode.view} revision={revision} />;
+    case "loading":
+      return <LoadingView />;
+    case "fallback":
+      return (
+        <FallbackView marker={mode.marker} explained={mode.explained}>
+          {fallback}
+        </FallbackView>
+      );
+    default:
+      return assertNever(mode);
   }
-  return (
-    <div data-mcp-view={state.status === "none" ? "none" : "failed"}>
-      {state.status === "error" ? (
-        <p className="mb-3 text-xs text-muted-foreground">
-          The server&apos;s view could not be shown, so this is the app&apos;s own.
-        </p>
-      ) : null}
-      {fallback}
-    </div>
-  );
 }

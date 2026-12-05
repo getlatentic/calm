@@ -1,13 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useState } from "react";
-
 import { useChatTranscript } from "@/features/content-chat/useChatTranscript";
-import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
 
 import { lessonChatSource } from "../api/lessonChats";
-import { effectiveAttached, isAttached, requestOf, toggled, type Attached, type Material } from "../lib/attachments";
-import { commentAsMessage } from "../lib/pickedVersion";
-import { useSendLessonMessage, useStopLessonChat } from "./useLessonChats";
+import type { Attached, Material } from "../lib/attachments";
+import { useStopLessonChat } from "./useLessonChats";
+import { usePickedAttachments } from "./usePickedAttachments";
+import { useSayInChat } from "./useSayInChat";
+import { useTakeViewComments } from "./useTakeViewComments";
 
 /**
  * One chat about a lesson: what is said in it, what is attached to the next message, and a way
@@ -19,38 +17,22 @@ export function useLessonChat(
   materials: readonly Material[],
   open: Attached | null,
 ) {
-  const queryClient = useQueryClient();
   const { transcript, queued, addQueued, dropQueued, clearQueued } = useChatTranscript(
     lessonId,
     chatId,
     lessonChatSource,
   );
-  const send = useSendLessonMessage(lessonId);
+  const { say, isRefused } = useSayInChat(lessonId, chatId, { addQueued, dropQueued });
   const stop = useStopLessonChat(lessonId);
-  // What she picked by hand; none picked follows the material open beside the chat.
-  const [picked, setPicked] = useState<Attached[] | null>(null);
-  const attached = effectiveAttached(picked, open);
-
-  // A new chat follows the open material again.
-  useEffect(() => setPicked(null), [chatId]);
-
-  const say = async (text: string, attachments: readonly Attached[]) => {
-    addQueued(text);
-    try {
-      await send.mutateAsync({ chatId, text, attached: requestOf(attachments) });
-      void queryClient.invalidateQueries({ queryKey: ["content"] });
-    } catch (error) {
-      dropQueued(text);
-      throw error;
-    }
-  };
+  const { followOpen, ...picks } = usePickedAttachments(chatId, open);
+  useTakeViewComments(say, materials, open);
 
   const submit = async (text: string): Promise<boolean> => {
     const message = text.trim();
     if (!message) return false;
     try {
-      await say(message, attached);
-      setPicked(null);
+      await say(message, picks.attached);
+      followOpen();
       return true;
     } catch {
       return false;
@@ -67,30 +49,14 @@ export function useLessonChat(
     }
   };
 
-  const takeComment = useEffectEvent((comment: ViewComment) => {
-    const message = commentAsMessage(comment, materials, open);
-    if (message === null) return;
-    comment.taken = true;
-    void say(message.text, message.attached).catch(() => undefined);
-  });
-  useEffect(() => {
-    const onComment = (event: Event) => takeComment((event as CustomEvent<ViewComment>).detail);
-    window.addEventListener(COMMENT_EVENT, onComment);
-    return () => window.removeEventListener(COMMENT_EVENT, onComment);
-  }, []);
-
   return {
     transcript,
     queued,
     busy: transcript.working || queued.length > 0,
-    attached,
-    toggleAttached: (item: Attached) => setPicked(toggled(attached, item)),
-    /** Attach a version, keeping it if it already is. */
-    attach: (item: Attached) => setPicked(isAttached(attached, item) ? attached : toggled(attached, item)),
-    clearAttached: () => setPicked([]),
+    ...picks,
     submit,
     ask,
-    isRefused: send.isError,
+    isRefused,
     halt: () => {
       clearQueued();
       stop.mutate(chatId);

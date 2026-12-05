@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OpsHealth, RunnerInfo } from "../api";
-import { readQueueHealth } from "./queueHealth";
+import { readQueueHealth, stoppedRunnersNote } from "./queueHealth";
 
 function runner(overrides: Partial<RunnerInfo> = {}): RunnerInfo {
   return {
@@ -66,5 +66,18 @@ describe("readQueueHealth", () => {
 
     expect(read.state).toBe("running");
     expect(read.detail).toContain("1 waiting; the oldest for 2s");
+  });
+});
+
+describe("stoppedRunnersNote", () => {
+  it("is empty when no runner stopped", () => {
+    expect(stoppedRunnersNote(0)).toBe("");
+  });
+
+  it("counts the runners that stopped, in the singular or plural", () => {
+    expect(stoppedRunnersNote(1)).toBe(
+      "1 runner stopped in the last day, each left by a restart of the API.",
+    );
+    expect(stoppedRunnersNote(3)).toContain("3 runners stopped");
   });
 });

@@ -1,5 +1,7 @@
+import { sortedUnique } from "@/shared/lib/sortedText";
+
 import { OUTCOMES, outcomeCounts, overallMeans } from "./lessonResults";
-import { InstrumentCriterion, LessonResults, ObjectiveMean } from "./types";
+import { ConditionMean, InstrumentCriterion, LessonResults, ObjectiveMean } from "./types";
 
 /** Short names for the instrument's criteria, for a chart's axis; the full name is the fallback. */
 const SHORT: Record<string, string> = {
@@ -15,19 +17,18 @@ export const shortName = (criterion: InstrumentCriterion) => SHORT[criterion.id]
 
 export type Part1Row = { criterion: string } & Record<string, number | string>;
 
+/** Each condition's mean to two decimal places, keyed by condition. */
+function meansByCondition(means: Iterable<ConditionMean>): Record<string, number> {
+  return Object.fromEntries([...means].map((mean) => [mean.condition, Number(mean.mean.toFixed(2))]));
+}
+
 /** One row per criterion, and one for all criteria, each condition's mean as a column. */
 export function part1Rows(results: LessonResults, criteria: InstrumentCriterion[]): Part1Row[] {
-  const rows: Part1Row[] = criteria.map((criterion) => {
-    const row: Part1Row = { criterion: shortName(criterion) };
-    for (const mean of results.part_1.filter((m) => m.criterion_id === criterion.id)) {
-      row[mean.condition] = Number(mean.mean.toFixed(2));
-    }
-    return row;
-  });
-  const all: Part1Row = { criterion: "All criteria" };
-  for (const [condition, mean] of overallMeans(results.part_1)) {
-    all[condition] = Number(mean.mean.toFixed(2));
-  }
+  const rows: Part1Row[] = criteria.map((criterion) => ({
+    ...meansByCondition(results.part_1.filter((m) => m.criterion_id === criterion.id)),
+    criterion: shortName(criterion),
+  }));
+  const all: Part1Row = { ...meansByCondition(overallMeans(results.part_1).values()), criterion: "All criteria" };
   return [...rows, all];
 }
 
@@ -56,18 +57,17 @@ export type ObjectiveSeries = {
 
 /** Each objective's means by condition, in lesson order. */
 export function objectiveSeries(objectives: ObjectiveMean[]): ObjectiveSeries[] {
-  const series = new Map<string, ObjectiveSeries>();
-  for (const point of objectives) {
+  const series = objectives.reduce((byKey, point) => {
     const key = `${point.lesson} · ${point.objective_id}`;
-    const entry = series.get(key) ?? {
+    const entry = byKey.get(key) ?? {
       key,
       lesson: point.lesson,
       text: point.objective_text || point.objective_id,
       means: {},
     };
     entry.means[point.condition] = Number(point.mean.toFixed(2));
-    series.set(key, entry);
-  }
+    return byKey.set(key, entry);
+  }, new Map<string, ObjectiveSeries>());
   return [...series.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
@@ -75,18 +75,16 @@ export type ConditionRow = { condition: string; mean: number } & Record<string, 
 
 /** One row per condition: every objective's mean as a column, and the mean over objectives. */
 export function conditionRows(series: ObjectiveSeries[]): ConditionRow[] {
-  const conditions = [...new Set(series.flatMap((each) => Object.keys(each.means)))].sort();
+  const conditions = sortedUnique(series.flatMap((each) => Object.keys(each.means)));
   return conditions.map((condition) => {
-    const values = series.flatMap((each) =>
-      each.means[condition] === undefined ? [] : [each.means[condition]],
+    const points = series.flatMap((each) =>
+      Object.hasOwn(each.means, condition) ? [{ key: each.key, value: each.means[condition] }] : [],
     );
-    const row: ConditionRow = {
+    const total = points.reduce((sum, point) => sum + point.value, 0);
+    return {
+      ...Object.fromEntries(points.map((point) => [point.key, point.value])),
       condition,
-      mean: Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(2)),
+      mean: Number((total / points.length).toFixed(2)),
     };
-    for (const each of series) {
-      if (each.means[condition] !== undefined) row[each.key] = each.means[condition];
-    }
-    return row;
   });
 }

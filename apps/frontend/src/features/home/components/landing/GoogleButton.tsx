@@ -24,6 +24,14 @@ function GoogleG() {
   );
 }
 
+function GoogleMark() {
+  return (
+    <span className="grid size-7 place-items-center rounded-full bg-white">
+      <GoogleG />
+    </span>
+  );
+}
+
 export function GoogleButton({
   onClick,
   busy,
@@ -35,6 +43,7 @@ export function GoogleButton({
   label?: string;
   className?: string;
 }) {
+  const text = busy ? "Signing in…" : label;
   return (
     <Button
       data-testid="google-sign-in"
@@ -43,10 +52,8 @@ export function GoogleButton({
       size="lg"
       className={`h-12 gap-3 px-5 text-[15px] font-semibold ${className}`}
     >
-      <span className="grid size-7 place-items-center rounded-full bg-white">
-        <GoogleG />
-      </span>
-      {busy ? "Signing in…" : label}
+      <GoogleMark />
+      {text}
     </Button>
   );
 }

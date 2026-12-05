@@ -1,11 +1,13 @@
 import { useState } from "react";
 
 import { LiveWork } from "@/features/content-chat/LiveWork";
-import { Button } from "@/shared/components/ui/button";
+import { OverlineSection } from "@/shared/components/ui/Overline";
+import { RuledList } from "@/shared/components/ui/RuledList";
 import { failureLine } from "@/features/content/failure";
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { useGenerationProgress } from "@/features/content/hooks/useGenerationProgress";
 
+import { CreationRow } from "./CreationRow";
 import {
   useCreationsInProgress,
   type Creation,
@@ -28,20 +30,16 @@ function Work({
     stopped,
   );
   const label = info.label.toLowerCase();
+  const title = stopped ? `The agent could not finish the ${label}` : `The agent is writing the ${label}`;
+  const footer = stopped
+    ? failureLine(generate.failure ?? "refused")
+    : "It takes a few minutes. You can leave this page; the lesson page shows it when it is made.";
   return (
     <LiveWork
       events={progress}
       stopped={stopped}
-      title={
-        stopped
-          ? `The agent could not finish the ${label}`
-          : `The agent is writing the ${label}`
-      }
-      footer={
-        stopped
-          ? failureLine(generate.failure ?? "refused")
-          : "It takes a few minutes. You can leave this page; the lesson page shows it when it is made."
-      }
+      title={title}
+      footer={footer}
     />
   );
 }
@@ -59,46 +57,25 @@ export function CreationsInProgress({
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
   if (!planVersionId || creations.length === 0) return null;
   const open = chosen === undefined ? creations[0].info.type : chosen;
+  const rows = creations.map((creation) => {
+    const isOpen = open === creation.info.type;
+    return { creation, isOpen, toggledTo: isOpen ? null : creation.info.type };
+  });
 
   return (
-    <section aria-label="In progress" className="flex flex-col gap-2">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
-        In progress
-      </h3>
-      <ul className="flex flex-col border border-border">
-        {creations.map((creation) => {
-          const isOpen = open === creation.info.type;
-          return (
-            <li
-              key={creation.info.type}
-              className="border-t border-border first:border-t-0"
-            >
-              <Button
-                variant="ghost"
-                aria-expanded={isOpen}
-                onClick={() => setChosen(isOpen ? null : creation.info.type)}
-                className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-2 shrink-0 rounded-full ${creation.stopped ? "bg-destructive" : "animate-pulse bg-primary"}`}
-                />
-                <span className="flex-1 font-semibold text-foreground">
-                  {creation.info.label}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {creation.stopped ? "Stopped" : "Writing"}
-                </span>
-              </Button>
-              {isOpen ? (
-                <div className="px-3 pb-3">
-                  <Work creation={creation} planVersionId={planVersionId} />
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <OverlineSection label="In progress" title="In progress" level="h3">
+      <RuledList>
+        {rows.map(({ creation, isOpen, toggledTo }) => (
+          <CreationRow
+            key={creation.info.type}
+            creation={creation}
+            isOpen={isOpen}
+            onToggle={() => setChosen(toggledTo)}
+          >
+            <Work creation={creation} planVersionId={planVersionId} />
+          </CreationRow>
+        ))}
+      </RuledList>
+    </OverlineSection>
   );
 }

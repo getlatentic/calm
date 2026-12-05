@@ -1,26 +1,74 @@
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import type { ReactNode } from "react";
 
-import { cellOf, judgementLabel, ratersOf } from "./ratingGrid";
+import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
+
+import { Notice } from "@/features/evaluation/components/Notice";
+
+import { ColumnHeads, RowName, ScrollTable } from "./ResultTable";
+import { judgementCell, raterColumns, raterSetView, scoreCell, type RatingCell } from "./ratingCells";
+import { cellOf, ratersOf } from "./ratingGrid";
 import {
   ComparativeJudgement,
   CriterionScore,
   InstrumentCriterion,
   RatingDocument,
-  StudyInstrument,
 } from "./types";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /** Each rater's name as their rating documents give it, by rater id. */
 export function raterNames(documents: RatingDocument[]): Map<string, string> {
   return new Map(documents.map((document) => [document.rater, document.rater_name]));
 }
 
-function CriterionName({ criterion }: { criterion: InstrumentCriterion }) {
-  return <span title={criterion.question}>{criterion.name}</span>;
-}
-
 function Comment({ text }: { text: string | null }) {
   return text ? <p className="mt-0.5 text-xs text-muted-foreground">{text}</p> : null;
+}
+
+function Verdict({ children, title }: { children: ReactNode; title?: string }) {
+  return (
+    <span className="font-medium text-foreground" title={title}>
+      {children}
+    </span>
+  );
+}
+
+function CellContent({ cell }: { cell: RatingCell }) {
+  return (
+    <>
+      <Verdict title={cell.title}>{cell.verdict}</Verdict>
+      <Comment text={cell.comment} />
+    </>
+  );
+}
+
+/** A row per criterion and a column per rater; `cell` draws one rater's answer on one criterion. */
+function RaterGrid({
+  raters,
+  names,
+  criteria,
+  cell,
+}: {
+  raters: string[];
+  names: Map<string, string>;
+  criteria: InstrumentCriterion[];
+  cell: (rater: string, criterionId: string) => ReactNode;
+}) {
+  return (
+    <ScrollTable fixed>
+      <ColumnHeads label="Criterion" columns={raterColumns(raters, names)} />
+      <TableBody>
+        {criteria.map((criterion) => (
+          <TableRow key={criterion.id}>
+            <RowName>
+              <span title={criterion.question}>{criterion.name}</span>
+            </RowName>
+            {raters.map((rater) => (
+              <TableCell key={rater}>{cell(rater, criterion.id)}</TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </ScrollTable>
+  );
 }
 
 /** One objective's scores: a row per criterion, a column per rater, comments under each score. */
@@ -33,43 +81,14 @@ export function ObjectiveScores({
   criteria: InstrumentCriterion[];
   names: Map<string, string>;
 }) {
-  if (scores.length === 0) return <p className="text-sm text-muted-foreground">No scores.</p>;
-  const raters = ratersOf(scores);
+  if (scores.length === 0) return <Notice>No scores.</Notice>;
   return (
-    <div className="overflow-x-auto">
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-2/5">Criterion</TableHead>
-            {raters.map((rater) => (
-              <TableHead key={rater} >
-                {names.get(rater) ?? rater}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {criteria.map((criterion) => (
-            <TableRow key={criterion.id}>
-              <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
-                <CriterionName criterion={criterion} />
-              </TableHead>
-              {raters.map((rater) => {
-                const score = cellOf(scores, rater, criterion.id);
-                return (
-                  <TableCell key={rater} >
-                    <span className="font-medium text-foreground">
-                      {score ? `${score.score} / 5` : "—"}
-                    </span>
-                    <Comment text={score?.comment ?? null} />
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <RaterGrid
+      raters={ratersOf(scores)}
+      names={names}
+      criteria={criteria}
+      cell={(rater, criterionId) => <CellContent cell={scoreCell(cellOf(scores, rater, criterionId))} />}
+    />
   );
 }
 
@@ -83,131 +102,39 @@ export function ObjectiveJudgements({
   criteria: InstrumentCriterion[];
   names: Map<string, string>;
 }) {
-  if (judgements.length === 0) return <p className="text-sm text-muted-foreground">No comparison.</p>;
-  const raters = ratersOf(judgements);
+  if (judgements.length === 0) return <Notice>No comparison.</Notice>;
   return (
-    <div className="overflow-x-auto">
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-2/5">Criterion</TableHead>
-            {raters.map((rater) => (
-              <TableHead key={rater} >
-                {names.get(rater) ?? rater}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {criteria.map((criterion) => (
-            <TableRow key={criterion.id}>
-              <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
-                <CriterionName criterion={criterion} />
-              </TableHead>
-              {raters.map((rater) => {
-                const judgement = cellOf(judgements, rater, criterion.id);
-                return (
-                  <TableCell key={rater} >
-                    <span
-                      className="font-medium text-foreground"
-                      title={
-                        judgement ? `${judgement.choice} (P1 was ${judgement.shown_as})` : undefined
-                      }
-                    >
-                      {judgement ? judgementLabel(judgement) : "—"}
-                    </span>
-                    <Comment text={judgement?.comment ?? null} />
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <RaterGrid
+      raters={ratersOf(judgements)}
+      names={names}
+      criteria={criteria}
+      cell={(rater, criterionId) => <CellContent cell={judgementCell(cellOf(judgements, rater, criterionId))} />}
+    />
   );
 }
 
-const SHORT: Record<RatingDocument["state"], string | null> = {
-  complete: null,
-  partial: "partly answered",
-  untouched: "returned unanswered",
-};
+function RaterSet({ document }: { document: RatingDocument }) {
+  const set = raterSetView(document);
+  const showShortfall = set.shortfall !== null;
+  const showClosing = Boolean(set.closingComment);
+  return (
+    <li>
+      <span className="font-medium text-foreground">{set.name}</span>
+      <span className="text-muted-foreground">{set.detail}</span>
+      {showShortfall && <span className="text-warning"> · {set.shortfall}</span>}
+      {showClosing && <p className="mt-0.5 text-muted-foreground">“{set.closingComment}”</p>}
+    </li>
+  );
+}
 
 /** Who rated the note: each rater's set, when they finished it, and any closing comment. */
 export function RaterSets({ documents }: { documents: RatingDocument[] }) {
-  if (documents.length === 0) return <p className="text-sm text-muted-foreground">Not rated.</p>;
+  if (documents.length === 0) return <Notice>Not rated.</Notice>;
   return (
     <ul className="space-y-1 text-sm">
       {documents.map((document) => (
-        <li key={document.packet}>
-          <span className="font-medium text-foreground">{document.rater_name}</span>
-          <span className="text-muted-foreground">
-            {document.shown_as
-              ? ` · ${document.shown_as === "A" ? "A: P1 · B: P0" : "A: P0 · B: P1"}`
-              : ""}
-            {document.date_completed ? ` · ${document.date_completed}` : ""}
-          </span>
-          {SHORT[document.state] ? (
-            <span className="text-warning"> · {SHORT[document.state]}</span>
-          ) : null}
-          {document.closing_comment ? (
-            <p className="mt-0.5 text-muted-foreground">“{document.closing_comment}”</p>
-          ) : null}
-        </li>
+        <RaterSet key={document.packet} document={document} />
       ))}
     </ul>
-  );
-}
-
-/** The criteria as the raters read them: each question, and what every point on its scale means. */
-export function InstrumentDetails({
-  criteria,
-  instrument,
-  comparative,
-}: {
-  criteria: InstrumentCriterion[];
-  instrument: StudyInstrument;
-  comparative: boolean;
-}) {
-  return (
-    <Collapsible className="text-sm text-muted-foreground">
-      <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
-        The criteria as the raters read them
-      </CollapsibleTrigger>
-      <CollapsibleContent className="mt-2 space-y-3">
-        <p className="text-xs text-muted-foreground">
-          {comparative
-            ? `Each criterion was marked once on: ${instrument.comparison.join(" · ")}.`
-            : `Each criterion was scored 1 to 5: ${instrument.scale
-                .map(([score, meaning]) => `${score} — ${meaning}`)
-                .join("; ")}.`}
-        </p>
-        {criteria.map((criterion, index) => (
-          <div key={criterion.id} className="space-y-1">
-            <p className="font-medium text-foreground">
-              {index + 1}. {criterion.name}
-            </p>
-            <p>{criterion.question}</p>
-            {comparative ? (
-              criterion.better ? (
-                <p className="text-xs">Better means: {criterion.better}</p>
-              ) : null
-            ) : (
-              <ol className="list-decimal pl-5 text-xs">
-                {criterion.descriptors.map((descriptor) => (
-                  <li key={descriptor}>{descriptor}</li>
-                ))}
-              </ol>
-            )}
-            {criterion.notes.map((note) => (
-              <p key={note} className="text-xs text-muted-foreground">
-                {note}
-              </p>
-            ))}
-          </div>
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
   );
 }

@@ -11,6 +11,36 @@ import {
   listResearchLearners,
   listResearchLearnerWorkspaces,
 } from "../api";
+import {
+  chooseWorkspace,
+  NO_CHOICES,
+  resolveDirectoryFilters,
+  type DirectoryChoices,
+} from "../lib/directoryDefaults";
+
+function useDirectoryChoices() {
+  const [choices, setChoices] = useState<DirectoryChoices>(NO_CHOICES);
+  return {
+    choices,
+    chooseSchool: (school: string) => setChoices((current) => ({ ...current, school })),
+    chooseWorkspace: (workspace: string) => setChoices((current) => chooseWorkspace(current, workspace)),
+    chooseClass: (next: string) => setChoices((current) => ({ ...current, class: next })),
+    chooseGrade: (grade: string) => setChoices((current) => ({ ...current, grade })),
+  };
+}
+
+function useFilterLists(schoolId: string) {
+  const schoolsQuery = useQuery({ queryKey: ["researchLearnerSchools"], queryFn: listResearchLearnerSchools });
+  const workspacesQuery = useQuery({
+    queryKey: ["researchLearnerWorkspaces", schoolId || "all"],
+    queryFn: () => listResearchLearnerWorkspaces(schoolId || undefined),
+  });
+  const classesQuery = useQuery({
+    queryKey: ["researchLearnerClasses", schoolId || "all"],
+    queryFn: () => listResearchLearnerClasses(schoolId || undefined),
+  });
+  return { schoolsQuery, workspaces: workspacesQuery.data ?? [], classes: classesQuery.data ?? [] };
+}
 
 /**
  * The admin's learner directory: its filters and one page of learners.
@@ -26,34 +56,17 @@ export function useResearchLearnerDirectory({
   experimentId?: string | null;
   workspaceId?: string | null;
 }) {
-  const [schoolChoice, setSchoolChoice] = useState<string | null>(null);
-  const [workspaceChoice, setWorkspaceChoice] = useState<string | null>(null);
-  const [classChoice, setClassChoice] = useState<string | null>(null);
-  const [gradeChoice, setGradeChoice] = useState<string | null>(null);
-
+  const { choices, ...choose } = useDirectoryChoices();
   const experimentContextQuery = useQuery({
     queryKey: ["researchLearnerExperimentContext", experimentId],
     queryFn: () => getResearchLearnerExperimentContext(experimentId ?? ""),
     enabled: Boolean(experimentId),
   });
   const context = experimentContextQuery.data;
-  const schoolId = schoolChoice ?? context?.school_id ?? "";
-
-  const schoolsQuery = useQuery({ queryKey: ["researchLearnerSchools"], queryFn: listResearchLearnerSchools });
-  const workspacesQuery = useQuery({
-    queryKey: ["researchLearnerWorkspaces", schoolId || "all"],
-    queryFn: () => listResearchLearnerWorkspaces(schoolId || undefined),
-  });
-  const classesQuery = useQuery({
-    queryKey: ["researchLearnerClasses", schoolId || "all"],
-    queryFn: () => listResearchLearnerClasses(schoolId || undefined),
-  });
-
-  const workspaces = workspacesQuery.data ?? [];
-  const selectedWorkspaceId = workspaceChoice ?? (workspaceId || context?.teacher_workspace_id || "");
-  const selectedWorkspace = workspaces.find((workspace) => workspace.teacher_workspace_id === selectedWorkspaceId);
-  const classId = classChoice ?? selectedWorkspace?.class_id ?? (selectedWorkspaceId ? "" : (context?.class_id ?? ""));
-  const grade = gradeChoice ?? selectedWorkspace?.grade_level ?? "";
+  const { schoolId } = resolveDirectoryFilters({ choices, context, workspaces: [], workspaceParam: workspaceId });
+  const lists = useFilterLists(schoolId);
+  const filters = resolveDirectoryFilters({ choices, context, workspaces: lists.workspaces, workspaceParam: workspaceId });
+  const { workspaceId: selectedWorkspaceId, grade, classId } = filters;
 
   const { query: learnersQuery, page, setPage } = usePagedQuery({
     queryKey: ["researchLearnerList"],
@@ -61,25 +74,14 @@ export function useResearchLearnerDirectory({
     fetchPage: (next) => listResearchLearners({ grade, classId, page: next, pageSize: PAGE_SIZE }),
   });
 
-  const chooseWorkspace = (next: string) => {
-    setWorkspaceChoice(next);
-    setClassChoice(null);
-    setGradeChoice(null);
-  };
-
   return {
     schoolId,
-    chooseSchool: setSchoolChoice,
     selectedWorkspaceId,
-    chooseWorkspace,
     classId,
-    chooseClass: setClassChoice,
     grade,
-    chooseGrade: setGradeChoice,
-    schoolsQuery,
+    ...choose,
+    ...lists,
     experimentContextQuery,
-    workspaces,
-    classes: classesQuery.data ?? [],
     learnersQuery,
     page,
     setPage,

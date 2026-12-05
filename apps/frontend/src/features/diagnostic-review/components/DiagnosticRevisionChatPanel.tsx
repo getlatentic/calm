@@ -1,12 +1,11 @@
 import { useState } from "react";
 
-import { RevisionSummary } from "@calm/react";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import { DiagnosticRevisionTurn } from "../types";
-import { Card, CardContent } from "@/shared/components/ui/card";
+import { ChatFooter, ChatHeader, RevisionHistory } from "./RevisionChatParts";
 
 type DiagnosticRevisionChatPanelProps = {
   turns: DiagnosticRevisionTurn[];
@@ -30,63 +29,37 @@ export function DiagnosticRevisionChatPanel({
 }: DiagnosticRevisionChatPanelProps) {
   const [instruction, setInstruction] = useState("");
 
+  const isBlank = instruction.trim() === "";
+  const cannotSend = !canSubmit || isBlank;
+
   const submit = () => {
-    if (!instruction.trim() || !canSubmit) return;
+    if (cannotSend) return;
     onSubmit(instruction.trim(), () => setInstruction(""));
   };
 
   return (
-    <Card as="section" className="[--card-spacing:--spacing(5)]"><CardContent className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-foreground">Revise with feedback</h3>
-        <Badge variant="default">
-          {turns.length} turn{turns.length === 1 ? "" : "s"}
-        </Badge>
-      </div>
-
-      {turns.length === 0 ? (
-        <p className="text-xs italic text-muted-foreground/70">No revisions yet — this is the generated diagnostic.</p>
-      ) : (
-        <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
-          {turns.map((turn) => (
-            <div key={turn.revision_turn_id} className="space-y-1">
-              <div className="rounded-lg bg-accent/40 p-2 text-sm text-foreground">
-                {turn.instruction}
-              </div>
-              <div className="rounded-lg border border-border p-2 text-xs text-muted-foreground">
-                <span className="font-semibold text-muted-foreground">Revised:</span>{" "}
-                <RevisionSummary
-                  text={turn.summary || "Updated the diagnostic."}
-                  className="inline"
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <Textarea
-        value={instruction}
-        onChange={(event) => setInstruction(event.target.value)}
-        rows={2}
-        placeholder="e.g. Make question 2 harder and add an item on perimeter"
-        className="p-2"
-      />
-      <div className="flex items-center justify-between">
-        {hasError ? (
-          <p className="text-xs text-destructive">Revision failed — please try again.</p>
-        ) : (
-          <span />
-        )}
-        <Button
-          size="sm"
-          onClick={submit}
-          isLoading={isSubmitting}
-          disabled={!canSubmit || !instruction.trim()}
-        >
-          Send revision
-        </Button>
-      </div>
-    </CardContent></Card>
+    <Card as="section" className="[--card-spacing:--spacing(5)]">
+      <CardContent className="space-y-4">
+        <ChatHeader turnCount={turns.length} />
+        <RevisionHistory turns={turns} />
+        <Textarea
+          value={instruction}
+          onChange={(event) => setInstruction(event.target.value)}
+          rows={2}
+          placeholder="e.g. Make question 2 harder and add an item on perimeter"
+          className="p-2"
+        />
+        <ChatFooter error={hasError}>
+          <Button
+            size="sm"
+            onClick={submit}
+            isLoading={isSubmitting}
+            disabled={cannotSend}
+          >
+            Send revision
+          </Button>
+        </ChatFooter>
+      </CardContent>
+    </Card>
   );
 }

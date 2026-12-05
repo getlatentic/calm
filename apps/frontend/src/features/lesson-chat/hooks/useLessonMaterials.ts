@@ -4,30 +4,41 @@ import { useClassContentTypes, useLessonContent } from "@/features/content/hooks
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
 import { approvedVersionOf } from "@/features/agent-chat/lib/materialSource";
 
-import { getVersions, versionsKey } from "../api/versions";
-import { materialsOf } from "../lib/materials";
 import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
+import { getVersions, versionsKey } from "../api/versions";
+import { materialsOf, typeLabeller } from "../lib/materials";
 
-import { toMake, type PlanState } from "../lib/notMade";
+import { toMake } from "../lib/notMade";
+import { planStateOf } from "../lib/planStateOf";
 
-/** The materials a lesson has now, made from its approved plan. */
-export function useLessonMaterials(lessonId: string) {
+/** The lesson's plan: the version its materials are made from, and whether one is approved or waits. */
+function useLivePlan(lessonId: string) {
   const plans = useSessionPlans(lessonId);
   const planVersionId = approvedVersionOf(plans.data ?? []);
   // A plan waiting for review is shown too, so it can be read and approved here.
   const live = (plans.data ?? []).find((plan) => plan.status === "draft" || plan.status === "approved");
-  const planState: PlanState = planVersionId ? "approved" : live ? "draft" : "none";
-  const made = useLessonContent(planVersionId ?? live?.version_id ?? null);
+  return {
+    planVersionId,
+    planState: planStateOf(planVersionId, live !== undefined),
+    madeFrom: planVersionId ?? live?.version_id ?? null,
+    isLoading: plans.isLoading,
+    hasLive: live !== undefined,
+  };
+}
+
+/** The materials a lesson has now, made from its approved plan. */
+export function useLessonMaterials(lessonId: string) {
+  const plan = useLivePlan(lessonId);
+  const made = useLessonContent(plan.madeFrom);
   const types = useClassContentTypes();
-  const labelOf = (type: string) => types.data?.find((info) => info.type === type)?.label ?? type;
-  const materials = materialsOf(made.data ?? [], labelOf);
+  const materials = materialsOf(made.data ?? [], typeLabeller(types.data));
   return {
     materials,
-    planState,
+    planState: plan.planState,
     /** What the lesson can have and has not. */
-    toMake: toMake(planState, types.data ?? [], materials, makePlanPath(lessonId)),
-    planVersionId,
-    isLoading: plans.isLoading || (live !== undefined && made.isLoading),
+    toMake: toMake(plan.planState, types.data ?? [], materials, makePlanPath(lessonId)),
+    planVersionId: plan.planVersionId,
+    isLoading: plan.isLoading || (plan.hasLive && made.isLoading),
   };
 }
 

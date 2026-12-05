@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ComponentProps, type FormEvent } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
@@ -7,6 +7,7 @@ import { Input } from "@/shared/components/ui/input";
 
 import type { WorkspaceClass } from "./api";
 import type { useWorkspaceTeaching } from "./useWorkspaces";
+import { InlineRow } from "./WorkspaceParts";
 
 type Rename = ReturnType<typeof useWorkspaceTeaching>["rename"];
 
@@ -18,22 +19,30 @@ export function RenameClass({ classroom, rename, onDone }: { classroom: Workspac
     event.preventDefault();
     rename.mutate({ classId: classroom.class_id, name }, { onSuccess: onDone });
   };
+  const invalid = rename.isError || undefined;
+  const nameInput = {
+    id,
+    value: name,
+    maxLength: 32,
+    required: true,
+    onChange: (event) => setName(event.target.value),
+  } satisfies ComponentProps<typeof Input>;
   return (
     <form onSubmit={save} className="flex flex-col gap-3">
-      <Field data-invalid={rename.isError || undefined}>
+      <Field data-invalid={invalid}>
         <FieldLabel htmlFor={id}>Class name</FieldLabel>
-        <Input id={id} value={name} maxLength={32} required onChange={(event) => setName(event.target.value)} data-testid="class-name-input" />
+        <Input {...nameInput} data-testid="class-name-input" />
         <FieldDescription>Learners see it, and it is on their sign-in cards.</FieldDescription>
-        {rename.isError ? <FieldError>{errorDetail(rename.error, "The name could not be saved.")}</FieldError> : null}
+        {rename.isError && <FieldError>{errorDetail(rename.error, "The name could not be saved.")}</FieldError>}
       </Field>
-      <div className="flex gap-2">
+      <InlineRow>
         <Button type="submit" size="sm" isLoading={rename.isPending} data-testid="class-name-save">
           Save
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+      </InlineRow>
     </form>
   );
 }

@@ -1,72 +1,101 @@
-import { Section } from "@/shared/components/ui/Section";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-import { useLessonNote } from "@/features/content/hooks/useLessonNote";
 import { JourneyPack } from "@/features/experiments/components/JourneyPack";
-import type { ComparePackManifest } from "@calm/react";
 import type { ObjectiveStateRow } from "@/features/experiments/lib/learnerState";
-import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import { ClassworkAnswers } from "@/features/study-classwork/ClassworkAnswers";
-import type { LearnerClasswork } from "@/features/study-classwork/types";
-import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
-import {
-  InstrumentDetails,
-  ObjectiveJudgements,
-  RaterSets,
-  raterNames,
-} from "@/features/study-ratings/RatingParts";
-import { useStudyInstrument, useStudyRatings } from "@/features/study-ratings/useStudyRatings";
+import { InstrumentDetails } from "@/features/study-ratings/InstrumentDetails";
+import { ObjectiveJudgements, RaterSets } from "@/features/study-ratings/RatingParts";
+import { ErrorNote, Notice } from "@/features/evaluation/components/Notice";
+import { assertNever } from "@/shared/lib/assertNever";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Section } from "@/shared/components/ui/Section";
 
 import { ObjectiveTaught } from "./ObjectiveTaught";
-import { comparedObjectives, lessonObjectives, sectionsFor, LessonObjective } from "./objectives";
-import { Subhead } from "./Subhead";
-import { usePackManifest } from "./usePackManifest";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { LessonObjective, sectionsFor } from "./objectives";
+import { classworkSummary, comparedSummary, judgementsFor, objectiveSections, stateAside } from "./reviewView";
+import {
+  Fold,
+  FoldList,
+  LabelledBlock,
+  LabelledColumn,
+  ReviewLayout,
+  Spaced,
+  TwoColumns,
+} from "./ReviewParts";
+import { Part2View, usePart2Review } from "./usePart2Review";
 
-const capitalised = (text: string | null | undefined) =>
-  text ? `${text[0].toUpperCase()}${text.slice(1)}` : null;
+type Ready = Extract<Part2View, { kind: "ready" }>;
 
 /** The learner's two notes for one objective, side by side as the raters compared them. */
-function TwoNotes({
-  objective,
-  p0,
-  p1,
-}: {
-  objective: LessonObjective;
-  p0: ComparePackManifest;
-  p1: ComparePackManifest;
-}) {
+function TwoNotes({ objective, view }: { objective: LessonObjective; view: Ready }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="min-w-0 space-y-2">
-        <Subhead>P0 · the class note</Subhead>
-        <JourneyPack manifest={{ ...p0, steps: sectionsFor(p0, objective.id) }} />
-      </div>
-      <div className="min-w-0 space-y-2">
-        <Subhead>P1 · personalised to this learner</Subhead>
-        <JourneyPack manifest={{ ...p1, steps: sectionsFor(p1, objective.id) }} />
-      </div>
-    </div>
+    <TwoColumns>
+      <LabelledColumn title="P0 · the class note">
+        <JourneyPack manifest={{ ...view.p0, steps: sectionsFor(view.p0, objective.id) }} />
+      </LabelledColumn>
+      <LabelledColumn title="P1 · personalised to this learner">
+        <JourneyPack manifest={{ ...view.p1, steps: sectionsFor(view.p1, objective.id) }} />
+      </LabelledColumn>
+    </TwoColumns>
   );
 }
 
 /** The learner's class work on one objective, folded to a line until it is wanted. */
-function Classwork({
-  classwork,
-  objectiveId,
-}: {
-  classwork: LearnerClasswork;
-  objectiveId: string;
-}) {
-  const questions = classwork.questions.filter((q) => q.lesson_objective_id === objectiveId).length;
+function Classwork({ view, objectiveId }: { view: Ready; objectiveId: string }) {
   return (
-    <Collapsible className="text-sm">
-      <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
-        The learner&apos;s class work · {questions} {questions === 1 ? "question" : "questions"}
-      </CollapsibleTrigger>
-      <CollapsibleContent className="mt-3">
-        <ClassworkAnswers classwork={classwork} objectiveId={objectiveId} />
-      </CollapsibleContent>
-    </Collapsible>
+    <Fold summary={classworkSummary(view.classwork, objectiveId)}>
+      <ClassworkAnswers classwork={view.classwork} objectiveId={objectiveId} />
+    </Fold>
+  );
+}
+
+function ComparedObjective({
+  objective,
+  title,
+  view,
+}: {
+  objective: LessonObjective;
+  title: string;
+  view: Ready;
+}) {
+  const state = view.states.get(objective.id);
+  const misconception = state?.misconception ?? "";
+  const showMisconception = Boolean(misconception);
+  return (
+    <Section title={title} aside={stateAside(state)}>
+      <TwoColumns>
+        <LabelledColumn title="Taught in the lesson">
+          <ObjectiveTaught objective={objective} note={view.note} />
+        </LabelledColumn>
+        <LabelledColumn title="Class work">
+          {showMisconception && <Notice>{misconception}</Notice>}
+          <Classwork view={view} objectiveId={objective.id} />
+        </LabelledColumn>
+      </TwoColumns>
+      <Spaced>
+        <TwoNotes objective={objective} view={view} />
+      </Spaced>
+      <LabelledBlock title="Comparison">
+        <ObjectiveJudgements
+          judgements={judgementsFor(view.ratings.judgements, objective.id)}
+          criteria={view.criteria}
+          names={view.names}
+        />
+      </LabelledBlock>
+    </Section>
+  );
+}
+
+function NotCompared({ view }: { view: Ready }) {
+  if (view.others.length === 0) return null;
+  return (
+    <Section title="Not compared" aside="No marked class work">
+      <FoldList>
+        {view.others.map((objective) => (
+          <Fold key={objective.id} summary={objective.text} tone="strong">
+            <TwoNotes objective={objective} view={view} />
+          </Fold>
+        ))}
+      </FoldList>
+    </Section>
   );
 }
 
@@ -89,87 +118,29 @@ export function Part2Review({
   p1Id: string;
   states: ObjectiveStateRow[];
 }) {
-  const plan = usePlanVersion(planVersionId);
-  const note = useLessonNote(planVersionId);
-  const classwork = useLearnerClasswork(planVersionId, learnerId);
-  const p0 = usePackManifest(p0Id);
-  const p1 = usePackManifest(p1Id);
-  const ratings = useStudyRatings(p1Id);
-  const instrument = useStudyInstrument();
-  const loading = [plan, classwork, p0, p1, ratings, instrument].some((query) => query.isLoading);
-  if (loading || note.isLoading) return <ContentSkeleton label="Loading" />;
-  if (!plan.data || !classwork.data || !p0.data || !p1.data || !ratings.data || !instrument.data) {
-    return <p className="text-sm text-destructive">Couldn&apos;t load this comparison.</p>;
-  }
-  const objectives = lessonObjectives(plan.data.session_plan);
-  const compared = comparedObjectives(objectives, classwork.data);
-  const comparedList = objectives.filter((objective) => compared.has(objective.id));
-  const others = objectives.filter((objective) => !compared.has(objective.id));
-  const band = new Map(states.map((state) => [state.objectiveId, state]));
-  const criteria = instrument.data.part_2;
-  const names = raterNames(ratings.data.documents);
-  return (
-    <div className="space-y-10">
-      <Section
-        title="Rated by"
-        aside={`Compared on ${comparedList.length} of ${objectives.length} objectives, those with marked class work`}
-      >
-        <RaterSets documents={ratings.data.documents} />
-        <InstrumentDetails criteria={criteria} instrument={instrument.data} comparative />
-      </Section>
-      {comparedList.map((objective, index) => {
-        const state = band.get(objective.id);
-        return (
+  const view = usePart2Review({ planVersionId, learnerId, p0Id, p1Id }, states);
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading" />;
+    case "failed":
+      return <ErrorNote>Couldn&apos;t load this comparison.</ErrorNote>;
+    case "ready":
+      return (
+        <ReviewLayout>
           <Section
-            key={objective.id}
-            title={`${index + 1}. ${objective.text}`}
-            aside={[capitalised(state?.band), state?.mastery].filter(Boolean).join(" · ") || null}
+            title="Rated by"
+            aside={comparedSummary(view.compared.length, view.total)}
           >
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div className="min-w-0 space-y-2">
-                <Subhead>Taught in the lesson</Subhead>
-                <ObjectiveTaught objective={objective} note={note.manifest} />
-              </div>
-              <div className="min-w-0 space-y-2">
-                <Subhead>Class work</Subhead>
-                {state?.misconception ? (
-                  <p className="text-sm text-muted-foreground">{state.misconception}</p>
-                ) : null}
-                <Classwork classwork={classwork.data} objectiveId={objective.id} />
-              </div>
-            </div>
-            <div className="pt-2">
-              <TwoNotes objective={objective} p0={p0.data} p1={p1.data} />
-            </div>
-            <div className="space-y-2 pt-2">
-              <Subhead>Comparison</Subhead>
-              <ObjectiveJudgements
-                judgements={ratings.data.judgements.filter(
-                  (j) => j.lesson_objective_id === objective.id,
-                )}
-                criteria={criteria}
-                names={names}
-              />
-            </div>
+            <RaterSets documents={view.ratings.documents} />
+            <InstrumentDetails criteria={view.criteria} instrument={view.instrument} comparative />
           </Section>
-        );
-      })}
-      {others.length ? (
-        <Section title="Not compared" aside="No marked class work">
-          <div className="space-y-2">
-            {others.map((objective) => (
-              <Collapsible key={objective.id} className="text-sm">
-                <CollapsibleTrigger className="cursor-pointer text-left text-foreground hover:text-primary">
-                  {objective.text}
-                </CollapsibleTrigger>
-                <CollapsibleContent className="mt-3">
-                  <TwoNotes objective={objective} p0={p0.data} p1={p1.data} />
-                </CollapsibleContent>
-              </Collapsible>
-            ))}
-          </div>
-        </Section>
-      ) : null}
-    </div>
-  );
+          {objectiveSections(view.compared).map(({ objective, title }) => (
+            <ComparedObjective key={objective.id} objective={objective} title={title} view={view} />
+          ))}
+          <NotCompared view={view} />
+        </ReviewLayout>
+      );
+    default:
+      return assertNever(view);
+  }
 }

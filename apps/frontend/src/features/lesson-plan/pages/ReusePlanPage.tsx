@@ -1,95 +1,40 @@
-import { useState } from "react";
-
 import { Button } from "@/shared/components/ui/button";
-import { Link, useRouter } from "@/shared/router";
+import { ButtonRow } from "@/shared/components/ui/ButtonRow";
+import { BackLink, NarrowPage, PageTitle } from "@/shared/components/ui/NarrowPage";
 
-import type { PlanSource } from "../api/reusePlan";
-import { CurriculumChoices } from "../components/CurriculumChoices";
+import { ReuseFeedback } from "../components/ReuseFeedback";
 import { PlanSourcePicker } from "../components/PlanSourcePicker";
-import { useReuseExperimentPlan } from "../hooks/useReuseExperimentPlan";
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong.";
+import { useReusePlanForm } from "../hooks/useReusePlanForm";
 
 /**
  * Reuse a plan that already exists as this lesson's plan: an approved plan of another lesson,
  * or a plan file. The plan keeps its content and is saved as a draft to read through and accept.
  */
 export function ReusePlanPage({ experimentId }: { experimentId: string }) {
-  const router = useRouter();
-  const reuse = useReuseExperimentPlan(experimentId);
-  const [source, setSource] = useState<PlanSource | null>(null);
-  const [chosen, setChosen] = useState<Record<string, string>>({});
-  const needsChoice =
-    reuse.data?.status === "needs_curriculum_choice" ? reuse.data : null;
-  const ready =
-    source !== null &&
-    (needsChoice === null ||
-      needsChoice.unmapped.every(
-        (objective) => chosen[objective.lesson_objective_id],
-      ));
-
-  const submit = () => {
-    if (!source) return;
-    reuse.mutate(
-      { source, choices: chosen },
-      {
-        onSuccess: (result) => {
-          if (result.status === "reused") {
-            router.push(
-              `/app/experiment-plans/${experimentId}/plan`,
-            );
-          }
-        },
-      },
-    );
-  };
+  const form = useReusePlanForm(experimentId);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8">
-      <Link
-        href={`/app/experiment-plans/${experimentId}`}
-        className="text-sm text-primary hover:underline"
-      >
+    <NarrowPage spacing="roomy">
+      <BackLink href={`/app/experiment-plans/${experimentId}`} tone="primary">
         ← Back to the lesson
-      </Link>
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-foreground">
-          Reuse an existing plan
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Choose a plan that already exists. It keeps its steps and its
-          objectives&apos; wording, and you read it through and accept it as
-          with any plan.
-        </p>
-      </header>
-      <PlanSourcePicker
-        onChange={(next) => {
-          setSource(next);
-          setChosen({});
-          reuse.reset();
-        }}
+      </BackLink>
+      <PageTitle
+        size="sm"
+        title="Reuse an existing plan"
+        subtitle="Choose a plan that already exists. It keeps its steps and its objectives' wording, and you read it through and accept it as with any plan."
       />
-      {needsChoice ? (
-        <CurriculumChoices
-          unmapped={needsChoice.unmapped}
-          choices={needsChoice.choices}
-          chosen={chosen}
-          onChoose={(objective, curriculum) =>
-            setChosen((now) => ({ ...now, [objective]: curriculum }))
-          }
-        />
-      ) : null}
-      {reuse.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(reuse.error)}
-        </p>
-      ) : null}
-      <div>
-        <Button isLoading={reuse.isPending} disabled={!ready} onClick={submit}>
+      <PlanSourcePicker onChange={form.pickSource} />
+      <ReuseFeedback
+        pending={form.pending}
+        chosen={form.chosen}
+        onChoose={form.chooseCurriculum}
+        failure={form.failure}
+      />
+      <ButtonRow>
+        <Button isLoading={form.isSubmitting} disabled={form.notReady} onClick={form.submit}>
           Reuse this plan
         </Button>
-      </div>
-    </div>
+      </ButtonRow>
+    </NarrowPage>
   );
 }

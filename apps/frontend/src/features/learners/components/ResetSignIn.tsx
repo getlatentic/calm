@@ -2,35 +2,40 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 
-import { resetSignIn } from "../api/signIns";
+import { resetSignIn, type SignInCard } from "../api/signIns";
+import { LabelledSection, SectionHeader, SectionTitle, SmallHint } from "./LearnerParts";
 import { SignInCardView } from "./SignInCardView";
+
+function ResetResult({ card }: { card: SignInCard | undefined }) {
+  if (!card) return <SmallHint>A reset puts the password back to their surname.</SmallHint>;
+  return <SignInCardView fullName={card.full_name} username={card.username} password={card.password} />;
+}
 
 /** Put a learner's password back to their surname, or give them a sign-in, and show the card. */
 export function ResetSignIn({ learnerId }: { learnerId: string }) {
   const queryClient = useQueryClient();
   const reset = useMutation({
     mutationFn: () => resetSignIn(learnerId),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["class-sign-ins"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["class-sign-ins"] });
+    },
   });
   return (
-    <section aria-label="Sign-in" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-foreground">Sign-in</h2>
+    <LabelledSection label="Sign-in" gap={3}>
+      <SectionHeader>
+        <SectionTitle bold>Sign-in</SectionTitle>
         <Button variant="outline" size="sm" isLoading={reset.isPending} onClick={() => reset.mutate()}>
           Reset password
         </Button>
-      </div>
-      {reset.data ? (
-        <SignInCardView fullName={reset.data.full_name} username={reset.data.username} password={reset.data.password} />
-      ) : (
-        <p className="text-xs text-muted-foreground">A reset puts the password back to their surname.</p>
-      )}
-      {reset.isError ? (
-        <p role="alert" className="text-xs text-destructive">
+      </SectionHeader>
+      <ResetResult card={reset.data} />
+      {reset.isError && (
+        <ErrorMessage size="xs" alert>
           {errorDetail(reset.error, "The password could not be reset.")}
-        </p>
-      ) : null}
-    </section>
+        </ErrorMessage>
+      )}
+    </LabelledSection>
   );
 }

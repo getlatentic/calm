@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { runJob } from "@/shared/api/jobs";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
+import { Level } from "@calm/react";
+import { ExpertSources } from "@/features/content/types";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import {
   GENERATE_CONTENT,
   approveContent,
@@ -18,13 +21,10 @@ import {
   listRevisions,
   setDefaultGenerator,
 } from "../api/content";
-import { ContentTypeSlug, Level } from "@calm/react";
-import { ExpertSources } from "@/features/content/types";
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 const keys = {
   types: ["contentTypes"] as const,
-  spec: (type: ContentTypeSlug, revision: number) =>
+  spec: (type: string, revision: number) =>
     ["contentSpec", type, revision] as const,
   lesson: (planVersionId: string | null) =>
     ["content", "lesson", planVersionId] as const,
@@ -54,7 +54,7 @@ export function useSetDefaultGenerator() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (choice: {
-      type: ContentTypeSlug;
+      type: string;
       level: Level;
       generator: string;
     }) => setDefaultGenerator(choice.type, choice.level, choice.generator),
@@ -66,7 +66,7 @@ export function useSetDefaultGenerator() {
 }
 
 /** A spec revision never changes once stored, so it is read once. */
-export function useSpec(type: ContentTypeSlug, revision: number | undefined) {
+export function useSpec(type: string, revision: number | undefined) {
   return useQuery({
     queryKey: keys.spec(type, revision ?? 0),
     queryFn: () => getSpec(type, revision as number),
@@ -113,7 +113,7 @@ export function useContentApprovals(contentId: string) {
  */
 export function useGenerateContent(
   planVersionId: string | null,
-  type: ContentTypeSlug,
+  type: string,
 ) {
   const queryClient = useQueryClient();
   const subject = planVersionId
@@ -136,8 +136,7 @@ export function useGenerateContent(
           planVersionId as string,
           type,
           "class",
-          sources,
-          instructions,
+          { sources, instructions },
         );
         void queryClient.invalidateQueries({
           queryKey: followedJobKey(GENERATE_CONTENT, subject),
@@ -146,7 +145,7 @@ export function useGenerateContent(
       }),
     onSuccess: refresh,
   });
-  const job = followed.job;
+  const {job} = followed;
   const stopped = job?.state === "failed" || job?.state === "cancelled";
   return {
     create: mutation.mutate,

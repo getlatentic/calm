@@ -1,44 +1,59 @@
+import type { ReactNode } from "react";
+
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Link } from "@/shared/router";
 
+import { nowLessonView, weekLabel, type NowLessonView } from "@/features/student/lib/lessonRows";
+import { assertNever } from "@/shared/lib/assertNever";
+
 import type { SyllabusLesson } from "../hooks/useStudentSyllabus";
 import { lessonHref } from "./LessonSyllabusList";
+import { MutedText } from "./PageParts";
 
-const STEPS = ["Take the test", "Get your revision note", "Practise what you missed"];
+function StepPills({ children }: { children: ReactNode }) {
+  return <ol className="flex flex-wrap gap-2 text-xs">{children}</ol>;
+}
+
+function StepPill({ current, children }: { current: boolean; children: ReactNode }) {
+  const look = current ? "bg-accent px-2.5 py-1 font-medium text-accent-foreground" : "bg-muted px-2.5 py-1 text-muted-foreground";
+  return <li className={`rounded-full ${look}`}>{children}</li>;
+}
+
+function NowBody({ view }: { view: NowLessonView }) {
+  switch (view.kind) {
+    case "test":
+      return (
+        <StepPills>
+          {view.pills.map((pill) => (
+            <StepPill key={pill.label} current={pill.current}>
+              {pill.label}
+            </StepPill>
+          ))}
+        </StepPills>
+      );
+    case "note":
+      return <MutedText>Your revision note is ready. It covers what you missed in the test.</MutedText>;
+    default:
+      return assertNever(view);
+  }
+}
 
 /** The one lesson to act on now: its test to take, or its revision note to read. */
 export function NowLesson({ lesson }: { lesson: SyllabusLesson }) {
-  const testOpen = lesson.status === "open";
+  const view = nowLessonView(lesson);
   return (
     <Card data-testid="now-lesson">
       <CardHeader>
-        <CardDescription className="font-medium text-primary">Week {lesson.week ?? "—"}</CardDescription>
+        <CardDescription className="font-medium text-primary">{weekLabel(lesson)}</CardDescription>
         <CardTitle className="text-xl">{lesson.title}</CardTitle>
       </CardHeader>
       <CardContent>
-        {testOpen ? (
-          <ol className="flex flex-wrap gap-2 text-xs">
-            {STEPS.map((step, index) => (
-              <li
-                key={step}
-                className={
-                  index === 0
-                    ? "rounded-full bg-accent px-2.5 py-1 font-medium text-accent-foreground"
-                    : "rounded-full bg-muted px-2.5 py-1 text-muted-foreground"
-                }
-              >
-                {index + 1} · {step}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-sm text-muted-foreground">Your revision note is ready. It covers what you missed in the test.</p>
-        )}
+        <NowBody view={view} />
       </CardContent>
       <CardFooter>
         <Link href={lessonHref(lesson)} className={buttonVariants({ size: "lg" })}>
-          {testOpen ? "Start the test" : "Read your note"}
+          {view.cta}
         </Link>
       </CardFooter>
     </Card>

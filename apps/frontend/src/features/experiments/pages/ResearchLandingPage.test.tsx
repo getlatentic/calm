@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { ResearchLandingPage } from "./ResearchLandingPage";
+
 const published = vi.hoisted(() => ({ imported: false }));
 
 vi.mock("@/shared/router", () => ({
@@ -18,8 +20,6 @@ vi.mock("../hooks/useInvestigations", () => ({
     data: { investigation_id: "INV-STUDY-2026-09", imported: published.imported },
   }),
 }));
-
-import { ResearchLandingPage } from "./ResearchLandingPage";
 
 afterEach(cleanup);
 

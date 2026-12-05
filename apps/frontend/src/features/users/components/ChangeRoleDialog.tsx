@@ -7,21 +7,14 @@ import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 
 import { useChangeUserRole } from "../hooks/useUsers";
+import { userName } from "../services/userView";
 import { STAFF_ROLE_DESCRIPTIONS, STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
-
-/** Choose a staff member's role and save it; nothing changes until Save. */
-export function ChangeRoleDialog({ user, onClose }: { user: UserSummary | null; onClose: () => void }) {
-  return (
-    <Dialog open={user !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-lg">{user ? <ChangeRole user={user} onClose={onClose} /> : null}</DialogContent>
-    </Dialog>
-  );
-}
 
 function ChangeRole({ user, onClose }: { user: UserSummary; onClose: () => void }) {
   const change = useChangeUserRole();
   const [role, setRole] = useState(user.role as StaffRole);
-  const name = user.full_name ?? user.email ?? "this user";
+  const name = userName(user);
+  const unchanged = role === user.role;
   const save = () => change.mutate({ userId: user.id, role }, { onSuccess: onClose });
 
   return (
@@ -43,19 +36,32 @@ function ChangeRole({ user, onClose }: { user: UserSummary; onClose: () => void 
           </FieldLabel>
         ))}
       </RadioGroup>
-      {change.isError ? (
+      {change.isError && (
         <p role="alert" className="text-sm text-destructive">
           {errorDetail(change.error, "The role did not change. Try again.")}
         </p>
-      ) : null}
+      )}
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={save} isLoading={change.isPending} disabled={role === user.role}>
+        <Button onClick={save} isLoading={change.isPending} disabled={unchanged}>
           Save
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+/** Choose a staff member's role and save it; nothing changes until Save. */
+export function ChangeRoleDialog({ user, onClose }: { user: UserSummary | null; onClose: () => void }) {
+  const isOpen = user !== null;
+  const handleOpenChange = (open: boolean) => {
+    if (!open) onClose();
+  };
+  return (
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-lg">{user && <ChangeRole user={user} onClose={onClose} />}</DialogContent>
+    </Dialog>
   );
 }

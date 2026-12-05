@@ -2,6 +2,16 @@ import { NoteText } from "@calm/react";
 import type { LessonNoteManifest } from "@calm/react";
 
 import { LessonObjective } from "./objectives";
+import { taughtView } from "./reviewView";
+import {
+  ActivityList,
+  CurriculumTarget,
+  QuestionList,
+  StepSummary,
+  TaughtLayout,
+  TaughtStep,
+  TeacherNote,
+} from "./ObjectiveTaughtParts";
 
 /**
  * What the teacher taught for one objective, as the rating documents set it out: the curriculum
@@ -15,48 +25,38 @@ export function ObjectiveTaught({
   objective: LessonObjective;
   note: LessonNoteManifest | undefined;
 }) {
-  const bodies = new Map((note?.sections ?? []).map((section) => [section.step_id, section.body]));
+  const view = taughtView(objective, note);
   return (
-    <div className="space-y-3 text-sm">
-      {objective.curriculumTarget ? (
-        <p className="text-muted-foreground">
-          <span className="text-muted-foreground">Curriculum target:</span> {objective.curriculumTarget}
-        </p>
-      ) : null}
-      {objective.steps.map((step) => (
-        <div key={step.step_id} className="space-y-2">
-          <p className="text-foreground">
-            <span className="font-medium">{step.title}.</span> {step.content}
-          </p>
-          {step.activities?.length ? (
-            <ul className="list-disc pl-5 text-muted-foreground">
-              {step.activities.map((activity) => (
+    <TaughtLayout>
+      {view.hasTarget && <CurriculumTarget text={view.target} />}
+      {view.steps.map((row) => (
+        <TaughtStep key={row.id}>
+          <StepSummary title={row.title} content={row.content} />
+          {row.hasActivities && (
+            <ActivityList>
+              {row.activities.map((activity) => (
                 <li key={`${activity.who}-${activity.what}`}>
                   The {activity.who} {activity.what}
                 </li>
               ))}
-            </ul>
-          ) : null}
-          {bodies.get(step.step_id) ? (
-            <div className="space-y-1 border-l-2 border-border pl-3">
-              <p className="text-xs text-muted-foreground">The teacher&apos;s note</p>
-              <NoteText text={bodies.get(step.step_id) as string} />
-            </div>
-          ) : null}
-        </div>
+            </ActivityList>
+          )}
+          {row.hasBody && (
+            <TeacherNote>
+              <NoteText text={row.body} />
+            </TeacherNote>
+          )}
+        </TaughtStep>
       ))}
-      {objective.questions.length ? (
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">The teacher&apos;s evaluation questions</p>
-          <ol className="list-decimal pl-5">
-            {objective.questions.map((question) => (
-              <li key={question.id}>
-                <NoteText text={question.question} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : null}
-    </div>
+      {view.hasQuestions && (
+        <QuestionList>
+          {objective.questions.map((question) => (
+            <li key={question.id}>
+              <NoteText text={question.question} />
+            </li>
+          ))}
+        </QuestionList>
+      )}
+    </TaughtLayout>
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ContentSummary } from "@/features/content/types";
 
-import { materialsOf } from "./materials";
+import { materialsOf, typeLabeller } from "./materials";
 
 const made = (over: Partial<ContentSummary>): ContentSummary =>
   ({
@@ -19,7 +19,7 @@ const made = (over: Partial<ContentSummary>): ContentSummary =>
     read_only: false,
     provenance: {},
     ...over,
-  }) as ContentSummary;
+  });
 
 const label = (type: string) => (type === "slide-deck" ? "Slide deck" : type);
 
@@ -47,5 +47,14 @@ describe("materialsOf", () => {
       label,
     );
     expect(found.map((m) => m.contentId)).toEqual(["C"]);
+  });
+});
+
+describe("typeLabeller", () => {
+  it("names a type by its label, and by itself while the types are unknown", () => {
+    const nameOf = typeLabeller([{ type: "slide-deck", label: "Slide deck" }]);
+    expect(nameOf("slide-deck")).toBe("Slide deck");
+    expect(nameOf("quiz")).toBe("quiz");
+    expect(typeLabeller(undefined)("quiz")).toBe("quiz");
   });
 });

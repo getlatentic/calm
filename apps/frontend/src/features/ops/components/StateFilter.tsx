@@ -1,5 +1,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 
+const GROUP_LOOK = { variant: "outline", size: "sm", spacing: 1 } as const;
+
 /** The states a table can be narrowed to, "all" first. */
 export function StateFilter({
   label,
@@ -12,14 +14,13 @@ export function StateFilter({
   value: string;
   onChange: (state: string) => void;
 }) {
+  const choose = (next: string[]) => onChange(next[0] ?? "all");
   return (
     <ToggleGroup
+      {...GROUP_LOOK}
       aria-label={label}
-      variant="outline"
-      size="sm"
-      spacing={1}
       value={[value]}
-      onValueChange={(next) => onChange(next[0] ?? "all")}
+      onValueChange={choose}
       className="flex-wrap"
     >
       {states.map((state) => (

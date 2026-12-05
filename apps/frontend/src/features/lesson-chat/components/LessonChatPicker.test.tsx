@@ -20,10 +20,7 @@ const chat = (id: string, title: string | null): LessonChat => ({
 const picker = (chats: LessonChat[], selected: string | null, onStart = vi.fn()) =>
   render(
     <LessonChatPicker
-      chats={chats}
-      selected={selected}
-      labelOf={() => undefined}
-      onSelect={vi.fn()}
+      choices={{ chats, selected, labelOf: () => undefined, onSelect: vi.fn() }}
       onStart={onStart}
       starting={false}
     />,

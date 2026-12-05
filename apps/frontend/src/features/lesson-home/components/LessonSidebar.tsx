@@ -1,52 +1,21 @@
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 import { SidebarNav } from "@/shared/components/workspace/SidebarNav";
-import { Link, usePathname } from "@/shared/router";
+import { BackLink } from "@/shared/components/ui/NarrowPage";
 
-import { useCreationsInProgress } from "../hooks/useCreationsInProgress";
-import { useLessonHome } from "../hooks/useLessonHome";
-import { lessonSidebarGroups } from "../lib/lessonSidebar";
+import { useLessonSidebar } from "../hooks/useLessonSidebar";
+import { LessonTitleLink, SidebarColumn, SidebarHeading } from "./SidebarParts";
 
 /** Inside a lesson: the way back to the class, the lesson's name, and its plan and materials. */
 export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
-  const pathname = usePathname();
-  const { currentWorkspace } = useTeachingWorkspace();
-  const home = useLessonHome(lessonPeriodId);
-  const lessonHome = `/app/lessons/${lessonPeriodId}`;
-  const working = new Set(
-    useCreationsInProgress(home.planVersionId)
-      .filter((creation) => creation.running)
-      .map((creation) => creation.info.type),
-  );
-
+  const sidebar = useLessonSidebar(lessonPeriodId);
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-col gap-1 px-4 pt-2">
-        <Link
-          href="/app/lessons"
-          className="text-xs text-muted-foreground hover:text-foreground"
-        >
-          ‹{" "}
-          {currentWorkspace
-            ? [currentWorkspace.class_name, currentWorkspace.subject_name]
-                .filter(Boolean)
-                .join(" · ") || formatClassLabel(currentWorkspace)
-            : "Lessons"}
-        </Link>
-        <Link
-          href={lessonHome}
-          aria-current={pathname === lessonHome ? "page" : undefined}
-          className="text-base font-semibold text-foreground"
-        >
-          {home.lesson?.title ?? "Lesson"}
-        </Link>
-      </div>
-      {home.isLoading ? null : (
-        <SidebarNav
-          label="Lesson"
-          groups={lessonSidebarGroups(lessonHome, home.rows, pathname, working)}
-        />
-      )}
-    </div>
+    <SidebarColumn>
+      <SidebarHeading>
+        <BackLink href="/app/lessons" size="xs">
+          ‹ {sidebar.classLabel}
+        </BackLink>
+        <LessonTitleLink href={sidebar.lessonHome} current={sidebar.isOnHome} title={sidebar.title} />
+      </SidebarHeading>
+      {sidebar.groups && <SidebarNav label="Lesson" groups={sidebar.groups} />}
+    </SidebarColumn>
   );
 }

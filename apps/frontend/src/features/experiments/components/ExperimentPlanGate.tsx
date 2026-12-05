@@ -1,10 +1,12 @@
-import { Link } from "@/shared/router";
-import { useRouter } from "@/shared/router";
+import { Link, useRouter } from "@/shared/router";
 
 import { buttonVariants, Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
 
+import { Bold, ErrorNote } from "./ExperimentText";
+import { GateActions, GateCard, GateText, TextLink } from "./GateCard";
 import { useAuthorExperimentPlan, useFreezeExperimentPlan } from "../hooks/useExperiments";
+import { assertNever } from "../lib/assertNever";
+import { resolvePlanGate } from "../lib/teacherGates";
 
 type ExperimentPlanGateProps = {
   experimentId: string;
@@ -20,6 +22,65 @@ type ExperimentPlanGateProps = {
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : "Something went wrong.";
+
+function AuthorPlanCard({
+  experimentId,
+  author,
+  onAuthor,
+}: {
+  experimentId: string;
+  author: ReturnType<typeof useAuthorExperimentPlan>;
+  onAuthor: () => void;
+}) {
+  return (
+    <GateCard tone="warning" eyebrowTone="warning" eyebrow="Lesson plan · awaiting you">
+      <GateText>
+        This lesson has no plan yet. Author the plan with AI, or enter a
+        teacher-authored plan by hand — then read it through and accept it.
+      </GateText>
+      {author.isError && <ErrorNote>{errorMessage(author.error)}</ErrorNote>}
+      <GateActions>
+        <Button isLoading={author.isPending} onClick={onAuthor}>
+          Author the plan
+        </Button>
+        <TextLink href={`/app/experiment-plans/${experimentId}/manual`}>
+          or enter it manually →
+        </TextLink>
+        <TextLink href={`/app/experiment-plans/${experimentId}/reuse`}>
+          or reuse an existing plan →
+        </TextLink>
+      </GateActions>
+    </GateCard>
+  );
+}
+
+function DraftToReviewCard({ reviewHref }: { reviewHref: string }) {
+  return (
+    <GateCard tone="accent" eyebrowTone="primary" eyebrow="Lesson plan · draft">
+      <GateText>
+        The plan is drafted. Read it through and accept it when you&apos;re satisfied.
+      </GateText>
+      <Link href={reviewHref} className={buttonVariants()}>
+        Review the draft →
+      </Link>
+    </GateCard>
+  );
+}
+
+function DraftToAcceptCard({ freeze }: { freeze: ReturnType<typeof useFreezeExperimentPlan> }) {
+  return (
+    <GateCard tone="accent" eyebrowTone="primary" eyebrow="Lesson plan · draft">
+      <GateText>
+        The plan is drafted. <Bold>Accept it</Bold> when
+        you&apos;re satisfied to lock it in.
+      </GateText>
+      {freeze.isError && <ErrorNote>{errorMessage(freeze.error)}</ErrorNote>}
+      <Button isLoading={freeze.isPending} onClick={() => freeze.mutate(null)}>
+        Accept the plan
+      </Button>
+    </GateCard>
+  );
+}
 
 /**
  * The teacher gate that precedes generation: the assigned teacher authors the
@@ -48,84 +109,26 @@ export function ExperimentPlanGate({
   const freeze = useFreezeExperimentPlan(experimentId);
   const author = useAuthorExperimentPlan(experimentId);
 
-  // Plan frozen → generation owns the surface from here.
-  if (planVersionId && baselineApprovedBy) return null;
-
+  const view = resolvePlanGate({ planVersionId, baselineApprovedBy, navigateToReviewOnAuthor });
   const reviewHref = `/app/experiment-plans/${experimentId}/plan`;
 
-  const handleAuthor = async () => {
-    await author.mutateAsync();
+  const openReviewIfAsked = () => {
     if (navigateToReviewOnAuthor) router.push(reviewHref);
   };
+  const handleAuthor = () => {
+    author.mutateAsync().then(openReviewIfAsked).catch(() => undefined);
+  };
 
-  if (!planVersionId) {
-    return (
-      <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
-          Lesson plan · awaiting you
-        </p>
-        <p className="text-sm text-foreground">
-          This lesson has no plan yet. Author the plan with AI, or enter a
-          teacher-authored plan by hand — then read it through and accept it.
-        </p>
-        {author.isError ? (
-          <p className="text-sm text-destructive">{errorMessage(author.error)}</p>
-        ) : null}
-        <div className="flex items-center gap-4">
-          <Button isLoading={author.isPending} onClick={() => void handleAuthor()}>
-            Author the plan
-          </Button>
-          <Link
-            href={`/app/experiment-plans/${experimentId}/manual`}
-            className="text-sm font-semibold text-primary hover:underline"
-          >
-            or enter it manually →
-          </Link>
-          <Link
-            href={`/app/experiment-plans/${experimentId}/reuse`}
-            className="text-sm font-semibold text-primary hover:underline"
-          >
-            or reuse an existing plan →
-          </Link>
-        </div>
-      </CardContent></Card>
-    );
+  switch (view.kind) {
+    case "hidden":
+      return null;
+    case "author":
+      return <AuthorPlanCard experimentId={experimentId} author={author} onAuthor={handleAuthor} />;
+    case "draftToReview":
+      return <DraftToReviewCard reviewHref={reviewHref} />;
+    case "draftToAccept":
+      return <DraftToAcceptCard freeze={freeze} />;
+    default:
+      return assertNever(view);
   }
-
-  if (navigateToReviewOnAuthor) {
-    return (
-      <Card className="border border-primary/40 bg-accent/40"><CardContent className="space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-          Lesson plan · draft
-        </p>
-        <p className="text-sm text-foreground">
-          The plan is drafted. Read it through and accept it when you&apos;re satisfied.
-        </p>
-        <Link
-          href={reviewHref}
-          className={buttonVariants()}
-        >
-          Review the draft →
-        </Link>
-      </CardContent></Card>
-    );
-  }
-
-  return (
-    <Card className="border border-primary/40 bg-accent/40"><CardContent className="space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-        Lesson plan · draft
-      </p>
-      <p className="text-sm text-foreground">
-        The plan is drafted. <span className="font-semibold">Accept it</span> when
-        you&apos;re satisfied to lock it in.
-      </p>
-      {freeze.isError ? (
-        <p className="text-sm text-destructive">{errorMessage(freeze.error)}</p>
-      ) : null}
-      <Button isLoading={freeze.isPending} onClick={() => freeze.mutate(null)}>
-        Accept the plan
-      </Button>
-    </CardContent></Card>
-  );
 }

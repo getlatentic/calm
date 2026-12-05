@@ -1,10 +1,12 @@
+import { sortedUnique } from "@/shared/lib/sortedText";
+
 import { ComparativeJudgement } from "./types";
 
 type Rated = { rater: string; criterion_id: string };
 
 /** The raters in a set of rows, in name order, each once. */
 export function ratersOf<T extends Rated>(rows: T[]): string[] {
-  return [...new Set(rows.map((row) => row.rater))].sort();
+  return sortedUnique(rows.map((row) => row.rater));
 }
 
 /** One rater's row on one criterion, if they gave one. */

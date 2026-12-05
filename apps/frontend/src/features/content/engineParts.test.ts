@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fieldTitle, fieldsOf, kindOf, partsFor } from "@calm/react";
-import { PartField, Spec } from "@calm/react";
+import { fieldTitle, fieldsOf, kindOf, partsFor, PartField, Spec } from "@calm/react";
 
 const PARTS: PartField[] = [
   { name: "title", description: "A heading", type: "text", required: true },

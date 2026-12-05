@@ -90,7 +90,7 @@ it("links each lesson back to the lesson", () => {
 
   const links = screen.getAllByRole("link", { name: "Mixed fractions" });
 
-  expect(links.length).toBe(1);
+  expect(links).toHaveLength(1);
   expect(links[0].getAttribute("href")).toBe("/app/lessons/p2");
 });
 

@@ -20,6 +20,8 @@ export type ClassworkItemDraft = {
 export type ClassworkDraft = { items: ClassworkItemDraft[] };
 
 const OPTION_KEYS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+export const MAX_OPTIONS = OPTION_KEYS.length;
+export const MIN_OPTIONS = 2;
 
 export function nextOptionKey(options: OptionDraft[]): string {
   return OPTION_KEYS.find((key) => !options.some((option) => option.key === key)) ?? "";

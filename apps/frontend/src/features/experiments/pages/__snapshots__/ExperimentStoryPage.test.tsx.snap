@@ -1,0 +1,315 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a learner from the diagnostic, with the study's ratings 1`] = `
+<div>
+  <div
+    class="py-6"
+  >
+    <div
+      data-stub="slides"
+    >
+      <div
+        data-controls="true"
+      >
+        <div
+          data-stub="picker"
+        >
+          L1 · Remediate|L2 · Extend
+        </div>
+      </div>
+      <section
+        data-subtitle="Where the teacher started"
+        data-title="Scheme of work"
+      >
+        <div
+          class="space-y-1 text-sm"
+        >
+          <p
+            class="text-muted-foreground"
+          >
+            Maths · JSS1 · T1 · Week 3
+          </p>
+          <p
+            class="text-foreground"
+          >
+            <span
+              class="text-muted-foreground"
+            >
+              Number › 
+            </span>
+            <span
+              class="font-medium"
+            >
+              Fractions
+            </span>
+          </p>
+        </div>
+      </section>
+      <section
+        data-subtitle="Authored by the teacher"
+        data-title="Lesson plan"
+      >
+        <div
+          data-stub="StoryLessonPlan"
+        >
+          ["plan"]
+        </div>
+      </section>
+      <section
+        data-subtitle="What the learner answered"
+        data-title="Exit assessment"
+      >
+        <div
+          data-stub="JourneyDiagnostic"
+        >
+          ["objectives"]
+        </div>
+      </section>
+      <section
+        data-subtitle="Each objective's band, from the diagnostic"
+        data-title="Learner state"
+      >
+        <div
+          data-stub="LearnerStateTable"
+        >
+          ["states","objectives"]
+        </div>
+      </section>
+      <section
+        data-subtitle="P0 beside P1 for L2 · Extend"
+        data-title="Class and personalised notes"
+      >
+        <div
+          data-stub="SectionCompare"
+        >
+          ["leftLabel","rightLabel","rightBadge","left","right","onSurface"]
+        </div>
+      </section>
+      <section
+        data-subtitle="From the blinded evaluation"
+        data-title="Ratings"
+      >
+        <div
+          class="space-y-8"
+        >
+          <div
+            data-stub="StudyLessonResults"
+          >
+            ["experimentId"]
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws a learner with class work and two notes 1`] = `
+<div>
+  <div
+    class="py-6"
+  >
+    <div
+      data-stub="slides"
+    >
+      <div
+        data-controls="true"
+      >
+        <div
+          data-stub="picker"
+        >
+          L1 · Remediate|L2 · Extend
+        </div>
+      </div>
+      <section
+        data-subtitle="Where the teacher started"
+        data-title="Scheme of work"
+      >
+        <div
+          class="space-y-1 text-sm"
+        >
+          <p
+            class="text-muted-foreground"
+          >
+            Maths · JSS1 · T1 · Week 3
+          </p>
+          <p
+            class="text-foreground"
+          >
+            <span
+              class="text-muted-foreground"
+            >
+              Number › 
+            </span>
+            <span
+              class="font-medium"
+            >
+              Fractions
+            </span>
+          </p>
+        </div>
+      </section>
+      <section
+        data-subtitle="Authored by the teacher"
+        data-title="Lesson plan"
+      >
+        <div
+          data-stub="StoryLessonPlan"
+        >
+          ["plan"]
+        </div>
+      </section>
+      <section
+        data-subtitle="What the learner answered, as the teacher marked it"
+        data-title="Class work"
+      >
+        <div
+          data-stub="ClassworkByObjective"
+        >
+          ["classwork","objectives"]
+        </div>
+      </section>
+      <section
+        data-subtitle="Each objective's band, from the class work"
+        data-title="Learner state"
+      >
+        <div
+          data-stub="LearnerStateTable"
+        >
+          ["states","objectives"]
+        </div>
+      </section>
+      <section
+        data-subtitle="P0 beside P1 for L2 · Extend"
+        data-title="Class and personalised notes"
+      >
+        <div
+          data-stub="SectionCompare"
+        >
+          ["leftLabel","rightLabel","rightBadge","left","right","onSurface"]
+        </div>
+      </section>
+      <section
+        data-subtitle="From the blinded evaluation"
+        data-title="Ratings"
+      >
+        <div
+          class="space-y-4"
+        >
+          <div
+            data-stub="StoryRatings"
+          >
+            ["ratings"]
+          </div>
+          <div
+            data-stub="EvaluationCharts"
+          >
+            ["statistics","variant"]
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`draws a lesson with no focal learner and no curriculum 1`] = `
+<div>
+  <div
+    class="py-6"
+  >
+    <div
+      data-stub="slides"
+    >
+      <div
+        data-controls="true"
+      />
+      <section
+        data-subtitle="Where the teacher started"
+        data-title="Scheme of work"
+      >
+        <div
+          class="space-y-1 text-sm"
+        >
+          <p
+            class="text-muted-foreground"
+          />
+          <p
+            class="text-foreground"
+          >
+            <span
+              class="text-muted-foreground"
+            >
+              Topic › 
+            </span>
+            <span
+              class="font-medium"
+            >
+              Lesson
+            </span>
+          </p>
+        </div>
+      </section>
+      <section
+        data-subtitle="Authored by the teacher"
+        data-title="Lesson plan"
+      >
+        <div
+          data-stub="StoryLessonPlan"
+        >
+          ["plan"]
+        </div>
+      </section>
+      <section
+        data-subtitle="What the learner answered"
+        data-title="Exit assessment"
+      >
+        <div
+          data-stub="JourneyDiagnostic"
+        >
+          ["objectives"]
+        </div>
+      </section>
+      <section
+        data-subtitle="Each objective's band, from the diagnostic"
+        data-title="Learner state"
+      >
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          No focal learner for this lesson.
+        </p>
+      </section>
+      <section
+        data-subtitle="The class revision note every learner starts from"
+        data-title="Class note"
+      >
+        <div
+          data-stub="JourneyPack"
+        >
+          ["manifest"]
+        </div>
+      </section>
+      <section
+        data-subtitle="From the blinded evaluation"
+        data-title="Ratings"
+      >
+        <div
+          class="space-y-4"
+        >
+          <div
+            data-stub="StoryRatings"
+          >
+            ["ratings"]
+          </div>
+          <div
+            data-stub="EvaluationCharts"
+          >
+            ["statistics","variant"]
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+`;

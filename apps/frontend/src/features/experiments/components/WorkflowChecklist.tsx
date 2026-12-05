@@ -1,13 +1,14 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Link } from "@/shared/router";
-import { formatRelativeTime } from "@/shared/utils/relativeTime";
+import { Eyebrow, SmallNote } from "./ExperimentText";
 
-import type {
-  WorkflowItem,
-  WorkflowPhase,
-  WorkflowStatusKind,
-  WorkflowSummary,
-} from "../lib/workflow";
+import type { WorkflowPhase, WorkflowStatusKind, WorkflowSummary } from "../lib/workflow";
+import {
+  type WorkflowPhaseView,
+  type WorkflowRowView,
+  workflowPhaseView,
+  workflowProgress,
+} from "../lib/workflowView";
 
 const STATUS_ICON: Record<WorkflowStatusKind, string> = {
   done: "✓",
@@ -27,106 +28,161 @@ const STATUS_TONE: Record<WorkflowStatusKind, string> = {
   not_applicable: "text-muted-foreground",
 };
 
-function Row({ item, base }: { item: WorkflowItem; base: string }) {
-  const detailBits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(
-    Boolean,
+function StatusIcon({ status }: { status: WorkflowStatusKind }) {
+  return (
+    <span
+      className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[status]}`}
+      aria-hidden
+    >
+      {STATUS_ICON[status]}
+    </span>
   );
-  const detail = detailBits.length ? detailBits.join(" · ") : null;
-  const actionLabel = item.action_label ?? "Open";
-  // Show the action button whenever the row has an href. Done rows now also
-  // surface their button because the action is usually a *preview* of the
-  // produced artefact (lesson plan, generated pack, assessment), not a CTA.
-  const showAction = Boolean(item.href);
-  const rowInner = (
+}
+
+function RowDetail({ detail }: { detail: string }) {
+  return (
+    <span className="shrink-0 text-xs text-muted-foreground" title={detail}>
+      {detail}
+    </span>
+  );
+}
+
+// A done row's action is a *preview* of the produced artefact (lesson plan, generated
+// pack, assessment), not a call to action, so it is drawn quietly.
+const ACTION_STYLE = {
+  preview:
+    "shrink-0 rounded-none border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition group-hover:border-primary group-hover:text-primary",
+  primary:
+    "shrink-0 rounded-none border border-accent bg-accent/40 px-2.5 py-1 text-xs font-semibold text-primary transition group-hover:bg-primary group-hover:text-white",
+} as const;
+
+function RowAction({ variant, label }: { variant: WorkflowRowView["actionVariant"]; label: string }) {
+  return <span className={ACTION_STYLE[variant]}>{label} →</span>;
+}
+
+function RowContent({ row }: { row: WorkflowRowView }) {
+  return (
     <>
       <span className="flex min-w-0 flex-1 items-baseline gap-3">
-        <span
-          className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[item.status]}`}
-          aria-hidden
-        >
-          {STATUS_ICON[item.status]}
-        </span>
-        <span className="text-sm leading-relaxed text-foreground">{item.label}</span>
+        <StatusIcon status={row.status} />
+        <span className="text-sm leading-relaxed text-foreground">{row.label}</span>
       </span>
-      {detail ? (
-        <span className="shrink-0 text-xs text-muted-foreground" title={detail}>
-          {detail}
-        </span>
-      ) : null}
-      {showAction ? (
-        item.status === "done" ? (
-          // Done row → subtle "Preview" affordance (the action is informational,
-          // not a call-to-action), so we render it as a ghost button.
-          <span className="shrink-0 rounded-none border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition group-hover:border-primary group-hover:text-primary">
-            {actionLabel} →
-          </span>
-        ) : (
-          // Ready / in_progress / pending → primary action affordance.
-          <span className="shrink-0 rounded-none border border-accent bg-accent/40 px-2.5 py-1 text-xs font-semibold text-primary transition group-hover:bg-primary group-hover:text-white">
-            {actionLabel} →
-          </span>
-        )
-      ) : null}
+      {row.detail && <RowDetail detail={row.detail} />}
+      {row.linkHref && <RowAction variant={row.actionVariant} label={row.actionLabel} />}
     </>
   );
-  if (item.href) {
+}
+
+function RowShell({ row }: { row: WorkflowRowView }) {
+  if (row.linkHref) {
     return (
       <Link
-        href={base + item.href}
-        className="group flex items-baseline gap-3 border-b border-border py-2.5 px-4 transition hover:bg-muted last:border-b-0"
+        href={row.linkHref}
+        className="group flex items-baseline gap-3 py-2.5 px-4 transition hover:bg-muted"
       >
-        {rowInner}
+        <RowContent row={row} />
       </Link>
     );
   }
   return (
-    <div className="flex items-baseline gap-3 border-b border-border py-2.5 px-4 last:border-b-0">
-      {rowInner}
+    <div className="flex items-baseline gap-3 py-2.5 px-4">
+      <RowContent row={row} />
     </div>
   );
 }
 
-/** Count how many items in a phase have reached `done`. */
-function phaseProgress(phase: WorkflowPhase): { done: number; total: number } {
-  return {
-    done: phase.items.filter((item) => item.status === "done").length,
-    total: phase.items.length,
-  };
+function Row({ row }: { row: WorkflowRowView }) {
+  return (
+    <li className="border-b border-border last:border-b-0">
+      <RowShell row={row} />
+    </li>
+  );
 }
 
-function PhaseAccordion({ phase, base }: { phase: WorkflowPhase; base: string }) {
-  const { done, total } = phaseProgress(phase);
-  const allDone = done === total;
+function PhaseTitle({ phase }: { phase: WorkflowPhaseView }) {
   return (
-    <Collapsible className="group border-b border-border last:border-b-0" defaultOpen={!allDone}>
-      <CollapsibleTrigger className="flex w-full cursor-pointer items-baseline justify-between gap-3 bg-muted/50 px-4 py-3 text-left hover:bg-muted">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <span
-            className="font-mono text-xs text-muted-foreground transition-transform group-data-open:rotate-90"
-            aria-hidden
-          >
-            ▸
+    <span className="flex min-w-0 items-baseline gap-3">
+      <span
+        className="font-mono text-xs text-muted-foreground transition-transform group-data-open:rotate-90"
+        aria-hidden
+      >
+        ▸
+      </span>
+      <span className="min-w-0">
+        <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          {phase.title}
+        </span>
+        {phase.description && (
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+            {phase.description}
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              {phase.title}
-            </p>
-            {phase.description ? (
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{phase.description}</p>
-            ) : null}
-          </div>
+        )}
+      </span>
+    </span>
+  );
+}
+
+function PhaseCount({ phase }: { phase: WorkflowPhaseView }) {
+  return (
+    <span className="shrink-0 text-sm font-semibold tabular-nums">
+      <span className={phase.countClass}>{phase.done}</span>
+      <span className="text-muted-foreground"> / {phase.total}</span>
+    </span>
+  );
+}
+
+function PhaseAccordion({ phase }: { phase: WorkflowPhaseView }) {
+  return (
+    <li className="border-b border-border last:border-b-0">
+      <Collapsible className="group" defaultOpen={phase.startsOpen}>
+        <CollapsibleTrigger className="flex w-full cursor-pointer items-baseline justify-between gap-3 bg-muted/50 px-4 py-3 text-left hover:bg-muted">
+          <PhaseTitle phase={phase} />
+          <PhaseCount phase={phase} />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="bg-white">
+          <ul>
+            {phase.rows.map((row) => (
+              <Row key={row.id} row={row} />
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </li>
+  );
+}
+
+function WorkflowHeader({
+  done,
+  total,
+  percent,
+}: {
+  done: number;
+  total: number;
+  percent: number;
+}) {
+  return (
+    <header className="space-y-3 px-4 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <Eyebrow>Workflow</Eyebrow>
+          <SmallNote>Eighteen steps grouped by phase — rows drill into the relevant tab.</SmallNote>
         </div>
         <p className="shrink-0 text-sm font-semibold tabular-nums">
-          <span className={allDone ? "text-emerald-700" : "text-primary"}>{done}</span>
-          <span className="text-muted-foreground"> / {total}</span>
+          <span className="text-emerald-700">{done}</span>
+          <span className="text-muted-foreground"> / {total} done</span>
         </p>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="bg-white">
-        {phase.items.map((item) => (
-          <Row key={item.id} item={item} base={base} />
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
+      </div>
+      <div
+        className="h-1.5 w-full bg-muted"
+        role="progressbar"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${done} of ${total} steps done`}
+      >
+        <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+      </div>
+    </header>
   );
 }
 
@@ -147,51 +203,18 @@ export function WorkflowChecklist({
   summary?: WorkflowSummary;
   base: string;
 }) {
-  const totalItems =
-    summary?.total ?? phases.reduce((sum, phase) => sum + phase.items.length, 0);
-  const doneItems =
-    summary?.done ??
-    phases.flatMap((phase) => phase.items).filter((item) => item.status === "done").length;
-  const pct = summary?.pct ?? (totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100));
+  const progress = workflowProgress(phases, summary);
   return (
     <section
       className="rounded-none border border-border bg-white"
       aria-label="Experiment workflow"
     >
-      <header className="space-y-3 px-4 py-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Workflow
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Eighteen steps grouped by phase — rows drill into the relevant tab.
-            </p>
-          </div>
-          <p className="shrink-0 text-sm font-semibold tabular-nums">
-            <span className="text-emerald-700">{doneItems}</span>
-            <span className="text-muted-foreground"> / {totalItems} done</span>
-          </p>
-        </div>
-        <div
-          className="h-1.5 w-full bg-muted"
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`${doneItems} of ${totalItems} steps done`}
-        >
-          <div
-            className="h-full bg-primary transition-all"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </header>
-      <div>
+      <WorkflowHeader done={progress.done} total={progress.total} percent={progress.percent} />
+      <ul>
         {phases.map((phase) => (
-          <PhaseAccordion key={phase.id} phase={phase} base={base} />
+          <PhaseAccordion key={phase.id} phase={workflowPhaseView(phase, base)} />
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

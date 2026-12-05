@@ -4,22 +4,80 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/co
 import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
 import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
 
+import { CleaningList, CleaningRow, MutedNote, ScriptLayout, StepStack } from "./StepParts";
 import { TranscriptText } from "./TranscriptText";
-import { type Transcript, type TranscriptKind, cleaningsOf, roleOf } from "./studyData";
+import { resolveCleanedStep } from "./cleanedStepView";
+import { type Transcript, cleaningsOf, roleOf } from "./studyData";
+import { ofKind } from "./transcriptLookup";
 import { type LessonRecord, useLessonObjectives } from "./useLessonRecord";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
+import { assertNever } from "@/shared/lib/assertNever";
 
 const Waiting = () => <TableSkeleton label="Loading" />;
-const Missing = () => <p className="text-sm text-muted-foreground">Not published for this lesson.</p>;
 
-const ofKind = (transcripts: Transcript[], kind: TranscriptKind) =>
-  transcripts.find((transcript) => transcript.kind === kind);
+const Missing = () => <MutedNote>Not published for this lesson.</MutedNote>;
 
 const field = (transcript: Transcript, name: string): string => {
   const value = transcript.header[name];
   return value == null ? "—" : String(value);
 };
+
+function TeacherPagesSection({ teacher }: { teacher: Transcript | undefined }) {
+  if (!teacher) {
+    return (
+      <Section title="The teacher's pages" aside={null}>
+        <Missing />
+      </Section>
+    );
+  }
+  return (
+    <Section title="The teacher's pages" aside={`${teacher.pages.length} pages`}>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Page</TableHead>
+            <TableHead>Shows</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {teacher.pages.map((page) => (
+            <TableRow key={page.file}>
+              <TableCell className="font-mono text-xs text-muted-foreground">{page.file}</TableCell>
+              <TableCell>{roleOf(page)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Section>
+  );
+}
+
+function LearnerScriptsSection({ scripts }: { scripts: Transcript[] }) {
+  if (scripts.length === 0) return null;
+  return (
+    <Section title="The learners' class work" aside={`${scripts.length} scripts`}>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Learner</TableHead>
+            <TableHead>Pages</TableHead>
+            <TableHead>Teacher&apos;s mark</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {scripts.map((script) => (
+            <TableRow key={script.source_path}>
+              <TableCell className="align-top font-medium whitespace-normal text-foreground">{script.student_id}</TableCell>
+              <TableCell>{script.pages.length}</TableCell>
+              <TableCell>{field(script, "teacher_total")}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Section>
+  );
+}
 
 /** What was photographed in the classroom: the teacher's pages by what each shows, and the scripts. */
 export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefined }) {
@@ -27,94 +85,65 @@ export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefin
   const teacher = ofKind(transcripts, "teacher_record");
   const scripts = transcripts.filter((transcript) => transcript.kind === "learner_script");
   return (
-    <div className="space-y-8">
-      <p className="text-sm text-muted-foreground">The photographs stay private; their transcripts are published.</p>
-      <Section title="The teacher's pages" aside={teacher ? `${teacher.pages.length} pages` : null}>
-        {teacher ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Page</TableHead>
-                <TableHead>Shows</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {teacher.pages.map((page) => (
-                <TableRow key={page.file}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">{page.file}</TableCell>
-                  <TableCell>{roleOf(page)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <Missing />
-        )}
-      </Section>
-      {scripts.length > 0 ? (
-        <Section title="The learners' class work" aside={`${scripts.length} scripts`}>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Learner</TableHead>
-                <TableHead>Pages</TableHead>
-                <TableHead>Teacher&apos;s mark</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {scripts.map((script) => (
-                <TableRow key={script.source_path}>
-                  <TableCell className="align-top font-medium whitespace-normal text-foreground">{script.student_id}</TableCell>
-                  <TableCell>{script.pages.length}</TableCell>
-                  <TableCell>{field(script, "teacher_total")}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Section>
-      ) : null}
-    </div>
+    <StepStack gap={8}>
+      <MutedNote>The photographs stay private; their transcripts are published.</MutedNote>
+      <TeacherPagesSection teacher={teacher} />
+      <LearnerScriptsSection scripts={scripts} />
+    </StepStack>
   );
+}
+
+/** A transcript's text, or a note that none is published. */
+function TranscriptOrMissing({ transcript }: { transcript: Transcript | undefined }) {
+  if (!transcript) return <Missing />;
+  return <TranscriptText text={transcript.body} />;
 }
 
 /** The teacher's pages as transcribed, word for word; this record is never edited. */
 export function TranscribedStep({ transcripts }: { transcripts: Transcript[] | undefined }) {
   if (!transcripts) return <Waiting />;
-  const record = ofKind(transcripts, "teacher_record");
-  return record ? <TranscriptText text={record.body} /> : <Missing />;
+  return <TranscriptOrMissing transcript={ofKind(transcripts, "teacher_record")} />;
+}
+
+function CleaningLog({ log }: { log: Transcript | undefined }) {
+  if (!log) return null;
+  return (
+    <Collapsible className="text-sm">
+      <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
+        The full cleaning log
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-4">
+        <TranscriptText text={log.body} />
+      </CollapsibleContent>
+    </Collapsible>
+  );
 }
 
 /** What the cleaning changed in the copy the study used, each change with what licensed it. */
 export function CleanedStep({ transcripts }: { transcripts: Transcript[] | undefined }) {
-  if (!transcripts) return <Waiting />;
-  const cleaned = ofKind(transcripts, "teacher_cleaned");
-  const log = ofKind(transcripts, "cleaning_log");
-  if (!cleaned) return <Missing />;
-  return (
-    <div className="space-y-8">
-      <ol className="divide-y divide-border border-y border-border">
-        {cleaningsOf(cleaned.header).map((cleaning, i) => (
-          <li key={i} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-            <p className="text-sm font-medium text-foreground">{cleaning.what}</p>
-            <div className="space-y-1">
-              <TranscriptText text={cleaning.change} />
-              <TranscriptText text={cleaning.why} muted />
-            </div>
-          </li>
-        ))}
-      </ol>
-      {log ? (
-        <Collapsible className="text-sm">
-          <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
-            The full cleaning log
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-4">
-            <TranscriptText text={log.body} />
-          </CollapsibleContent>
-        </Collapsible>
-      ) : null}
-    </div>
-  );
+  const view = resolveCleanedStep(transcripts);
+  switch (view.kind) {
+    case "waiting":
+      return <Waiting />;
+    case "missing":
+      return <Missing />;
+    case "cleaned":
+      return (
+        <StepStack gap={8}>
+          <CleaningList>
+            {cleaningsOf(view.cleaned.header).map((cleaning, i) => (
+              <CleaningRow key={i} what={cleaning.what}>
+                <TranscriptText text={cleaning.change} />
+                <TranscriptText text={cleaning.why} muted />
+              </CleaningRow>
+            ))}
+          </CleaningList>
+          <CleaningLog log={view.log} />
+        </StepStack>
+      );
+    default:
+      return assertNever(view);
+  }
 }
 
 /** The chosen learner's script as written, beside the same work marked objective by objective. */
@@ -135,11 +164,13 @@ export function ScriptStep({
     (transcript) => transcript.kind === "learner_script" && transcript.student_id === learnerId,
   );
   return (
-    <div className="grid gap-8 xl:grid-cols-2">
-      <Section title="As written">{script ? <TranscriptText text={script.body} /> : <Missing />}</Section>
+    <ScriptLayout>
+      <Section title="As written">
+        <TranscriptOrMissing transcript={script} />
+      </Section>
       <Section title="As marked, by objective">
         <ClassworkByObjective classwork={classwork} objectives={objectives} />
       </Section>
-    </div>
+    </ScriptLayout>
   );
 }

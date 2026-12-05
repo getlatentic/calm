@@ -9,33 +9,23 @@ import {
 import { apiFetch } from "@/shared/api/client";
 import { usePathname } from "@/shared/router";
 
-import { lessonRouteOf } from "../lib/lessonRoute";
+import { lessonRouteOf, type LessonRoute } from "../lib/lessonRoute";
+import { lessonScope, routeIds, versionIdFor, type LessonScope } from "../lib/lessonScope";
 
-/**
- * The lesson the teacher is in, found from the page's address, or null outside a lesson. While the
- * page's lesson is still being found, `resolving` holds, so the sidebar does not show the class first.
- */
-export function useLessonScope(): {
-  lessonPeriodId: string | null;
-  resolving: boolean;
-} {
-  const route = lessonRouteOf(usePathname());
-  const planId = route?.kind === "plan" ? route.planId : "";
-  const content = useContent(route?.kind === "content" ? route.contentId : "");
+/** The lookups that find a page's lesson: its content or pack, then the plan or plan version. */
+function useLessonLookups(route: LessonRoute | null) {
+  const { planId, contentId, artefactId } = routeIds(route);
+  const content = useContent(contentId);
   const pack = useQuery({
-    queryKey: ["packArtefact", route?.kind === "pack" ? route.artefactId : ""],
-    queryFn: () =>
-      getPackArtefact(route?.kind === "pack" ? route.artefactId : ""),
+    queryKey: ["packArtefact", artefactId],
+    queryFn: () => getPackArtefact(artefactId),
     enabled: route?.kind === "pack",
     retry: false,
   });
-  const versionId =
-    route?.kind === "diagnostic"
-      ? route.planVersionId
-      : route?.kind === "pack"
-        ? (pack.data?.plan_version_id ?? "")
-        : (content.data?.plan_version_id ?? "");
-
+  const versionId = versionIdFor(route, {
+    packVersionId: pack.data?.plan_version_id,
+    contentVersionId: content.data?.plan_version_id,
+  });
   const plan = useQuery({
     queryKey: ["plan", planId],
     queryFn: () => latestVersionOf(planId),
@@ -51,20 +41,19 @@ export function useLessonScope(): {
     enabled: Boolean(versionId),
     retry: false,
   });
+  return { content, pack, plan, version };
+}
 
-  if (route?.kind === "lesson")
-    return { lessonPeriodId: route.lessonPeriodId, resolving: false };
-  const found =
-    (route?.kind === "plan"
-      ? plan.data?.session_id
-      : version.data?.session_id) ?? null;
-  return {
-    lessonPeriodId: found,
-    resolving:
-      found === null &&
-      (content.isLoading ||
-        pack.isLoading ||
-        plan.isLoading ||
-        version.isLoading),
-  };
+/**
+ * The lesson the teacher is in, found from the page's address, or null outside a lesson. While the
+ * page's lesson is still being found, `resolving` holds, so the sidebar does not show the class first.
+ */
+export function useLessonScope(): LessonScope {
+  const route = lessonRouteOf(usePathname());
+  const { content, pack, plan, version } = useLessonLookups(route);
+  return lessonScope(route, {
+    planLessonId: plan.data?.session_id,
+    versionLessonId: version.data?.session_id,
+    loading: content.isLoading || pack.isLoading || plan.isLoading || version.isLoading,
+  });
 }

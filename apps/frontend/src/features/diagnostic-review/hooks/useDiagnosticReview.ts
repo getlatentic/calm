@@ -4,6 +4,8 @@ import { useGenerateContent } from "@/features/content/hooks/useContent";
 
 import { createDiagnosticThread, submitDiagnosticTurn } from "../api/diagnosticReview";
 
+export type DiagnosticReviewState = ReturnType<typeof useDiagnosticReview>;
+
 /**
  * Drives the teacher's diagnostic review: loads/creates the revision thread (whose
  * seed carries the current MCQ items + turns), generates the diagnostic if a lesson
@@ -41,7 +43,7 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
     isSubmitting: submitMutation.isPending,
     submitFailed: submitMutation.isError,
     canSubmit: Boolean(threadId),
-    generate: () => void generation.createAsync({}).then(refresh).catch(() => undefined),
+    generate: () => generation.createAsync({}).then(refresh).catch(() => undefined),
     isGenerating: generation.isPending,
     generateFailed: generation.isError,
   };

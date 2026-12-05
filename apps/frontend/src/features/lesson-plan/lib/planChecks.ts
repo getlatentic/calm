@@ -8,11 +8,11 @@ export function planChecks(
 ): PlanCheck[] {
   const unmet = unmetRequirements ?? [];
   if (unmet.length === 0)
-    return [
+    {return [
       {
         text: "The plan meets the lesson-plan requirements",
         status: "complete",
       },
-    ];
+    ];}
   return unmet.map((text) => ({ text, status: "needsYou" }));
 }

@@ -2,20 +2,42 @@ import { useState } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { Label } from "@/shared/components/ui/label";
 import { Link } from "@/shared/router";
 
 import type { ClassSubject, Member, WorkspaceClass } from "./api";
+import { memberLabel } from "./membersModel";
 import { ClassTerm } from "./ClassTerm";
 import { RenameClass } from "./RenameClass";
 import { useWorkspaceTeaching } from "./useWorkspaces";
+import {
+  BlockLabel,
+  BoxedList,
+  ClassCardBody,
+  ItemDetail,
+  MutedNote,
+  ReadOnlySubjectRow,
+  Stack,
+  SubjectName,
+  SubjectRow,
+  TeacherChoice,
+  TeacherChoices,
+} from "./WorkspaceParts";
 
 const SETUP_PATH = "/app/setup";
 
 type Assign = ReturnType<typeof useWorkspaceTeaching>["assign"];
 type Rename = ReturnType<typeof useWorkspaceTeaching>["rename"];
+
+type ClassStaff = {
+  members: Member[];
+  canChange: boolean;
+  assign: Assign;
+  rename: Rename;
+};
 
 function SubjectTeachers({
   classroom,
@@ -30,13 +52,13 @@ function SubjectTeachers({
 }) {
   const teaching = new Set(subject.teachers.map((teacher) => teacher.user_id));
   return (
-    <li className="flex flex-col gap-2 px-4 py-3">
-      <span className="text-sm text-foreground">{subject.subject}</span>
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+    <SubjectRow>
+      <SubjectName>{subject.subject}</SubjectName>
+      <TeacherChoices>
         {members.map((member) => {
           const id = `${classroom.class_id}-${subject.course_id}-${member.user_id}`;
           return (
-            <span key={member.user_id} className="flex items-center gap-1.5">
+            <TeacherChoice key={member.user_id}>
               <Checkbox
                 id={id}
                 checked={teaching.has(member.user_id)}
@@ -51,70 +73,70 @@ function SubjectTeachers({
                 }
               />
               <Label htmlFor={id} className="font-normal text-muted-foreground">
-                {member.name || member.email}
+                {memberLabel(member)}
               </Label>
-            </span>
+            </TeacherChoice>
           );
         })}
-      </div>
-    </li>
+      </TeacherChoices>
+    </SubjectRow>
   );
 }
 
 function ReadOnlyTeachers({ subject }: { subject: ClassSubject }) {
   const names = subject.teachers.map((teacher) => teacher.name).join(", ");
+  const detail = names || "No teacher yet";
   return (
-    <li className="flex items-baseline justify-between gap-3 px-4 py-3">
-      <span className="text-sm text-foreground">{subject.subject}</span>
-      <span className="truncate text-sm text-muted-foreground">{names || "No teacher yet"}</span>
-    </li>
+    <ReadOnlySubjectRow>
+      <SubjectName>{subject.subject}</SubjectName>
+      <ItemDetail>{detail}</ItemDetail>
+    </ReadOnlySubjectRow>
   );
 }
 
-/** One class: its name and grade, the term open, and each subject with who teaches it. */
-function ClassCard({
+/** A subject's teachers: ticked by someone who may change them, listed for everyone else. */
+function SubjectEntry({
   classroom,
-  members,
-  canChange,
-  assign,
-  rename,
+  subject,
+  staff,
 }: {
   classroom: WorkspaceClass;
-  members: Member[];
-  canChange: boolean;
-  assign: Assign;
-  rename: Rename;
+  subject: ClassSubject;
+  staff: ClassStaff;
 }) {
+  if (!staff.canChange) return <ReadOnlyTeachers subject={subject} />;
+  return <SubjectTeachers classroom={classroom} subject={subject} members={staff.members} assign={staff.assign} />;
+}
+
+/** One class: its name and grade, the term open, and each subject with who teaches it. */
+function ClassCard({ classroom, staff }: { classroom: WorkspaceClass; staff: ClassStaff }) {
   const [renaming, setRenaming] = useState(false);
+  const showRename = staff.canChange && !renaming;
   return (
     <Card as="section" aria-label={classroom.name} data-testid="class-card">
       <CardHeader>
         <CardTitle>{classroom.name}</CardTitle>
         <CardDescription>Grade {classroom.grade}</CardDescription>
-        {canChange && !renaming ? (
+        {showRename && (
           <CardAction>
             <Button variant="outline" size="sm" onClick={() => setRenaming(true)} data-testid="class-rename">
               Rename
             </Button>
           </CardAction>
-        ) : null}
+        )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        {renaming ? <RenameClass classroom={classroom} rename={rename} onDone={() => setRenaming(false)} /> : null}
+      <ClassCardBody>
+        {renaming && <RenameClass classroom={classroom} rename={staff.rename} onDone={() => setRenaming(false)} />}
         <ClassTerm classId={classroom.class_id} />
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Subjects</span>
-          <ul className="flex flex-col divide-y rounded-lg border">
-            {classroom.subjects.map((subject) =>
-              canChange ? (
-                <SubjectTeachers key={subject.course_id} classroom={classroom} subject={subject} members={members} assign={assign} />
-              ) : (
-                <ReadOnlyTeachers key={subject.course_id} subject={subject} />
-              ),
-            )}
-          </ul>
-        </div>
-      </CardContent>
+        <Stack gap={2}>
+          <BlockLabel>Subjects</BlockLabel>
+          <BoxedList>
+            {classroom.subjects.map((subject) => (
+              <SubjectEntry key={subject.course_id} classroom={classroom} subject={subject} staff={staff} />
+            ))}
+          </BoxedList>
+        </Stack>
+      </ClassCardBody>
     </Card>
   );
 }
@@ -123,31 +145,21 @@ function ClassCard({
 export function WorkspaceClassList({ workspaceId, members }: { workspaceId: string; members: Member[] }) {
   const { teaching, isError, assign, rename } = useWorkspaceTeaching(workspaceId);
   if (!teaching) {
-    return isError ? (
-      <p role="alert" className="text-sm text-destructive">
-        The classes did not load. Refresh to try again.
-      </p>
-    ) : null;
+    if (isError) return <ErrorMessage alert>The classes did not load. Refresh to try again.</ErrorMessage>;
+    return null;
   }
+  const noClasses = teaching.classes.length === 0;
+  const staff = { members, canChange: teaching.can_change, assign, rename };
   return (
-    <div className="flex flex-col gap-4">
-      {teaching.classes.length === 0 ? <p className="text-sm text-muted-foreground">No class yet.</p> : null}
+    <Stack gap={4}>
+      {noClasses && <MutedNote>No class yet.</MutedNote>}
       {teaching.classes.map((classroom) => (
-        <ClassCard
-          key={classroom.class_id}
-          classroom={classroom}
-          members={members}
-          canChange={teaching.can_change}
-          assign={assign}
-          rename={rename}
-        />
+        <ClassCard key={classroom.class_id} classroom={classroom} staff={staff} />
       ))}
-      {assign.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorDetail(assign.error, "The teacher could not be changed.")}
-        </p>
-      ) : null}
-      {teaching.can_change ? (
+      {assign.isError && (
+        <ErrorMessage alert>{errorDetail(assign.error, "The teacher could not be changed.")}</ErrorMessage>
+      )}
+      {teaching.can_change && (
         <Card size="sm">
           <CardHeader>
             <CardTitle>Teach another class</CardTitle>
@@ -159,7 +171,7 @@ export function WorkspaceClassList({ workspaceId, members }: { workspaceId: stri
             </CardAction>
           </CardHeader>
         </Card>
-      ) : null}
-    </div>
+      )}
+    </Stack>
   );
 }

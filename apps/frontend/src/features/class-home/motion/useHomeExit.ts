@@ -12,7 +12,10 @@ export function useHomeExit(scope: RefObject<HTMLElement | null>) {
   return (href: string) => {
     const root = scope.current;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!root || still) return router.push(href);
+    if (!root || still) {
+      router.push(href);
+      return;
+    }
     const box = root.querySelector<HTMLElement>("[data-home=ask]");
     const drop = box ? Math.max(0, window.innerHeight - box.getBoundingClientRect().bottom - 24) : 0;
     gsap

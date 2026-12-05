@@ -29,7 +29,7 @@ export async function filesOfFolder(
   const kept = picked.filter((file) => !SKIPPED.test(pathInFolder(file)));
   if (kept.length === 0) throw new Error("The folder has no files.");
   if (kept.length > MAX_FILES)
-    throw new Error(`The folder has more than ${MAX_FILES} files.`);
+    {throw new Error(`The folder has more than ${MAX_FILES} files.`);}
   if (kept.reduce((total, file) => total + file.size, 0) > MAX_BYTES) {
     throw new Error(`The folder holds more than ${MAX_BYTES} bytes.`);
   }

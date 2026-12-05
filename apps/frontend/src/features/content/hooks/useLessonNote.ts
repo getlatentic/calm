@@ -1,5 +1,5 @@
-import { currentContent } from "../status";
 import { LessonNoteManifest } from "@calm/react";
+import { currentContent } from "../status";
 import { useContent, useLessonContent } from "./useContent";
 
 /** A plan version's lesson note: its summary, and its sections once loaded. */

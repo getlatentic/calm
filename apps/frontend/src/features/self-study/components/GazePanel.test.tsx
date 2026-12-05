@@ -23,7 +23,7 @@ function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = Array(30).
 
 function panel(s: SessionState) {
   const handlers = { onOpenData: vi.fn(), onTurnOn: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onStop: vi.fn(), onShowCheckin: vi.fn() };
-  render(<GazePanel state={s} dwellMs={20_000} unseen={0} {...handlers} />);
+  render(<GazePanel gaze={{ state: s, dwellMs: 20_000, unseen: 0 }} actions={handlers} />);
   return handlers;
 }
 

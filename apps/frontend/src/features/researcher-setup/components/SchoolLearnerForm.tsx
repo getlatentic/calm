@@ -1,17 +1,8 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 
-import { CreateResearchLearnerRequest } from "../types";
-
-const learnerSchema = z.object({
-  code: z.string().min(1, "Learner code is required."),
-  full_name: z.string().min(1, "Learner name is required."),
-  track: z.string().min(1, "Track is required."),
-});
+import { useSchoolLearnerForm } from "../hooks/useSchoolLearnerForm";
+import type { CreateResearchLearnerRequest } from "../types";
 
 type SchoolLearnerFormProps = {
   classId: string;
@@ -19,8 +10,6 @@ type SchoolLearnerFormProps = {
   isLoading: boolean;
   onSubmit: (values: CreateResearchLearnerRequest) => Promise<void>;
 };
-
-type LearnerFormValues = z.infer<typeof learnerSchema>;
 
 /** Renders the inline learner creation form for a selected class. */
 export function SchoolLearnerForm({
@@ -30,31 +19,10 @@ export function SchoolLearnerForm({
   onSubmit,
 }: SchoolLearnerFormProps) {
   "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
-  const form = useForm<LearnerFormValues>({
-    resolver: zodResolver(learnerSchema),
-    defaultValues: {
-      code: "",
-      full_name: "",
-      track: "General",
-    },
-  });
+  const { form, submit } = useSchoolLearnerForm({ classId, grade, onSubmit });
 
   return (
-    <form
-      className="grid gap-3 md:grid-cols-3"
-      onSubmit={form.handleSubmit(async (values) => {
-        await onSubmit({
-          ...values,
-          class_id: classId,
-          grade,
-        });
-        form.reset({
-          code: "",
-          full_name: "",
-          track: values.track,
-        });
-      })}
-    >
+    <form className="grid gap-3 md:grid-cols-3" onSubmit={submit}>
       <Input
         placeholder="Learner code"
         {...form.register("code")}

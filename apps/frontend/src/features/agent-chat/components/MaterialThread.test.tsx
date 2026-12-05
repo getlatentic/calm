@@ -47,7 +47,7 @@ const base = {
 const show = (chat: Partial<Chat>) =>
   render(
     <MemoryRouter>
-      <MaterialThread chat={{ ...base, ...chat } as Chat} />
+      <MaterialThread chat={{ ...base, ...chat }} />
     </MemoryRouter>,
   );
 
@@ -59,7 +59,7 @@ it("without an approved plan, one card says what comes first and leads to the pl
   expect(screen.queryByRole("button", { name: "Make the slides" })).toBeNull();
 
   cleanup();
-  const { container } = render(<MaterialComposer chat={{ ...base, hasPlan: false } as Chat} />);
+  const { container } = render(<MaterialComposer chat={{ ...base, hasPlan: false }} />);
   expect(container.innerHTML).toBe("");
 });
 
@@ -76,7 +76,7 @@ it("with one, it offers to make it, and while it is made the composer stops it",
 
   cleanup();
   const stop = vi.fn();
-  render(<MaterialComposer chat={{ ...base, phase: "writing", stop } as Chat} />);
+  render(<MaterialComposer chat={{ ...base, phase: "writing", stop }} />);
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(stop).toHaveBeenCalled();
 });

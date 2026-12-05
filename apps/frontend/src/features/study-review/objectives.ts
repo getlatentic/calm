@@ -1,6 +1,5 @@
 import type { LearnerClasswork } from "@/features/study-classwork/types";
-import type { ComparePackManifest, ComparePackStep } from "@calm/react";
-import type { LessonStepStructured, PracticeBlock } from "@calm/react";
+import type { ComparePackManifest, ComparePackStep, LessonStepStructured, PracticeBlock } from "@calm/react";
 
 /**
  * A lesson taken objective by objective, as the study's rating documents took it: what the

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CheckIcon } from "lucide-react";
 
 import { Section } from "@/shared/components/site/Section";
@@ -26,6 +27,62 @@ const STEPS = [
   },
 ];
 
+const NUMBERED_STEPS = STEPS.map((step, index) => ({
+  ...step,
+  number: index + 1,
+  hasConnector: index > 0,
+}));
+
+function StepList({ children }: { children: ReactNode }) {
+  return <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</ol>;
+}
+
+function StepConnector() {
+  return <span aria-hidden="true" data-connector className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block" />;
+}
+
+function StepItem({ hasConnector, children }: { hasConnector: boolean; children: ReactNode }) {
+  return (
+    <li data-testid="how-it-works-step" data-reveal className="relative">
+      {hasConnector && <StepConnector />}
+      {children}
+    </li>
+  );
+}
+
+function StepCard({ children }: { children: ReactNode }) {
+  return (
+    <Card className="h-full shadow-(--shadow)">
+      <CardContent className="flex flex-col">{children}</CardContent>
+    </Card>
+  );
+}
+
+function StepNumber({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-accent font-serif text-base font-semibold text-primary">
+      {children}
+    </span>
+  );
+}
+
+function StepTitle({ children }: { children: ReactNode }) {
+  return <h3 className="mt-5 text-lg font-semibold text-foreground">{children}</h3>;
+}
+
+function StepBody({ children }: { children: ReactNode }) {
+  return <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{children}</p>;
+}
+
+function ApprovalMark() {
+  return (
+    <p className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-success">
+      <CheckIcon aria-hidden="true" className="size-4" />
+      You approve
+    </p>
+  );
+}
+
 export function HowItWorks() {
   return (
     <Section
@@ -33,44 +90,18 @@ export function HowItWorks() {
       title="How CALM works"
       lede="Nothing reaches a learner until you approve it."
     >
-      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((step, index) => (
-          <li
-            key={step.title}
-            data-testid="how-it-works-step"
-            data-reveal
-            className="relative"
-          >
-            {index > 0 ? (
-              <span
-                aria-hidden="true"
-                data-connector
-                className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block"
-              />
-            ) : null}
-            <Card className="h-full shadow-(--shadow)"><CardContent className="flex flex-col">
-              <span
-                aria-hidden="true"
-                className="grid size-9 place-items-center rounded-full bg-accent font-serif text-base font-semibold text-primary"
-              >
-                {index + 1}
-              </span>
-              <h3 className="mt-5 text-lg font-semibold text-foreground">
-                {step.title}
-              </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-                {step.body}
-              </p>
-              {step.approved ? (
-                <p className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-success">
-                  <CheckIcon aria-hidden="true" className="size-4" />
-                  You approve
-                </p>
-              ) : null}
-            </CardContent></Card>
-          </li>
+      <StepList>
+        {NUMBERED_STEPS.map((step) => (
+          <StepItem key={step.title} hasConnector={step.hasConnector}>
+            <StepCard>
+              <StepNumber>{step.number}</StepNumber>
+              <StepTitle>{step.title}</StepTitle>
+              <StepBody>{step.body}</StepBody>
+              {step.approved && <ApprovalMark />}
+            </StepCard>
+          </StepItem>
         ))}
-      </ol>
+      </StepList>
     </Section>
   );
 }

@@ -1,19 +1,32 @@
 import { ReactNode } from "react";
 
+import { objectiveLine, objectiveNumber } from "../services/wording";
 import { EvaluationObjective, EvaluationReferenceSheet } from "../types";
+
+const BOX = "rounded-none border border-border bg-white px-4 py-3";
 
 /**
  * Renders a compact label/value row for lesson or learner reference details.
  */
 export function ContextRow({ label, value }: { label: string; value?: string | null }) {
+  const shown = value ?? "Not provided";
   return (
-    <div className="rounded-none border border-border bg-white px-4 py-3">
+    <div className={BOX}>
       <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         {label}
       </dt>
-      <dd className="mt-1 text-sm text-foreground">{value ?? "Not provided"}</dd>
+      <dd className="mt-1 text-sm text-foreground">{shown}</dd>
     </div>
   );
+}
+
+/** A stack of context rows for the side of an orientation screen. */
+export function ContextList({ children }: { children: ReactNode }) {
+  return <dl className="space-y-4">{children}</dl>;
+}
+
+function ReferenceItem({ children }: { children: ReactNode }) {
+  return <li className={`${BOX} text-sm text-muted-foreground`}>{children}</li>;
 }
 
 /** Renders ordered lesson objectives in a compact stacked list. */
@@ -21,13 +34,10 @@ export function ObjectivesPanel({ objectives }: { objectives: EvaluationObjectiv
   return (
     <ol className="space-y-2">
       {objectives.map((objective, index) => (
-        <li
-          key={objective.lesson_objective_id}
-          className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
-        >
-          <span className="mr-2 font-semibold text-foreground">{index + 1}.</span>
-          {objective.objective_text ?? objective.lesson_objective_id}
-        </li>
+        <ReferenceItem key={objective.lesson_objective_id}>
+          <span className="mr-2 font-semibold text-foreground">{objectiveNumber(index)}.</span>
+          {objectiveLine(objective)}
+        </ReferenceItem>
       ))}
     </ol>
   );
@@ -49,50 +59,57 @@ export function DrawerSection({
   );
 }
 
+function ReferenceLayout({ children }: { children: ReactNode }) {
+  return <div className="space-y-4 text-sm text-muted-foreground">{children}</div>;
+}
+
+function ContextPairs({ children }: { children: ReactNode }) {
+  return <dl className="grid gap-3 sm:grid-cols-2">{children}</dl>;
+}
+
+function ListBlock({ label, items }: { label: string; items: string[] }) {
+  const hasItems = items.length > 0;
+  const isEmpty = !hasItems;
+  const emptyNote = `No ${label.toLowerCase()} recorded.`;
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-foreground">{label}</p>
+      {hasItems && (
+        <ul className="space-y-2">
+          {items.map((item) => (
+            <ReferenceItem key={item}>{item}</ReferenceItem>
+          ))}
+        </ul>
+      )}
+      {isEmpty && <p className="text-sm text-muted-foreground">{emptyNote}</p>}
+    </div>
+  );
+}
+
 /** Renders the full lesson reference sheet inside the packet drawer. */
 export function ReferenceSheetContent({
   referenceSheet,
 }: {
   referenceSheet: EvaluationReferenceSheet;
 }) {
+  const previousKnowledge = referenceSheet.entry_behaviour ?? [];
+  const evaluation = referenceSheet.evaluation ?? [];
   return (
-    <div className="space-y-4 text-sm text-muted-foreground">
-      <dl className="grid gap-3 sm:grid-cols-2">
+    <ReferenceLayout>
+      <ContextPairs>
         <ContextRow label="Subject" value={referenceSheet.subject} />
         <ContextRow label="Class" value={referenceSheet.grade} />
         <ContextRow label="Term" value={referenceSheet.term} />
         <ContextRow label="Topic" value={referenceSheet.topic} />
         <ContextRow label="Subtopic" value={referenceSheet.subtopic} />
         <ContextRow label="Theme" value={referenceSheet.theme} />
-      </dl>
+      </ContextPairs>
 
       <ListBlock label="Curriculum objectives" items={referenceSheet.curriculum_objectives} />
-      <ListBlock label="Previous knowledge" items={referenceSheet.entry_behaviour ?? []} />
+      <ListBlock label="Previous knowledge" items={previousKnowledge} />
       <ListBlock label="Lesson sequence" items={referenceSheet.lesson_sequence} />
       <ListBlock label="Instructional materials" items={referenceSheet.instructional_materials} />
-      <ListBlock label="Evaluation" items={referenceSheet.evaluation ?? []} />
-    </div>
-  );
-}
-
-function ListBlock({ label, items }: { label: string; items: string[] }) {
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-semibold text-foreground">{label}</p>
-      {items.length ? (
-        <ul className="space-y-2">
-          {items.map((item) => (
-            <li
-              key={item}
-              className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">No {label.toLowerCase()} recorded.</p>
-      )}
-    </div>
+      <ListBlock label="Evaluation" items={evaluation} />
+    </ReferenceLayout>
   );
 }
