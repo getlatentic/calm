@@ -29,7 +29,16 @@ export const orderingPreset = [
         {
           type: "natural",
           newlinesBetween: NEWLINES_BETWEEN_GROUPS,
-          groups: ["type-import", ["value-builtin", "value-external"], "type-internal", "value-internal", ["type-parent", "type-sibling", "type-index"], ["value-parent", "value-sibling", "value-index"], "side-effect", "unknown"],
+          groups: [
+            "type-import",
+            ["value-builtin", "value-external"],
+            "type-internal",
+            "value-internal",
+            ["type-parent", "type-sibling", "type-index"],
+            ["value-parent", "value-sibling", "value-index"],
+            "side-effect",
+            "unknown",
+          ],
         },
       ],
     },

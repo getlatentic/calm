@@ -5,7 +5,12 @@ export const a11yPreset = [
   { files: ["src/**/*.tsx"], ...jsxA11y.flatConfigs.recommended },
   {
     files: ["src/**/*.tsx"],
-    rules: { "jsx-a11y/label-has-associated-control": ["error", { controlComponents: ["Checkbox", "Switch", "RadioGroupItem"], depth: 6 }] },
+    rules: {
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        { controlComponents: ["Checkbox", "Switch", "RadioGroupItem"], depth: 6 },
+      ],
+    },
   },
 ];
 
