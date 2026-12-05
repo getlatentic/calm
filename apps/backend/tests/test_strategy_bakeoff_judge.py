@@ -7,16 +7,16 @@ blind reference/plan views, and the empty-plan path.
 
 from __future__ import annotations
 
-from experiments.strategy_bakeoff.check_split import split_violations
-from experiments.strategy_bakeoff.judge import (
+from research.strategy_bakeoff.check_split import split_violations
+from research.strategy_bakeoff.judge import (
     H1_CRITERIA,
     JudgeScore,
     _clamp,
     _plan_view,
     _reference_sheet,
 )
-from experiments.strategy_bakeoff.runner import _aggregate, _judge_aggregate
-from experiments.strategy_bakeoff.strategies import StrategyResult
+from research.strategy_bakeoff.runner import _aggregate, _judge_aggregate
+from research.strategy_bakeoff.strategies import StrategyResult
 
 
 def _result(violations: list[str]) -> StrategyResult:

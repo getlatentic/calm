@@ -80,7 +80,7 @@ class AnswerEvidenceItem(BaseModel):
     )
 
 
-# Shape chosen by the prompt-evidence experiment (experiments/p1_evidence_prompt):
+# Shape chosen by the prompt-evidence experiment (research/p1_evidence_prompt):
 # raw answer evidence beat the distilled label card decisively on remediation.
 #
 # Field names ARE prompt text (they serialize with the values). Pydantic Field

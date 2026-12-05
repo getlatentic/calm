@@ -23,7 +23,7 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     write_skills,
 )
 from app.domains.content_engine.mcp.caller import as_the_app
-from experiments.lesson_note_engine.engine_arm import RUN_TYPE, _install
+from research.lesson_note_engine.engine_arm import RUN_TYPE, _install
 from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson, server_over
 from tests.plugin_folder import read_plugin
 

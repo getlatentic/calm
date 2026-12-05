@@ -21,9 +21,9 @@ from pathlib import Path
 
 import app.db.metadata  # noqa: F401  (every model, so each mapper can resolve the rest)
 from app.db.session import AsyncSessionLocal, engine
-from experiments.study_import.dataset import DatasetMismatchError
-from experiments.study_import.release import check_pinned, fetched_release, release
-from experiments.study_import.school import CurriculumNotSeededError
+from app.domains.experiments.study_import.dataset import DatasetMismatchError
+from app.domains.experiments.study_import.release import check_pinned, fetched_release, release
+from app.domains.experiments.study_import.school import CurriculumNotSeededError
 from migrations.data.msc_study_import import Outcome, Source, bring_in_the_study
 
 

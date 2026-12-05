@@ -1,0 +1,3 @@
+# Run folders stay out of git. The kept ones are in the private working-records dataset on
+# the Hub. See research/README.md, "Runs".
+/*/

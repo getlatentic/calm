@@ -19,7 +19,7 @@ from scripts.prompt_snapshots.pairing import Pair, pairs, run_path
 JUDGED = "c0c3-worksheet"
 if not run_path(JUDGED).exists():
     pytest.skip(
-        f"{JUDGED} is a kept run, not in git (experiments/README.md, Runs)",
+        f"{JUDGED} is a kept run, not in git (research/README.md, Runs)",
         allow_module_level=True,
     )
 PAIRS = pairs(JUDGED)

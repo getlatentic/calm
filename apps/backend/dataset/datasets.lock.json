@@ -33,9 +33,9 @@
         "transcripts/*/*.md"
       ],
       "places": {
-        "lessons": "experiments/h1_condition_eval/lessons",
-        "notes": "experiments/h1_condition_eval/notes-clean",
-        "coding": "experiments/h1_condition_eval"
+        "lessons": "research/h1_condition_eval/lessons",
+        "notes": "research/h1_condition_eval/notes-clean",
+        "coding": "research/h1_condition_eval"
       }
     },
     {
@@ -66,14 +66,14 @@
         "ratings/*.csv"
       ],
       "places": {
-        "inputs": "experiments/h1_condition_eval",
-        "inputs/frozen": "experiments/h1_condition_eval/frozen",
-        "inputs/p1": "experiments/p1_prompt_eval",
-        "runs/h1-wire": "experiments/h1_condition_eval/wire",
-        "ratings/allocation": "experiments/human_rating/mapping",
-        "runs/h1": "experiments/h1_condition_eval/runs",
-        "runs/h2": "experiments/h2_personalisation_eval/runs",
-        "ratings/delivered": "experiments/human_rating/delivered"
+        "inputs": "research/h1_condition_eval",
+        "inputs/frozen": "research/h1_condition_eval/frozen",
+        "inputs/p1": "research/p1_prompt_eval",
+        "runs/h1-wire": "research/h1_condition_eval/wire",
+        "ratings/allocation": "research/human_rating/mapping",
+        "runs/h1": "research/h1_condition_eval/runs",
+        "runs/h2": "research/h2_personalisation_eval/runs",
+        "ratings/delivered": "research/human_rating/delivered"
       }
     }
   ]

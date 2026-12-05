@@ -17,8 +17,8 @@ from app.domains.content_engine.infrastructure.harness.dsh import DshWriter
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model
-from experiments.lesson_note_engine.trace_summary import summary
-from experiments.lesson_note_engine.wire import recording
+from research.lesson_note_engine.trace_summary import summary
+from research.lesson_note_engine.wire import recording
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.harness_script import engine_script
 from tests.openai_stub import stub_model

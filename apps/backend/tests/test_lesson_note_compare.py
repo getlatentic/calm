@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from experiments.lesson_note_engine import judging
-from experiments.lesson_note_engine.compare_harnesses import (
+from research.lesson_note_engine import judging
+from research.lesson_note_engine.compare_harnesses import (
     finishing,
     head_to_head,
     pair,
     sign_test,
 )
-from experiments.lesson_note_engine.judging import comparable, write_packets
+from research.lesson_note_engine.judging import comparable, write_packets
 
 #: The engine's note in slot A, the control's in B, the teacher's in C.
 LABELS = {"A": "engine", "B": "current", "C": "teacher"}

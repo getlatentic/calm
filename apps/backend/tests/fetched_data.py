@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-EXPERIMENTS = Path(__file__).resolve().parents[1] / "experiments"
+RESEARCH = Path(__file__).resolve().parents[1] / "research"
 FETCHED = (
-    EXPERIMENTS / "h1_condition_eval/lessons/t2-w09.xml",
-    EXPERIMENTS / "h1_condition_eval/eval_set.json",
-    EXPERIMENTS / "h1_condition_eval/selection_set.json",
-    EXPERIMENTS / "p1_prompt_eval/eval_set.json",
-    EXPERIMENTS / "human_rating/mapping/h1.xlsx",
-    EXPERIMENTS / "human_rating/mapping/h2.xlsx",
-    EXPERIMENTS / "h1_condition_eval/runs/c0c3-prism-objective/run.json",
-    EXPERIMENTS / "h2_personalisation_eval/runs/h2-deepseek-clean/run.json",
+    RESEARCH / "h1_condition_eval/lessons/t2-w09.xml",
+    RESEARCH / "h1_condition_eval/eval_set.json",
+    RESEARCH / "h1_condition_eval/selection_set.json",
+    RESEARCH / "p1_prompt_eval/eval_set.json",
+    RESEARCH / "human_rating/mapping/h1.xlsx",
+    RESEARCH / "human_rating/mapping/h2.xlsx",
+    RESEARCH / "h1_condition_eval/runs/c0c3-prism-objective/run.json",
+    RESEARCH / "h2_personalisation_eval/runs/h2-deepseek-clean/run.json",
 )
 FETCH = "PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments"
 REASON = (

@@ -38,7 +38,7 @@ from tests.thesis_data import requires_thesis_folder
 
 skip_module_without_fetched_inputs()
 
-PILOT = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons/t3-w05.xml"
+PILOT = Path(__file__).parent.parent / "research/h1_condition_eval/lessons/t3-w05.xml"
 
 
 @pytest.fixture(scope="module")

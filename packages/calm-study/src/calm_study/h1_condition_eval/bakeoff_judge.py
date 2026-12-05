@@ -1,7 +1,7 @@
 r"""Report the harness bake-off on the rubric the study is judged on.
 
     uv run python -m calm_study.h1_condition_eval.bakeoff_judge \
-        experiments/h1_condition_eval/HARNESS-BAKEOFF-<date>.json \
+        research/h1_condition_eval/HARNESS-BAKEOFF-<date>.json \
         --judge-model bedrock/converse/global.anthropic.claude-sonnet-4-6
 
 The packs are the ones the bake-off kept, so this rates the artefact that was screened

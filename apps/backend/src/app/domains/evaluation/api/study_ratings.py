@@ -4,6 +4,13 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+from calm_study.design.instrument import (
+    COMPARISON,
+    H1_CRITERIA,
+    H2_CRITERIA,
+    SCALE,
+    Criterion,
+)
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,13 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.deps import get_db
 from app.domains.evaluation.api.deps import study_ratings_reader
 from app.domains.evaluation.application.study_ratings import StudyRatingsReader
-from app.domains.evaluation.domain.study_instrument import (
-    COMPARISON,
-    H1_CRITERIA,
-    H2_CRITERIA,
-    SCALE,
-    Criterion,
-)
 from app.shared.auth import Actor
 from app.shared.authz import requires
 

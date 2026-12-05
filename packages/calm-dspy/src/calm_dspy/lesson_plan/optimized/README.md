@@ -10,13 +10,13 @@ few-shot demos) saved via `dspy.Module.save(...)` as JSON state, and loaded into
 
 - `whole_lesson_gepa.json` — RAW GEPA-optimized program (the bake-off winner
   monolithic/cot signature). Promoted from the experiment run
-  `experiments/strategy_bakeoff/` (GEPA, `auto=light`, `reasoning=cot`). Kept
+  `research/strategy_bakeoff/` (GEPA, `auto=light`, `reasoning=cot`). Kept
   for provenance; **not** the default (see below).
 - `whole_lesson_gepa.report.json` — provenance / before-after metrics for the
   run that produced the artifact above.
 - `whole_lesson_gepa_nolinkage.json` — **the bundled default** when
   `use_optimized_program=True`. Derived from the raw artifact by
-  `scripts/research/build_nolinkage_optimized_program.py`: it neutralises a grounded
+  `research/runners/build_nolinkage_optimized_program.py`: it neutralises a grounded
   worksheet demonstration GEPA had frozen into its instructions (which
   hallucinated "distribute a worksheet" on cold-start — confirmed by ablation)
   and appends an explicit no-linkage grounding rule. Re-run that script after

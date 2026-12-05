@@ -1,8 +1,8 @@
-"""Where the study's inputs and runs are: ``experiments/`` under the folder a run starts in.
+"""Where the study's inputs and runs are: ``research/`` under the folder a run starts in.
 
 The fetched inputs (``scripts/seeds/fetch_datasets.py --experiments``) and every run's folder live
 there, one folder per harness, so the package never writes into itself. In this repository
-that is ``apps/backend/experiments``, where the commands are run from.
+that is ``apps/backend/research``, where the commands are run from.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 def study_dir() -> Path:
-    return Path.cwd() / "experiments"
+    return Path.cwd() / "research"
 
 
 def harness_dir(harness: str) -> Path:

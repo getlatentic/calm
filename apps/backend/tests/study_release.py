@@ -13,12 +13,12 @@ from docx import Document
 from openpyxl import Workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.experiments.study_import.dataset import LESSON_PLANS, RATINGS
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Course
-from experiments.study_import.dataset import LESSON_PLANS, RATINGS
 
-PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/run.json")
-PART_2 = Path("experiments/h2_personalisation_eval/runs/h2-deepseek-clean/run.json")
+PART_1 = Path("research/h1_condition_eval/runs/c0c3-prism-objective/run.json")
+PART_2 = Path("research/h2_personalisation_eval/runs/h2-deepseek-clean/run.json")
 #: Rows in the published datasets' shape; the repository holds no rating documents.
 PART_1_RATINGS = (
     "rater,delivery_order,external_packet_id,internal_packet_id,lesson,condition,draw,"

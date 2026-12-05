@@ -7,12 +7,14 @@ The CALM study as a package: its design, the worksheets its raters read, and the
 - `calm_study.worksheets`: the H1 and H2 worksheets, the audit and delivery packs, as HTML and PDF
 - `calm_study.h1_condition_eval`: Part 1, C0 to C3 over the frozen lesson set, and the judge
 - `calm_study.h2_personalisation_eval`: Part 2, P0 and P1 for each transcribed learner
+- `calm_study.human_rating`: the evaluation set each rater gets, and the results register built from what they returned
+- `calm_study.dataset_export`: the four datasets, built for publication from the thesis folder
 
 ```bash
 uv add calm-study               # the harness-comparison arms need calm-study[frameworks]
 ```
 
-The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `experiments/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/experiments`, which `scripts/seeds/fetch_datasets.py --experiments` fills.
+The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `research/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/research`, which `scripts/seeds/fetch_datasets.py --experiments` fills.
 
 ```bash
 cd apps/backend
@@ -20,9 +22,9 @@ uv run python -m calm_study.h1_condition_eval.runner --label replication
 uv run python -m calm_study.h2_personalisation_eval.runner --label replication
 ```
 
-Each run writes its own folder under `experiments/<harness>/runs/`; see `apps/backend/experiments/README.md`. The models each role runs are in `calm_dspy.models.records`.
+Each run writes its own folder under `research/<harness>/runs/`; see `apps/backend/research/README.md`. The models each role runs are in `calm_dspy.models.records`.
 
-`make quality` in this folder runs the package's lint, strict types, import contract and tests. The tests read no fetched data; the ones that do are in the app's suite, which runs where the data is.
+`make quality` in this folder runs the package's lint, strict types, import contract and tests. The tests that read fetched data or the thesis folder skip without them; run them from `apps/backend`, where the data is.
 
 `tests/test_replication.py` runs both harnesses as the commands above, from `tests/replication/`: an invented lesson, its cleaned notes and two invented learners' marked classwork. H1 runs C0 to C3; H2 personalises the C3 notes H1 wrote (`--base-run`). The model is a recording of deepseek-v4-flash, so every prompt and parser runs with no provider; a changed prompt has no recorded answer and the test fails. The test's docstring says how to record again.
 

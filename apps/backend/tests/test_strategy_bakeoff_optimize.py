@@ -17,7 +17,7 @@ from calm.lesson_plan.generation_inputs import (
     build_scope_context,
 )
 
-from experiments.strategy_bakeoff.optimize import (
+from research.strategy_bakeoff.optimize import (
     _gepa_metric,
     _signature_inputs,
     _train_test_split,

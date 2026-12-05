@@ -9,8 +9,8 @@ from __future__ import annotations
 import dspy
 import pytest
 
-from experiments.strategy_bakeoff.monolithic_signature import DraftWholeLessonPlanSignature
-from experiments.strategy_bakeoff.reasoning import (
+from research.strategy_bakeoff.monolithic_signature import DraftWholeLessonPlanSignature
+from research.strategy_bakeoff.reasoning import (
     build_reasoning_module,
     normalize_reasoning,
 )

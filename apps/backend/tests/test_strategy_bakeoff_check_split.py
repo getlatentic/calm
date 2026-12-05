@@ -7,7 +7,7 @@ invariants are tested deterministically.
 
 from __future__ import annotations
 
-from experiments.strategy_bakeoff.check_split import (
+from research.strategy_bakeoff.check_split import (
     ALL_CHECK_CODES,
     GENERATION_ERROR_CODE,
     HELD_OUT_CHECK_CODES,
