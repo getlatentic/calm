@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { objectiveStates } from "./learnerState";
+import { learnerStateTableRows, type ObjectiveStateRow, objectiveStates } from "./learnerState";
 
 describe("objectiveStates", () => {
   it("reads the learner state the app builds", () => {
@@ -63,5 +63,30 @@ describe("objectiveStates", () => {
   it("reads nothing from a missing snapshot", () => {
     expect(objectiveStates(null)).toEqual([]);
     expect(objectiveStates({})).toEqual([]);
+  });
+});
+
+describe("learnerStateTableRows", () => {
+  const state = (over: Partial<ObjectiveStateRow>): ObjectiveStateRow => ({
+    objectiveId: "o1",
+    band: null,
+    mastery: null,
+    misconception: null,
+    ...over,
+  });
+
+  it("names an objective by its text, else its id", () => {
+    const rows = learnerStateTableRows([state({}), state({ objectiveId: "o2" })], [{ id: "o1", text: "Add" }]);
+    expect(rows.map((row) => row.objective)).toEqual(["Add", "o2"]);
+  });
+
+  it("shows a dash where band or evidence was not kept", () => {
+    const [row] = learnerStateTableRows([state({})], []);
+    expect(row).toMatchObject({ band: "—", evidence: "—", misconception: null });
+  });
+
+  it("keeps what was recorded", () => {
+    const [row] = learnerStateTableRows([state({ band: "weak", mastery: "1 of 3 correct", misconception: "m" })], []);
+    expect(row).toMatchObject({ band: "weak", evidence: "1 of 3 correct", misconception: "m" });
   });
 });

@@ -1,8 +1,8 @@
 {
   "name": "@calm/attention",
+  "private": true,
   "version": "0.1.0",
   "description": "CALM's adaptive attention agent: detects likely off-task windows from camera-derived statistics, learns from the learner's own thought-probe answers, helps them regulate, and suggests personalisation. Framework-free.",
-  "private": true,
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -15,16 +15,16 @@
   ],
   "scripts": {
     "lint": "eslint --max-warnings 0",
-    "type-check": "eslint --max-warnings 0 && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "type-check": "eslint --max-warnings 0 && tsc --noEmit"
   },
   "devDependencies": {
-    "@eslint/js": "^9",
+    "@eslint/js": "^10",
     "@types/node": "^20",
-    "eslint": "^9",
-    "globals": "^16",
+    "eslint": "^10",
+    "globals": "^17",
     "typescript": "^5",
-    "typescript-eslint": "^8",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.8"
   }
 }

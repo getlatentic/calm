@@ -1,25 +1,81 @@
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
+
+import type { ClassLearner } from "@/features/learners/types";
 
 import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { waitingOn } from "@/features/lesson-home/lib/lessonHome";
-import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { scoreText } from "@/features/learners/lib/learnerResults";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
-import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightPanel";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
+import { type NeedsItem, RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
+import {
+  AgentHint,
+  Chevron,
+  EvidenceHeader,
+  EvidenceLayout,
+  LinkRow,
+  Muted,
+  RowDetail,
+  RowList,
+  RowStatus,
+  RowText,
+  RowTitle,
+} from "../components/EvidenceParts";
+import { FilterButtons } from "../components/FilterButtons";
 import { StudyResultsSection } from "../components/StudyResultsSection";
 import { useLessonEvidence } from "../hooks/useLessonEvidence";
-import { FILTERS, evidenceCounts, filterEvidence, type EvidenceFilter } from "../lib/evidence";
+import {
+  answeredLearners,
+  evidenceCounts,
+  type EvidenceFilter,
+  evidenceRowFacts,
+  filterEvidence,
+} from "../lib/evidence";
+import { type EvidenceRowsView, resolveEvidenceRows } from "../lib/evidenceViews";
 
-function Chevron() {
+const AGENT_HINT = "Each material has its own chat with the agent. Open a material to talk to it.";
+
+function EvidenceRow({ learner, lessonPeriodId }: { learner: ClassLearner; lessonPeriodId: string }) {
+  const facts = evidenceRowFacts(learner, lessonPeriodId);
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="text-(--ink-2)">
-      <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
+    <LinkRow href={facts.href}>
+      <RowText>
+        <RowTitle>{learner.full_name}</RowTitle>
+        {facts.scored && <RowDetail>Scored {facts.scored}</RowDetail>}
+      </RowText>
+      <RowStatus>{facts.status}</RowStatus>
+      <Chevron />
+    </LinkRow>
   );
+}
+
+function EvidenceRows({
+  view,
+  lessonPeriodId,
+}: {
+  lessonPeriodId: string;
+  view: EvidenceRowsView<ClassLearner>;
+}): null | ReactElement {
+  switch (view.kind) {
+    case "nobody":
+      return <Muted>Nobody to show for this filter.</Muted>;
+    case "rows":
+      return (
+        <RowList>
+          {view.learners.map((learner) => (
+            <EvidenceRow key={learner.student_id} learner={learner} lessonPeriodId={lessonPeriodId} />
+          ))}
+        </RowList>
+      );
+    case "waiting":
+      return null;
+    default:
+      return assertNever(view);
+  }
 }
 
 /** How the class answered one lesson's class test: each learner's score and band. */
@@ -27,93 +83,43 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
   const [filter, setFilter] = useState<EvidenceFilter>("all");
   const evidence = useLessonEvidence(lessonPeriodId);
   const home = useLessonHome(lessonPeriodId);
-  const counts = evidenceCounts(evidence.learners);
   const shown = filterEvidence(evidence.learners, filter);
+  const lessonTitle = home.lesson?.title ?? "";
+  const planApproved = Boolean(home.planVersionId);
+  const classLearners = answeredLearners(evidence.learners);
 
   const needs: NeedsItem[] = waitingOn(home.rows.learners).map((row) => ({
     id: row.key,
     title: row.title,
     detail: row.detail,
     actions: row.action ? (
-      <Link href={row.action.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+      <Link className={buttonVariants({ variant: "secondary", size: "sm" })} href={row.action.href}>
         {row.action.label}
       </Link>
     ) : undefined,
   }));
-  const panel = (
-    <RightPanel
-      needs={needs}
-      agent={<p className="text-xs text-(--faint)">Each material has its own chat with the agent. Open a material to talk to it.</p>}
-    />
-  );
 
   return (
-    <WorkspacePage panel={panel}>
-      <div className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-(--ink)">Class test evidence</h1>
-          <p className="text-xs text-(--ink-2)">{home.lesson?.title ?? ""}</p>
-        </header>
+    <WorkspacePage panel={<RightPanel agent={<AgentHint>{AGENT_HINT}</AgentHint>} needs={needs} />}>
+      <EvidenceLayout>
+        <EvidenceHeader subtitle={lessonTitle} title="Class test evidence" />
 
         <StudyResultsSection
-          lessonPeriodId={lessonPeriodId}
-          planApproved={Boolean(home.planVersionId)}
+          classLearners={classLearners}
           lesson={home.lesson}
-          classLearners={evidence.learners.map((learner) => ({
-            student_id: learner.student_id,
-            full_name: learner.full_name,
-            answered: learner.last_test !== null,
-          }))}
+          lessonPeriodId={lessonPeriodId}
+          planApproved={planApproved}
         />
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-          {FILTERS.map(({ key, label }) => (
-            <Button
-              key={key}
-              variant="outline"
-              size="sm"
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-              className={cn(
-                "h-auto gap-1 rounded-none px-3 py-1.5 font-normal",
-                filter === key ? "border-(--ink) text-(--ink)" : "border-(--line-2) bg-transparent text-(--ink-2)",
-              )}
-            >
-              {label} <span className="text-(--faint)">{counts[key]}</span>
-            </Button>
-          ))}
-        </div>
+        <FilterButtons counts={evidenceCounts(evidence.learners)} selected={filter} onSelect={setFilter} />
 
-        {evidence.isError ? <p className="text-sm text-(--danger)">Couldn&apos;t load the evidence.</p> : null}
-        {evidence.isLoading ? <p className="text-sm text-(--ink-2)">Loading…</p> : null}
-        {shown.length > 0 ? (
-          <ul className="border border-(--line) bg-(--surface)">
-            {shown.map((learner) => (
-              <li key={learner.student_id}>
-                <Link
-                  href={`/research/teacher/lessons/${lessonPeriodId}/evidence/${learner.student_id}`}
-                  className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0 hover:bg-(--sunken)"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-sm font-semibold text-(--ink)">{learner.full_name}</span>
-                    {learner.last_test ? (
-                      <span className="text-xs text-(--ink-2)">
-                        Scored {scoreText(learner.last_test.correct, learner.last_test.out_of)}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-sm text-(--ink-2)">
-                    {learner.last_test ? BAND_LABEL[learner.last_test.band] : "Not answered"}
-                  </span>
-                  <Chevron />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : evidence.isLoading ? null : (
-          <p className="text-sm text-(--ink-2)">Nobody to show for this filter.</p>
-        )}
-      </div>
+        {evidence.isError && <ErrorMessage>Couldn&apos;t load the evidence.</ErrorMessage>}
+        {evidence.isLoading && <ContentSkeleton label="Loading" />}
+        <EvidenceRows
+          lessonPeriodId={lessonPeriodId}
+          view={resolveEvidenceRows({ shown, isLoading: evidence.isLoading })}
+        />
+      </EvidenceLayout>
     </WorkspacePage>
   );
 }

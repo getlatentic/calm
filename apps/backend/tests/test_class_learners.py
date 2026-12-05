@@ -195,6 +195,60 @@ async def test_each_learner_shows_their_latest_test_for_this_subject(client) -> 
 
 
 @pytest.mark.asyncio
+async def test_the_class_comes_a_page_at_a_time_searched_and_in_the_order_asked(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    url = f"/teaching/workspaces/{WORKSPACE}/learners/page"
+
+    first = (await http.get(f"{url}?page_size=2")).json()
+    by_name = (await http.get(f"{url}?order=name")).json()
+    searched = (await http.get(f"{url}?search=%20KEL%20")).json()
+
+    def names(page: dict) -> list[str]:  # type: ignore[type-arg]
+        return [row["full_name"] for row in page["items"]]
+
+    assert names(first) == ["Ibrahim S.", "Adaeze O."], "on track before ready for extension"
+    assert (first["total"], first["class_size"], first["notes_to_review"]) == (3, 3, 0)
+    assert (searched["total"], searched["class_size"]) == (1, 3)
+    assert names(by_name) == ["Adaeze O.", "Ibrahim S.", "Kelechi N."]
+    assert names(searched) == ["Kelechi N."]
+
+
+@pytest.mark.asyncio
+async def test_each_row_says_which_way_a_learner_is_going_and_what_they_most_need(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+
+    rows = _by_id((await http.get(f"/teaching/workspaces/{WORKSPACE}/learners")).json())
+
+    # Adaeze: Fractions, then Decimals; oldest first, so the row reads left to right.
+    assert rows["S-ADA"]["recent"] == [
+        {"band": "remediate", "correct": 2, "out_of": 5},
+        {"band": "extend", "correct": 5, "out_of": 5},
+    ]
+    assert rows["S-ADA"]["weakest_objective"] is None, "every objective a strength"
+    assert rows["S-IBR"]["weakest_objective"] == "Compare fractions"
+    assert (rows["S-NEW"]["recent"], rows["S-NEW"]["weakest_objective"]) == ([], None)
+
+
+@pytest.mark.asyncio
+async def test_the_class_is_counted_by_standing_and_kept_to_one(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    url = f"/teaching/workspaces/{WORKSPACE}/learners/page"
+
+    everyone = (await http.get(url)).json()
+    on_track = (await http.get(f"{url}?standing=reinforce")).json()
+    untested = (await http.get(f"{url}?standing=untested")).json()
+    with_notes = (await http.get(f"{url}?to_review=true")).json()
+    wrong = await http.get(f"{url}?standing=great")
+
+    assert everyone["band_counts"] == {"remediate": 0, "reinforce": 1, "extend": 1, "untested": 1}
+    assert [row["full_name"] for row in on_track["items"]] == ["Ibrahim S."]
+    assert [row["full_name"] for row in untested["items"]] == ["Kelechi N."]
+    assert (on_track["class_size"], on_track["band_counts"]) == (3, everyone["band_counts"])
+    assert with_notes["total"] == 0
+    assert wrong.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_a_teacher_cannot_read_another_teachers_class(client) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
     caller["actor"] = Actor(role="teacher", auth_id="code|o", teacher_id=OTHER_TEACHER)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 from calm.lesson_note.domain.note import LessonNote
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
@@ -10,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.concluded_record import is_concluded
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    PlanVersion,
+)
+from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
+    latest_approved_version_id,
+)
 
 
 class SqlAlchemyLessons:
@@ -39,3 +46,6 @@ class SqlAlchemyLessons:
 
     async def concluded(self, plan_version_id: str) -> bool:
         return await is_concluded(self._db, plan_version_id)
+
+    async def approved_plan_version(self, session_id: str) -> str | None:
+        return await latest_approved_version_id(self._db, uuid.UUID(session_id))

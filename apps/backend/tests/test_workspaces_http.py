@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -16,10 +17,13 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.db.deps import get_db
-from app.domains.school.application.workspace_ports import InviteEmail
+from app.domains.school.application import workspaces
+from app.domains.school.application.workspace_ports import InviteEmail, InviteRecord
 from app.domains.school.domain.membership import WorkspaceRole
 from app.domains.school.infrastructure import invite_mailer
+from app.domains.school.infrastructure.workspace_store import SqlAlchemyWorkspaceStore
 from app.domains.school.models import (
     Class,
     Course,
@@ -308,3 +312,70 @@ async def test_an_invitation_needs_the_app_and_one_open_invitation_per_email(
     assert no_origin.status_code == 400
     assert again.status_code == 409
     assert not_an_email.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_workspace_sends_only_so_many_invitations_a_day(
+    client: tuple[AsyncClient, list[Actor]],
+    world: dict[str, object],
+    sent: _Sent,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, _ = client
+    few = CONFIG.model_copy(
+        update={"invites": CONFIG.invites.model_copy(update={"most_per_day": 2})}
+    )
+    monkeypatch.setattr(workspaces, "CONFIG", few)
+
+    await _invite(http, world["school"], "one@example.org")
+    await _invite(http, world["school"], "two@example.org")
+    third = await http.post(
+        f"/workspaces/{world['school']}/invites",
+        json={"email": "three@example.org"},
+        headers=APP_ORIGIN,
+    )
+
+    assert third.status_code == 429
+    assert len(sent.emails) == 2
+
+
+@pytest.mark.asyncio
+async def test_an_invitation_taken_by_another_request_is_not_accepted_twice(
+    client: tuple[AsyncClient, list[Actor]],
+    world: dict[str, object],
+    sent: _Sent,
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, caller = client
+    invited = await _invite(http, world["school"], world["invitee"].email)  # type: ignore[attr-defined]
+    caller[0] = _actor(world["invitee"])  # type: ignore[arg-type]
+    first = await http.post(f"/invites/{_token(invited['link'])}/accept")
+    later_read = SqlAlchemyWorkspaceStore.invite_by_token
+
+    async def still_looks_open(
+        self: SqlAlchemyWorkspaceStore, token_hash: str
+    ) -> InviteRecord | None:
+        found = await later_read(self, token_hash)
+        return found and replace(found, accepted_at=None)
+
+    monkeypatch.setattr(SqlAlchemyWorkspaceStore, "invite_by_token", still_looks_open)
+    second = await http.post(f"/invites/{_token(invited['link'])}/accept")
+
+    assert first.status_code == 200
+    assert (second.status_code, second.json()["detail"]) == (
+        410,
+        "this invitation is no longer open",
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_person_who_must_change_their_password_uses_no_workspace(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, caller = client
+    caller[0] = replace(caller[0], password_change_required=True)
+
+    response = await http.get("/workspaces")
+
+    assert (response.status_code, response.json()["detail"]) == (403, "Change your password first.")

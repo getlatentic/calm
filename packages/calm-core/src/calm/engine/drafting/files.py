@@ -18,6 +18,7 @@ from calm.plugins.content_types import ContentTypeDefinition, Level, built_in_ty
 from calm.plugins.plugin import Plugin
 from calm.specification.specification import ContentSpecification
 from calm.specification.types import ArtefactScope
+from calm.versions import VersionHistory
 
 _SCOPE = {Level.CLASS: ArtefactScope.CLASS_LEVEL, Level.LEARNER: ArtefactScope.LEARNER_LEVEL}
 
@@ -114,6 +115,9 @@ class PlanLessons:
     async def concluded(self, plan_version_id: str) -> bool:
         return False
 
+    async def approved_plan_version(self, session_id: str) -> str | None:
+        return None
+
 
 class NoLessonPeriods:
     """A run from files has a plan already; a plan is drafted with ``calm plan``."""
@@ -122,6 +126,12 @@ class NoLessonPeriods:
         return None
 
     async def current(self, plan_id: str) -> PlanRecord | None:
+        return None
+
+    async def at_version(self, plan_id: str, number: int) -> PlanRecord | None:
+        return None
+
+    async def history(self, plan_id: str) -> VersionHistory | None:
         return None
 
     async def issues(self, session_id: str, content: JsonObject, *, strict: bool) -> JsonObject:
@@ -135,10 +145,18 @@ class NoLessonPeriods:
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         raise DraftError("a lesson plan is drafted with calm plan, not from a plan")
 
     async def revise(
-        self, plan_id: str, session_id: str, content: JsonObject, *, generator: JsonObject
+        self,
+        plan_id: str,
+        session_id: str,
+        content: JsonObject,
+        *,
+        generator: JsonObject,
+        based_on: int | None = None,
+        made_in: str | None = None,
     ) -> str:
         raise DraftError("a lesson plan is drafted with calm plan, not from a plan")

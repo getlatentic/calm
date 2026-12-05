@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { WorkspacePluginList } from "./WorkspacePluginList";
 
@@ -25,7 +26,6 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
 
 it("lets the owner add a plugin to the workspace, then remove it", async () => {
   api.getWorkspacePlugins.mockResolvedValue({ plugins: [{ ...FLASHCARDS, added: false }], can_change: true });
@@ -56,5 +56,21 @@ it("says why the plugin was not changed", async () => {
 
   fireEvent.click(await screen.findByRole("button", { name: "Add Flashcards" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("only_the_owner_changes_plugins");
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toBe("only_the_owner_changes_plugins");
+});
+
+it("says the plugins did not load instead of showing nothing", async () => {
+  api.getWorkspacePlugins.mockRejectedValue(new Error("offline"));
+  const noRetry = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {children}
+    </QueryClientProvider>
+  );
+  render(<WorkspacePluginList workspaceId="ws-1" />, { wrapper: noRetry });
+
+  const alertBox = await screen.findByRole("alert");
+
+  expect(alertBox.textContent).toContain("did not load");
 });

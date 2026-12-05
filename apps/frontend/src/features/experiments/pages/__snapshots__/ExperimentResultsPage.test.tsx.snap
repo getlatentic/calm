@@ -1,0 +1,259 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws a concluded lesson rated in the study 1`] = `
+<div>
+  <div
+    class="py-6 space-y-8"
+  >
+    <div
+      data-stub="study"
+    />
+  </div>
+</div>
+`;
+
+exports[`draws a lesson that has not run 1`] = `
+<div>
+  <p
+    class="bg-muted/40 border border-border border-dashed mt-4 px-4 py-8 rounded-2xl text-center text-muted-foreground text-sm"
+  >
+    Nothing to show yet. Start a run on the 
+    <span
+      class="font-semibold"
+    >
+      Run
+    </span>
+     tab — generation summary, expert ratings, and statistics appear here once it has run.
+  </p>
+</div>
+`;
+
+exports[`draws a run with expert ratings, charts and a synthetic proxy 1`] = `
+<div>
+  <div
+    class="py-6 space-y-8"
+  >
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Generation summary
+        </h2>
+      </header>
+      <div
+        data-stub="summary"
+      />
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Expert evaluation · reported
+        </h2>
+      </header>
+      <div
+        class="space-y-6"
+      >
+        <div
+          data-stub="progress"
+        />
+        <div
+          data-stub="statistics"
+        />
+      </div>
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Charts
+        </h2>
+      </header>
+      <div
+        data-stub="charts"
+      />
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Synthetic rehearsal · proxy
+        </h2>
+      </header>
+      <div
+        data-stub="proxy"
+      />
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Add expert ratings (offline import)
+        </h2>
+      </header>
+      <div
+        data-stub="import"
+      />
+    </section>
+  </div>
+</div>
+`;
+
+exports[`draws a run with no expert ratings, running and concluded > concluded 1`] = `
+<div>
+  <div
+    class="py-6 space-y-8"
+  >
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Generation summary
+        </h2>
+      </header>
+      <div
+        data-stub="summary"
+      />
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Expert evaluation · reported
+        </h2>
+      </header>
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) text-center"
+          data-slot="card-content"
+        >
+          <p
+            class="font-medium text-foreground text-sm"
+          >
+            Not yet evaluated
+          </p>
+          <p
+            class="mt-1 text-muted-foreground text-sm"
+          >
+            No expert ratings were recorded before this experiment ended.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+`;
+
+exports[`draws a run with no expert ratings, running and concluded > running 1`] = `
+<div>
+  <div
+    class="py-6 space-y-8"
+  >
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Generation summary
+        </h2>
+      </header>
+      <div
+        data-stub="summary"
+      />
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Expert evaluation · reported
+        </h2>
+      </header>
+      <div
+        class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+        data-size="default"
+        data-slot="card"
+      >
+        <div
+          class="px-(--card-spacing) text-center"
+          data-slot="card-content"
+        >
+          <p
+            class="font-medium text-foreground text-sm"
+          >
+            Not yet evaluated
+          </p>
+          <p
+            class="mt-1 text-muted-foreground text-sm"
+          >
+            No expert raters have scored this experiment. Invite raters, or import offline ratings below. These are the only numbers reported in the study.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section
+      class="space-y-3"
+    >
+      <header
+        class="flex flex-wrap gap-x-4 gap-y-1 items-baseline justify-between"
+      >
+        <h2
+          class="font-semibold text-base text-foreground"
+        >
+          Add expert ratings (offline import)
+        </h2>
+      </header>
+      <div
+        data-stub="import"
+      />
+    </section>
+  </div>
+</div>
+`;

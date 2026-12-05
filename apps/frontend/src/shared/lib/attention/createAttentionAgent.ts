@@ -1,13 +1,13 @@
-import { AdaptiveDecider, freshSeed, LearnerModel, seeded, Session, type LessonManifest } from "@calm/attention";
+import { AdaptiveDecider, freshSeed, LearnerModel, type LessonManifest, seeded, Session } from "@calm/attention";
 
 import { loadProfile, LocalEventStore, saveProfile } from "./attentionStorage";
 
 /** A session of the agent and what it keeps, ready to be driven by the page. */
-export interface AttentionAgent {
-  session: Session;
-  learner: LearnerModel;
+export type AttentionAgent = {
   events: LocalEventStore;
-}
+  learner: LearnerModel;
+  session: Session;
+};
 
 /**
  * Builds the agent for one reading of a note. It learns from this learner's own profile, which is

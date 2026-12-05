@@ -1,4 +1,4 @@
-import { useAttentionAgent, type AttentionAgentProps } from "@/shared/hooks/attention/useAttentionAgent";
+import { type AttentionAgentProps, useAttentionAgent } from "@/shared/hooks/attention/useAttentionAgent";
 
 import { AttentionModals } from "./AttentionModals";
 import { AttentionOverlays } from "./AttentionOverlays";
@@ -14,19 +14,20 @@ import { SelfReportButton } from "./SelfReportButton";
 export function AttentionAgent(props: AttentionAgentProps) {
   const agent = useAttentionAgent(props);
   const { session, state } = agent;
+  const showSelfReport = state.phase === "active" && state.overlay === null;
+  const handlers = {
+    onSetup: () => session.begin(),
+    onPause: () => session.pauseSupport(),
+    onResume: () => session.resumeSupport(),
+    onFinish: () => session.finish(),
+    onReview: agent.openReview,
+  };
   return (
     <>
-      <AttentionPanel
-        state={state}
-        onSetup={() => session.begin()}
-        onPause={() => session.pauseSupport()}
-        onResume={() => session.resumeSupport()}
-        onFinish={() => session.finish()}
-        onReview={agent.openReview}
-      />
+      <AttentionPanel handlers={handlers} state={state} />
       <AttentionModals agent={agent} />
-      {state.phase === "active" && state.overlay === null ? <SelfReportButton floating onReport={() => session.selfCaught()} /> : null}
-      <AttentionOverlays session={session} overlay={state.overlay} placement="dock" />
+      {showSelfReport && <SelfReportButton floating onReport={() => session.selfCaught()} />}
+      <AttentionOverlays overlay={state.overlay} placement="dock" session={session} />
     </>
   );
 }

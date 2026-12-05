@@ -1,8 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 
 import { createDiagnosticThread, submitDiagnosticTurn } from "../api/diagnosticReview";
+
+export type DiagnosticReviewState = ReturnType<typeof useDiagnosticReview>;
 
 /**
  * Drives the teacher's diagnostic review: loads/creates the revision thread (whose
@@ -16,16 +18,19 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
 
   const threadQuery = useQuery({
     queryKey: threadKey,
-    queryFn: () => createDiagnosticThread(planVersionId as string),
-    enabled: Boolean(planVersionId),
+    queryFn: planVersionId ? () => createDiagnosticThread(planVersionId) : skipToken,
   });
 
   const threadId = threadQuery.data?.revision_thread_id;
   const refresh = () => queryClient.invalidateQueries({ queryKey: threadKey });
 
   const submitMutation = useMutation({
-    mutationFn: (payload: { instruction: string }) =>
-      submitDiagnosticTurn(threadId as string, payload),
+    mutationFn: (payload: { instruction: string }) => {
+      if (!threadId) {
+        throw new Error("The revision thread has not loaded yet.");
+      }
+      return submitDiagnosticTurn(threadId, payload);
+    },
     onSuccess: refresh,
   });
 
@@ -41,7 +46,11 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
     isSubmitting: submitMutation.isPending,
     submitFailed: submitMutation.isError,
     canSubmit: Boolean(threadId),
-    generate: () => void generation.createAsync({}).then(refresh).catch(() => undefined),
+    generate: () =>
+      generation
+        .createAsync({})
+        .then(refresh)
+        .catch(() => undefined),
     isGenerating: generation.isPending,
     generateFailed: generation.isError,
   };

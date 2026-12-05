@@ -1,0 +1,69 @@
+"""The OpenCode server's process: what it sees, how it is stopped, and what a failed start says."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from app.domains.content_engine.infrastructure.harness import opencode_server
+from app.domains.content_engine.infrastructure.harness.opencode_server import (
+    Agent,
+    Model,
+    OpenCodeUnavailableError,
+)
+
+pytestmark = pytest.mark.asyncio
+
+
+def _process(stdout: bytes = b"", *, returncode: int | None = None, gone: bool = False):
+    reader = asyncio.StreamReader()
+    reader.feed_data(stdout)
+    reader.feed_eof()
+    calls: list[str] = []
+
+    async def wait() -> int:
+        return 3
+
+    def terminate() -> None:
+        calls.append("terminate")
+        if gone:
+            raise ProcessLookupError
+
+    return SimpleNamespace(
+        stdout=reader, returncode=returncode, wait=wait, terminate=terminate, calls=calls
+    )
+
+
+async def test_the_server_sees_only_what_it_needs_of_the_apis_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "mysql://user:secret@db/app")
+    monkeypatch.setenv("SOME_OTHER_API_KEY", "sk-secret")
+    monkeypatch.setenv("PATH", "/usr/bin")
+    agent = Agent(prompt="p", steps=3, allowed=())
+
+    seen = opencode_server._environment(Path("/tmp/home"), {}, Model("m", "http://x", "k"), agent)
+
+    assert seen["PATH"] == "/usr/bin"
+    assert "DATABASE_URL" not in seen and "SOME_OTHER_API_KEY" not in seen
+    assert "sk-secret" not in "".join(seen.values())
+
+
+async def test_stopping_a_server_that_is_already_gone_raises_nothing() -> None:
+    exited = _process(returncode=0)
+    vanished = _process(gone=True)
+
+    await opencode_server._stopped(exited)  # type: ignore[arg-type]
+    await opencode_server._stopped(vanished)  # type: ignore[arg-type]
+
+    assert exited.calls == [] and vanished.calls == ["terminate"]
+
+
+async def test_a_server_that_exits_before_listening_says_what_it_wrote() -> None:
+    crashed = _process(b"loading config\nerror: port in use\n")
+
+    with pytest.raises(OpenCodeUnavailableError, match="exited with 3.*port in use"):
+        await opencode_server._address(crashed)  # type: ignore[arg-type]

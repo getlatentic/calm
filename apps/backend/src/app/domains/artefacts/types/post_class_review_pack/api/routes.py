@@ -53,8 +53,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
     build_student_pack_service,
 )
 from app.domains.learners.application.identity import student_id_of
-from app.shared.auth import ROLE_STUDENT, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.roles import ROLE_STUDENT, ROLE_TEACHER
 
 router = APIRouter(prefix="/artefacts/post-class-review-packs", tags=["post-class-review-packs"])
 

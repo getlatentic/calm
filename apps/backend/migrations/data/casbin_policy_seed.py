@@ -4,8 +4,8 @@ Two-part idempotent seed:
 
 1. **Capability policies (``p`` rows)** — what each role is allowed to do.
    Static; the same set every time. Researcher = global wildcard; teacher gets
-   the explicit verbs for experiments / plans / packs / governance / learners.
-   Admin / rater / student capabilities seed in their respective phases.
+   the explicit verbs for plans / packs / governance / learners; admin gets the teacher's
+   verbs and the few the admin pages need. Rater / student capabilities follow.
 2. **Role grants (``g`` rows)** — which existing users hold which Casbin role.
    Derived live from the ``users`` table: every user with role
    ``research_manager`` gets ``g, <user_id>, researcher``; ``teacher`` →
@@ -13,7 +13,7 @@ Two-part idempotent seed:
 
 Idempotent: each row is inserted only if an identical ``(ptype, v0..v5)`` row is
 not already present. Safe to re-run after onboarding new users (re-derives any
-missing grants) or after editing capabilities (adds new rows; never deletes).
+missing grants) or after editing capabilities (adds new rows, and deletes the retired ones).
 """
 
 from __future__ import annotations
@@ -67,37 +67,6 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # HITL revision chat. Researcher rides the wildcard above; students and raters
     # never reach the revision surfaces.
     (CASBIN_ROLE_TEACHER, "artefact_revision:*", "revise"),
-    # Admin: platform management — schools, workspaces, learners, user
-    # onboarding. Deliberately NO research write verbs (author plan / launch /
-    # rate …) so a pure-admin identity is audit-separated from a researcher.
-    # Read-only on experiment metadata is permitted so the user-management UI
-    # can offer "students in experiment X" as a filter — no data is mutated.
-    (CASBIN_ROLE_ADMIN, "school:*", "*"),
-    (CASBIN_ROLE_ADMIN, "self_study:*", "read"),
-    (CASBIN_ROLE_ADMIN, "workspace:*", "*"),
-    (CASBIN_ROLE_ADMIN, "learner:*", "*"),
-    (CASBIN_ROLE_ADMIN, "auth/user:*", "*"),
-    (CASBIN_ROLE_ADMIN, "experiment:*", "read"),
-    # Ops panel: worker/queue health, in-flight tasks, and execution recovery
-    # (re-dispatch a stranded queued run, cancel a runaway one). ``read`` drives
-    # the dashboard; ``manage`` gates the terminate / re-dispatch / cancel actions.
-    # Which generator new content of a type is made with. A researcher holds it through the
-    # wildcard; installing or changing a plugin stays the researcher's (content_type:*, revise).
-    (CASBIN_ROLE_ADMIN, "content_type:*", "set_default"),
-    (CASBIN_ROLE_ADMIN, "ops:*", "read"),
-    (CASBIN_ROLE_ADMIN, "ops:*", "manage"),
-    # Admin runs the "Assign raters" picker on each experiment — explicit
-    # create + read so the verbs aren't reliant on a wildcard pattern match.
-    (CASBIN_ROLE_ADMIN, "assignment:*", "read"),
-    (CASBIN_ROLE_ADMIN, "assignment:*", "create"),
-    # Onboarding a rater may also start their first session, so admin keeps the
-    # rater self-identification verb (it used to ride on ``auth/user:*, create``).
-    (CASBIN_ROLE_ADMIN, "rater_session:*", "create"),
-    # ``*`` above covers create + update; ``read`` is named explicitly so the
-    # list endpoint's gate (auth/user:*, read) is satisfied unambiguously by
-    # both wildcards and this rule. (Casbin's matcher tolerates the explicit
-    # entry — it just means "if any p row allows".)
-    (CASBIN_ROLE_ADMIN, "auth/user:*", "read"),
     # Rater: read their queue + the packets, submit + revise their own ratings.
     # No per-packet assignment table yet, so any rater can rate any packet; that
     # narrows naturally if/when an assignment model arrives.
@@ -126,6 +95,33 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_STUDENT, "lesson_plan:*", "read_own_class"),
 ]
 
+# Admin: teaches in their own workspace like any teacher, and runs the admin pages: users,
+# schools, every learner, and the worker's jobs. Nothing else: no experiments, ratings,
+# assignments, audits or studies.
+_ADMIN_OWN_VERBS: list[tuple[str, str]] = [
+    ("auth/user:*", "read"),
+    ("auth/user:*", "create"),
+    ("auth/user:*", "update"),
+    ("school:*", "read"),
+    ("school:*", "create"),
+    ("school:*", "update"),
+    ("learner:*", "create"),
+    ("learner:*", "update"),
+    ("workspace:*", "create"),
+    ("workspace:*", "update"),
+    ("ops:*", "read"),
+    ("ops:*", "manage"),
+]
+_CAPABILITY_POLICIES += [
+    (CASBIN_ROLE_ADMIN, obj, act)
+    for role, obj, act in _CAPABILITY_POLICIES
+    if role == CASBIN_ROLE_TEACHER
+]
+_CAPABILITY_POLICIES += [(CASBIN_ROLE_ADMIN, obj, act) for obj, act in _ADMIN_OWN_VERBS]
+
+# Policies an earlier seed wrote that no role holds any more; each deploy removes them.
+_RETIRED_POLICIES: list[tuple[str, str, str]] = [(CASBIN_ROLE_ADMIN, "*", "*")]
+
 # Map user.role storage values to Casbin role names.
 _USER_ROLE_TO_CASBIN: dict[str, str] = {
     "research_manager": CASBIN_ROLE_RESEARCHER,
@@ -139,6 +135,7 @@ _USER_ROLE_TO_CASBIN: dict[str, str] = {
 @dataclass(frozen=True)
 class _SeedReport:
     capabilities_added: int
+    capabilities_removed: int
     grants_added: int
     capabilities_total: int
     grants_total: int
@@ -177,6 +174,14 @@ def _insert_policy(
     return True
 
 
+def _delete_policy(conn: sa.Connection, *, sub: str, obj: str, act: str) -> int:
+    removed = conn.execute(
+        sa.text("DELETE FROM casbin_rule WHERE ptype = 'p' AND v0 = :v0 AND v1 = :v1 AND v2 = :v2"),
+        {"v0": sub, "v1": obj, "v2": act},
+    )
+    return int(removed.rowcount or 0)
+
+
 def _insert_grant(conn: sa.Connection, *, user_id: str, casbin_role: str) -> bool:
     if _row_exists(conn, ptype="g", v0=user_id, v1=casbin_role, v2=""):
         return False
@@ -193,6 +198,10 @@ def seed_casbin_policies(conn: sa.Connection) -> _SeedReport:
     for sub, obj, act in _CAPABILITY_POLICIES:
         if _insert_policy(conn, sub=sub, obj=obj, act=act):
             capabilities_added += 1
+
+    capabilities_removed = sum(
+        _delete_policy(conn, sub=sub, obj=obj, act=act) for sub, obj, act in _RETIRED_POLICIES
+    )
 
     grants_added = 0
     # Read ``id`` raw and normalise it in Python. A raw read returns MySQL's bare
@@ -216,6 +225,7 @@ def seed_casbin_policies(conn: sa.Connection) -> _SeedReport:
     )
     return _SeedReport(
         capabilities_added=capabilities_added,
+        capabilities_removed=capabilities_removed,
         grants_added=grants_added,
         capabilities_total=capabilities_total,
         grants_total=grants_total,

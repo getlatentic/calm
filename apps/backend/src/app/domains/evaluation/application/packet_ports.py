@@ -15,6 +15,7 @@ from app.domains.evaluation.infrastructure.models import (
     RaterAssignment,
 )
 from app.domains.experiments.application.experiment_context_service import ExperimentContext
+from app.domains.experiments.domain.records import ExperimentAdministrationRecord
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -24,7 +25,9 @@ from app.domains.experiments.infrastructure.models import (
 
 
 class PacketExperimentContext(Protocol):
-    async def get_experiment_context(self, *, experiment: Experiment) -> ExperimentContext: ...
+    async def get_experiment_context(
+        self, *, experiment: ExperimentAdministrationRecord
+    ) -> ExperimentContext: ...
 
 
 class PacketQueueData(Protocol):

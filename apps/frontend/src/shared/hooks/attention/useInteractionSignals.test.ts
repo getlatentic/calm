@@ -1,6 +1,7 @@
+import type { Session } from "@calm/attention";
+
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
-import type { Session } from "@calm/attention";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { IDLE_MS, useInteractionSignals } from "./useInteractionSignals";
@@ -10,7 +11,11 @@ afterEach(() => vi.useRealTimers());
 
 function track(active = true) {
   const noted: [string, string][] = [];
-  const session: Pick<Session, "noteInteraction"> = { noteInteraction: (type, detail) => void noted.push([type, detail]) };
+  const session: Pick<Session, "noteInteraction"> = {
+    noteInteraction: (type, detail) => {
+      noted.push([type, detail]);
+    },
+  };
   const hook = renderHook(({ on }) => useInteractionSignals(session, on), { initialProps: { on: active } });
   return { noted, hook };
 }

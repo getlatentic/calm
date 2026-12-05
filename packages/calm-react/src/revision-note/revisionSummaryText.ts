@@ -21,7 +21,7 @@ export function withoutInternalIds(summary: string): string {
     .replace(INTERNAL_ID, "")
     .replace(/\*\*[ \t]*\*\*|__[ \t]*__/g, "")
     .replace(/^([ \t]*[-*][ \t]+)[—–][ \t]+/gm, "$1")
-    .replace(/[ \t]+([,.;:!?])/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]([,.;:!?])/g, "$1")
     .trim();
 }

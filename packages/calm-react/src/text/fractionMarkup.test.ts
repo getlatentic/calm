@@ -3,14 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ClassTestText } from "./ClassTestText";
-
 import { withFractionsAsMath } from "./fractionMarkup";
 
 describe("withFractionsAsMath", () => {
   it("marks a slashed fraction", () => {
-    expect(withFractionsAsMath("Calculate 2/3 + 3/8.")).toBe(
-      "Calculate \\(\\frac{2}{3}\\) + \\(\\frac{3}{8}\\).",
-    );
+    expect(withFractionsAsMath("Calculate 2/3 + 3/8.")).toBe("Calculate \\(\\frac{2}{3}\\) + \\(\\frac{3}{8}\\).");
   });
 
   it("marks the fraction of a mixed number", () => {
@@ -36,9 +33,9 @@ describe("withFractionsAsMath", () => {
   });
 
   it("leaves what is not a fraction", () => {
-    for (const text of ["27/09/2026", "2.5/10", "km/h", "3/4x"]) {
+    ["27/09/2026", "2.5/10", "km/h", "3/4x"].forEach((text) => {
       expect(withFractionsAsMath(text)).toBe(text);
-    }
+    });
   });
 
   it("marks the fraction beside a missing numerator, and leaves the gap", () => {

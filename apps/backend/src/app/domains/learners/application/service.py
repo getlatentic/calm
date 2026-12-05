@@ -11,6 +11,7 @@ from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.learners.schemas import LearnerCreateRequest, LearnerUpdateRequest
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.paging import PageRequest
 
 
 # Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
@@ -72,9 +73,9 @@ class LearnerApplicationService:
         track: str | None,
         class_id: str | None,
         field_of_study: str | None,
-        page: int,
-        page_size: int,
-    ) -> tuple[list[tuple[LearnerProfile, str | None]], int]:
+        member_of: uuid.UUID | None,
+        request: PageRequest,
+    ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
         return await self.repository.list_learners(
             db,
             grade=grade,
@@ -84,8 +85,8 @@ class LearnerApplicationService:
             # the create/update paths which already use _optional_uuid. 422 on bad input.
             class_id=self._optional_uuid(class_id),
             field_of_study=field_of_study,
-            page=page,
-            page_size=page_size,
+            member_of=member_of,
+            request=request,
         )
 
     async def get_learner(
@@ -93,8 +94,9 @@ class LearnerApplicationService:
         *,
         db: AsyncSession,
         learner_id: str,
+        member_of: uuid.UUID | None = None,
     ) -> tuple[LearnerProfile, str | None]:
-        learner_row = await self.repository.get_learner_by_id_or_code(db, learner_id)
+        learner_row = await self.repository.get_learner_by_id_or_code(db, learner_id, member_of)
         if learner_row is None:
             raise LearnerApplicationError(404, "learner_not_found")
         return learner_row

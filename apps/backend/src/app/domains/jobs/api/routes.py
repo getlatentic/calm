@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.deps import get_db
 from app.domains.jobs.api.schemas import JobStatus
 from app.domains.jobs.application.following import followed, latest
-from app.shared.auth import ROLE_ANONYMOUS, Actor, get_actor
+from app.shared.auth import Actor, get_actor
+from app.shared.roles import ROLE_ANONYMOUS
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 

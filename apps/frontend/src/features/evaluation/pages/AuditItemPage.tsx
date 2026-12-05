@@ -1,13 +1,83 @@
-import { Link } from "@/shared/router";
-import { useRouter } from "@/shared/router";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
+import { Link, useRouter } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
-import { TextbookImage } from "@calm/react";
-
-import { AuditMarkdown } from "../components/AuditMarkdown";
+import { ExcerptCard, ObjectiveCard, ScoreCard, SourceCard } from "../components/AuditItemPanels";
+import { AuditLayout, BackBar, BackLink, GroupStack, SideBySide } from "../components/AuditParts";
 import { AuditRatingForm } from "../components/AuditRatingForm";
+import { Notice } from "../components/Notice";
 import { useAuditItem, useAuditQueue, useSaveAuditRating } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
+import { generatedExcerptText } from "../services/auditDisplay";
+import { SourceAuditItemDetail, SourceAuditRatingSaveRequest } from "../types";
+
+const QUEUE_HREF = "/research/rater/audit";
+
+type ItemView =
+  | { detail: SourceAuditItemDetail; kind: "ready" }
+  | { kind: "loading" }
+  | { kind: "restoring" }
+  | { kind: "signed-out" };
+
+function itemView(
+  isHydrated: boolean,
+  signedIn: boolean,
+  detail: SourceAuditItemDetail | undefined,
+  isLoading: boolean,
+): ItemView {
+  if (!isHydrated) {
+    return { kind: "restoring" };
+  }
+  if (!signedIn) {
+    return { kind: "signed-out" };
+  }
+  if (isLoading || !detail) {
+    return { kind: "loading" };
+  }
+  return { kind: "ready", detail };
+}
+
+function ItemBody({
+  view,
+  isSaving,
+  onSubmit,
+}: {
+  isSaving: boolean;
+  onSubmit: (payload: SourceAuditRatingSaveRequest) => Promise<void>;
+  view: ItemView;
+}) {
+  switch (view.kind) {
+    case "loading":
+      return <ContentSkeleton label="Loading audit item" />;
+    case "ready":
+      return (
+        <GroupStack>
+          <ObjectiveCard detail={view.detail} />
+          <SideBySide>
+            <ExcerptCard text={generatedExcerptText(view.detail)} />
+            <SourceCard detail={view.detail} />
+          </SideBySide>
+          <ScoreCard>
+            <AuditRatingForm detail={view.detail} isSaving={isSaving} onSubmit={onSubmit} />
+          </ScoreCard>
+        </GroupStack>
+      );
+    case "restoring":
+      return <Notice>Restoring rater workspace…</Notice>;
+    case "signed-out":
+      return (
+        <Notice>
+          Open the{" "}
+          <Link className="underline" href={QUEUE_HREF}>
+            audit queue
+          </Link>{" "}
+          to sign in first.
+        </Notice>
+      );
+    default:
+      return assertNever(view);
+  }
+}
 
 /** Source-grounding audit workspace for one audit item (excerpt vs cited source). */
 export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
@@ -16,103 +86,28 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
   const itemQuery = useAuditItem(auditItemId, session?.rater_id);
   const queueQuery = useAuditQueue(session?.rater_id);
   const saveMutation = useSaveAuditRating(auditItemId, session?.rater_id);
-  const detail = itemQuery.data;
+  const view = itemView(isHydrated, session !== null, itemQuery.data, itemQuery.isLoading);
 
-  // After scoring, advance to the next unrated audit item (or back to the queue
-  // when none remain) — matching the H1/H2 "save and open next" flow.
-  const nextItem = (queueQuery.data ?? []).find(
-    (item) => item.audit_item_id !== auditItemId && !item.rated,
-  );
+  const nextItem = (queueQuery.data ?? []).find((item) => item.audit_item_id !== auditItemId && !item.rated);
   const goToNext = () => {
-    router.push(
-      nextItem ? `/research/rater/audit/${nextItem.audit_item_id}` : "/research/rater/audit",
-    );
+    router.push(nextItem ? `${QUEUE_HREF}/${nextItem.audit_item_id}` : QUEUE_HREF);
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex items-center justify-between">
-        <Link
-          className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-          href="/research/rater/audit"
-        >
-          ← Audit queue
-        </Link>
-      </div>
+    <AuditLayout spacing="compact">
+      <BackBar>
+        <BackLink href={QUEUE_HREF}>← Audit queue</BackLink>
+      </BackBar>
 
-      {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
-      ) : !session ? (
-        <p className="text-sm text-[color:var(--muted)]">
-          Open the <Link className="underline" href="/research/rater/audit">audit queue</Link> to sign in first.
-        </p>
-      ) : itemQuery.isLoading || !detail ? (
-        <p className="text-sm text-[color:var(--muted)]">Loading audit item…</p>
-      ) : (
-        <div className="space-y-4">
-          <Card size="lg" className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Lesson objective
-            </p>
-            <p className="text-sm text-[color:var(--ink)]">
-              {detail.objective_text ?? detail.lesson_objective_id ?? "—"}
-            </p>
-            {detail.scope_boundary ? (
-              <p className="text-xs text-[color:var(--faint)]">Scope: {detail.scope_boundary}</p>
-            ) : null}
-          </Card>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card size="lg" className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-                Generated excerpt
-              </p>
-              <AuditMarkdown text={detail.generated_excerpt ?? ""} tone="ink" />
-            </Card>
-            <Card size="lg" className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-                Cited source {detail.source_record_id ? `(${detail.source_record_id})` : ""}
-              </p>
-              <AuditMarkdown
-                text={
-                  detail.source_excerpt ?? "Source snippet unavailable — consult the textbook."
-                }
-                tone="muted"
-              />
-              {detail.figure_url ? (
-                <figure className="mt-2 flex flex-col items-center rounded-md border border-[color:var(--line)] bg-[color:var(--surface-sunken)] p-3">
-                  <TextbookImage
-                    src={detail.figure_url}
-                    alt={detail.figure_caption ?? "Cited textbook figure"}
-                    className="max-h-64 rounded"
-                  />
-                  {detail.figure_caption ? (
-                    <figcaption className="mt-2 text-xs italic text-[color:var(--muted)]">
-                      {detail.figure_caption}
-                    </figcaption>
-                  ) : null}
-                </figure>
-              ) : null}
-            </Card>
-          </div>
-
-          <Card size="lg" className="space-y-3">
-            <h2 className="text-lg font-semibold text-[color:var(--ink)]">Source-grounding score</h2>
-            <p className="text-xs text-[color:var(--muted)]">
-              0 = fail · 1 = partial/unclear · 2 = pass. Judge the source against the excerpt only.
-            </p>
-            <AuditRatingForm
-              detail={detail}
-              isSaving={saveMutation.isPending}
-              onSubmit={(payload) =>
-                saveMutation.mutateAsync(payload).then(() => {
-                  goToNext();
-                })
-              }
-            />
-          </Card>
-        </div>
-      )}
-    </main>
+      <ItemBody
+        isSaving={saveMutation.isPending}
+        view={view}
+        onSubmit={(payload) =>
+          saveMutation.mutateAsync(payload).then(() => {
+            goToNext();
+          })
+        }
+      />
+    </AuditLayout>
   );
 }

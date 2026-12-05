@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { figureId, splitFigures } from "./figures";
+import { figureId, needsOriginal, splitFigures } from "./figures";
 
 // Shared with the backend's test (apps/backend/tests/test_figures.py): both must name this
 // drawing by the same id, or the browser would ask for a figure the server does not hold.
@@ -24,5 +24,17 @@ describe("splitFigures", () => {
       { kind: "text", text: "\n\nSo." },
     ]);
     expect(splitFigures("No drawing.")).toEqual([{ kind: "text", text: "No drawing." }]);
+  });
+});
+
+describe("needsOriginal", () => {
+  it("loads the original once, when the host's copy failed", () => {
+    expect(needsOriginal({ local: "/copy/a.png", src: "https://x/a.png", shown: "https://host/copy/a.png" })).toBe(
+      true,
+    );
+    expect(needsOriginal({ local: "/copy/a.png", src: "https://x/a.png", shown: "https://x/a.png" })).toBe(false);
+  });
+  it("has no other URL to try when the host serves the image as given", () => {
+    expect(needsOriginal({ local: "https://x/a.png", src: "https://x/a.png", shown: "https://y/other" })).toBe(false);
   });
 });

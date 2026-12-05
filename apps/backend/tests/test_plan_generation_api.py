@@ -216,3 +216,44 @@ async def test_asking_for_a_draft_queues_the_job_that_writes_it(db, monkeypatch)
         [LESSON_PERIOD, "teacher-7"],
     )
     assert job.requested_by == "code|uncle-tosin"
+
+
+@pytest.mark.asyncio
+async def test_stopping_a_draft_cancels_its_job_and_a_new_ask_starts_afresh(
+    db, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy import select
+
+    from app.infra.jobs.models import Job, JobState
+
+    _override_actor_as_manager(monkeypatch)
+
+    async def fake_build(*_):
+        return _session_context()
+
+    async def _db():  # type: ignore[no-untyped-def]
+        yield db
+
+    monkeypatch.setattr(plans_application_service, "build_session_context", fake_build)
+    app.dependency_overrides[get_db] = _db
+    app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator({})
+    app.dependency_overrides[get_content_specifications] = SeededSpecifications
+    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+            body = {"session_id": LESSON_PERIOD, "teacher_id": "teacher-7"}
+            first = (await http.post("/artefacts/lesson-plans/generate", json=body)).json()
+            stop = f"/artefacts/lesson-plans/generate?session_id={LESSON_PERIOD}"
+            stopped = await http.delete(stop)
+            again = await http.delete(stop)
+            second = (await http.post("/artefacts/lesson-plans/generate", json=body)).json()
+    finally:
+        app.dependency_overrides.clear()
+
+    assert stopped.status_code == 200, stopped.text
+    assert stopped.json() == {"stopped": True}
+    assert again.json() == {"stopped": False}
+    assert second["job_id"] != first["job_id"]
+    states = {job.job_id: job.state for job in (await db.execute(select(Job))).scalars()}
+    assert states == {first["job_id"]: JobState.CANCELLED, second["job_id"]: JobState.QUEUED}

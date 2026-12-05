@@ -1,24 +1,68 @@
-import { Link } from "@/shared/router";
-
-import { Card } from "@/shared/components/ui/card";
-
 import { LessonContentCard } from "@/features/content/components/LessonContentCard";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import { ExperimentAssessmentGate } from "../components/ExperimentAssessmentGate";
 import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
 import { ExperimentLessonNoteGate } from "../components/ExperimentLessonNoteGate";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { LessonPrepChecklist } from "../components/LessonPrepChecklist";
-import { useAssessmentStatus } from "../hooks/useAssessmentStatus";
-import { useExperimentSummary } from "../hooks/useExperiments";
-import { usePendingStudentNotes } from "../hooks/usePendingStudentNotes";
-import { useStudentNotesMade } from "../hooks/useStudentNotesMade";
-import { lessonHeading } from "../lib/lessonHeading";
+import { lessonPrepView, type LessonPrepView } from "./lessonPrepView";
+import { IntroHeader } from "./parts/IntroHeader";
+import { LoadingPanel } from "./parts/LoadingPanel";
+import { Panel } from "./parts/Panel";
+import { TeacherPage } from "./parts/TeacherPage";
+import { BackLink, MutedText } from "./parts/Text";
+import { useLessonPrep } from "./useLessonPrep";
 
 /** The class revision note of an experiment's lesson is its C4 pack, which step 5 builds. */
 const MADE_BY_THE_JOURNEY = {
   "revision-note": "Made by “Create the class revision note” above, once your lesson note is accepted.",
 } as const;
+
+type ReadyPrep = Extract<LessonPrepView, { kind: "ready" }>;
+type PrepProgress = Pick<ReturnType<typeof useLessonPrep>, "assessment" | "studentNotes">;
+
+function LessonPrepWorkspace({ view, progress }: { progress: PrepProgress; view: ReadyPrep }) {
+  const { experiment, heading, contentPlanVersionId } = view;
+  return (
+    <>
+      <IntroHeader eyebrow="Lesson preparation" title={heading.name}>
+        <MutedText>{heading.where}</MutedText>
+      </IntroHeader>
+
+      <Panel className="space-y-5">
+        <LessonPrepChecklist
+          assessment={progress.assessment}
+          experiment={experiment}
+          studentNotes={progress.studentNotes}
+        />
+        <ExperimentPlanGate
+          navigateToReviewOnAuthor
+          baselineApprovedBy={experiment.baseline_approved_by}
+          experimentId={experiment.experiment_id}
+          planVersionId={experiment.plan_version_id}
+        />
+        <ExperimentLessonNoteGate experiment={experiment} />
+        <ExperimentBasePackGate experiment={experiment} />
+        <ExperimentAssessmentGate assessment={progress.assessment} experiment={experiment} />
+      </Panel>
+      {contentPlanVersionId && (
+        <LessonContentCard madeElsewhere={MADE_BY_THE_JOURNEY} planVersionId={contentPlanVersionId} />
+      )}
+    </>
+  );
+}
+
+function LessonPrepBody({ view, progress }: { progress: PrepProgress; view: LessonPrepView }) {
+  switch (view.kind) {
+    case "loading":
+      return <LoadingPanel label="Loading lesson" />;
+    case "ready":
+      return <LessonPrepWorkspace progress={progress} view={view} />;
+    default:
+      return assertNever(view);
+  }
+}
 
 /**
  * One lesson's preparation workspace: the full step-by-step checklist plus the
@@ -27,76 +71,13 @@ const MADE_BY_THE_JOURNEY = {
  * list. The research conditions run in the background and never surface here.
  */
 export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }) {
-  const experimentQuery = useExperimentSummary(experimentId);
-  const pendingNotesQuery = usePendingStudentNotes(true);
-  const notesMadeQuery = useStudentNotesMade(true);
-  const experiment = experimentQuery.data;
-  const planVersionId = experiment?.plan_version_id ?? null;
-  const assessmentQuery = useAssessmentStatus(planVersionId ? [planVersionId] : [], true);
-
-  const studentNotes = {
-    made: planVersionId != null ? (notesMadeQuery.data?.get(planVersionId) ?? 0) : 0,
-    awaiting:
-      planVersionId != null
-        ? (pendingNotesQuery.data ?? []).filter((note) => note.plan_version_id === planVersionId)
-            .length
-        : 0,
-  };
-  const assessmentRow = (assessmentQuery.data ?? []).find(
-    (row) => row.plan_version_id === planVersionId,
-  );
-  const assessment = {
-    ready: Boolean(assessmentRow?.has_assessment),
-    sent: Boolean(assessmentRow?.released),
-  };
+  const { experiment, isLoading, studentNotes, assessment } = useLessonPrep(experimentId);
+  const view = lessonPrepView(experiment, isLoading);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
-      <Link
-        href="/research/teacher/experiment-plans"
-        className="text-sm text-(--accent-deep) hover:underline"
-      >
-        ← All lessons to prepare
-      </Link>
-
-      {experimentQuery.isLoading || !experiment ? (
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading lesson…</p>
-        </Card>
-      ) : (
-        <>
-          <header className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-              Lesson preparation
-            </p>
-            <h1 className="text-2xl font-semibold text-(--ink)">{lessonHeading(experiment).name}</h1>
-            <p className="text-sm text-(--muted)">{lessonHeading(experiment).where}</p>
-          </header>
-
-          <Card size="lg" className="space-y-5">
-            <LessonPrepChecklist
-              experiment={experiment}
-              studentNotes={studentNotes}
-              assessment={assessment}
-            />
-            <ExperimentPlanGate
-              experimentId={experiment.experiment_id}
-              planVersionId={experiment.plan_version_id}
-              baselineApprovedBy={experiment.baseline_approved_by}
-              navigateToReviewOnAuthor
-            />
-            <ExperimentLessonNoteGate experiment={experiment} />
-            <ExperimentBasePackGate experiment={experiment} />
-            <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
-          </Card>
-          {experiment.plan_version_id && experiment.baseline_approved_by ? (
-            <LessonContentCard
-              planVersionId={experiment.plan_version_id}
-              madeElsewhere={MADE_BY_THE_JOURNEY}
-            />
-          ) : null}
-        </>
-      )}
-    </main>
+    <TeacherPage>
+      <BackLink href="/app/experiment-plans">← All lessons to prepare</BackLink>
+      <LessonPrepBody progress={{ studentNotes, assessment }} view={view} />
+    </TeacherPage>
   );
 }

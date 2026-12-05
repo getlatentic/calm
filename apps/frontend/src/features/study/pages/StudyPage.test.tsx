@@ -1,27 +1,33 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import StudyPage from "./StudyPage";
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => (
-    <a href={href} className={className}>
+  Link: ({ href, children, className }: { children: React.ReactNode; className?: string; href: string }) => (
+    <a className={className} href={href}>
       {children}
     </a>
   ),
 }));
 vi.mock("../api", () => ({
-  listStudyStories: async () => [
-    { experiment_id: "e-4", lesson_title: "Mixed fractions", term: "First Term", week: 4 },
-  ],
+  listStudyStories: () =>
+    Promise.resolve([
+      {
+        experiment_id: "e-4",
+        lesson_title: "Mixed fractions",
+        term: "First Term",
+        week: 4,
+      },
+    ]),
 }));
 
-afterEach(cleanup);
-
 function renderPage() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
     <QueryClientProvider client={client}>
       <StudyPage />

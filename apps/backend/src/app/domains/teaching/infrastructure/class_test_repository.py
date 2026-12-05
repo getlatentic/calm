@@ -27,13 +27,26 @@ class LatestTest:
     lesson_title: str
     results: JsonObject
     taken_at: datetime
+    plan_version_id: str
 
 
 @dataclass(frozen=True)
 class ClassLearnerRow:
     student_id: str
     full_name: str
-    latest_test: LatestTest | None
+    #: Their newest class tests for the subject, newest first.
+    recent_tests: tuple[LatestTest, ...]
+
+    @property
+    def latest_test(self) -> LatestTest | None:
+        return self.recent_tests[0] if self.recent_tests else None
+
+
+@dataclass(frozen=True)
+class ClassRoster:
+    learners: list[ClassLearnerRow]
+    #: The wording of each objective in the learners' latest tests, by (plan version, objective).
+    objective_texts: dict[tuple[str, str], str]
 
 
 @dataclass(frozen=True)
@@ -135,15 +148,16 @@ class ClassTestRepository:
             )
         ).scalar_one_or_none()
 
-    async def learners_with_latest_test(
+    async def learners_with_recent_tests(
         self,
         db: AsyncSession,
         workspace_id: uuid.UUID,
         lesson_period_id: uuid.UUID | None = None,
-    ) -> list[ClassLearnerRow] | None:
-        """Every learner of the workspace's class, with their latest class test.
+        count: int = 3,
+    ) -> ClassRoster | None:
+        """Every learner of the workspace's class, with their ``count`` newest class tests.
 
-        The test is the latest for the subject, or for one lesson when `lesson_period_id` is given.
+        The tests are the subject's, or one lesson's when `lesson_period_id` is given.
         None when the workspace does not exist, or the lesson is not one of its subject's.
         """
         offering = await self._offering_of(db, workspace_id)
@@ -161,13 +175,15 @@ class ClassTestRepository:
                 .order_by(LearnerProfile.full_name)
             )
         ).all()
-        latest = await self._latest_test_per_learner(
-            db, offering.id, [student_id for student_id, _ in learners], lesson_period_id
+        recent = await self._recent_tests_per_learner(
+            db, offering.id, [student_id for student_id, _ in learners], lesson_period_id, count
         )
-        return [
-            ClassLearnerRow(student_id, full_name, latest.get(student_id))
+        rows = [
+            ClassLearnerRow(student_id, full_name, tuple(recent.get(student_id, [])))
             for student_id, full_name in learners
         ]
+        latest_versions = [row.latest_test.plan_version_id for row in rows if row.latest_test]
+        return ClassRoster(rows, await self._objective_texts(db, latest_versions))
 
     async def _is_lesson_of(
         self, db: AsyncSession, offering_id: uuid.UUID, lesson_period_id: uuid.UUID
@@ -182,13 +198,14 @@ class ClassTestRepository:
         )
         return found.scalar_one_or_none() is not None
 
-    async def _latest_test_per_learner(
+    async def _recent_tests_per_learner(
         self,
         db: AsyncSession,
         offering_id: uuid.UUID,
         student_ids: list[str],
         lesson_period_id: uuid.UUID | None,
-    ) -> dict[str, LatestTest]:
+        count: int,
+    ) -> dict[str, list[LatestTest]]:
         if not student_ids:
             return {}
         newest_first = func.row_number().over(
@@ -201,6 +218,7 @@ class ClassTestRepository:
                 ExitTicketSubmission.student_id.label("student_id"),
                 ExitTicketSubmission.results.label("results"),
                 ExitTicketSubmission.created_at.label("taken_at"),
+                ExitTicketSubmission.plan_version_id.label("plan_version_id"),
                 LessonPlan.title.label("lesson_title"),
                 newest_first.label("rank"),
             )
@@ -222,9 +240,15 @@ class ClassTestRepository:
                     ranked.c.results,
                     ranked.c.taken_at,
                     ranked.c.lesson_title,
-                ).where(ranked.c.rank == 1)
+                    ranked.c.plan_version_id,
+                )
+                .where(ranked.c.rank <= count)
+                .order_by(ranked.c.student_id, ranked.c.rank)
             )
         ).all()
-        return {
-            row.student_id: LatestTest(row.lesson_title, row.results, row.taken_at) for row in rows
-        }
+        recent: dict[str, list[LatestTest]] = {}
+        for row in rows:
+            recent.setdefault(row.student_id, []).append(
+                LatestTest(row.lesson_title, row.results, row.taken_at, row.plan_version_id)
+            )
+        return recent

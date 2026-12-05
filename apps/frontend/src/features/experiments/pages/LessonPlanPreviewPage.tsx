@@ -1,13 +1,31 @@
-import { Link } from "@/shared/router";
-
-import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { assertNever } from "@/shared/lib/assertNever";
 
-import { useDownloadLessonPlanPdf } from "../hooks/useDownloadLessonPlanPdf";
-import { useExperiment } from "../hooks/useExperiments";
+import { MessagePage } from "./parts/MessagePage";
+import { PlanPreviewHeader, PlanPreviewLayout } from "./parts/PlanPreviewParts";
+import { MutedText, NoticeTitle, TextLink } from "./parts/Text";
+import { useLessonPlanPreview } from "./useLessonPlanPreview";
+
+type ReadyLessonPlanProps = {
+  exporting: boolean;
+  onExport: () => void;
+  plan: NonNullable<ReturnType<typeof usePlanVersion>["data"]>;
+  planVersionId: string;
+};
+
+function ReadyLessonPlan({ planVersionId, plan, exporting, onExport }: ReadyLessonPlanProps) {
+  const versionId = plan.version_id;
+  return (
+    <PlanPreviewLayout>
+      <PlanPreviewHeader exporting={exporting} versionId={versionId} onExport={onExport} />
+      <SessionPlanView sessionPlan={plan.session_plan} />
+      <LessonNoteSection planVersionId={planVersionId} steps={plan.session_plan.steps} />
+    </PlanPreviewLayout>
+  );
+}
 
 /**
  * Researcher-facing READ-ONLY preview of the lesson plan attached to an
@@ -17,82 +35,46 @@ import { useExperiment } from "../hooks/useExperiments";
  * affordances around it.
  */
 export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }) {
-  const experimentQuery = useExperiment(experimentId);
-  const experiment = experimentQuery.data;
-  const planVersionId = experiment?.plan_version_id;
+  const { view, exporting, exportPdf } = useLessonPlanPreview(experimentId);
 
-  const planQuery = usePlanVersion(planVersionId);
-  const downloadPdf = useDownloadLessonPlanPdf(planVersionId);
-
-  if (experimentQuery.isLoading || planQuery.isLoading) {
-    return (
-      <main className="w-full py-4">
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading lesson plan…</p>
-        </Card>
-      </main>
-    );
+  switch (view.kind) {
+    case "loading":
+      return (
+        <MessagePage>
+          <ContentSkeleton label="Loading lesson plan" />
+        </MessagePage>
+      );
+    case "noExperiment":
+      return (
+        <MessagePage>
+          <MutedText>Experiment not found.</MutedText>
+        </MessagePage>
+      );
+    case "noPlan":
+      return (
+        <MessagePage spaced>
+          <NoticeTitle>No lesson plan attached</NoticeTitle>
+          <MutedText>This experiment doesn&apos;t reference a lesson-plan version yet.</MutedText>
+        </MessagePage>
+      );
+    case "planFailed":
+      return (
+        <MessagePage spaced>
+          <NoticeTitle>Couldn&apos;t load the lesson plan</NoticeTitle>
+          <MutedText>Plan version: {view.planVersionId}</MutedText>
+          <TextLink href={`/research/experiments/${experimentId}`}>Back to Overview</TextLink>
+        </MessagePage>
+      );
+    case "ready":
+      return (
+        <ReadyLessonPlan
+          exporting={exporting}
+          plan={view.plan}
+          planVersionId={view.planVersionId}
+          onExport={exportPdf}
+        />
+      );
+    default:
+      return assertNever(view);
   }
-
-  if (!experiment) {
-    return (
-      <main className="w-full py-4">
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Experiment not found.</p>
-        </Card>
-      </main>
-    );
-  }
-
-  if (!planVersionId) {
-    return (
-      <main className="w-full py-4">
-        <Card size="lg" className="space-y-2">
-          <h1 className="text-xl font-semibold text-(--ink)">No lesson plan attached</h1>
-          <p className="text-sm text-(--muted)">
-            This experiment doesn&apos;t reference a lesson-plan version yet.
-          </p>
-        </Card>
-      </main>
-    );
-  }
-
-  if (planQuery.isError || !planQuery.data) {
-    return (
-      <main className="w-full py-4">
-        <Card size="lg" className="space-y-2">
-          <h1 className="text-xl font-semibold text-(--ink)">Couldn&apos;t load the lesson plan</h1>
-          <p className="text-sm text-(--muted)">Plan version: {planVersionId}</p>
-          <Link
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
-            href={`/research/experiments/${experimentId}`}
-          >
-            Back to Overview
-          </Link>
-        </Card>
-      </main>
-    );
-  }
-
-  const plan = planQuery.data;
-  return (
-    <main className="flex w-full flex-col gap-6 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-(--ink)" title={plan.version_id ?? planVersionId}>
-          Lesson plan
-        </h2>
-        <Button
-          variant="link"
-          disabled={downloadPdf.isPending}
-          onClick={() => downloadPdf.mutate()}
-          className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
-        >
-          {downloadPdf.isPending ? "Exporting…" : "PDF"}
-        </Button>
-      </div>
-
-      <SessionPlanView sessionPlan={plan.session_plan} />
-      <LessonNoteSection planVersionId={planVersionId} steps={plan.session_plan.steps} />
-    </main>
-  );
 }

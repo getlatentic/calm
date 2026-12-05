@@ -1,10 +1,37 @@
 import type { Session, SessionState } from "@calm/attention";
 
 import { CheckinCard } from "./CheckinCard";
-import { PromptPlacementContext, type PromptPlacement } from "./DockCard";
+import { type PromptPlacement, PromptPlacementContext } from "./DockCard";
 import { BreakCard, NoticingCard, ReflectionCard } from "./FollowUpCards";
 import { SupportCard } from "./SupportCard";
 import { AwarenessCard, ThoughtProbeCard } from "./ThoughtCards";
+
+function Prompt({ session, overlay }: { overlay: SessionState["overlay"]; session: Session }) {
+  switch (overlay?.kind) {
+    case "awareness":
+      return <AwarenessCard onSubmit={(prior) => session.submitAwareness(prior)} />;
+    case "break":
+      return <BreakCard afterMs={overlay.afterMs} onChoose={(choice) => session.respondToBreak(choice)} />;
+    case "checkin":
+      return <CheckinCard onChoose={(choice) => session.respondToCheckin(choice)} />;
+    case "noticing":
+      return <NoticingCard body={overlay.body} label={overlay.label} onDone={() => session.completeNoticing()} />;
+    case "probe":
+      return (
+        <ThoughtProbeCard
+          origin={overlay.origin}
+          onSkip={() => session.skipProbe()}
+          onSubmit={(state) => session.submitThought(state)}
+        />
+      );
+    case "reflection":
+      return <ReflectionCard summary={overlay.summary} onSubmit={(helped) => session.submitReflection(helped, null)} />;
+    case "support":
+      return <SupportCard options={overlay.options} onChoose={(option) => session.chooseSupport(option)} />;
+    default:
+      return null;
+  }
+}
 
 /**
  * Whatever the session is asking the learner right now: a thought check, the neutral check-in, the
@@ -15,34 +42,13 @@ export function AttentionOverlays({
   overlay,
   placement,
 }: {
-  session: Session;
   overlay: SessionState["overlay"];
   placement: PromptPlacement;
+  session: Session;
 }) {
   return (
     <PromptPlacementContext.Provider value={placement}>
-      <Prompt session={session} overlay={overlay} />
+      <Prompt overlay={overlay} session={session} />
     </PromptPlacementContext.Provider>
   );
-}
-
-function Prompt({ session, overlay }: { session: Session; overlay: SessionState["overlay"] }) {
-  switch (overlay?.kind) {
-    case "probe":
-      return <ThoughtProbeCard origin={overlay.origin} onSubmit={(state) => session.submitThought(state)} onSkip={() => session.skipProbe()} />;
-    case "awareness":
-      return <AwarenessCard onSubmit={(prior) => session.submitAwareness(prior)} />;
-    case "checkin":
-      return <CheckinCard onChoose={(choice) => session.respondToCheckin(choice)} />;
-    case "support":
-      return <SupportCard options={overlay.options} onChoose={(option) => session.chooseSupport(option)} />;
-    case "noticing":
-      return <NoticingCard label={overlay.label} body={overlay.body} onDone={() => session.completeNoticing()} />;
-    case "reflection":
-      return <ReflectionCard summary={overlay.summary} onSubmit={(helped) => session.submitReflection(helped, null)} />;
-    case "break":
-      return <BreakCard afterMs={overlay.afterMs} onChoose={(choice) => session.respondToBreak(choice)} />;
-    default:
-      return null;
-  }
 }

@@ -1,20 +1,41 @@
 import { useState } from "react";
 
-import { refusalOf } from "@/features/self-study/api/selfStudy";
+import { refusalOf, type Topic } from "@/features/self-study/api/selfStudy";
 import { AskBox } from "@/features/self-study/components/AskBox";
+import { Suggestions } from "@/features/self-study/components/ChatLines";
+import { HomeAnswer } from "@/features/self-study/components/HomeAnswer";
 import {
-  AgentSaid,
-  Suggestions,
-  YouSaid,
-} from "@/features/self-study/components/ChatLines";
+  HomeHeader,
+  HomeIntro,
+  HomeMain,
+  HomeTitle,
+  TopicsSection,
+  TourReopenButton,
+} from "@/features/self-study/components/HomeParts";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
+import { ErrorText, HintText } from "@/features/self-study/components/Text";
 import { TourCard } from "@/features/self-study/components/TourCard";
+import { useStartSession, useTopics } from "@/features/self-study/hooks/useSelfStudy";
 import { useTourCard } from "@/features/self-study/hooks/useTourCard";
-import {
-  useStartSession,
-  useTopics,
-} from "@/features/self-study/hooks/useSelfStudy";
-import { matchTopics } from "@/features/self-study/services/matchTopics";
+import { resolveHomeAnswer } from "@/features/self-study/services/homeAnswer";
+import { homeNotices, openingLesson, showsTopics, topicsStatus } from "@/features/self-study/services/homePage";
+
+type LessonTopicsProps = {
+  onPick: (id: string) => void;
+  status: ReturnType<typeof topicsStatus>;
+  topics: Topic[];
+};
+
+function LessonTopics({ status, topics, onPick }: LessonTopicsProps) {
+  return (
+    <TopicsSection>
+      {status.loading && <HintText>Loading lessons…</HintText>}
+      {status.failed && <ErrorText>The lessons couldn't be loaded. Please refresh in a moment.</ErrorText>}
+      {status.empty && <HintText>No lessons are open for self-study yet.</HintText>}
+      <Suggestions items={topics.map((topic) => ({ id: topic.plan_version_id, label: topic.title }))} onPick={onPick} />
+    </TopicsSection>
+  );
+}
 
 /**
  * Where self-study starts: the guided tour over the page first, then one box and the lessons that
@@ -25,102 +46,45 @@ import { matchTopics } from "@/features/self-study/services/matchTopics";
 export function SelfStudyHomePage() {
   const { data: topics = [], isLoading, isError } = useTopics();
   const start = useStartSession();
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<null | string>(null);
   const tour = useTourCard();
 
-  const matched = asked ? matchTopics(asked, topics) : [];
-  const chips = (list: typeof topics) =>
-    list.map((topic) => ({ id: topic.plan_version_id, label: topic.title }));
-  const refused = refusalOf(start.error);
+  const answer = resolveHomeAnswer(asked, topics);
+  const notices = homeNotices(refusalOf(start.error), start.isError);
+  const status = topicsStatus(isLoading, isError, topics.length);
+  const showReopen = !tour.open;
+  const showTopics = showsTopics(answer);
+  const opening = openingLesson(start.isPending, start.variables);
   const pick = (id: string) => start.mutate({ planVersionId: id, guided: false });
+  const pickOnTour = (id: string) => start.mutate({ planVersionId: id, guided: true });
 
   return (
     <SelfStudyShell>
-      <main className="mx-auto grid w-full max-w-[42rem] content-start gap-5 px-4 py-10 sm:py-16">
-        <header className="grid gap-1.5">
-          <h1 className="text-[1.75rem] font-semibold text-ink">
-            What would you like to study?
-          </h1>
-          <p className="text-[15px] text-ink-2">
-            Study a lesson from your class, with a check-in when you look away
-            from it.
-          </p>
-          {tour.open ? null : (
-            <button type="button" onClick={tour.reopen} className="justify-self-start text-sm font-medium text-accent-deep hover:underline" data-testid="tour-reopen">
-              Take the guided tour
-            </button>
-          )}
-        </header>
-        {asked ? <YouSaid>{asked}</YouSaid> : null}
-        {asked && matched.length > 0 ? (
-          <AgentSaid>
-            {matched.length === 1
-              ? "This lesson matches:"
-              : "These lessons match:"}
-          </AgentSaid>
-        ) : null}
-        {asked && matched.length === 0 ? (
-          <AgentSaid>
-            That isn't in the lessons yet, so I can't open it here.
-            These are ready:
-          </AgentSaid>
-        ) : null}
-        {asked ? (
-          <Suggestions
-            items={chips(matched.length > 0 ? matched : topics.slice(0, 6))}
-            onPick={pick}
-          />
-        ) : null}
+      <HomeMain>
+        <HomeHeader>
+          <HomeTitle>What would you like to study?</HomeTitle>
+          <HomeIntro>Study a lesson from your class, with a check-in when you look away from it.</HomeIntro>
+          {showReopen && <TourReopenButton onClick={tour.reopen} />}
+        </HomeHeader>
+        <HomeAnswer answer={answer} onPick={pick} />
         <AskBox
+          busy={start.isPending}
           placeholder="For example: I keep mixing up equivalent fractions"
           onSend={setAsked}
-          busy={start.isPending}
         />
-        {refused === "too_many_requests" ? (
-          <p className="text-sm text-danger-ink">
-            You've opened several lessons this hour. Try again a little later.
-          </p>
-        ) : null}
-        {start.isError && refused !== "too_many_requests" ? (
-          <p className="text-sm text-danger-ink">
-            That lesson couldn't be opened just now. Please try again.
-          </p>
-        ) : null}
-        {asked ? null : (
-          <section className="grid gap-2.5" aria-label="Topics from your class">
-            <h2 className="text-xs font-semibold text-ink-2">
-              Or pick a topic from your class
-            </h2>
-            {isLoading ? (
-              <p className="text-sm text-ink-2">Loading lessons…</p>
-            ) : null}
-            {isError ? (
-              <p className="text-sm text-danger-ink">
-                The lessons couldn't be loaded. Please refresh in a moment.
-              </p>
-            ) : null}
-            {!isLoading && !isError && topics.length === 0 ? (
-              <p className="text-sm text-ink-2">
-                No lessons are open for self-study yet.
-              </p>
-            ) : null}
-            <Suggestions
-              items={chips(topics)}
-              onPick={pick}
-            />
-          </section>
+        {notices.rateLimited && (
+          <ErrorText>You've opened several lessons this hour. Try again a little later.</ErrorText>
         )}
-      </main>
-      {tour.open ? (
+        {notices.openFailed && <ErrorText>That lesson couldn't be opened just now. Please try again.</ErrorText>}
+        {showTopics && <LessonTopics status={status} topics={topics} onPick={pick} />}
+      </HomeMain>
+      {tour.open && (
         <TourCard
-          topics={topics}
-          loading={isLoading}
-          opening={start.isPending ? (start.variables?.planVersionId ?? null) : null}
-          failed={start.isError}
-          onPick={(id) => start.mutate({ planVersionId: id, guided: true })}
+          offer={{ topics, loading: isLoading, opening, failed: start.isError }}
+          onPick={pickOnTour}
           onSkip={tour.skip}
         />
-      ) : null}
+      )}
     </SelfStudyShell>
   );
 }

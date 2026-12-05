@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 
 from app.config import CONFIG
 
 _SCHEME = "scrypt"
+#: Hashing runs here, not on the event loop. Each hash holds about 16 MB, so four at a time
+#: bound the memory it takes however many sign-ins arrive.
+_HASHING = ThreadPoolExecutor(max_workers=4, thread_name_prefix="password-hash")
 
 
 def _derive(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
@@ -35,3 +40,13 @@ def password_matches(password: str, stored: str) -> bool:
         return False
     found = _derive(password, base64.b64decode(salt), int(n), int(r), int(p))
     return hmac.compare_digest(found, base64.b64decode(key))
+
+
+async def hash_password_off_loop(password: str) -> str:
+    return await asyncio.get_running_loop().run_in_executor(_HASHING, hash_password, password)
+
+
+async def password_matches_off_loop(password: str, stored: str) -> bool:
+    return await asyncio.get_running_loop().run_in_executor(
+        _HASHING, password_matches, password, stored
+    )

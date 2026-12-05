@@ -1,42 +1,38 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Level } from "@calm/react";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ExpertSources } from "@/features/content/types";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { runJob } from "@/shared/api/jobs";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
 import {
-  GENERATE_CONTENT,
   approveContent,
-  rejectContent,
-  reviseContent,
   contentGenerationSubject,
   findContent,
+  GENERATE_CONTENT,
   generateContent,
   getContent,
   getSpec,
   listApprovals,
   listContentTypes,
   listRevisions,
+  rejectContent,
+  reviseContent,
   setDefaultGenerator,
 } from "../api/content";
-import { ContentTypeSlug, Level } from "@calm/react";
-import { ExpertSources } from "@/features/content/types";
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 const keys = {
   types: ["contentTypes"] as const,
-  spec: (type: ContentTypeSlug, revision: number) =>
-    ["contentSpec", type, revision] as const,
-  lesson: (planVersionId: string | null) =>
-    ["content", "lesson", planVersionId] as const,
+  spec: (type: string, revision: number) => ["contentSpec", type, revision] as const,
+  lesson: (planVersionId: null | string) => ["content", "lesson", planVersionId] as const,
   one: (contentId: string) => ["content", "one", contentId] as const,
-  revisions: (contentId: string) =>
-    ["content", "revisions", contentId] as const,
-  approvals: (contentId: string) =>
-    ["content", "approvals", contentId] as const,
+  revisions: (contentId: string) => ["content", "revisions", contentId] as const,
+  approvals: (contentId: string) => ["content", "approvals", contentId] as const,
 };
 
 /** The content types; given a class's workspace, only those its classes can make. */
-export function useContentTypes(workspaceId?: string | null) {
+export function useContentTypes(workspaceId?: null | string) {
   return useQuery({
     queryKey: [...keys.types, workspaceId ?? "every"],
     queryFn: () => listContentTypes(workspaceId),
@@ -53,30 +49,28 @@ export function useClassContentTypes() {
 export function useSetDefaultGenerator() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (choice: {
-      type: ContentTypeSlug;
-      level: Level;
-      generator: string;
-    }) => setDefaultGenerator(choice.type, choice.level, choice.generator),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.types }),
+    mutationFn: (choice: { generator: string; level: Level; type: string }) =>
+      setDefaultGenerator(choice.type, choice.level, choice.generator),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.types });
+      void queryClient.invalidateQueries({ queryKey: ["generators"] });
+    },
   });
 }
 
 /** A spec revision never changes once stored, so it is read once. */
-export function useSpec(type: ContentTypeSlug, revision: number | undefined) {
+export function useSpec(type: string, revision: number | undefined) {
   return useQuery({
     queryKey: keys.spec(type, revision ?? 0),
-    queryFn: () => getSpec(type, revision as number),
-    enabled: revision !== undefined,
+    queryFn: revision === undefined ? skipToken : () => getSpec(type, revision),
     staleTime: Infinity,
   });
 }
 
-export function useLessonContent(planVersionId: string | null) {
+export function useLessonContent(planVersionId: null | string) {
   return useQuery({
     queryKey: keys.lesson(planVersionId),
-    queryFn: () => findContent(planVersionId as string),
-    enabled: Boolean(planVersionId),
+    queryFn: planVersionId ? () => findContent(planVersionId) : skipToken,
   });
 }
 
@@ -108,14 +102,9 @@ export function useContentApprovals(contentId: string) {
  * `isPending` holds from the click until the content exists, and across a reload: the
  * page picks up the job still making it. Asking again while it runs follows the same job.
  */
-export function useGenerateContent(
-  planVersionId: string | null,
-  type: ContentTypeSlug,
-) {
+export function useGenerateContent(planVersionId: null | string, type: string) {
   const queryClient = useQueryClient();
-  const subject = planVersionId
-    ? contentGenerationSubject(planVersionId, type)
-    : null;
+  const subject = planVersionId ? contentGenerationSubject(planVersionId, type) : null;
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["content"] });
     void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
@@ -124,18 +113,12 @@ export function useGenerateContent(
   };
   const followed = useFollowJob(GENERATE_CONTENT, subject, refresh);
   const mutation = useMutation({
-    mutationFn: ({
-      sources,
-      instructions,
-    }: { sources?: ExpertSources; instructions?: string } = {}) =>
+    mutationFn: ({ sources, instructions }: { instructions?: string; sources?: ExpertSources } = {}) =>
       runJob<{ content_id: string }>(async () => {
-        const accepted = await generateContent(
-          planVersionId as string,
-          type,
-          "class",
-          sources,
-          instructions,
-        );
+        if (!planVersionId) {
+          throw new Error("Choose a lesson to generate for.");
+        }
+        const accepted = await generateContent(planVersionId, type, "class", { sources, instructions });
         void queryClient.invalidateQueries({
           queryKey: followedJobKey(GENERATE_CONTENT, subject),
         });
@@ -143,7 +126,7 @@ export function useGenerateContent(
       }),
     onSuccess: refresh,
   });
-  const job = followed.job;
+  const { job } = followed;
   const stopped = job?.state === "failed" || job?.state === "cancelled";
   return {
     create: mutation.mutate,
@@ -153,6 +136,10 @@ export function useGenerateContent(
     error: mutation.error,
     /** Why the latest attempt stopped, when it did; it stays until the next attempt. */
     failure: stopped ? (job.error ?? `job_${job.state}`) : null,
+    /** How the latest attempt stands, on the server: a reload still finds it. */
+    jobState: job?.state ?? null,
+    /** The latest attempt's job, to quote when reporting how it ended. */
+    job,
   };
 }
 
@@ -167,13 +154,8 @@ export function useReviseContent(contentId: string) {
 export function useRejectContent(contentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      expectedVersion,
-      reason,
-    }: {
-      expectedVersion: number;
-      reason: string;
-    }) => rejectContent(contentId, expectedVersion, reason),
+    mutationFn: ({ expectedVersion, reason }: { expectedVersion: number; reason: string }) =>
+      rejectContent(contentId, expectedVersion, reason),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
     },
@@ -183,8 +165,7 @@ export function useRejectContent(contentId: string) {
 export function useApproveContent(contentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (expectedVersion: number) =>
-      approveContent(contentId, expectedVersion),
+    mutationFn: (expectedVersion: number) => approveContent(contentId, expectedVersion),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });

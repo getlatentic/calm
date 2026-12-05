@@ -26,6 +26,9 @@ class CurriculumResponse(BaseModel):
     name: str
     terms: list[str]
     grade_level_id: uuid.UUID
+    #: The grade, such as "JSS1", and the subject, such as "Mathematics": two fields, not one name.
+    grade: str
+    subject: str
 
 
 class ClassSetupRequest(StrictRequest):
@@ -52,7 +55,9 @@ class TeacherResponse(BaseModel):
 
 class SubjectResponse(BaseModel):
     course_id: uuid.UUID
+    #: The course, such as "JSS1 Mathematics"; ``subject`` is the subject alone, "Mathematics".
     name: str
+    subject: str
     teachers: list[TeacherResponse]
 
 
@@ -60,6 +65,7 @@ class ClassResponse(BaseModel):
     class_id: uuid.UUID
     name: str
     grade_level_id: uuid.UUID
+    grade: str
     subjects: list[SubjectResponse]
 
 
@@ -85,7 +91,12 @@ async def curricula(
     person_of(actor)
     return [
         CurriculumResponse(
-            course_id=c.course_id, name=c.name, terms=list(c.terms), grade_level_id=c.grade_level_id
+            course_id=c.course_id,
+            name=c.name,
+            terms=list(c.terms),
+            grade_level_id=c.grade_level_id,
+            grade=c.grade,
+            subject=c.subject,
         )
         for c in await store.curricula()
     ]
@@ -143,10 +154,12 @@ def _class(found: WorkspaceClass) -> ClassResponse:
         class_id=found.class_id,
         name=found.name,
         grade_level_id=found.grade_level_id,
+        grade=found.grade,
         subjects=[
             SubjectResponse(
                 course_id=s.course_id,
                 name=s.name,
+                subject=s.subject,
                 teachers=[TeacherResponse(user_id=t.user_id, name=t.name) for t in s.teachers],
             )
             for s in found.subjects

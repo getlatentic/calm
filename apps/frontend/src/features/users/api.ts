@@ -1,17 +1,18 @@
 import { apiFetch } from "@/shared/api/client";
+import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
 import type { PickableLearner, StaffRole, UserCreateRequest, UserSummary } from "./types";
 
-/** Lists every user; optional ``role`` and ``experimentId`` filter server-side. */
-export const listUsers = async (
-  role?: string | null,
-  experimentId?: string | null
-) => {
-  const params = new URLSearchParams();
-  if (role) params.set("role", role);
-  if (experimentId) params.set("experiment_id", experimentId);
-  const query = params.size > 0 ? `?${params.toString()}` : "";
-  return apiFetch<UserSummary[]>(`/auth/users${query}`);
+/** One page of users by name; optional ``role`` and ``experimentId`` narrow it server-side. */
+export const listUsers = async (role: null | string, experimentId: null | string, page: number) => {
+  const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
+  if (role) {
+    params.set("role", role);
+  }
+  if (experimentId) {
+    params.set("experiment_id", experimentId);
+  }
+  return apiFetch<Page<UserSummary>>(`/auth/users?${params.toString()}`);
 };
 
 /** Onboards a user. For role=rater the server also creates the EvaluationRater. */
@@ -28,10 +29,8 @@ export const changeUserRole = async (userId: string, role: StaffRole) =>
     body: JSON.stringify({ role }),
   });
 
-/** Lists learner profiles for the student-login picker (first 200 by name). */
+/** Lists learner profiles for the student-login picker: the newest 100, the most the API sends at once. */
 export const listPickableLearners = async () => {
-  const response = await apiFetch<{ data: PickableLearner[] }>(
-    "/learners?page=1&page_size=200"
-  );
-  return response.data;
+  const response = await apiFetch<Page<PickableLearner>>("/learners?page=1&page_size=100");
+  return response.items;
 };

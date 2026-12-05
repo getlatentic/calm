@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ReuseLessonPlanPage } from "./ReuseLessonPlanPage";
 
 const state = vi.hoisted(() => ({
-  mutate: vi.fn(),
-  data: undefined as unknown,
+  mutate: vi.fn<(variables: unknown, options: { onSuccess: (result: unknown) => void }) => void>(),
+  data: undefined,
   push: vi.fn(),
 }));
 
@@ -29,17 +29,13 @@ vi.mock("@/shared/router", async (original) => ({
 }));
 vi.mock("../components/PlanSourcePicker", () => ({
   PlanSourcePicker: ({ onChange }: { onChange: (source: unknown) => void }) => (
-    <button
-      type="button"
-      onClick={() => onChange({ kind: "version", planVersionId: "LPV-SRC" })}
-    >
+    <button type="button" onClick={() => onChange({ kind: "version", planVersionId: "LPV-SRC" })}>
       Pick a plan
     </button>
   ),
 }));
 
 afterEach(() => {
-  cleanup();
   state.mutate.mockClear();
   state.push.mockClear();
   state.data = undefined;
@@ -55,10 +51,7 @@ const open = () =>
 it("cannot use a plan before one is chosen", () => {
   open();
 
-  expect(
-    (screen.getByRole("button", { name: "Use this plan" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect((screen.getByRole("button", { name: "Use this plan" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("uses the chosen plan on this lesson, and opens the saved draft", () => {
@@ -76,7 +69,7 @@ it("uses the chosen plan on this lesson, and opens the saved draft", () => {
     status: "reused",
     plan: { plan_id: "LP-9", version_id: "LPV-9" },
   });
-  expect(state.push).toHaveBeenCalledWith("/research/teacher/lesson-plan/LP-9");
+  expect(state.push).toHaveBeenCalledWith("/app/lesson-plan/LP-9");
 });
 
 it("names the lesson the plan is for", () => {

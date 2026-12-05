@@ -23,7 +23,7 @@ from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.users.application import google_sign_in
 from app.domains.users.infrastructure import google_oidc
-from app.shared.auth import ROLE_ANONYMOUS
+from app.shared.roles import ROLE_ANONYMOUS
 
 ISSUER = google_oidc.GOOGLE_ISSUER
 FRONTEND = "http://localhost:3000"
@@ -112,7 +112,7 @@ async def client(db: AsyncSession, google: FakeGoogle) -> AsyncIterator[AsyncCli
         app.dependency_overrides.pop(get_db, None)
 
 
-async def _to_google(client: AsyncClient, google: FakeGoogle, next_path: str = "/research") -> dict:
+async def _to_google(client: AsyncClient, google: FakeGoogle, next_path: str = "/app") -> dict:
     started = await client.get(
         "/auth/oidc/google/start", params={"origin": FRONTEND, "next": next_path}
     )
@@ -225,7 +225,7 @@ async def test_a_callback_without_its_cookie_or_from_an_unknown_site_is_refused(
     assert stray.status_code == 400
     assert elsewhere.status_code == 400
     back = await _back_from_google(client, code="google-code", state=off_site["state"])
-    assert urlsplit(back.headers["location"]).query == "next=/research"
+    assert urlsplit(back.headers["location"]).query == "next=/app"
 
 
 @pytest.mark.asyncio

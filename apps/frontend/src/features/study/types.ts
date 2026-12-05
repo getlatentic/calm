@@ -1,7 +1,7 @@
 /** One lesson of the study whose experiment story anyone may read. */
-export interface StudyStory {
+export type StudyStory = {
   experiment_id: string;
   lesson_title: string;
-  term: string | null;
-  week: number | null;
-}
+  term: null | string;
+  week: null | number;
+};

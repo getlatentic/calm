@@ -21,7 +21,8 @@ from app.domains.teaching.schemas import (
     SchemeOfWorkUpdateRequest,
     TermClassSubjectResponse,
 )
-from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
 
 @dataclass(frozen=True)
@@ -78,10 +79,10 @@ class TeachingSequenceApplicationService:
     async def _may_read(
         self, db: AsyncSession, reader: Actor, term_class_subject_id: uuid.UUID
     ) -> bool:
-        """Staff read every class's syllabus; a teacher reads the ones they teach."""
-        if reader.role in (ROLE_RESEARCH_MANAGER, ROLE_ADMIN):
+        """A researcher reads every class's syllabus; a teacher or admin, the ones they teach."""
+        if reader.role == ROLE_RESEARCH_MANAGER:
             return True
-        if reader.role != ROLE_TEACHER or reader.teacher_id is None:
+        if reader.role not in (ROLE_TEACHER, ROLE_ADMIN) or reader.teacher_id is None:
             return False
         return await self.repository.teaches_offering(
             db, teacher_id=reader.teacher_id, term_class_subject_id=term_class_subject_id

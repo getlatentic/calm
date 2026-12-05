@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
+
+import type { AnySessionEvent, GazeFeatures } from "./events";
+
 import { summariseEvidence } from "./evidence";
 import { decide, masteryBand } from "./policy";
+import { answer, CATALOG, ev } from "./test-helpers";
 import { viewFor } from "./view";
-import type { AnySessionEvent, GazeFeatures } from "./events";
-import { CATALOG, answer, ev } from "./test-helpers";
 
-const FEATURES: GazeFeatures = { windowMs: 20000, sampleCount: 380, validProportion: 0.95, outsideProportion: 0.97, quality: "valid" };
+const FEATURES: GazeFeatures = {
+  windowMs: 20000,
+  sampleCount: 380,
+  validProportion: 0.95,
+  outsideProportion: 0.97,
+  quality: "valid",
+};
 
 function decision(mode: "S0" | "S1" | "S2", events: AnySessionEvent[], catalog = CATALOG) {
   return decide(mode, viewFor(mode, summariseEvidence(events)), catalog);
@@ -15,7 +23,11 @@ const kinds = (events: AnySessionEvent[], mode: "S0" | "S1" | "S2" = "S2") =>
   decision(mode, events).recommendations.map((r) => r.kind);
 
 const gazeTrigger = (tsMs: number): AnySessionEvent[] => [
-  ev("checkin_triggered", { reason: "out_of_content", features: FEATURES, thresholdVersion: "t", cooldownRemainingMs: 0, shown: true }, { tsMs, sectionId: "s2" }),
+  ev(
+    "checkin_triggered",
+    { reason: "out_of_content", features: FEATURES, thresholdVersion: "t", cooldownRemainingMs: 0, shown: true },
+    { tsMs, sectionId: "s2" },
+  ),
   ev("learner_response", { to: "checkin", choice: "check_in" }, { tsMs: tsMs + 500, sectionId: "s2" }),
 ];
 
@@ -39,8 +51,14 @@ describe("mastery bands (S0)", () => {
   });
 
   it("never offers a withdrawn action or one approved for another version", () => {
-    const withdrawn = { ...CATALOG, actions: CATALOG.actions.map((a) => (a.id === "recap-s2" ? { ...a, status: "withdrawn" as const } : a)) };
-    const outdated = { ...CATALOG, actions: CATALOG.actions.map((a) => (a.id === "recap-s2" ? { ...a, approvedVersion: "2026.01" } : a)) };
+    const withdrawn = {
+      ...CATALOG,
+      actions: CATALOG.actions.map((a) => (a.id === "recap-s2" ? { ...a, status: "withdrawn" as const } : a)),
+    };
+    const outdated = {
+      ...CATALOG,
+      actions: CATALOG.actions.map((a) => (a.id === "recap-s2" ? { ...a, approvedVersion: "2026.01" } : a)),
+    };
     const events = [answer("i1", false, { sectionId: "s2" })];
     expect(decision("S0", events, withdrawn).recommendations.map((r) => r.actionId)).toEqual(["reread-s2"]);
     expect(decision("S0", events, outdated).recommendations.map((r) => r.actionId)).toEqual(["reread-s2"]);
@@ -59,27 +77,55 @@ describe("S1: during-task support", () => {
 
   it("stops offering it once a strategy was enacted after the error", () => {
     const wrong = answer("i1", false, { sectionId: "s2", tsMs: 1000 });
-    const chosen = ev("strategy_selected", { support: "reread_section", actionId: "reread-s2", recommended: true }, { sectionId: "s2", tsMs: 2000, eventId: "sel" });
-    const done = ev("strategy_enacted", { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" }, { sectionId: "s2", tsMs: 3000 });
+    const chosen = ev(
+      "strategy_selected",
+      { support: "reread_section", actionId: "reread-s2", recommended: true },
+      { sectionId: "s2", tsMs: 2000, eventId: "sel" },
+    );
+    const done = ev(
+      "strategy_enacted",
+      { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" },
+      { sectionId: "s2", tsMs: 3000 },
+    );
     expect(kinds([wrong, chosen, done], "S1")).not.toContain("offer_alternative_practice");
   });
 
   it("offers a reflection once an enacted strategy has been followed by an answer", () => {
-    const chosen = ev("strategy_selected", { support: "reread_section", actionId: "reread-s2", recommended: true }, { sectionId: "s2", tsMs: 1000, eventId: "sel" });
-    const done = ev("strategy_enacted", { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" }, { sectionId: "s2", tsMs: 2000 });
+    const chosen = ev(
+      "strategy_selected",
+      { support: "reread_section", actionId: "reread-s2", recommended: true },
+      { sectionId: "s2", tsMs: 1000, eventId: "sel" },
+    );
+    const done = ev(
+      "strategy_enacted",
+      { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" },
+      { sectionId: "s2", tsMs: 2000 },
+    );
     const next = answer("i2", true, { sectionId: "s2", tsMs: 3000 });
     expect(kinds([chosen, done, next], "S1")).toContain("offer_reflection");
   });
 
   it("counts an answer in another section as the evidence that follows a reread", () => {
-    const chosen = ev("strategy_selected", { support: "reread_section", actionId: "reread-s2", recommended: true }, { sectionId: "s2", tsMs: 1000, eventId: "sel" });
-    const done = ev("strategy_enacted", { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" }, { sectionId: "s2", tsMs: 2000 });
+    const chosen = ev(
+      "strategy_selected",
+      { support: "reread_section", actionId: "reread-s2", recommended: true },
+      { sectionId: "s2", tsMs: 1000, eventId: "sel" },
+    );
+    const done = ev(
+      "strategy_enacted",
+      { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" },
+      { sectionId: "s2", tsMs: 2000 },
+    );
     const next = answer("i2", true, { sectionId: "s4", tsMs: 3000 });
     expect(kinds([chosen, done, next], "S1")).toContain("offer_reflection");
   });
 
   it("does not credit a strategy that was selected but not enacted", () => {
-    const chosen = ev("strategy_selected", { support: "reread_section", actionId: "reread-s2", recommended: true }, { sectionId: "s2", tsMs: 1000 });
+    const chosen = ev(
+      "strategy_selected",
+      { support: "reread_section", actionId: "reread-s2", recommended: true },
+      { sectionId: "s2", tsMs: 1000 },
+    );
     const next = answer("i2", true, { sectionId: "s2", tsMs: 3000 });
     expect(kinds([chosen, next], "S1")).not.toContain("offer_reflection");
   });
@@ -94,7 +140,10 @@ describe("S2: attention-informed support (spec section 9)", () => {
       answer("i1", false, { sectionId: "s2" }),
     ];
     const withGaze = decision("S2", events);
-    const withoutGaze = decision("S2", events.filter((e) => e.kind !== "gaze_window_observed" && e.kind !== "sensor_calibrated"));
+    const withoutGaze = decision(
+      "S2",
+      events.filter((e) => e.kind !== "gaze_window_observed" && e.kind !== "sensor_calibrated"),
+    );
     expect(withGaze).toEqual(withoutGaze);
     expect(withGaze.recommendations.map((r) => r.kind)).toContain("offer_section_recap");
   });
@@ -138,8 +187,16 @@ describe("S2: attention-informed support (spec section 9)", () => {
 
   it("self-caught drift followed by an enacted refocus is acknowledged; selection alone is not", () => {
     const caught = ev("self_caught_drift", {}, { origin: "self_caught", sectionId: "s2", tsMs: 1000 });
-    const chosen = ev("strategy_selected", { support: "reread_section", actionId: "reread-s2", recommended: true }, { sectionId: "s2", tsMs: 2000, eventId: "sel" });
-    const done = ev("strategy_enacted", { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" }, { sectionId: "s2", tsMs: 3000 });
+    const chosen = ev(
+      "strategy_selected",
+      { support: "reread_section", actionId: "reread-s2", recommended: true },
+      { sectionId: "s2", tsMs: 2000, eventId: "sel" },
+    );
+    const done = ev(
+      "strategy_enacted",
+      { support: "reread_section", actionId: "reread-s2", selectedEventId: "sel" },
+      { sectionId: "s2", tsMs: 3000 },
+    );
     expect(kinds([caught, chosen])).not.toContain("acknowledge_refocus");
     expect(kinds([caught, chosen, done])).toContain("acknowledge_refocus");
   });
@@ -165,12 +222,12 @@ describe("attention masking", () => {
   ];
 
   it("leaves S0 and S1 views and decisions unchanged when attention events join the trace", () => {
-    for (const mode of ["S0", "S1"] as const) {
+    (["S0", "S1"] as const).forEach((mode) => {
       const without = summariseEvidence(performance);
       const withAttention = summariseEvidence([...performance, ...attention]);
       expect(viewFor(mode, withAttention)).toEqual(viewFor(mode, without));
       expect(decision(mode, [...performance, ...attention])).toEqual(decision(mode, performance));
-    }
+    });
   });
 
   it("gives S0 and S1 no attention field at all", () => {

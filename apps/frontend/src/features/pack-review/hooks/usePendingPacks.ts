@@ -6,7 +6,7 @@ import { listPendingPacks } from "../api/packReview";
  * Loads the teacher review queue: per-student packs awaiting approval, newest
  * first. Optionally scoped to one lesson (plan_version_id).
  */
-export function usePendingPacks(planVersionId?: string, status: "pending" | "approved" = "pending") {
+export function usePendingPacks(planVersionId?: string, status: "approved" | "pending" = "pending") {
   const query = useQuery({
     queryKey: ["pendingPacks", planVersionId ?? "all", status],
     queryFn: () => listPendingPacks(planVersionId, status),

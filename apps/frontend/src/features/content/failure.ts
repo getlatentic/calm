@@ -7,9 +7,14 @@ const QUOTED = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g;
 export function failureLine(error: string): string {
   const left = /^the writer left issues: \[([\s\S]*)\]$/.exec(error.trim());
   const issues = left
-    ? [...left[1].matchAll(QUOTED)].map((found) => found[1] ?? found[2])
+    ? [...left[1].matchAll(QUOTED)].flatMap((found) => {
+        const issue = found.at(1) ?? found.at(2);
+        return issue === undefined ? [] : [issue];
+      })
     : [];
-  if (issues.length === 0) return error;
+  if (issues.length === 0) {
+    return error;
+  }
   const more = issues.length > 1 ? ` (and ${issues.length - 1} more)` : "";
   return `The checks still found: ${issues[0]}${more}`;
 }

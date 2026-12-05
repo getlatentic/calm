@@ -1,15 +1,16 @@
 import type { Options } from "react-markdown";
+
 import rehypeKatex from "rehype-katex";
 
 import { asKatex } from "./katexDialect";
 
-interface HastNode {
-  type: string;
-  tagName?: string;
-  value?: string;
-  properties?: { className?: unknown };
+type HastNode = {
   children?: HastNode[];
-}
+  properties?: { className?: unknown };
+  tagName?: string;
+  type: string;
+  value?: string;
+};
 
 /**
  * Indentation is layout here, never code: the textbook's working comes indented from
@@ -17,32 +18,31 @@ interface HastNode {
  */
 export function remarkNoIndentedCode(this: { data(): object }) {
   const data = this.data() as { micromarkExtensions?: object[] };
-  data.micromarkExtensions = [
-    ...(data.micromarkExtensions ?? []),
-    { disable: { null: ["codeIndented"] } },
-  ];
+  data.micromarkExtensions = [...(data.micromarkExtensions ?? []), { disable: { null: ["codeIndented"] } }];
+}
+
+function isMathCode(node: HastNode): boolean {
+  const classes = node.properties?.className;
+  return node.tagName === "code" && Array.isArray(classes) && classes.includes("language-math");
+}
+
+function textOf(node: HastNode): string {
+  return node.value ?? (node.children ?? []).map(textOf).join("");
+}
+
+function rewriteMath(node: HastNode): HastNode {
+  if (isMathCode(node)) {
+    return { ...node, children: [{ type: "text", value: asKatex(textOf(node)) }] };
+  }
+  if (node.children === undefined) {
+    return node;
+  }
+  return { ...node, children: node.children.map(rewriteMath) };
 }
 
 /** Each piece of maths, rewritten for KaTeX before KaTeX reads it. */
 function rehypeKatexDialect() {
   return (tree: HastNode) => rewriteMath(tree);
-}
-
-function rewriteMath(node: HastNode): void {
-  const classes = node.properties?.className;
-  if (
-    node.tagName === "code" &&
-    Array.isArray(classes) &&
-    classes.includes("language-math")
-  ) {
-    node.children = [{ type: "text", value: asKatex(textOf(node)) }];
-    return;
-  }
-  node.children?.forEach(rewriteMath);
-}
-
-function textOf(node: HastNode): string {
-  return node.value ?? (node.children ?? []).map(textOf).join("");
 }
 
 /**

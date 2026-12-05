@@ -21,14 +21,17 @@ from calm.engine.loop import (
     EngineIncompleteError,
     EngineRefusedError,
     Request,
+    Said,
     WriterStoppedError,
 )
 from calm.engine.tap import AgentChatEvent, Tap
 from calm.json_types import JsonObject
 from calm.plugins.content_types import Engine as BuildEngine
+from calm.versions import MustChoose
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.base_version import base_of_turn
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
@@ -36,10 +39,14 @@ from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content_engine.infrastructure.chat import ThreadTap
+from app.domains.content_engine.mcp.caller import in_chat
 from app.shared.keyed_locks import KeyedLocks
 
 #: One chat works on a content at a time: each turn starts from the version the last one made.
 _CONTENT = KeyedLocks()
+
+#: What the chat says when the teacher must choose the version to change.
+WHICH_VERSION = "This has an approved version and newer drafts. Choose the one to change."
 
 #: Where in content a teacher can point: a unit and the path of a field in its part, or, in a
 #: lesson plan, a step, a block of it, or a lesson objective.
@@ -112,25 +119,29 @@ class EngineRevisionExecutor:
         instruction: str,
         highlight: JsonObject | None,
         conversation_summary: str,
+        base_version: int | None = None,
     ) -> RevisionExecutionOutcome:
         request = await self._request(db, subject_id)
+        history = await self._content(db).history(subject_id)
+        base = base_of_turn(history, asked=base_version, chat_id=thread_id)
         key = await db.scalar(
             select(RevisionThread.agent_key).where(RevisionThread.revision_thread_id == thread_id)
         )
         tap = ThreadTap(self._chat, thread_id) if self._chat is not None else None
         if tap is not None:
             await tap.emit(AgentChatEvent("user_message", _said(instruction, highlight)))
+        if isinstance(base, MustChoose):
+            return await self._ask_which_version(db, subject_id, tap)
+        said = Said(
+            _feedback(instruction, highlight),
+            _earlier(conversation_summary),
+            _unplaced_text(highlight),
+            base,
+        )
         try:
-            async with _CONTENT.of(subject_id):
-                built = await self._built(
-                    request,
-                    thread_id,
-                    key or subject_id,
-                    _feedback(instruction, highlight),
-                    _earlier(conversation_summary),
-                    tap,
-                    _unplaced_text(highlight),
-                )
+            with in_chat(thread_id):
+                async with _CONTENT.of(subject_id):
+                    built = await self._built(request, thread_id, key or subject_id, said, tap)
         except TurnStoppedError:
             if tap is not None:
                 await tap.emit(AgentChatEvent("turn_stopped", {}))
@@ -148,6 +159,25 @@ class EngineRevisionExecutor:
             result_version_id=built.saved_as,
             session_plan=built.content,
             change_summary=summary,
+            validation_passed=True,
+        )
+
+    async def _ask_which_version(
+        self, db: AsyncSession, subject_id: str, tap: Tap | None
+    ) -> RevisionExecutionOutcome:
+        """End the turn with the versions to choose from, before any agent runs."""
+        stored = await self._content(db).get(subject_id)
+        if tap is not None:
+            view: JsonObject = {"tool": "choose_version", "input": {"content_id": subject_id}}
+            await tap.emit(AgentChatEvent("view", view))
+            await tap.emit(
+                AgentChatEvent("turn_done", {"summary": WHICH_VERSION, "changed": False})
+            )
+        return RevisionExecutionOutcome(
+            base_version_id=subject_id,
+            result_version_id=subject_id,
+            session_plan=stored.manifest if stored is not None else {},
+            change_summary=WHICH_VERSION,
             validation_passed=True,
         )
 
@@ -170,25 +200,15 @@ class EngineRevisionExecutor:
         )
 
     async def _built(
-        self,
-        request: Request,
-        thread_id: str,
-        key: str,
-        feedback: str,
-        earlier: str,
-        tap: Tap | None,
-        pointed: str,
+        self, request: Request, thread_id: str, key: str, said: Said, tap: Tap | None
     ) -> Built:
         if self._live is None:
-            told = "\n\n".join(filter(None, (feedback, earlier)))
-            return await self._engine.build(replace(request, feedback=told))
+            told = "\n\n".join(filter(None, (said.text, said.earlier)))
+            return await self._engine.build(
+                replace(request, feedback=told, base_version=said.base_version)
+            )
         return await self._live.say(
-            thread_id,
-            lambda: self._engine.converse(request, key=key),
-            feedback,
-            earlier,
-            tap,
-            pointed,
+            thread_id, lambda: self._engine.converse(request, key=key), said, tap
         )
 
 

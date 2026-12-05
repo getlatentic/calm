@@ -1,0 +1,633 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws the all list 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        All lessons
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note built from it, then accept each student's personalised revision note once they've taken the assessment.
+      </p>
+      <a
+        class="hover:underline inline-block pt-1 text-primary text-sm"
+        href="/app"
+      >
+        ← Back to workspace
+      </a>
+    </header>
+    <div
+      class="data-horizontal:flex-col flex gap-2 group/tabs overflow-x-auto"
+      data-activation-direction="none"
+      data-orientation="horizontal"
+      data-slot="tabs"
+    >
+      <div
+        aria-label="Lessons"
+        class="bg-muted data-[variant=line]:rounded-none group-data-horizontal/tabs:h-8 group-data-vertical/tabs:flex-col group-data-vertical/tabs:h-fit group/tabs-list inline-flex items-center justify-center min-w-max p-[3px] rounded-lg text-muted-foreground w-fit"
+        data-activation-direction="none"
+        data-orientation="horizontal"
+        data-slot="tabs-list"
+        data-variant="default"
+        role="tablist"
+      >
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans"
+        >
+          To prepare
+        </a>
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans/all"
+        >
+          All lessons
+        </a>
+      </div>
+    </div>
+    <ul
+      class="space-y-3"
+    >
+      <li>
+        <a
+          class="block"
+          href="/app/experiment-plans/EXP-1"
+        >
+          <div
+            class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 hover:border-primary/50 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm transition"
+            data-size="default"
+            data-slot="card"
+          >
+            <div
+              class="flex gap-4 items-center justify-between px-(--card-spacing)"
+              data-slot="card-content"
+            >
+              <div
+                class="min-w-0"
+              >
+                <h3
+                  class="font-semibold text-foreground truncate"
+                >
+                  Fractions
+                </h3>
+                <p
+                  class="text-muted-foreground text-xs"
+                >
+                  Maths · JSS1 · T1
+                </p>
+                <p
+                  class="mt-1 text-xs"
+                >
+                  <span
+                    class="font-semibold text-primary"
+                  >
+                    Next: Accept the plan
+                  </span>
+                  <span
+                    class="text-muted-foreground"
+                  >
+                     · 2/5 steps done
+                  </span>
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                class="shrink-0 text-lg text-muted-foreground/70"
+              >
+                →
+              </span>
+            </div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a
+          class="block"
+          href="/app/experiment-plans/EXP-1"
+        >
+          <div
+            class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 hover:border-primary/50 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm transition"
+            data-size="default"
+            data-slot="card"
+          >
+            <div
+              class="flex gap-4 items-center justify-between px-(--card-spacing)"
+              data-slot="card-content"
+            >
+              <div
+                class="min-w-0"
+              >
+                <h3
+                  class="font-semibold text-foreground truncate"
+                >
+                  Fractions
+                </h3>
+                <p
+                  class="text-muted-foreground text-xs"
+                >
+                  Maths · JSS1 · T1
+                </p>
+                <p
+                  class="mt-1 text-xs"
+                >
+                  <span
+                    class="font-semibold text-primary"
+                  >
+                    Ready
+                  </span>
+                  <span
+                    class="text-muted-foreground"
+                  >
+                     · 2/5 steps done
+                  </span>
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                class="shrink-0 text-lg text-muted-foreground/70"
+              >
+                →
+              </span>
+            </div>
+          </div>
+        </a>
+      </li>
+    </ul>
+  </main>
+</div>
+`;
+
+exports[`draws the empty states > all empty 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        All lessons
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note built from it, then accept each student's personalised revision note once they've taken the assessment.
+      </p>
+      <a
+        class="hover:underline inline-block pt-1 text-primary text-sm"
+        href="/app"
+      >
+        ← Back to workspace
+      </a>
+    </header>
+    <div
+      class="data-horizontal:flex-col flex gap-2 group/tabs overflow-x-auto"
+      data-activation-direction="none"
+      data-orientation="horizontal"
+      data-slot="tabs"
+    >
+      <div
+        aria-label="Lessons"
+        class="bg-muted data-[variant=line]:rounded-none group-data-horizontal/tabs:h-8 group-data-vertical/tabs:flex-col group-data-vertical/tabs:h-fit group/tabs-list inline-flex items-center justify-center min-w-max p-[3px] rounded-lg text-muted-foreground w-fit"
+        data-activation-direction="none"
+        data-orientation="horizontal"
+        data-slot="tabs-list"
+        data-variant="default"
+        role="tablist"
+      >
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans"
+        >
+          To prepare
+        </a>
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans/all"
+        >
+          All lessons
+        </a>
+      </div>
+    </div>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <h3
+          class="font-semibold text-foreground"
+        >
+          No lessons yet
+        </h3>
+        <p
+          class="mt-1 text-muted-foreground text-sm"
+        >
+          When a lesson is queued for you it lands here.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the empty states > pending empty 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Lessons to prepare
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note built from it, then accept each student's personalised revision note once they've taken the assessment.
+      </p>
+      <a
+        class="hover:underline inline-block pt-1 text-primary text-sm"
+        href="/app"
+      >
+        ← Back to workspace
+      </a>
+    </header>
+    <div
+      class="data-horizontal:flex-col flex gap-2 group/tabs overflow-x-auto"
+      data-activation-direction="none"
+      data-orientation="horizontal"
+      data-slot="tabs"
+    >
+      <div
+        aria-label="Lessons"
+        class="bg-muted data-[variant=line]:rounded-none group-data-horizontal/tabs:h-8 group-data-vertical/tabs:flex-col group-data-vertical/tabs:h-fit group/tabs-list inline-flex items-center justify-center min-w-max p-[3px] rounded-lg text-muted-foreground w-fit"
+        data-activation-direction="none"
+        data-orientation="horizontal"
+        data-slot="tabs-list"
+        data-variant="default"
+        role="tablist"
+      >
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans"
+        >
+          To prepare
+        </a>
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans/all"
+        >
+          All lessons
+        </a>
+      </div>
+    </div>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <h3
+          class="font-semibold text-foreground"
+        >
+          You're all caught up
+        </h3>
+        <p
+          class="mt-1 text-muted-foreground text-sm"
+        >
+          No lessons need preparing right now. When a new lesson is queued for you it lands here.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the loading and signed-out states > loading 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        All lessons
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note built from it, then accept each student's personalised revision note once they've taken the assessment.
+      </p>
+      <a
+        class="hover:underline inline-block pt-1 text-primary text-sm"
+        href="/app"
+      >
+        ← Back to workspace
+      </a>
+    </header>
+    <div
+      class="data-horizontal:flex-col flex gap-2 group/tabs overflow-x-auto"
+      data-activation-direction="none"
+      data-orientation="horizontal"
+      data-slot="tabs"
+    >
+      <div
+        aria-label="Lessons"
+        class="bg-muted data-[variant=line]:rounded-none group-data-horizontal/tabs:h-8 group-data-vertical/tabs:flex-col group-data-vertical/tabs:h-fit group/tabs-list inline-flex items-center justify-center min-w-max p-[3px] rounded-lg text-muted-foreground w-fit"
+        data-activation-direction="none"
+        data-orientation="horizontal"
+        data-slot="tabs-list"
+        data-variant="default"
+        role="tablist"
+      >
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans"
+        >
+          To prepare
+        </a>
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans/all"
+        >
+          All lessons
+        </a>
+      </div>
+    </div>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <div
+          aria-label="Loading your lessons"
+          class="flex flex-col gap-2.5 py-1 w-full"
+          role="status"
+        >
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-full"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-11/12"
+            data-slot="skeleton"
+          />
+          <div
+            aria-hidden="true"
+            class="animate-pulse bg-muted h-4 rounded-md w-4/6"
+            data-slot="skeleton"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the loading and signed-out states > signed out 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        All lessons
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note built from it, then accept each student's personalised revision note once they've taken the assessment.
+      </p>
+      <a
+        class="hover:underline inline-block pt-1 text-primary text-sm"
+        href="/app"
+      >
+        ← Back to workspace
+      </a>
+    </header>
+    <div
+      class="data-horizontal:flex-col flex gap-2 group/tabs overflow-x-auto"
+      data-activation-direction="none"
+      data-orientation="horizontal"
+      data-slot="tabs"
+    >
+      <div
+        aria-label="Lessons"
+        class="bg-muted data-[variant=line]:rounded-none group-data-horizontal/tabs:h-8 group-data-vertical/tabs:flex-col group-data-vertical/tabs:h-fit group/tabs-list inline-flex items-center justify-center min-w-max p-[3px] rounded-lg text-muted-foreground w-fit"
+        data-activation-direction="none"
+        data-orientation="horizontal"
+        data-slot="tabs-list"
+        data-variant="default"
+        role="tablist"
+      >
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans"
+        >
+          To prepare
+        </a>
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans/all"
+        >
+          All lessons
+        </a>
+      </div>
+    </div>
+    <div
+      class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm"
+      data-size="default"
+      data-slot="card"
+    >
+      <div
+        class="px-(--card-spacing)"
+        data-slot="card-content"
+      >
+        <p
+          class="text-muted-foreground text-sm"
+        >
+          Sign in with a teacher code to see your lessons.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+`;
+
+exports[`draws the pending list 1`] = `
+<div>
+  <main
+    class="flex flex-col gap-5 max-w-3xl mx-auto px-6 py-8 w-full"
+  >
+    <header
+      class="space-y-1"
+    >
+      <p
+        class="font-semibold text-[11px] text-primary tracking-[0.18em] uppercase"
+      >
+        Teacher
+      </p>
+      <h1
+        class="font-semibold text-2xl text-foreground"
+      >
+        Lessons to prepare
+      </h1>
+      <p
+        class="text-muted-foreground text-sm"
+      >
+        Each lesson goes through a few steps: author and accept its plan, review and accept the class revision note built from it, then accept each student's personalised revision note once they've taken the assessment.
+      </p>
+      <a
+        class="hover:underline inline-block pt-1 text-primary text-sm"
+        href="/app"
+      >
+        ← Back to workspace
+      </a>
+    </header>
+    <div
+      class="data-horizontal:flex-col flex gap-2 group/tabs overflow-x-auto"
+      data-activation-direction="none"
+      data-orientation="horizontal"
+      data-slot="tabs"
+    >
+      <div
+        aria-label="Lessons"
+        class="bg-muted data-[variant=line]:rounded-none group-data-horizontal/tabs:h-8 group-data-vertical/tabs:flex-col group-data-vertical/tabs:h-fit group/tabs-list inline-flex items-center justify-center min-w-max p-[3px] rounded-lg text-muted-foreground w-fit"
+        data-activation-direction="none"
+        data-orientation="horizontal"
+        data-slot="tabs-list"
+        data-variant="default"
+        role="tablist"
+      >
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans"
+        >
+          To prepare
+        </a>
+        <a
+          class="[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:bg-foreground after:opacity-0 after:transition-opacity aria-disabled:opacity-50 aria-disabled:pointer-events-none border border-transparent dark:data-active:bg-input/30 dark:data-active:border-input dark:data-active:text-foreground dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:hover:text-foreground dark:text-muted-foreground data-active:bg-background data-active:text-foreground disabled:opacity-50 disabled:pointer-events-none flex-none focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 font-medium gap-1.5 group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:after:opacity-100 group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:shadow-none group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:w-0.5 group-data-vertical/tabs:justify-start group-data-vertical/tabs:w-full h-[calc(100%-1px)] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 hover:text-foreground inline-flex items-center justify-center no-underline px-3 py-0.5 relative rounded-md text-foreground/60 text-sm transition-all whitespace-nowrap"
+          href="/app/experiment-plans/all"
+        >
+          All lessons
+        </a>
+      </div>
+    </div>
+    <ul
+      class="space-y-3"
+    >
+      <li>
+        <a
+          class="block"
+          href="/app/experiment-plans/EXP-1"
+        >
+          <div
+            class="*:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl [--card-spacing:--spacing(4)] bg-card data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 flex flex-col gap-(--card-spacing) group/card has-[>img:first-child]:pt-0 has-data-[slot=card-footer]:pb-0 hover:border-primary/50 overflow-hidden py-(--card-spacing) ring-1 ring-foreground/10 rounded-xl text-card-foreground text-sm transition"
+            data-size="default"
+            data-slot="card"
+          >
+            <div
+              class="flex gap-4 items-center justify-between px-(--card-spacing)"
+              data-slot="card-content"
+            >
+              <div
+                class="min-w-0"
+              >
+                <h3
+                  class="font-semibold text-foreground truncate"
+                >
+                  Fractions
+                </h3>
+                <p
+                  class="text-muted-foreground text-xs"
+                >
+                  Maths · JSS1 · T1
+                </p>
+                <p
+                  class="mt-1 text-xs"
+                >
+                  <span
+                    class="font-semibold text-primary"
+                  >
+                    Next: Accept the plan
+                  </span>
+                  <span
+                    class="text-muted-foreground"
+                  >
+                     · 2/5 steps done
+                  </span>
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                class="shrink-0 text-lg text-muted-foreground/70"
+              >
+                →
+              </span>
+            </div>
+          </div>
+        </a>
+      </li>
+    </ul>
+  </main>
+</div>
+`;

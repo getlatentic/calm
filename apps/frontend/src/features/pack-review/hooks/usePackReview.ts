@@ -14,15 +14,19 @@ export function usePackReview(artefactId: string | undefined) {
 
   const packQuery = useQuery({
     queryKey: packKey,
-    queryFn: () => getPackArtefact(artefactId as string),
+    queryFn: () => getPackArtefact(artefactId ?? ""),
     enabled: Boolean(artefactId),
   });
 
   const approveMutation = useMutation({
     // Echo the version we loaded so the server rejects a stale approve (the pack was
     // revised under us) with 409 instead of blessing a manifest we never saw.
-    mutationFn: () =>
-      approvePack(artefactId as string, packQuery.data?.version),
+    mutationFn: () => {
+      if (artefactId === undefined) {
+        throw new Error("No pack is open to approve.");
+      }
+      return approvePack(artefactId, packQuery.data?.version);
+    },
     onSuccess: (artefact) => {
       queryClient.setQueryData<PackArtefact>(packKey, artefact);
       void queryClient.invalidateQueries({ queryKey: ["pendingPacks"] });
@@ -31,18 +35,14 @@ export function usePackReview(artefactId: string | undefined) {
     onError: (error: unknown) => {
       // On a stale-approve conflict, refetch so the teacher sees the current (revised)
       // pack and its new version before they re-review.
-      if (
-        error instanceof Error &&
-        error.message.includes("artefact_changed")
-      ) {
+      if (error instanceof Error && error.message.includes("artefact_changed")) {
         void queryClient.invalidateQueries({ queryKey: packKey });
       }
     },
   });
 
   const approveConflict =
-    approveMutation.error instanceof Error &&
-    approveMutation.error.message.includes("artefact_changed");
+    approveMutation.error instanceof Error && approveMutation.error.message.includes("artefact_changed");
 
   const applyRevisedManifest = (manifest: PackManifest) => {
     // Optimistic in-place swap for instant feedback, then refetch so the rendered note

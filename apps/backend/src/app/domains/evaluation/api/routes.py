@@ -24,6 +24,7 @@ from app.domains.evaluation.api.deps import (
     investigation_rollup_dependencies,
     my_queue_reader,
     packet_queue_dependencies,
+    rater_id_read,
     rater_identity_reader,
     rater_list_reader,
     rater_session_actor,
@@ -259,9 +260,8 @@ async def list_raters(
 
 @router.get("/h1/packets", response_model=list[EvaluationPacketQueueItemResponse])
 async def list_h1_packets(
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     dependencies: PacketQueueDependencies = Depends(packet_queue_dependencies),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[EvaluationPacketQueueItemResponse]:
     try:
         payload = await list_packet_queue(
@@ -276,9 +276,8 @@ async def list_h1_packets(
 
 @router.get("/h2/packets", response_model=list[EvaluationPacketQueueItemResponse])
 async def list_h2_packets(
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     dependencies: PacketQueueDependencies = Depends(packet_queue_dependencies),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[EvaluationPacketQueueItemResponse]:
     try:
         payload = await list_packet_queue(
@@ -294,9 +293,8 @@ async def list_h2_packets(
 @router.get("/h1/packets/{evaluation_packet_id}", response_model=H1PacketDetailResponse)
 async def get_h1_packet(
     evaluation_packet_id: str,
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     dependencies: H1PacketDetailDependencies = Depends(h1_packet_detail_dependencies),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> H1PacketDetailResponse:
     try:
         payload = await get_h1_packet_detail(
@@ -312,9 +310,8 @@ async def get_h1_packet(
 @router.get("/h1/packets/{evaluation_packet_id}/worksheet.pdf")
 async def download_h1_packet_worksheet(
     evaluation_packet_id: str,
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     dependencies: H1PacketDetailDependencies = Depends(h1_packet_detail_dependencies),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> Response:
     try:
         pdf_bytes, filename = await generate_h1_worksheet(
@@ -334,9 +331,8 @@ async def download_h1_packet_worksheet(
 @router.get("/h2/packets/{evaluation_packet_id}", response_model=H2PacketDetailResponse)
 async def get_h2_packet(
     evaluation_packet_id: str,
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     dependencies: H2PacketDetailDependencies = Depends(h2_packet_detail_dependencies),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> H2PacketDetailResponse:
     try:
         payload = await get_h2_packet_detail(
@@ -352,9 +348,8 @@ async def get_h2_packet(
 @router.get("/h2/packets/{evaluation_packet_id}/worksheet.pdf")
 async def download_h2_packet_worksheet(
     evaluation_packet_id: str,
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     dependencies: H2PacketDetailDependencies = Depends(h2_packet_detail_dependencies),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> Response:
     try:
         pdf_bytes, filename = await generate_h2_worksheet(
@@ -576,9 +571,8 @@ async def download_source_audit_pack(
 
 @router.get("/audit/items", response_model=list[SourceAuditQueueItemResponse])
 async def list_audit_items(
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     audits: AuditQueueReader = Depends(audit_queue_reader),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[SourceAuditQueueItemResponse]:
     items = await audit_queue(audits, rater_id=rater_id)
     return [SourceAuditQueueItemResponse.model_validate(item) for item in items]
@@ -587,9 +581,8 @@ async def list_audit_items(
 @router.get("/audit/items/{audit_item_id}", response_model=SourceAuditItemDetailResponse)
 async def get_audit_item(
     audit_item_id: str,
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     audits: AuditDetailReader = Depends(audit_detail_reader),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> SourceAuditItemDetailResponse:
     try:
         detail = await audit_detail(

@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
 
 import type { ContentSummary, ContentTypeInfo } from "@/features/content/types";
-import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
-
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
+import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
 
 import {
   approvedVersionOf,
@@ -34,7 +33,7 @@ it("offers to create the plan when the lesson has none", () => {
   const row = planRow([], "S");
 
   expect(row.status).toBe("notStarted");
-  expect(row.action).toEqual({ label: "Create plan", href: "/research/teacher/lessons/S/plan/new", primary: true });
+  expect(row.action).toEqual({ label: "Create plan", href: "/app/lessons/S/plan/new", primary: true });
 });
 
 it("asks for a review while the latest plan is a draft, and opens an approved plan", () => {
@@ -91,7 +90,10 @@ it("lists the materials in the order a teacher meets them, others last", () => {
 });
 
 it("leaves out a type that is not made from a plan version, and a retired type with nothing made", () => {
-  const types = [type("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }), type("old", "Old", { retired: true })];
+  const types = [
+    type("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }),
+    type("old", "Old", { retired: true }),
+  ];
 
   expect(materialRows(types, [], "LPV-1")).toEqual([]);
 });
@@ -110,7 +112,7 @@ it("opens class evidence only once the class test is sent", () => {
   const notes = { made: 0, awaiting: 0 };
 
   expect(learnerRows([], "P-1", notes)[0].status).toBe("locked");
-  expect(learnerRows([item("class-test", "approved")], "P-1", notes)[0].href).toBe("/research/teacher/lessons/P-1/evidence");
+  expect(learnerRows([item("class-test", "approved")], "P-1", notes)[0].href).toBe("/app/lessons/P-1/evidence");
 });
 
 it("asks for a review when personalised notes wait, and counts the approved ones", () => {
@@ -122,7 +124,11 @@ it("asks for a review when personalised notes wait, and counts the approved ones
 it("finds a lesson in the scheme of work, with its week", () => {
   const scheme = {
     weeks: [
-      { week_number: 2, title: "Fractions", lesson_periods: [{ id: "P1", title: null, subtopic_title: "Mixed fractions" }] },
+      {
+        week_number: 2,
+        title: "Fractions",
+        lesson_periods: [{ id: "P1", title: null, subtopic_title: "Mixed fractions" }],
+      },
     ],
   } as unknown as TermClassSubject;
 
@@ -142,7 +148,7 @@ it("keeps the materials already made when the plan's approval is withdrawn", () 
   const types = [type("lesson-note", "Lesson note"), type("slides", "Slides")];
   const rows = materialRows(types, [item("lesson-note", "approved")], null);
 
-  expect(rows[0]).toMatchObject({ status: "complete", href: "/research/teacher/content/C-lesson-note" });
+  expect(rows[0]).toMatchObject({ status: "complete", href: "/app/content/C-lesson-note" });
   expect(rows[1].status).toBe("locked");
 });
 
@@ -152,7 +158,7 @@ it("offers to update a material made from an earlier version of the plan", () =>
   expect(rows[0]).toMatchObject({
     status: "needsYou",
     detail: "The plan changed after this was made",
-    href: "/research/teacher/content/C-lesson-note",
+    href: "/app/content/C-lesson-note",
     create: { type: "lesson-note", label: "Update" },
   });
 });
@@ -169,14 +175,14 @@ it("reads materials from every version that was ever approved", () => {
 it("offers to use an existing plan on a lesson with none, and an existing note once the plan is approved", () => {
   expect(planRow([], "S-1").alternative).toEqual({
     label: "Use an existing plan",
-    href: "/research/teacher/lessons/S-1/reuse-plan",
+    href: "/app/lessons/S-1/reuse-plan",
   });
 
   const rows = materialRows([type("lesson-note", "Lesson note"), type("class-test", "Class test")], [], "LPV-1", "S-1");
 
   expect(rows[0].alternative).toEqual({
     label: "Use an existing note",
-    href: "/research/teacher/lessons/S-1/reuse-note",
+    href: "/app/lessons/S-1/reuse-note",
   });
   expect(rows[1].alternative).toBeUndefined();
 });
@@ -211,7 +217,7 @@ it("points the teacher at Make their notes once results are imported and no lear
 
   expect(row).toMatchObject({
     status: "notStarted",
-    action: { label: "Make their notes", href: "/research/teacher/lessons/P-1/evidence" },
+    action: { label: "Make their notes", href: "/app/lessons/P-1/evidence" },
   });
 });
 

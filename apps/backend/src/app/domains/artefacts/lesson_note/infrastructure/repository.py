@@ -10,10 +10,16 @@ from calm.specification.types import (
     ArtefactScope,
     ArtefactType,
 )
+from calm.versions import VersionHistory
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.versions import (
+    record_version,
+    version_body,
+    versions_of,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -67,8 +73,31 @@ class SqlAlchemyLessonNotes:
             )
         ).scalar_one_or_none()
 
-    async def get_for_update(self, db: AsyncSession, artefact_id: str) -> Artefact | None:
-        return (
+    async def history(self, db: AsyncSession, artefact_id: str) -> VersionHistory | None:
+        note = await self.get(db, artefact_id)
+        if note is None:
+            return None
+        approved = note.version if note.review_status == ArtefactReviewStatus.APPROVED else None
+        return VersionHistory(tuple(await versions_of(db, note)), approved)
+
+    async def version_body(
+        self, db: AsyncSession, artefact_id: str, number: int
+    ) -> JsonObject | None:
+        note = await self.get(db, artefact_id)
+        return None if note is None else await version_body(db, note, number)
+
+    async def revise(  # noqa: PLR0913  (a version, and where it was made from)
+        self,
+        db: AsyncSession,
+        artefact_id: str,
+        manifest: JsonObject,
+        *,
+        summary: str | None,
+        based_on: int | None = None,
+        chat_id: str | None = None,
+    ) -> int:
+        # Locked so the new version serializes against a teacher approving the note.
+        note = (
             await db.execute(
                 select(Artefact)
                 .where(Artefact.artefact_id == artefact_id)
@@ -77,3 +106,8 @@ class SqlAlchemyLessonNotes:
                 .execution_options(populate_existing=True)
             )
         ).scalar_one_or_none()
+        if note is None:
+            raise LookupError(f"lesson_note_not_found:{artefact_id}")
+        return await record_version(
+            db, note, manifest, summary=summary, based_on=based_on, chat_id=chat_id
+        )

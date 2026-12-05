@@ -93,3 +93,8 @@ apps/backend/experiments/h1_condition_eval/runs/*/sessions/
 
 # What a replayed model was asked and had no recording for; read it to see what changed.
 *.missed.json
+
+# Playwright visual regression: reports, failure artefacts and per-role sessions. Baselines are committed.
+apps/frontend/playwright-visual-report/
+apps/frontend/playwright-visual-results/
+apps/frontend/tests/visual/.auth/

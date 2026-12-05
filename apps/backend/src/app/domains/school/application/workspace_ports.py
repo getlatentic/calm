@@ -78,6 +78,10 @@ class WorkspaceReader(Protocol):
 
     async def invite_by_token(self, token_hash: str) -> InviteRecord | None: ...
 
+    async def invites_sent_since(self, school_id: uuid.UUID, since: datetime) -> int:
+        """How many invitations the workspace has made since ``since``, whatever became of them."""
+        ...
+
 
 class WorkspaceStore(WorkspaceReader, Protocol):
     """The writes of one workspace change, committed together."""
@@ -88,9 +92,9 @@ class WorkspaceStore(WorkspaceReader, Protocol):
 
     async def revoke_invite(self, invite_id: uuid.UUID, at: datetime) -> None: ...
 
-    async def accept_invite(
-        self, invite_id: uuid.UUID, user_id: uuid.UUID, at: datetime
-    ) -> None: ...
+    async def accept_invite(self, invite_id: uuid.UUID, user_id: uuid.UUID, at: datetime) -> bool:
+        """Mark the invitation accepted; False when it was already accepted or revoked."""
+        ...
 
     async def add_member(
         self, school_id: uuid.UUID, user_id: uuid.UUID, role: WorkspaceRole

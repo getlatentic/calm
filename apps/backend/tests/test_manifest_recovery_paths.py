@@ -53,12 +53,14 @@ from condition_leakage_support import (
     fuzz_seeds,
     stand_in_collaborators,
 )
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.review_pack_executor import (
     ReviewPackRevisionExecutor,
 )
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.models import Artefact, ContentVersion
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
     CheckedPack,
 )
@@ -191,15 +193,23 @@ def _artefact(manifest: JsonObject) -> Artefact:
     )
 
 
-class _FakeRepository:
-    def __init__(self, artefact: Artefact) -> None:
-        self.artefact = artefact
+async def _stored(db: AsyncSession, manifest: JsonObject) -> None:
+    """The approved pack in the database, without the lesson rows it refers to."""
+    await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    db.add(_artefact(manifest))
+    await db.flush()
 
-    async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact:
-        return self.artefact
 
-    async def get_artefact_for_update(self, db: AsyncSession, artefact_id: str) -> Artefact:
-        return self.artefact
+async def _newest(db: AsyncSession) -> ContentVersion:
+    """The newest version of the pack: the draft its teacher reviews."""
+    row = await db.scalar(
+        select(ContentVersion)
+        .where(ContentVersion.artefact_id == "AT-BASE")
+        .order_by(ContentVersion.number.desc())
+        .limit(1)
+    )
+    assert row is not None
+    return row
 
 
 class _PassingChecks:
@@ -245,21 +255,28 @@ class _CitingReviser:
         return ReviewPackRevisionResult(sections=revised, change_summary="unchanged")
 
 
-async def _revise(executor: ReviewPackRevisionExecutor) -> None:
-    async with AsyncSession() as db:
-        await executor.revise(
-            db=db,
-            subject_id="AT-BASE",
-            thread_id="TH-1",
-            instruction="Make the wording simpler.",
-            highlight=None,
-            conversation_summary="",
-        )
+def _executor() -> ReviewPackRevisionExecutor:
+    return ReviewPackRevisionExecutor(
+        reviser=_CitingReviser(), repository=ArtefactRepository(), checks=_PassingChecks()
+    )
+
+
+async def _revise(executor: ReviewPackRevisionExecutor, db: AsyncSession) -> None:
+    await executor.revise(
+        db=db,
+        subject_id="AT-BASE",
+        thread_id="TH-1",
+        instruction="Make the wording simpler.",
+        highlight=None,
+        conversation_summary="",
+    )
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", fuzz_seeds(11, 73))
-async def test_repeated_revision_never_stacks_attribution_lines(seed: int) -> None:
+async def test_repeated_revision_never_stacks_attribution_lines(
+    seed: int, db: AsyncSession
+) -> None:
     """A turn recovers the manifest and writes a new one, so it can compound.
 
     Each round previously re-appended the sources trailer the last round had
@@ -267,42 +284,39 @@ async def test_repeated_revision_never_stacks_attribution_lines(seed: int) -> No
     four times where it came from.
     """
     plan = build_canary_plan(random.Random(seed))
-    artefact = _artefact(await _approved_base(plan))
-    executor = ReviewPackRevisionExecutor(
-        reviser=_CitingReviser(),
-        repository=_FakeRepository(artefact),
-        checks=_PassingChecks(),
-    )
-    before = _sources_lines(artefact.manifest)
+    base = await _approved_base(plan)
+    await _stored(db, base)
+    executor = _executor()
 
     for _ in range(3):
-        await _revise(executor)
+        await _revise(executor, db)
 
-    assert _sources_lines(artefact.manifest) == before
-    assert max(_sources_lines(artefact.manifest), default=0) <= 1
+    newest = await _newest(db)
+    assert (newest.number, newest.based_on) == (4, 3)
+    assert _sources_lines(newest.manifest) == _sources_lines(base)
+    assert max(_sources_lines(newest.manifest), default=0) <= 1
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", fuzz_seeds(11, 73))
-async def test_revision_introduces_no_context_the_pack_did_not_have(seed: int) -> None:
+async def test_revision_introduces_no_context_the_pack_did_not_have(
+    seed: int, db: AsyncSession
+) -> None:
     """A revision edits an approved pack; it may not re-open the lesson plan."""
     plan = build_canary_plan(random.Random(seed))
     original = await _approved_base(plan)
-    artefact = _artefact(dict(original))
-    executor = ReviewPackRevisionExecutor(
-        reviser=_CitingReviser(),
-        repository=_FakeRepository(artefact),
-        checks=_PassingChecks(),
-    )
+    await _stored(db, dict(original))
 
-    await _revise(executor)
+    await _revise(_executor(), db)
 
-    assert not classes_in(artefact.manifest) - classes_in(original)
-    assert PLAN_ONLY not in classes_in(artefact.manifest)
-    # A revised pack goes back to the teacher, and the approval token moves so a
-    # concurrent approve of the pre-revision manifest is rejected.
-    assert artefact.review_status == ArtefactReviewStatus.PENDING
-    assert artefact.version == 2
+    draft = await _newest(db)
+    assert not classes_in(draft.manifest) - classes_in(original)
+    assert PLAN_ONLY not in classes_in(draft.manifest)
+    # The revised pack is a draft for the teacher; learners keep the approved one.
+    pack = await ArtefactRepository().get_artefact(db, "AT-BASE")
+    assert pack is not None
+    assert (pack.version, pack.review_status) == (1, ArtefactReviewStatus.APPROVED)
+    assert (draft.number, draft.based_on, draft.chat_id) == (2, 1, "TH-1")
 
 
 def test_recovery_keeps_practice_questions_and_their_answers() -> None:

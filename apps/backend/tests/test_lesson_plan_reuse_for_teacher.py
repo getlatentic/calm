@@ -16,7 +16,8 @@ from app.domains.artefacts.types.lesson_plan.application.errors import (
     PlanNotOwnedByTeacherError,
     SessionNotFoundError,
 )
-from app.shared.auth import ROLE_RESEARCH_MANAGER, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
 pytestmark = pytest.mark.asyncio
 
