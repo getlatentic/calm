@@ -40,6 +40,7 @@ from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentExecution,
 )
+from app.shared.paging import PageRequest
 
 
 @dataclass
@@ -58,9 +59,11 @@ class _FakeRepo:
         self.calls[name] = self.calls.get(name, 0) + 1
 
     # ----- Filter-driven list -----
-    async def list_experiments(self, *, filters: Any) -> list[Experiment]:
-        self._tick("list_experiments")
-        return list(self.experiments)
+    async def page_of_experiments(
+        self, *, filters: Any, request: Any
+    ) -> tuple[list[Experiment], int]:
+        self._tick("page_of_experiments")
+        return list(self.experiments), len(self.experiments)
 
     async def evaluation_modes_for_experiments(
         self, experiment_db_ids: Sequence[uuid.UUID]
@@ -182,15 +185,16 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
         cast(ExperimentListReader, repo),
         cast(ExperimentEvaluationModeReader, repo),
         cast(LessonNotesReader, repo),
-        filters=ExperimentListFilters(limit=200),
+        filters=ExperimentListFilters(),
+        request=PageRequest(page_size=100),
     )
 
     # No experiments will fully assemble (fake repo returns empty for every
     # lookup so each experiment's workspace/plan-version is missing →
     # experiment_list_assembly.loaded_experiment returns None → response is
     # dropped). What matters for THIS test is the call SHAPE.
-    assert isinstance(responses, list)
-    for response in responses:
+    assert isinstance(responses.items, list)
+    for response in responses.items:
         assert isinstance(response, ExperimentResponse)
 
     # Per-experiment methods MUST NOT have been called.
@@ -201,7 +205,7 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
 
     # Batched methods are called exactly the expected number of times,
     # regardless of N.
-    assert repo.calls.get("list_experiments") == 1
+    assert repo.calls.get("page_of_experiments") == 1
     assert repo.calls.get("evaluation_modes_for_experiments") == 1
     assert repo.calls.get("list_workspaces_by_ids") == 1
     assert repo.calls.get("list_plan_version_plans_by_ids") == 1
@@ -273,7 +277,8 @@ async def test_list_experiment_views_focal_learner_calls_bounded(
         cast(ExperimentListReader, repo),
         cast(ExperimentEvaluationModeReader, repo),
         cast(LessonNotesReader, repo),
-        filters=ExperimentListFilters(limit=200),
+        filters=ExperimentListFilters(),
+        request=PageRequest(page_size=100),
     )
 
     # ONE class, ONE plan_version, regardless of n_experiments_with_focals → 1 call each.

@@ -83,7 +83,7 @@ class Experiment(Base):
         Boolean, nullable=False, default=False, server_default=text("false"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()"), index=True
     )
 
 

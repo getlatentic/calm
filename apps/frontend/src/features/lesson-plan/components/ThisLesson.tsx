@@ -1,14 +1,19 @@
 import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
+import { BodyText, MutedText } from "@/shared/components/ui/Text";
 
 /** Names the lesson a page is for, so a teacher can match it to the lesson they take from. */
 export function ThisLesson({ lessonPeriodId }: { lessonPeriodId: string }) {
   const { lesson } = useLessonHome(lessonPeriodId);
-  if (!lesson) return null;
+  if (!lesson) {
+    return null;
+  }
   return (
-    <p className="border border-(--line) bg-(--surface) px-3 py-2 text-sm text-(--ink)">
-      <span className="text-(--ink-2)">For this lesson: </span>
+    <BodyText className="border border-border bg-card px-3 py-2">
+      <MutedText as="span" size="sm">
+        For this lesson:{" "}
+      </MutedText>
       <span className="font-semibold">{lesson.title}</span>
-      <span className="text-(--ink-2)"> · week {lesson.week}</span>
-    </p>
+      <MutedText as="span"> · week {lesson.week}</MutedText>
+    </BodyText>
   );
 }

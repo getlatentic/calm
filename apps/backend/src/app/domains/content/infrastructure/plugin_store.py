@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.plugins import PluginFiles, PluginRevision, PluginStatus
 from app.domains.content.infrastructure.models import ContentPluginRecord
+from app.shared.paging import PageRequest, fetch_page
 
 
 def _plugin_of(row: ContentPluginRecord) -> str:
@@ -37,6 +38,19 @@ def _revision(row: ContentPluginRecord) -> PluginRevision:
     )
 
 
+def _latest() -> Select[tuple[ContentPluginRecord]]:
+    """Each plugin's latest revision."""
+    newest = (
+        select(ContentPluginRecord.name, func.max(ContentPluginRecord.revision).label("n"))
+        .group_by(ContentPluginRecord.name)
+        .subquery()
+    )
+    return select(ContentPluginRecord).join(
+        newest,
+        (ContentPluginRecord.name == newest.c.name) & (ContentPluginRecord.revision == newest.c.n),
+    )
+
+
 class SqlAlchemyPlugins:
     async def latest(self, db: AsyncSession, name: str) -> PluginRevision | None:
         row = await db.scalar(
@@ -57,21 +71,20 @@ class SqlAlchemyPlugins:
         return await self.latest(db, row.name) if row is not None else None
 
     async def all_latest(self, db: AsyncSession) -> list[PluginRevision]:
-        newest = (
-            select(ContentPluginRecord.name, func.max(ContentPluginRecord.revision).label("n"))
-            .group_by(ContentPluginRecord.name)
-            .subquery()
-        )
-        rows = await db.scalars(
-            select(ContentPluginRecord)
-            .join(
-                newest,
-                (ContentPluginRecord.name == newest.c.name)
-                & (ContentPluginRecord.revision == newest.c.n),
-            )
-            .order_by(ContentPluginRecord.name)
-        )
+        rows = await db.scalars(_latest().order_by(ContentPluginRecord.name))
         return [_revision(row) for row in rows]
+
+    async def page_of_latest(
+        self, db: AsyncSession, request: PageRequest
+    ) -> tuple[list[PluginRevision], int]:
+        # A plugin's type and its generators share the type's slug, so they sit together.
+        ordered = _latest().order_by(
+            ContentPluginRecord.type_slug,
+            ContentPluginRecord.implements,
+            ContentPluginRecord.name,
+        )
+        rows, total = await fetch_page(db, ordered, request)
+        return [_revision(row) for (row,) in rows], total
 
     async def files_for(
         self, db: AsyncSession, type_slug: str, spec_revision: int

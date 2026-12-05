@@ -1,15 +1,15 @@
 import type { LessonStepStructured } from "@calm/react";
 
 export type TimelineSegment = {
-  stepId: string;
+  minutes: null | number;
   number: number;
-  title: string;
-  minutes: number | null;
   /** The step's share of the lesson, in percent, for the width of its segment. */
   share: number;
+  stepId: string;
+  title: string;
 };
 
-const minutesOf = (step: LessonStepStructured): number | null =>
+const minutesOf = (step: LessonStepStructured): null | number =>
   step.duration_minutes ?? step.estimated_minutes ?? null;
 
 export const totalMinutes = (steps: LessonStepStructured[]): number =>
@@ -23,25 +23,19 @@ export function timelineOf(steps: LessonStepStructured[]): TimelineSegment[] {
     number: at + 1,
     title: step.title,
     minutes: minutesOf(step),
-    share:
-      total > 0 ? ((minutesOf(step) ?? 0) / total) * 100 : 100 / steps.length,
+    share: total > 0 ? ((minutesOf(step) ?? 0) / total) * 100 : 100 / steps.length,
   }));
 }
 
 /** "SS1 · Mathematics · First Term, week 1 · 4 steps · 50 minutes". */
 export function planSubtitle(plan: {
   grade?: string;
+  steps: LessonStepStructured[];
   subject?: string;
   term?: string;
-  week?: number | null;
-  steps: LessonStepStructured[];
+  week?: null | number;
 }): string {
-  const termAndWeek = [
-    plan.term,
-    plan.week != null ? `week ${plan.week}` : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const termAndWeek = [plan.term, plan.week == null ? null : `week ${plan.week}`].filter(Boolean).join(", ");
   const minutes = totalMinutes(plan.steps);
   return [
     plan.grade,

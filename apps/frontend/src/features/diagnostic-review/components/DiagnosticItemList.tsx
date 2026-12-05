@@ -9,9 +9,9 @@ export function DiagnosticItemList({
   paged = false,
 }: {
   items: DiagnosticItem[];
-  planVersionId: string;
   /** One objective's questions at a time, filling the height it is given, for the review page. */
   paged?: boolean;
+  planVersionId: string;
 }) {
   const objectives = useReviewedPlan(planVersionId).data?.objectives ?? [];
   return <ClassTestItems items={items} objectives={objectives} paged={paged} />;

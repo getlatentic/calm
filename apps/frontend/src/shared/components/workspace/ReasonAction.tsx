@@ -1,10 +1,19 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
+import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 const MIN_REASON = 3;
+
+function ReasonForm({ children }: { children: ReactNode }) {
+  return <div className="w-full space-y-2">{children}</div>;
+}
+
+function ReasonButtons({ children }: { children: ReactNode }) {
+  return <div className="flex gap-2">{children}</div>;
+}
 
 /**
  * A button that asks why before it acts: the reason goes with the decision and is kept with it.
@@ -17,12 +26,12 @@ export function ReasonAction({
   isPending,
   onSubmit,
 }: {
-  verb: string;
+  error?: null | string;
+  isPending: boolean;
   /** What the action does and does not change, said before the teacher commits. */
   note?: ReactNode;
-  error?: string | null;
-  isPending: boolean;
   onSubmit: (reason: string) => void;
+  verb: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -34,32 +43,26 @@ export function ReasonAction({
       </Button>
     );
   }
+  const trimmed = reason.trim();
+  const isTooShort = trimmed.length < MIN_REASON;
+  const hasNote = Boolean(note);
+  const hasError = Boolean(error);
   return (
-    <div className="w-full space-y-2">
-      <Label htmlFor="decision-reason" className="font-semibold text-(--ink)">
+    <ReasonForm>
+      <Label className="font-semibold text-foreground" htmlFor="decision-reason">
         Why? Your reason is kept with it.
       </Label>
-      <Textarea
-        id="decision-reason"
-        rows={2}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      {note ? <p className="text-xs text-(--ink-2)">{note}</p> : null}
-      {error ? <p className="text-xs text-(--danger-ink)">{error}</p> : null}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          isLoading={isPending}
-          disabled={reason.trim().length < MIN_REASON}
-          onClick={() => onSubmit(reason.trim())}
-        >
+      <Textarea id="decision-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />
+      {hasNote && <MutedText size="xs">{note}</MutedText>}
+      {hasError && <ErrorText size="xs">{error}</ErrorText>}
+      <ReasonButtons>
+        <Button disabled={isTooShort} isLoading={isPending} size="sm" onClick={() => onSubmit(trimmed)}>
           {verb}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-      </div>
-    </div>
+      </ReasonButtons>
+    </ReasonForm>
   );
 }

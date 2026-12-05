@@ -1,89 +1,63 @@
-import { Button } from "@/shared/components/ui/button";
+import type { H2Packet } from "../hooks/useRaterPacket";
 
-import { ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
-import { LearnerObjectiveStateTable } from "./LearnerObjectiveStateTable";
-import { PacketIntroFrame } from "./PacketIntroShared";
 import { getCompactLearnerTraits, getLearnerSummary } from "../services/raterPresentation";
+import { rubricLabels } from "../services/wording";
 import { H2PacketDetail } from "../types";
+import { LearnerObjectiveStateTable } from "./LearnerObjectiveStateTable";
+import { WorksheetButton } from "./PacketActions";
+import { FocusTitle, LabelledBlock } from "./PacketIntroParts";
+import { PacketIntroFrame } from "./PacketIntroShared";
+import { ContextList, ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
+
+function H2IntroMiddle({ detail }: { detail: H2PacketDetail }) {
+  const learnerTraits = getCompactLearnerTraits(detail.focal_learner.preferences);
+  return (
+    <>
+      <LabelledBlock label="Learner context">
+        <FocusTitle>{getLearnerSummary(detail.focal_learner)}</FocusTitle>
+      </LabelledBlock>
+
+      <ContextList>
+        {learnerTraits.map((trait) => (
+          <ContextRow key={trait.key} label={trait.key} value={trait.value} />
+        ))}
+      </ContextList>
+    </>
+  );
+}
 
 /** Renders the H2 packet orientation screen before the live comparison opens. */
-export function H2PacketIntro({
-  completedCount,
-  detail,
-  isDownloadingWorksheet = false,
-  onDownloadWorksheet,
-  onContinue,
-  packetPosition,
-  queueLength,
-  remainingCount,
-  sessionName,
-}: {
-  completedCount: number;
-  detail: H2PacketDetail;
-  isDownloadingWorksheet?: boolean;
-  onDownloadWorksheet?: () => void;
-  onContinue: () => void;
-  packetPosition: number | null;
-  queueLength: number;
-  remainingCount: number;
-  sessionName: string;
-}) {
-  const learnerTraits = getCompactLearnerTraits(detail.focal_learner.preferences);
-  const criteria = detail.rubric.map(
-    (criterion) => criterion.display_label ?? criterion.label,
-  );
-
-  return (
-    <PacketIntroFrame
-      continueLabel="Start review"
-      criteria={criteria}
-      description="Use the learner context and objectives on the right, then read the candidate versions section by section and score each candidate independently."
-      headline="Judge how suitable each candidate version is for this learner without losing the lesson goal."
-      laneLabel="Revision-note comparison"
-      middleColumn={
-        <>
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Learner context
-            </p>
-            <p className="text-2xl font-semibold leading-snug text-[color:var(--ink)]">
-              {getLearnerSummary(detail.focal_learner)}
-            </p>
-          </div>
-
-          <dl className="space-y-4">
-            {learnerTraits.map((trait) => (
-              <ContextRow key={trait.key} label={trait.key} value={trait.value} />
-            ))}
-          </dl>
-        </>
-      }
-      objectivesColumn={
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-            Lesson objectives
-          </p>
-          <ObjectivesPanel objectives={detail.objectives} />
-        </div>
-      }
-      extraSection={
-        <LearnerObjectiveStateTable states={detail.focal_learner.objective_states} />
-      }
-      onContinue={onContinue}
-      progress={{ completedCount, packetPosition, queueLength, remainingCount }}
-      secondaryAction={
-        onDownloadWorksheet ? (
-          <Button
-            isLoading={isDownloadingWorksheet}
-            onClick={onDownloadWorksheet}
-            type="button"
-            variant="outline"
-          >
-            Download worksheet PDF
-          </Button>
-        ) : null
-      }
-      sessionName={sessionName}
-    />
-  );
+export function H2PacketIntro({ packet }: { packet: H2Packet }) {
+  const { detail } = packet;
+  const copy = {
+    continueLabel: "Start review",
+    criteria: rubricLabels(detail.rubric),
+    description:
+      "Use the learner context and objectives on the right, then read the candidate versions section by section and score each candidate independently.",
+    headline: "Judge how suitable each candidate version is for this learner without losing the lesson goal.",
+    laneLabel: "Revision-note comparison",
+  };
+  const columns = {
+    middle: <H2IntroMiddle detail={detail} />,
+    objectives: (
+      <LabelledBlock label="Lesson objectives">
+        <ObjectivesPanel objectives={detail.objectives} />
+      </LabelledBlock>
+    ),
+    extra: <LearnerObjectiveStateTable states={detail.focal_learner.objective_states} />,
+  };
+  const session = {
+    sessionName: packet.sessionName,
+    progress: packet.position,
+    onContinue: packet.continueToReview,
+    secondaryAction: (
+      <WorksheetButton
+        isLoading={packet.isDownloadingWorksheet}
+        onDownload={() => {
+          void packet.downloadWorksheet();
+        }}
+      />
+    ),
+  };
+  return <PacketIntroFrame columns={columns} copy={copy} session={session} />;
 }

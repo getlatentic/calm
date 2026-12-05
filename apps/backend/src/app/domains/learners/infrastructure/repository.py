@@ -3,11 +3,24 @@ from __future__ import annotations
 import uuid
 from typing import cast
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.learners.models.learner import LearnerProfile
+from app.domains.learners.models.sign_in import LearnerSignIn
+from app.domains.school.models.membership import SchoolMember
 from app.domains.school.models.structure import Class
+from app.shared.paging import PageRequest, fetch_page
+
+
+def _in_workspaces_of(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Learners whose class belongs to a workspace the user is a member of."""
+    classes = (
+        select(Class.id)
+        .join(SchoolMember, SchoolMember.school_id == Class.school_id)
+        .where(SchoolMember.user_id == user_id)
+    )
+    return LearnerProfile.class_id.in_(classes)
 
 
 class LearnerRepository:
@@ -46,13 +59,21 @@ class LearnerRepository:
         track: str | None,
         class_id: uuid.UUID | None,
         field_of_study: str | None,
-        page: int,
-        page_size: int,
-    ) -> tuple[list[tuple[LearnerProfile, str | None]], int]:
-        stmt = select(LearnerProfile, Class.name.label("class_name")).outerjoin(
-            Class,
-            LearnerProfile.class_id == Class.id,
+        member_of: uuid.UUID | None,
+        request: PageRequest,
+    ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
+        """One page of learners, newest first, with class name and sign-in ID; and the total.
+
+        With ``member_of``, only learners in the workspaces that user belongs to.
+        """
+        stmt = (
+            select(LearnerProfile, Class.name.label("class_name"), LearnerSignIn.username)
+            .outerjoin(Class, LearnerProfile.class_id == Class.id)
+            .outerjoin(LearnerSignIn, LearnerSignIn.user_id == LearnerProfile.user_id)
+            .order_by(LearnerProfile.created_at.desc(), LearnerProfile.id)
         )
+        if member_of is not None:
+            stmt = stmt.filter(_in_workspaces_of(member_of))
         if grade:
             stmt = stmt.filter(LearnerProfile.grade == grade)
         if track:
@@ -62,22 +83,18 @@ class LearnerRepository:
         if field_of_study:
             stmt = stmt.filter(LearnerProfile.field_of_study == field_of_study)
 
-        count_stmt = select(func.count()).select_from(stmt.subquery())
-        total = await db.scalar(count_stmt) or 0
-
-        paginated_stmt = (
-            stmt.order_by(LearnerProfile.created_at.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
-        result = await db.execute(paginated_stmt)
-        return cast(list[tuple[LearnerProfile, str | None]], list(result.all())), int(total)
+        rows, total = await fetch_page(db, stmt, request)
+        return [
+            (learner, class_name, sign_in_id) for learner, class_name, sign_in_id in rows
+        ], total
 
     async def get_learner_by_id_or_code(
         self,
         db: AsyncSession,
         learner_id: str,
+        member_of: uuid.UUID | None = None,
     ) -> tuple[LearnerProfile, str | None] | None:
+        """The learner, with class name; with ``member_of``, only one in that user's workspaces."""
         stmt = (
             select(LearnerProfile, Class.name.label("class_name"))
             .outerjoin(
@@ -91,6 +108,8 @@ class LearnerRepository:
                 )
             )
         )
+        if member_of is not None:
+            stmt = stmt.filter(_in_workspaces_of(member_of))
         result = await db.execute(stmt)
         return cast(tuple[LearnerProfile, str | None] | None, result.first())
 

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type AuthMe, fetchAuthMe } from "@/shared/api/auth";
 
 /** React Query key for the current caller's resolved identity. */
-export const AUTH_ME_QUERY_KEY = ["auth", "me"] as const;
+const AUTH_ME_QUERY_KEY = ["auth", "me"] as const;
 
 /**
  * Loads the caller's role so the UI can gate research-manager surfaces.

@@ -25,7 +25,8 @@ from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.infrastructure.lesson_places import SqlAlchemyLessonPlaces
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
-from app.shared.auth import ROLE_ANONYMOUS, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ANONYMOUS
 
 ANONYMOUS = Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
 

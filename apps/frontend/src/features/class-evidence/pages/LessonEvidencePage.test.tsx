@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { ClassLearner } from "@/features/learners/types";
 
@@ -13,9 +13,25 @@ const learners: ClassLearner[] = [
     full_name: "Adaeze O.",
     notes_to_review: 0,
     notes_approved: 0,
-    last_test: { lesson_title: "Fractions", band: "remediate", correct: 2, out_of: 5, taken_at: "2026-11-04T00:00:00Z" },
+    recent: [],
+    weakest_objective: null,
+    last_test: {
+      lesson_title: "Fractions",
+      band: "remediate",
+      correct: 2,
+      out_of: 5,
+      taken_at: "2026-11-04T00:00:00Z",
+    },
   },
-  { student_id: "S-2", full_name: "Kelechi N.", last_test: null, notes_to_review: 0, notes_approved: 0 },
+  {
+    student_id: "S-2",
+    full_name: "Kelechi N.",
+    last_test: null,
+    notes_to_review: 0,
+    notes_approved: 0,
+    recent: [],
+    weakest_objective: null,
+  },
 ];
 
 vi.mock("../hooks/useLessonEvidence", () => ({
@@ -23,10 +39,11 @@ vi.mock("../hooks/useLessonEvidence", () => ({
 }));
 vi.mock("../components/StudyResultsSection", () => ({ StudyResultsSection: () => null }));
 vi.mock("@/features/lesson-home/hooks/useLessonHome", () => ({
-  useLessonHome: () => ({ lesson: { title: "Mixed fractions", week: 2 }, rows: { plan: {}, materials: [], learners: [] } }),
+  useLessonHome: () => ({
+    lesson: { title: "Mixed fractions", week: 2 },
+    rows: { plan: {}, materials: [], learners: [] },
+  }),
 }));
-
-afterEach(cleanup);
 
 const open = () =>
   render(
@@ -48,7 +65,7 @@ it("opens the learner's result on this lesson from their line", () => {
 
   const link = screen.getByRole("link", { name: /Adaeze O\./ });
 
-  expect(link.getAttribute("href")).toBe("/research/teacher/lessons/P-1/evidence/S-1");
+  expect(link.getAttribute("href")).toBe("/app/lessons/P-1/evidence/S-1");
 });
 
 it("narrows the list to those who have not answered", () => {

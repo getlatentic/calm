@@ -1,41 +1,49 @@
+import { blockKey } from "../blocks/blockKey";
 import { ContentBlockRenderer } from "../blocks/ContentBlockRenderer";
-
-import { alignSections } from "./compareAlign";
+import { EmptyNote } from "../layout/NoteParts";
 import { ComparePackManifest, ComparePackStep } from "./compare-types";
+import { alignSections } from "./compareAlign";
+import { CellLayout, ColumnLabel, CompareLayout, CompareRow, LabelRow, NarrowLabel } from "./CompareParts";
 
-type SectionCompareProps = {
-  leftLabel: string;
-  rightLabel: string;
-  leftBadge?: string;
-  rightBadge?: string;
+type LeftColumn = {
   left: ComparePackManifest | null;
+  leftBadge?: string;
+  leftLabel: string;
+};
+
+type RightColumn = {
   right: ComparePackManifest | null;
+  rightBadge?: string;
+  rightLabel: string;
+};
+
+type Backing = {
   /** Set inside a white panel, so the sticky labels are backed by the panel's colour. */
   onSurface?: boolean;
 };
 
-function Cell({ step, label }: { step: ComparePackStep | null; label: string }) {
+type SectionCompareProps = Backing & LeftColumn & RightColumn;
+
+function CellBlocks({ step }: { step: ComparePackStep | null }) {
+  if (!step) {
+    return <EmptyNote>No section here.</EmptyNote>;
+  }
   return (
-    <div className="min-w-0 space-y-3">
-      {/* Stacked on a narrow screen, each note names itself; side by side, the sticky row does. */}
-      <p className="text-xs text-(--muted) md:hidden">{label}</p>
-      {step ? (
-        step.blocks.map((block, index) => (
-          <ContentBlockRenderer key={block.id ?? `${step.step_id}-${index}`} block={block} />
-        ))
-      ) : (
-        <p className="text-sm text-(--muted)">No section here.</p>
-      )}
-    </div>
+    <>
+      {step.blocks.map((block, index) => (
+        <ContentBlockRenderer key={blockKey(block, step.step_id, index)} block={block} />
+      ))}
+    </>
   );
 }
 
-function Label({ text, badge }: { text: string; badge?: string }) {
+function Cell({ step, label }: { label: string; step: ComparePackStep | null }) {
   return (
-    <p className="text-sm font-medium text-(--ink)">
-      {text}
-      {badge ? <span className="ml-2 font-normal text-(--muted)">{badge}</span> : null}
-    </p>
+    <CellLayout>
+      {/* Stacked on a narrow screen, each note names itself; side by side, the sticky row does. */}
+      <NarrowLabel>{label}</NarrowLabel>
+      <CellBlocks step={step} />
+    </CellLayout>
   );
 }
 
@@ -54,28 +62,21 @@ export function SectionCompare({
 }: SectionCompareProps) {
   const rows = alignSections(left, right);
   if (rows.length === 0) {
-    return <p className="text-sm text-(--muted)">Nothing to compare.</p>;
+    return <EmptyNote>Nothing to compare.</EmptyNote>;
   }
 
   return (
-    <div className="space-y-8">
-      <div
-        className={`sticky top-0 z-10 hidden grid-cols-2 gap-8 border-b border-(--line) py-2 md:grid ${
-          onSurface ? "bg-(--surface)" : "bg-(--bg)"
-        }`}
-      >
-        <Label text={leftLabel} badge={leftBadge} />
-        <Label text={rightLabel} badge={rightBadge} />
-      </div>
+    <CompareLayout>
+      <LabelRow onSurface={onSurface}>
+        <ColumnLabel badge={leftBadge} text={leftLabel} />
+        <ColumnLabel badge={rightBadge} text={rightLabel} />
+      </LabelRow>
       {rows.map((row) => (
-        <section key={row.key} className="space-y-3">
-          <h3 className="font-semibold text-(--ink)">{row.title}</h3>
-          <div className="grid gap-6 md:grid-cols-2 md:gap-8">
-            <Cell step={row.left} label={leftLabel} />
-            <Cell step={row.right} label={rightLabel} />
-          </div>
-        </section>
+        <CompareRow key={row.key} title={row.title}>
+          <Cell label={leftLabel} step={row.left} />
+          <Cell label={rightLabel} step={row.right} />
+        </CompareRow>
       ))}
-    </div>
+    </CompareLayout>
   );
 }

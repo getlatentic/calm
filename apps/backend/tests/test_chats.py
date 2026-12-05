@@ -11,6 +11,7 @@ from calm.engine.live import LiveConversations
 from calm.engine.loop import Request
 from calm.json_types import JsonObject
 from calm.plugins.content_types import Level
+from calm.specification.types import ArtefactReviewStatus
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,7 +29,10 @@ from app.domains.content_engine.application.comments import Comment
 from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
-from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.domains.content_engine.infrastructure.revision import (
+    WHICH_VERSION,
+    EngineRevisionExecutor,
+)
 from tests.chat_support import feed_over
 from tests.content_engine_support import (
     PLAN,
@@ -165,15 +169,20 @@ def _executor(
 
 
 async def _turn(
-    executor: EngineRevisionExecutor, db: AsyncSession, content_id: str, chat: ChatRecord
-) -> None:
-    await executor.revise(
+    executor: EngineRevisionExecutor,
+    db: AsyncSession,
+    content_id: str,
+    chat: ChatRecord,
+    base_version: int | None = None,
+) -> RevisionExecutionOutcome:
+    return await executor.revise(
         db=db,
         subject_id=content_id,
         thread_id=chat.chat_id,
         instruction="Simpler.",
         highlight={"selected_text": "3/4"},
         conversation_summary="",
+        base_version=base_version,
     )
 
 
@@ -225,6 +234,39 @@ async def test_a_turn_that_fails_tells_its_chat_and_still_fails(db: AsyncSession
     events = await feed.since(chat.chat_id, 0)
     assert [e.kind for e in events] == ["user_message", "turn_failed"]
     assert "went away" in events[1].data["error"]  # type: ignore[operator]
+
+
+async def test_a_second_chat_on_approved_work_with_a_draft_asks_which_version_it_changes(
+    db: AsyncSession,
+) -> None:
+    content_id = await _content(db)
+    artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
+    assert artefact is not None
+    artefact.review_status = ArtefactReviewStatus.APPROVED
+    await db.flush()
+    first, second = await _chat(db, content_id), await _chat(db, content_id)
+    feed, live = feed_over(db), LiveConversations()
+    await _turn(
+        _executor(db, Kept([("s2", "B, from the first")]), feed, live), db, content_id, first
+    )
+
+    unchosen = Kept([])
+    asked = await _turn(_executor(db, unchosen, feed, live), db, content_id, second)
+    chosen = Kept([("s2", "B, from the second")])
+    await _turn(_executor(db, chosen, feed, live), db, content_id, second, base_version=1)
+    await live.close_all()
+
+    events = await feed.since(second.chat_id, 0)
+    assert [e.kind for e in events][:3] == ["user_message", "view", "turn_done"]
+    assert events[1].data == {"tool": "choose_version", "input": {"content_id": content_id}}
+    assert asked.change_summary == WHICH_VERSION and unchosen.keys == []
+    history = await SqlAlchemyEngineContent(db).history(content_id)
+    assert history is not None and history.approved == 1
+    assert [(v.number, v.based_on, v.chat_id) for v in history.versions] == [
+        (1, None, None),
+        (2, 1, first.chat_id),
+        (3, 1, second.chat_id),
+    ]
 
 
 # --- the first chat is the creation ----------------------------------------------------------

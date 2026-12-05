@@ -1,13 +1,24 @@
-import { describe, expect, it } from "vitest";
 import type { ContentBlock } from "@calm/react";
+
+import { describe, expect, it } from "vitest";
 
 import type { AgentNote } from "@/shared/lib/attention/noteLesson";
 
 import { noteToManifest, sectionMinutes } from "./noteLesson";
 
-const explanation = (words: number): ContentBlock => ({ type: "explanation", id: `e${words}`, content: Array.from({ length: words }, () => "word").join(" ") });
+const explanation = (words: number): ContentBlock => ({
+  type: "explanation",
+  id: `e${words}`,
+  content: Array.from({ length: words }, () => "word").join(" "),
+});
 const practice = (id: string): ContentBlock => ({ type: "practice", id, question: "What is 3/4 of 8?", answer: "6" });
-const example: ContentBlock = { type: "worked_example", id: "w1", problem: "Compare 1/2 and 2/3", steps: [{ label: "Step 1", content: "Use a common denominator." }], final_answer: "2/3" };
+const example: ContentBlock = {
+  type: "worked_example",
+  id: "w1",
+  problem: "Compare 1/2 and 2/3",
+  steps: [{ label: "Step 1", content: "Use a common denominator." }],
+  final_answer: "2/3",
+};
 
 const note: AgentNote = {
   artefact_id: "art-1",
@@ -33,7 +44,11 @@ describe("noteToManifest", () => {
   const manifest = noteToManifest(note);
 
   it("makes the note a section list, titling an untitled one", () => {
-    expect(manifest.sections.map((s) => [s.id, s.title])).toEqual([["a", "Review"], ["b", "Section 2"], ["c", "Try it"]]);
+    expect(manifest.sections.map((s) => [s.id, s.title])).toEqual([
+      ["a", "Review"],
+      ["b", "Section 2"],
+      ["c", "Try it"],
+    ]);
     expect(manifest.title).toBe("Comparing fractions");
     expect(manifest.approved).toBe(true);
   });
@@ -53,6 +68,9 @@ describe("noteToManifest", () => {
   });
 
   it("lists the practice questions with their sections", () => {
-    expect(manifest.practice).toEqual([{ id: "p1", sectionId: "c", objectiveId: "plan-1" }, { id: "p2", sectionId: "c", objectiveId: "plan-1" }]);
+    expect(manifest.practice).toEqual([
+      { id: "p1", sectionId: "c", objectiveId: "plan-1" },
+      { id: "p2", sectionId: "c", objectiveId: "plan-1" },
+    ]);
   });
 });

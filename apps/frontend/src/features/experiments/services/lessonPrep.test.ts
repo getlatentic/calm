@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExperimentReadiness, ExperimentSummary } from "../lib/experiments";
+
 import { buildLessonPrepSteps } from "./lessonPrep";
 
 const lesson = (readiness: Partial<ExperimentReadiness>): ExperimentSummary =>
@@ -41,15 +42,13 @@ describe("buildLessonPrepSteps", () => {
 
     expect(statusOf(steps, "Review & accept the lesson note")).toMatchObject({
       status: "current",
-      href: "/research/teacher/content/AT-note",
+      href: "/app/content/AT-note",
     });
     expect(statusOf(steps, "Create the class revision note")?.status).toBe("upcoming");
   });
 
   it("opens the class revision note once the lesson note is accepted", () => {
-    const steps = buildLessonPrepSteps(
-      lesson({ lesson_note_artefact_id: "AT-note", lesson_note_approved: true }),
-    );
+    const steps = buildLessonPrepSteps(lesson({ lesson_note_artefact_id: "AT-note", lesson_note_approved: true }));
 
     expect(statusOf(steps, "Review & accept the lesson note")?.status).toBe("done");
     expect(statusOf(steps, "Create the class revision note")?.status).toBe("current");
@@ -97,7 +96,7 @@ describe("buildLessonPrepSteps", () => {
 
       expect(statusOf(steps, REVIEW)).toMatchObject({
         status: "current",
-        href: "/research/teacher/pack-reviews",
+        href: "/app/pack-reviews",
       });
     });
 

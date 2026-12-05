@@ -2,7 +2,7 @@
 export type ReviewBand = "extend" | "reinforce" | "remediate";
 
 /** Student-facing insight copy for each band, keyed off the assessment result. */
-export const BAND_INSIGHT: Record<ReviewBand, { title: string; body: string }> = {
+export const BAND_INSIGHT: Record<ReviewBand, { body: string; title: string }> = {
   extend: {
     title: "You're ready to go further",
     body: "You did well on your assessment — this note builds on what you know with richer ideas and tougher practice to extend your understanding.",
@@ -17,8 +17,10 @@ export const BAND_INSIGHT: Record<ReviewBand, { title: string; body: string }> =
   },
 };
 
-export const normaliseBand = (raw?: string | null): ReviewBand | null => {
+export const normaliseBand = (raw?: null | string): null | ReviewBand => {
   const band = raw?.toLowerCase().trim();
-  if (band === "extend" || band === "reinforce" || band === "remediate") return band;
+  if (band === "extend" || band === "reinforce" || band === "remediate") {
+    return band;
+  }
   return null;
 };

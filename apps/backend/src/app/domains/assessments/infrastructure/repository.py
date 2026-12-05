@@ -12,6 +12,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.versions import record_version
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
@@ -286,7 +287,7 @@ class ClassTestMaterials:
             )
             db.add(record)
             return record
-        record.manifest = manifest
+        # The questions live in their own rows, so the record always holds the version they are.
+        await record_version(db, record, manifest, publish=True)
         record.review_status = status
-        record.version = record.version + 1
         return record

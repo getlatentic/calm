@@ -111,24 +111,3 @@ def assemble_experiment_response(
         latest_execution_status=_opt(latest_execution, lambda e: e.status),
         created_at=experiment.created_at,
     )
-
-
-def matches_experiment_query(experiment: ExperimentResponse, query: str) -> bool:
-    """Whether a normalised search query matches one of the experiment's display fields."""
-    normalized = query.strip().lower()
-    haystack = " ".join(
-        value.lower()
-        for value in [
-            experiment.experiment_code,
-            experiment.lesson_title or "",
-            experiment.lesson_subtitle or "",
-            experiment.workspace_name or "",
-            experiment.school_name or "",
-            experiment.class_name or "",
-            experiment.teacher_name or "",
-            experiment.subject_name or "",
-            experiment.baseline_version_label or "",
-        ]
-        if value
-    )
-    return normalized in haystack

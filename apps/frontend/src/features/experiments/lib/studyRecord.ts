@@ -1,7 +1,7 @@
 import { ExperimentExecution } from "./experiments";
 
 /** The published study run an execution was imported from, or null for one generated here. */
-export function studyRunOf(execution: ExperimentExecution): string | null {
+export function studyRunOf(execution: ExperimentExecution): null | string {
   const run = execution.runtime_snapshot?.study_run;
   return typeof run === "string" ? run : null;
 }

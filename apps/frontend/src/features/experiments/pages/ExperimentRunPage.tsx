@@ -1,21 +1,22 @@
 import { SyntheticTestPanel } from "../components/SyntheticTestPanel";
 import { useExperiment } from "../hooks/useExperiments";
+import { EndedNotice } from "./parts/EndedNotice";
+import { TabPage } from "./parts/Layout";
+import { MutedText } from "./parts/Text";
 
 /** Run tab: the synthetic test harness (the "do" surface). Progress streams to Live. */
 export default function ExperimentRunPage({ experimentId }: { experimentId: string }) {
   const { data: experiment } = useExperiment(experimentId);
   if (experiment?.lifecycle_status === "ended") {
-    return <p className="py-6 text-sm text-(--muted)">Nothing runs on an ended experiment.</p>;
+    return <EndedNotice />;
   }
+
   return (
-    <div className="space-y-4 py-6">
-      <p className="text-sm text-(--muted)">
-        A dry run with a synthetic teacher, class and raters. It streams on Live; ratings land on
-        Results.
-      </p>
+    <TabPage gap={4}>
+      <MutedText>
+        A dry run with a synthetic teacher, class and raters. It streams on Live; ratings land on Results.
+      </MutedText>
       <SyntheticTestPanel
-        experimentId={experimentId}
-        readiness={experiment?.readiness}
         context={{
           schoolName: experiment?.school_name,
           className: experiment?.class_name,
@@ -24,7 +25,9 @@ export default function ExperimentRunPage({ experimentId }: { experimentId: stri
           term: experiment?.term,
           lessonTitle: experiment?.lesson_title,
         }}
+        experimentId={experimentId}
+        readiness={experiment?.readiness}
       />
-    </div>
+    </TabPage>
   );
 }

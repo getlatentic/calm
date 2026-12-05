@@ -49,6 +49,8 @@ class LearnerResponse(BaseModel):
     track: str
     class_id: uuid.UUID | str | None = None
     class_name: str | None = None
+    #: The student ID the learner signs in with; None for a learner with no sign-in.
+    sign_in_id: str | None = None
     field_of_study: str | None = None
     trade_subject: str | None = None
     field_core_subjects: list[str] | None = None
@@ -56,10 +58,3 @@ class LearnerResponse(BaseModel):
     pace_preference: str | None = None
     time_budget_minutes: int | None = None
     created_at: UtcDatetime | None = None
-
-
-class PaginatedLearnerResponse(BaseModel):
-    data: list[LearnerResponse]
-    total: int
-    page: int
-    page_size: int

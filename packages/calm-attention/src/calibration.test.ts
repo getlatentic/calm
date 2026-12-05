@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { calibrationPoints, meanErrorPx, qualityFor, verificationPoints } from "./calibration";
+
 import type { GazeSample } from "./gaze";
 
+import { calibrationPoints, meanErrorPx, qualityFor, verificationPoints } from "./calibration";
+
 const around = (x: number, y: number, n = 20, offset = 0): GazeSample[] =>
-  Array.from({ length: n }, (_, i) => ({ tsMs: i * 50, x: x + offset + (i % 3), y: y + offset + (i % 2), valid: true }));
+  Array.from({ length: n }, (_, i) => ({
+    tsMs: i * 50,
+    x: x + offset + (i % 3),
+    y: y + offset + (i % 2),
+    valid: true,
+  }));
 
 describe("calibration", () => {
   it("lays out nine points on a grid, inset from the edges", () => {
@@ -28,12 +35,19 @@ describe("calibration", () => {
 
   it("is not thrown off by a few lost frames", () => {
     const t = { x: 500, y: 400 };
-    const noisy = [...around(500, 400, 20), { tsMs: 0, x: 0, y: 0, valid: false }, { tsMs: 1, x: 0, y: 0, valid: false }];
+    const noisy = [
+      ...around(500, 400, 20),
+      { tsMs: 0, x: 0, y: 0, valid: false },
+      { tsMs: 1, x: 0, y: 0, valid: false },
+    ];
     expect(meanErrorPx([{ target: t, samples: noisy }])).toBeLessThan(3);
   });
 
   it("gives no answer when most points have too few valid samples", () => {
-    const runs = verificationPoints(1000, 800).map((t, i) => ({ target: t, samples: i === 0 ? around(t.x, t.y) : around(t.x, t.y, 3) }));
+    const runs = verificationPoints(1000, 800).map((t, i) => ({
+      target: t,
+      samples: i === 0 ? around(t.x, t.y) : around(t.x, t.y, 3),
+    }));
     expect(meanErrorPx(runs)).toBeNull();
   });
 

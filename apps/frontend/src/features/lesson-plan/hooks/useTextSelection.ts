@@ -3,24 +3,53 @@ import { useCallback, useEffect, useState } from "react";
 import type { ChatHighlight } from "@/features/content-chat/chatApi";
 
 /** Container id the plan content is rendered under; selections outside it are ignored. */
-export const PLAN_CONTENT_ID = "lesson-plan-content";
+const PLAN_CONTENT_ID = "lesson-plan-content";
+
+/** The element a node is, or the one holding it. */
+const elementOf = (node: Node | null): Element | null =>
+  node instanceof Element ? node : (node?.parentElement ?? null);
+
+/** The node's element and every one above it, up to the plan content. */
+function ancestorsUnderPlan(node: Node | null): Element[] {
+  const chain: Element[] = [];
+  let element = elementOf(node);
+  while (element && element.id !== PLAN_CONTENT_ID) {
+    chain.push(element);
+    element = element.parentElement;
+  }
+  return chain;
+}
 
 /** Walk up from a selected node to collect the nearest step/block/objective anchors. */
 function resolveAnchor(node: Node | null): Partial<ChatHighlight> {
-  let element: Element | null =
-    node instanceof Element ? node : (node?.parentElement ?? null);
-  const anchor: Partial<ChatHighlight> = {};
-  while (element && element.id !== PLAN_CONTENT_ID) {
-    const block = element.getAttribute("data-block-id");
-    const step = element.getAttribute("data-step-id");
-    const objective = element.getAttribute("data-objective-id");
-    if (!anchor.block_id && block) anchor.block_id = block;
-    if (!anchor.step_id && step) anchor.step_id = step;
-    if (!anchor.lesson_objective_id && objective)
-      anchor.lesson_objective_id = objective;
-    element = element.parentElement;
+  const chain = ancestorsUnderPlan(node);
+  const nearest = (key: keyof ChatHighlight, attribute: string) => {
+    const value = chain.map((element) => element.getAttribute(attribute)).find(Boolean);
+    return value ? { [key]: value } : {};
+  };
+  return {
+    ...nearest("block_id", "data-block-id"),
+    ...nearest("step_id", "data-step-id"),
+    ...nearest("lesson_objective_id", "data-objective-id"),
+  };
+}
+
+/** The text selected inside the plan content with the ids it falls under, and where it is on screen; null for any other selection. */
+function readPlanSelection(): null | { rect: DOMRect; selection: ChatHighlight } {
+  const current = window.getSelection();
+  const node = current?.anchorNode;
+  const container = document.getElementById(PLAN_CONTENT_ID);
+  if (!current || !node || !container?.contains(node)) {
+    return null;
   }
-  return anchor;
+  const text = current.toString().trim();
+  if (!text) {
+    return null;
+  }
+  return {
+    selection: { selected_text: text, ...resolveAnchor(node) },
+    rect: current.getRangeAt(0).getBoundingClientRect(),
+  };
 }
 
 /**
@@ -33,13 +62,12 @@ export function useTextSelection() {
 
   useEffect(() => {
     const handler = () => {
-      const current = window.getSelection();
-      const text = current?.toString().trim() ?? "";
-      const node = current?.anchorNode ?? null;
-      const container = document.getElementById(PLAN_CONTENT_ID);
-      if (!text || !node || !container || !container.contains(node)) return;
-      setSelection({ selected_text: text, ...resolveAnchor(node) });
-      setRect(current?.getRangeAt(0).getBoundingClientRect() ?? null);
+      const found = readPlanSelection();
+      if (!found) {
+        return;
+      }
+      setSelection(found.selection);
+      setRect(found.rect);
     };
     document.addEventListener("mouseup", handler);
     return () => document.removeEventListener("mouseup", handler);

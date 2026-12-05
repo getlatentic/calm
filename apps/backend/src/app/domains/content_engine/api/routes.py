@@ -21,8 +21,9 @@ from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.jobs.api.schemas import JobAccepted
 from app.infra.jobs.kinds import IMPORT_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.roles import ROLE_TEACHER
 
 router = APIRouter(prefix="/plan-imports", tags=["plan-imports"])
 

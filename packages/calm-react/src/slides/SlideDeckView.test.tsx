@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
-import { slidesOf } from "./slideDeck";
 import { EngineManifest } from "../content-types";
+import { slidesOf } from "./slideDeck";
 import { SlideDeckView } from "./SlideDeckView";
-
-afterEach(cleanup);
 
 const manifest = (sections: EngineManifest["sections"]): EngineManifest => ({
   content_type: "slide-deck",
@@ -66,9 +64,7 @@ it("starts with the cover the app set, its objectives on it", () => {
 });
 
 it("shows one slide at a time with its notes, and moves across steps with Next", () => {
-  render(
-    <SlideDeckView manifest={deck} />,
-  );
+  render(<SlideDeckView manifest={deck} />);
 
   expect(screen.getByText("Slide 1 of 3 · Introduction")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "What we learn" })).toBeTruthy();
@@ -83,9 +79,7 @@ it("shows one slide at a time with its notes, and moves across steps with Next",
 });
 
 it("lists every slide as a thumbnail, marks the one shown, and shows the one picked", () => {
-  render(
-    <SlideDeckView manifest={deck} />,
-  );
+  render(<SlideDeckView manifest={deck} />);
   const thumbnails = screen.getAllByRole("button", { name: /^Slide \d: / });
 
   expect(thumbnails).toHaveLength(3);
@@ -99,9 +93,7 @@ it("lists every slide as a thumbnail, marks the one shown, and shows the one pic
 });
 
 it("says so when the deck has no slides", () => {
-  render(
-    <SlideDeckView manifest={manifest([])} />,
-  );
+  render(<SlideDeckView manifest={manifest([])} />);
 
   expect(screen.getByText("This deck has no slides yet.")).toBeTruthy();
 });
@@ -115,38 +107,26 @@ it("shows the cover as a title slide with its objectives", () => {
       objectives: ["Estimate a distance from steps"],
     },
   };
-  render(
-    <SlideDeckView manifest={covered} />,
-  );
+  render(<SlideDeckView manifest={covered} />);
 
   expect(screen.getByText("Slide 1 of 4 · Cover")).toBeTruthy();
-  expect(
-    screen.getByRole("heading", { name: "Estimating distances" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Estimating distances" })).toBeTruthy();
   expect(screen.getByText("Mathematics · JSS1")).toBeTruthy();
   expect(screen.getByText("Estimate a distance from steps")).toBeTruthy();
 });
 
 it("draws the maths in a slide's title instead of showing its dollar signs", () => {
-  const maths = manifest([
-    step(
-      "s1",
-      "Core teaching",
-      String.raw`Convert $5\frac{3}{4}$ to an improper fraction`,
-    ),
-  ]);
+  const maths = manifest([step("s1", "Core teaching", String.raw`Convert $5\frac{3}{4}$ to an improper fraction`)]);
 
-  const { container } = render(
-    <SlideDeckView manifest={maths} />,
-  );
+  render(<SlideDeckView manifest={maths} />);
 
-  const heading = container.querySelector("h2");
-  expect(heading?.querySelector(".katex")).not.toBeNull();
-  expect(heading?.textContent).not.toContain("$");
+  const heading = screen.getByRole("heading", { level: 2 });
+  expect(heading.innerHTML).toContain('class="katex"');
+  expect(heading.textContent).not.toContain("$");
 });
 
 it("shows a window of thumbnails that keeps the slide being read in view", async () => {
-  const { windowOf } = await import("./SlideThumbnails");
+  const { windowOf } = await import("./thumbnailWindow");
 
   expect(windowOf(20, 0)).toEqual({ from: 0, to: 7 });
   expect(windowOf(20, 11)).toEqual({ from: 8, to: 15 });

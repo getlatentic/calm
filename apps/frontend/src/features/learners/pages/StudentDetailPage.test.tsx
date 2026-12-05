@@ -1,13 +1,9 @@
+import type { ReactNode } from "react";
+
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { LearnerProfile } from "../types";
 import { LearnerDetailPage } from "./StudentDetailPage";
@@ -23,45 +19,47 @@ const LEARNER: LearnerProfile = {
 const WORKSPACE = { currentWorkspace: { grade_level: "JSS1" } };
 const ROUTER = { replace: vi.fn(), push: vi.fn() };
 
-vi.mock(
-  "@/features/teaching-workspace/context/TeachingWorkspaceContext",
-  () => ({
-    useTeachingWorkspace: () => WORKSPACE,
-  }),
-);
-vi.mock("@/shared/router", () => ({ useRouter: () => ROUTER }));
-vi.mock("@/shared/api/client", () => ({
-  apiFetch: vi.fn(async (path: string) =>
-    path.startsWith("/learners/")
-      ? LEARNER
-      : path.startsWith("/school/subject-offerings")
-        ? {
-            fields_of_study: {},
-            trade_subjects: [],
-            core_compulsory_subjects: [],
-          }
-        : [],
+vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
+  useTeachingWorkspace: () => WORKSPACE,
+}));
+vi.mock("@/shared/router", () => ({
+  useRouter: () => ROUTER,
+  Link: ({ href, children, ...rest }: { children?: ReactNode; href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
   ),
 }));
+vi.mock("@/shared/api/client", () => {
+  const offerings = { fields_of_study: {}, trade_subjects: [], core_compulsory_subjects: [] };
+  const respond = (path: string): unknown => {
+    if (path.startsWith("/learners/")) {
+      return LEARNER;
+    }
+    if (path.startsWith("/school/subject-offerings")) {
+      return offerings;
+    }
+    return [];
+  };
+  return { apiFetch: vi.fn((path: string) => Promise.resolve(respond(path))) };
+});
 
-afterEach(cleanup);
-
-it("edits the loaded learner, and a cancelled edit reopens with the saved values", async () => {
-  const { container } = render(
+it("shows the record on the Details tab, edits it, and a cancelled edit reopens with the saved values", async () => {
+  render(
     <QueryClientProvider client={new QueryClient()}>
-      <LearnerDetailPage learnerId="stu-7" />
+      <LearnerDetailPage learnerId="stu-7" tab="details" />
     </QueryClientProvider>,
   );
-  const field = (name: string) =>
-    container.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
-  const edit = async () =>
-    fireEvent.click(await screen.findByRole("button", { name: /edit/i }));
+  const labels = { full_name: "Full name", time_budget_minutes: /Time budget/ };
+  const field = (name: keyof typeof labels) => screen.getByLabelText<HTMLInputElement>(labels[name]);
+  const edit = async () => fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+  expect(await screen.findByText("General")).toBeTruthy();
 
   await edit();
-  expect([
-    field("full_name").value,
-    field("time_budget_minutes").value,
-  ]).toEqual(["Ada Obi", "30"]);
+  await waitFor(() =>
+    expect([field("full_name").value, field("time_budget_minutes").value]).toEqual(["Ada Obi", "30"]),
+  );
 
   fireEvent.change(field("full_name"), { target: { value: "Someone Else" } });
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

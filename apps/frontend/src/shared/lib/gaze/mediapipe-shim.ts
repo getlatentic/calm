@@ -3,12 +3,14 @@
  * the face-landmarks library would import `undefined`. The sensor loads that script before WebGazer;
  * this module re-exports what the script registered.
  */
-interface FaceMeshGlobal {
+type FaceMeshGlobal = {
   FaceMesh?: new (config: { locateFile(file: string): string }) => unknown;
-}
+};
 
 const registered = (globalThis as FaceMeshGlobal).FaceMesh;
-if (registered === undefined) throw new Error("MediaPipe face_mesh.js did not register FaceMesh");
+if (registered === undefined) {
+  throw new Error("MediaPipe face_mesh.js did not register FaceMesh");
+}
 
 /** The MediaPipe face-mesh constructor the script registered. */
 export const FaceMesh = registered;

@@ -14,6 +14,7 @@ from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.plugins.content_types import ContentTypeDefinition, Level
 from calm.specification.specification import ContentSpecification
+from calm.versions import VersionHistory
 
 
 class DraftStore(Protocol):
@@ -79,6 +80,10 @@ class Lessons(Protocol):
 
     async def concluded(self, plan_version_id: str) -> bool: ...
 
+    async def approved_plan_version(self, session_id: str) -> str | None:
+        """The lesson period's latest approved plan version; none while its plan is not approved."""
+        ...
+
 
 @dataclass(frozen=True)
 class StoredContent:
@@ -89,10 +94,22 @@ class StoredContent:
     spec_revision: int | None
     #: The lesson period, for content made from a lesson rather than from a plan version.
     session_id: str | None = None
+    #: The version this body is; none where the store keeps no versions.
+    version: int | None = None
 
 
 class ContentReader(Protocol):
-    async def get(self, content_id: str) -> StoredContent | None: ...
+    async def get(self, content_id: str) -> StoredContent | None:
+        """The content as learners see it: its approved version, or its latest while none is."""
+        ...
+
+    async def at_version(self, content_id: str, number: int) -> StoredContent | None:
+        """The content as it was at one version; none when it has no such version."""
+        ...
+
+    async def history(self, content_id: str) -> VersionHistory | None:
+        """Every version of the content and the approved one; none when there is no content."""
+        ...
 
 
 class ContentStore(ContentReader, Protocol):
@@ -103,12 +120,24 @@ class ContentStore(ContentReader, Protocol):
         plan_version_id: str,
         manifest: JsonObject,
         refs: JsonObject,
+        made_in: str | None = None,
     ) -> str:
-        """Store new content, pending review. Returns its ID."""
+        """Store new content, pending review, as version 1 made in ``made_in``. Returns its ID."""
         ...
 
-    async def replace(self, content_id: str, manifest: JsonObject) -> None:
-        """Store a revised version, pending review again; text that changed nothing is not one."""
+    async def replace(
+        self,
+        content_id: str,
+        manifest: JsonObject,
+        *,
+        based_on: int | None = None,
+        made_in: str | None = None,
+    ) -> None:
+        """Store a new version made from ``based_on``, in the chat ``made_in``, pending review.
+
+        Text that changed nothing is not a version. An approved version stays what learners see
+        until the new one is approved.
+        """
         ...
 
 

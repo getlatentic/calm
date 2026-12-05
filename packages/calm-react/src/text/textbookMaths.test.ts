@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -18,11 +17,11 @@ const RECORDS = path.resolve(
   "../../../../apps/backend/dataset/processed/textbook/jsonl/linked/records.jsonl",
 );
 
-interface TextbookRecord {
-  record_id: string;
-  prompt_text?: string | string[];
+type TextbookRecord = {
   answer_text?: string | string[];
-}
+  prompt_text?: string | string[];
+  record_id: string;
+};
 
 function texts(): { id: string; text: string }[] {
   return readFileSync(RECORDS, "utf8")
@@ -32,17 +31,14 @@ function texts(): { id: string; text: string }[] {
     .flatMap((record) =>
       [record.prompt_text, record.answer_text]
         .flat()
-        .filter(
-          (text): text is string =>
-            typeof text === "string" && text.trim() !== "",
-        )
+        .filter((text): text is string => typeof text === "string" && text.trim() !== "")
         .map((text) => ({ id: record.record_id, text })),
     );
 }
 
 // The records are fetched from the Hub (apps/backend/dataset/README.md), not committed.
 describe.skipIf(!existsSync(RECORDS))("the textbook's maths", () => {
-  let drawn: { id: string; html: string }[] = [];
+  let drawn: { html: string; id: string }[] = [];
 
   // Drawing all 1,500 records takes seconds, more under a parallel run.
   beforeAll(() => {
@@ -59,25 +55,16 @@ describe.skipIf(!existsSync(RECORDS))("the textbook's maths", () => {
   it("sets in KaTeX, every piece of it", () => {
     const failed = drawn
       .filter(({ html }) => html.includes("katex-error"))
-      .map(
-        ({ id, html }) =>
-          `${id}: ${/title="([^"]*)"/.exec(html.slice(html.indexOf("katex-error")))?.[1]}`,
-      );
+      .map(({ id, html }) => `${id}: ${/title="([^"]*)"/.exec(html.slice(html.indexOf("katex-error")))?.[1]}`);
 
     expect(failed).toEqual([]);
   });
 
   it("is never a block of code", () => {
-    expect(
-      drawn.filter(({ html }) => html.includes("<pre>")).map(({ id }) => id),
-    ).toEqual([]);
+    expect(drawn.filter(({ html }) => html.includes("<pre>")).map(({ id }) => id)).toEqual([]);
   });
 
   it("never shows a dollar sign", () => {
-    expect(
-      drawn
-        .filter(({ html }) => html.replace(/<[^>]+>/g, "").includes("$$"))
-        .map(({ id }) => id),
-    ).toEqual([]);
+    expect(drawn.filter(({ html }) => html.replace(/<[^<>]+>/g, "").includes("$$")).map(({ id }) => id)).toEqual([]);
   });
 });

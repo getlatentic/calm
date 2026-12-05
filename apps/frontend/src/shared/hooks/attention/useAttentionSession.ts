@@ -1,7 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Intent, LessonManifest, Session, SessionState } from "@calm/attention";
 
-import { createAttentionAgent, type AttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+import { type AttentionAgent, createAttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
 
 import { useInteractionSignals } from "./useInteractionSignals";
 
@@ -28,7 +29,9 @@ export function useAttentionSession(
   const active = state.phase === "active";
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return undefined;
+    }
     const timer = setInterval(() => session.tick(), TICK_MS);
     return () => clearInterval(timer);
   }, [active, session]);

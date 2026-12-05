@@ -7,7 +7,9 @@ const TEXTBOOK_IMAGE_HOSTS = /electricbookworks\.github\.io|siyavula/;
  * brings with the textbook. Any other URL is returned unchanged.
  */
 export function localFigureSrc(url: string): string {
-  if (!TEXTBOOK_IMAGE_HOSTS.test(url)) return url;
+  if (!TEXTBOOK_IMAGE_HOSTS.test(url)) {
+    return url;
+  }
   const filename = url.split("/").pop()?.split("?")[0];
   return filename ? `${API_BASE_URL}/textbook-images/${filename}` : url;
 }

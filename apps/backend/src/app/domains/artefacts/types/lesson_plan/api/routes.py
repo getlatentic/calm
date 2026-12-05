@@ -11,6 +11,7 @@ from app.db.deps import get_db
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     DraftingProgress,
+    DraftStopped,
     ManualPlanContextResponse,
     OutlineStep,
     PlanGenerateRequest,
@@ -55,8 +56,10 @@ from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor, reading_scope
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import ROLE_TEACHER
 
 if TYPE_CHECKING:
     from calm.lesson_plan.validation.validator_service import (
@@ -155,6 +158,20 @@ async def generate_plan(
     return JobAccepted(job_id=job_id)
 
 
+@router.delete("/generate", response_model=DraftStopped)
+async def stop_plan_draft(
+    session_id: str,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+    db: AsyncSession = Depends(get_db),
+) -> DraftStopped:
+    """Stop the lesson's plan draft. Nothing it wrote is saved; asking again starts afresh."""
+    await _own_lesson(actor, db, service, session_id)
+    stopped = await JobQueue(db).cancel(drafting_subject(session_id))
+    await db.commit()
+    return DraftStopped(stopped=bool(stopped))
+
+
 async def _outline(db: AsyncSession, session_id: str) -> PlanOutline | None:
     written = await drafting_outline(db, session_id)
     if written is None:
@@ -199,7 +216,7 @@ async def list_lesson_plan_versions(
     teacher_id: str | None = None,
     latest_only: bool = False,
     limit: int = Query(50, ge=1, le=200),
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> list[PlanVersionSummary]:
     return await service.list_versions(
@@ -212,6 +229,30 @@ async def list_lesson_plan_versions(
         teacher_id=teacher_id,
         latest_only=latest_only,
         limit=limit,
+        taught_by=reading_scope(actor),
+    )
+
+
+@router.get("/previews", response_model=Page[PlanVersionSummary])
+async def list_lesson_previews(
+    subject: str | None = None,
+    track: str | None = None,
+    grade: str | None = None,
+    term: str | None = None,
+    week: int | None = None,
+    request: PageRequest = Depends(page_request),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> Page[PlanVersionSummary]:
+    """One page of the lessons compiled into a class pack, newest first."""
+    return await service.page_of_previews(
+        request,
+        subject=subject,
+        track=track,
+        grade=grade,
+        term=term,
+        week=week,
+        taught_by=reading_scope(actor),
     )
 
 
@@ -329,11 +370,11 @@ async def reuse_lesson_plan(
 @router.get("/{plan_id}", response_model=PlanGenerateResponse)
 async def get_lesson_plan(
     plan_id: str,
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanGenerateResponse:
     try:
-        return await service.get_plan(plan_id=plan_id)
+        return await service.get_plan(plan_id=plan_id, taught_by=reading_scope(actor))
     except PlanLookupNotFoundError:
         raise HTTPException(status_code=404, detail="plan not found") from None
 
@@ -341,7 +382,7 @@ async def get_lesson_plan(
 @router.get("/{plan_id}/lesson-plan.pdf")
 async def download_lesson_plan_pdf(
     plan_id: str,
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> Response:
     """Render the lesson plan to PDF (WeasyPrint), matching the pack/audit exports."""
@@ -350,7 +391,7 @@ async def download_lesson_plan_pdf(
     )
 
     try:
-        plan = await service.get_plan(plan_id=plan_id)
+        plan = await service.get_plan(plan_id=plan_id, taught_by=reading_scope(actor))
     except PlanLookupNotFoundError:
         raise HTTPException(status_code=404, detail="plan not found") from None
     session_plan = plan.session_plan.model_dump(mode="json")

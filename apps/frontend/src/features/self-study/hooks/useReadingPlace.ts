@@ -6,7 +6,9 @@ import { recordReading } from "@/features/self-study/api/selfStudy";
 export function useReadingPlace(sessionId: string, section: number, active: boolean): void {
   const furthest = useRef(0);
   useEffect(() => {
-    if (!active || section + 1 <= furthest.current) return;
+    if (!active || section + 1 <= furthest.current) {
+      return;
+    }
     furthest.current = section + 1;
     void recordReading(sessionId, furthest.current).catch(() => undefined);
   }, [active, section, sessionId]);

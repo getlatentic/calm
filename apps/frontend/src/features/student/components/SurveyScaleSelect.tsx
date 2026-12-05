@@ -1,19 +1,20 @@
-import { useId } from "react";
-import {
-  Controller,
-  type FieldPath,
-  type UseFormReturn,
-} from "react-hook-form";
+import { type ReactNode, useId } from "react";
+import { Controller, type FieldPath, type UseFormReturn } from "react-hook-form";
 
-import { Label } from "@/shared/components/ui/label";
-import { OptionSelect } from "@/shared/components/ui/option-select";
 import type { SurveyScale } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
+
 export type SurveyScaleOption = {
-  readonly value: SurveyScale;
   readonly label: string;
+  readonly value: SurveyScale;
 };
+
+function ScaleQuestion({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col text-sm text-muted-foreground">{children}</div>;
+}
 
 /** A 1-5 survey question that starts unanswered, so a 3 in the data is always a choice. */
 export function SurveyScaleSelect({
@@ -24,29 +25,29 @@ export function SurveyScaleSelect({
 }: {
   form: UseFormReturn<AssessmentFormValues>;
   name: FieldPath<AssessmentFormValues>;
-  question: string;
   options: readonly SurveyScaleOption[];
+  question: string;
 }) {
   const id = useId();
+  const selected = (value: unknown) => (typeof value === "number" ? String(value) : null);
+  const look = { id, placeholder: "Choose an answer", className: "mt-1 max-w-[24rem] text-foreground" };
   const choices = options.map((option) => ({ value: String(option.value), label: option.label }));
   return (
     <Controller
       control={form.control}
       name={name}
       render={({ field }) => (
-        <div className="flex flex-col text-sm text-(--muted)">
-          <Label htmlFor={id} className="block text-sm leading-normal font-normal text-(--muted)">
+        <ScaleQuestion>
+          <Label className="block text-sm leading-normal font-normal text-muted-foreground" htmlFor={id}>
             {question}
           </Label>
           <OptionSelect
-            id={id}
+            {...look}
             options={choices}
-            placeholder="Choose an answer"
-            value={typeof field.value === "number" ? String(field.value) : null}
+            value={selected(field.value)}
             onValueChange={(value) => field.onChange(Number(value))}
-            className="mt-1 max-w-[24rem] text-(--ink)"
           />
-        </div>
+        </ScaleQuestion>
       )}
     />
   );

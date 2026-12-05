@@ -1,0 +1,130 @@
+import type { ReactNode, Ref } from "react";
+
+import { Button } from "@/shared/components/ui/button";
+
+const CARD = "rounded-xl border border-border bg-card";
+
+const BUBBLE: Record<"error" | "teacher", string> = {
+  teacher: "ml-auto max-w-[85%] rounded-2xl bg-accent text-foreground",
+  error: "rounded-2xl bg-destructive/10 text-destructive",
+};
+
+export function LineList({ children }: { children: ReactNode }) {
+  return (
+    <ul aria-live="polite" className="flex-1 space-y-2 overflow-y-auto">
+      {children}
+    </ul>
+  );
+}
+
+export function ScrollEnd({ endRef }: { endRef: Ref<HTMLDivElement> }) {
+  return <div ref={endRef} />;
+}
+
+export function NoteLine({ children }: { children: ReactNode }) {
+  return <li className="text-center text-xs text-muted-foreground">{children}</li>;
+}
+
+export function AgentLine({ children }: { children: ReactNode }) {
+  return <li className="px-1 py-1 text-sm text-foreground">{children}</li>;
+}
+
+export function MinorAgentLine({ children }: { children: ReactNode }) {
+  return <li className="mr-8 border-l-2 border-border pl-3 text-xs text-muted-foreground">{children}</li>;
+}
+
+export function BubbleLine({
+  tone,
+  queued = false,
+  children,
+}: {
+  children: ReactNode;
+  queued?: boolean;
+  tone: "error" | "teacher";
+}) {
+  const className = `px-3.5 py-2 text-sm ${queued ? "opacity-70 " : ""}${BUBBLE[tone]}`;
+  return <li className={className}>{children}</li>;
+}
+
+export function BubbleText({ children }: { children: ReactNode }) {
+  return <span className="whitespace-pre-wrap">{children}</span>;
+}
+
+export function QueuedMark() {
+  return <span className="ml-2 text-xs text-muted-foreground">queued</span>;
+}
+
+export function AttachedList({ children }: { children: ReactNode }) {
+  return <p className="mb-1 flex flex-wrap gap-1.5 text-xs text-muted-foreground">{children}</p>;
+}
+
+export function AttachedChip({ children }: { children: ReactNode }) {
+  return <span className="rounded-full bg-background px-2 py-0.5">{children}</span>;
+}
+
+export function PointedQuote({ children }: { children: ReactNode }) {
+  return <p className="mb-1 border-l-2 border-primary pl-2 text-xs text-muted-foreground">{children}</p>;
+}
+
+export function PartialLine({ children }: { children: ReactNode }) {
+  return (
+    <li data-partial className="px-1 py-1 text-sm text-foreground">
+      <BubbleText>{children}</BubbleText>
+      <span className="animate-pulse text-muted-foreground"> ▍</span>
+    </li>
+  );
+}
+
+export function MaterialCardButton({ onOpen, children }: { children: ReactNode; onOpen: () => void }) {
+  return (
+    <li>
+      <Button
+        className={`h-auto w-full justify-start gap-3 px-3 py-2.5 text-left text-sm font-normal ${CARD}`}
+        data-testid="open-material"
+        variant="ghost"
+        onClick={onOpen}
+      >
+        {children}
+      </Button>
+    </li>
+  );
+}
+
+export function MaterialName({ children }: { children: ReactNode }) {
+  return <span className="font-medium text-foreground">{children}</span>;
+}
+
+export function MaterialVersion({ children }: { children: ReactNode }) {
+  return <span className="text-xs text-muted-foreground">{children}</span>;
+}
+
+export function OpenLabel() {
+  return <span className="ml-auto text-xs font-medium text-primary">Open</span>;
+}
+
+export function ShowButton({ onShow, children }: { children: ReactNode; onShow: () => void }) {
+  return (
+    <li>
+      <Button className="text-muted-foreground" size="xs" variant="ghost" onClick={onShow}>
+        {children}
+      </Button>
+    </li>
+  );
+}
+
+export function ViewItem({ children }: { children: ReactNode }) {
+  return <li data-chat-view>{children}</li>;
+}
+
+export function ViewLabel({ children }: { children: ReactNode }) {
+  return <p className="mb-1 text-[11px] tracking-[0.12em] text-muted-foreground uppercase">{children}</p>;
+}
+
+export function ViewBox({ padded, children }: { children: ReactNode; padded: boolean }) {
+  const className = `overflow-hidden ${CARD} ${padded ? "p-3" : ""}`;
+  return <div className={className}>{children}</div>;
+}
+
+export function ViewFallback({ children }: { children: ReactNode }) {
+  return <p className="p-3 text-xs text-muted-foreground">{children}</p>;
+}

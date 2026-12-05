@@ -1,77 +1,79 @@
 import { apiFetch } from "@/shared/api/client";
+import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
 /** A process running jobs, as it last reported itself. */
 export type RunnerInfo = {
-  runner: string;
   online: boolean;
-  slots: number;
+  runner: string;
   running: number;
-  started_at: string | null;
-  seen_at: string | null;
+  seen_at: null | string;
+  slots: number;
+  started_at: null | string;
 };
 
-export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type JobState = "cancelled" | "failed" | "queued" | "running" | "succeeded";
 
 /** Whether jobs are being run: the runners seen, and what is waiting on them. */
 export type OpsHealth = {
-  runners: RunnerInfo[];
   counts: Record<JobState, number>;
-  oldest_queued_age_seconds: number | null;
+  oldest_queued_age_seconds: null | number;
+  /** The runners online now. */
+  runners: RunnerInfo[];
   slots_per_runner: number;
+  /** Runners that stopped within the last day. */
+  stopped_runners: number;
 };
 
 export type JobRow = {
+  attempts: number;
+  created_at: null | string;
+  finished_at: null | string;
   job_id: string;
   kind: string;
-  subject: string | null;
+  last_error: null | string;
+  runner: null | string;
+  started_at: null | string;
   state: JobState;
-  attempts: number;
-  runner: string | null;
-  last_error: string | null;
-  created_at: string | null;
-  started_at: string | null;
-  finished_at: string | null;
+  subject: null | string;
 };
 
 export type ExecutionRow = {
+  attempt_number: number;
+  created_at: null | string;
+  error_category: null | string;
+  error_message: null | string;
   execution_id: string;
-  experiment_id: string;
   experiment_code: string;
+  experiment_id: string;
   hypothesis: string;
   status: string;
-  attempt_number: number;
-  error_category: string | null;
-  error_message: string | null;
-  created_at: string | null;
-  updated_at: string | null;
+  updated_at: null | string;
 };
 
 export type OpsActionResponse = {
-  ok: boolean;
-  detail?: string | null;
-  execution_id?: string | null;
-  status?: string | null;
   cancelled_job_ids?: string[];
+  detail?: null | string;
+  execution_id?: null | string;
+  ok: boolean;
+  status?: null | string;
 };
 
-const post = (path: string) =>
-  apiFetch<OpsActionResponse>(path, { method: "POST" });
+const post = (path: string) => apiFetch<OpsActionResponse>(path, { method: "POST" });
 
-function query(params: Record<string, string | null | undefined>): string {
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value) search.set(key, value);
-  return search.toString();
+function query(params: Record<string, null | string | undefined>): string {
+  const present = Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  return new URLSearchParams(present).toString();
 }
 
 export const opsApi = {
   health: () => apiFetch<OpsHealth>("/ops/health"),
-  jobs: (state?: string | null, limit = 50) =>
-    apiFetch<JobRow[]>(`/ops/jobs?${query({ state, limit: String(limit) })}`),
-  executions: (status?: string | null, limit = 50) =>
-    apiFetch<ExecutionRow[]>(`/ops/executions?${query({ status, limit: String(limit) })}`),
+  jobs: (state: null | string, page: number) =>
+    apiFetch<Page<JobRow>>(`/ops/jobs?${query({ state, page: String(page), page_size: String(PAGE_SIZE) })}`),
+  executions: (status: null | string, page: number) =>
+    apiFetch<Page<ExecutionRow>>(
+      `/ops/executions?${query({ status, page: String(page), page_size: String(PAGE_SIZE) })}`,
+    ),
   cancelJob: (jobId: string) => post(`/ops/jobs/${encodeURIComponent(jobId)}/cancel`),
-  redispatch: (executionId: string) =>
-    post(`/ops/executions/${encodeURIComponent(executionId)}/redispatch`),
-  cancel: (executionId: string) =>
-    post(`/ops/executions/${encodeURIComponent(executionId)}/cancel`),
+  redispatch: (executionId: string) => post(`/ops/executions/${encodeURIComponent(executionId)}/redispatch`),
+  cancel: (executionId: string) => post(`/ops/executions/${encodeURIComponent(executionId)}/cancel`),
 };

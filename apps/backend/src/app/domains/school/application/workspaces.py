@@ -112,6 +112,12 @@ async def invite(
     except ValueError as error:
         raise SchoolApplicationError(422, str(error)) from error
     await _refuse_a_second_invite(store, school_id, address)
+    if await store.invites_sent_since(school_id, utc_now() - timedelta(days=1)) >= (
+        CONFIG.invites.most_per_day
+    ):
+        raise SchoolApplicationError(
+            429, "this workspace has sent as many invitations as it may in a day: try tomorrow"
+        )
     token = secrets.token_urlsafe(32)
     record = await store.add_invite(
         NewInvite(
@@ -199,8 +205,10 @@ async def accept(store: WorkspaceStore, *, token: str, caller: Person) -> uuid.U
         raise SchoolApplicationError(
             403, f"this invitation is for {found.email}: sign in with that Google account"
         )
+    if not await store.accept_invite(found.invite_id, caller.user_id, utc_now()):
+        await store.rollback()
+        raise SchoolApplicationError(410, "this invitation is no longer open")
     if await store.role_of(found.school_id, caller.user_id) is None:
         await store.add_member(found.school_id, caller.user_id, WorkspaceRole.TEACHER)
-    await store.accept_invite(found.invite_id, caller.user_id, utc_now())
     await store.commit()
     return found.school_id

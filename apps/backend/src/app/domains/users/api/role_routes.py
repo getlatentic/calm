@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.users.api.deps import role_grants
-from app.domains.users.api.routes import UserSummaryResponse
+from app.domains.users.api.routes import UserSummaryResponse, user_summary
 from app.domains.users.application.onboarding import RoleGrants
 from app.domains.users.application.role_change import RoleChangeError, change_role
 from app.shared.auth import Actor
@@ -39,11 +39,6 @@ async def change_user_role(
     except RoleChangeError as error:
         raise HTTPException(error.status_code, error.detail) from error
     user = changed.user
-    return UserSummaryResponse(
-        id=str(user.id),
-        auth_id=user.auth_id,
-        email=user.email,
-        full_name=user.full_name,
-        role=user.role,
-        created_at=user.created_at,
+    return user_summary(
+        user.id, user.auth_id, user.email, user.full_name, user.role, user.created_at
     )

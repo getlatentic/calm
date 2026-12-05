@@ -21,14 +21,14 @@ from app.domains.users.application.service import UserApplicationService
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.infrastructure import sign_in_store
 from app.domains.users.models import User
+from app.shared.roles import (
+    ROLE_ADMIN,
+    ROLE_ANONYMOUS,
+    ROLE_RESEARCH_MANAGER,
+    ROLE_STUDENT,
+    ROLE_TEACHER,
+)
 from app.shared.time import utc_now
-
-ROLE_RESEARCH_MANAGER = "research_manager"
-ROLE_TEACHER = "teacher"
-ROLE_ADMIN = "admin"
-ROLE_RATER = "rater"
-ROLE_STUDENT = "student"
-ROLE_ANONYMOUS = "anonymous"
 
 
 @dataclass(frozen=True)
@@ -135,14 +135,27 @@ async def require_research_manager(actor: Actor = Depends(get_actor)) -> Actor:
     return actor
 
 
+def reading_scope(actor: Actor) -> uuid.UUID | None:
+    """Whose workspaces bound what the caller may read; none for a researcher.
+
+    Anyone else, an admin included, reads what belongs to the workspaces they are in, so with
+    no user id they read nothing.
+    """
+    if actor.role == ROLE_RESEARCH_MANAGER:
+        return None
+    if actor.teacher_id is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign in to read this.")
+    return actor.teacher_id
+
+
 async def require_teacher_or_manager(actor: Actor = Depends(get_actor)) -> Actor:
-    """Gate to a signed-in teacher or research-manager; raise 403 for anonymous.
+    """Gate to a signed-in teacher, admin or research-manager; raise 403 for anonymous.
 
     Used for actions that must be attributable to a real person — e.g. freezing
     (approving) a lesson plan, where ``approved_by`` has to be the actual teacher
-    (or a research-manager acting on their behalf), not a free-text string.
+    (an admin teaches too, or a research-manager acts on their behalf), not a free-text string.
     """
-    if actor.role not in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER):
+    if actor.role not in (ROLE_TEACHER, ROLE_ADMIN, ROLE_RESEARCH_MANAGER):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Sign in as the teacher (or a research-manager) to approve a lesson plan.",

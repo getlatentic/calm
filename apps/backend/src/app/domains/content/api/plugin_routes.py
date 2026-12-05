@@ -19,6 +19,7 @@ from app.domains.content.plugins.shipped import shipped_names
 from app.domains.content.plugins.upload import plugins_from_files
 from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 from app.shared.schema_base import StrictRequest
 
 router = APIRouter(prefix="/content/plugins", tags=["content"])
@@ -76,13 +77,15 @@ def _raise(error: ContentError | PluginError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
-@router.get("", response_model=list[PluginResponse])
+@router.get("", response_model=Page[PluginResponse])
 async def list_plugins(
+    request: PageRequest = Depends(page_request),
     _actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
-) -> list[PluginResponse]:
-    """Every plugin at its latest revision."""
-    return [PluginResponse.of(plugin) for plugin in await _installer().installed(db)]
+) -> Page[PluginResponse]:
+    """One page of plugins at their latest revision, each content type's plugins together."""
+    plugins, total = await _installer().installed_page(db, request)
+    return Page.of([PluginResponse.of(plugin) for plugin in plugins], total, request)
 
 
 @router.post("", response_model=list[PluginResponse], status_code=201)

@@ -19,13 +19,16 @@ from calm.json_types import JsonObject
 from calm.revision_note.errors import (
     MissingPackInputError,
 )
-from calm.specification.types import ArtefactReviewStatus, ArtefactScope
+from calm.specification.types import ArtefactScope
+from calm.versions import VersionHistory
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.base_version import chosen_base
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.versions import record_version
 from app.shared.time import utc_now
 
 # Review-pack DSPy infrastructure is imported lazily inside the functions below:
@@ -72,6 +75,12 @@ class ReviewPackArtefacts(Protocol):
     async def get_artefact_for_update(
         self, db: AsyncSession, artefact_id: str
     ) -> Artefact | None: ...
+
+    async def history(self, db: AsyncSession, artefact_id: str) -> VersionHistory | None: ...
+
+    async def version_body(
+        self, db: AsyncSession, artefact_id: str, number: int
+    ) -> JsonObject | None: ...
 
 
 class ReviewPackChecks(Protocol):
@@ -219,12 +228,19 @@ class ReviewPackRevisionExecutor:
         instruction: str,
         highlight: JsonObject | None,
         conversation_summary: str,
+        base_version: int | None = None,
     ) -> RevisionExecutionOutcome:
         artefact = await self._pack(db, subject_id)
         if artefact is None:
             raise LookupError("artefact_not_found")
+        history = await self.repository.history(db, subject_id)
+        base = chosen_base(history, asked=base_version, chat_id=thread_id)
         checks = await self._checks_for(db, artefact)
-        manifest: JsonObject = artefact.manifest or {}
+        manifest: JsonObject = (
+            artefact.manifest
+            if base is None
+            else await self.repository.version_body(db, subject_id, base)
+        ) or {}
         sections = _stored_sections(manifest)
         lesson_context = _lesson_context_from_manifest(manifest, sections)
 
@@ -241,7 +257,7 @@ class ReviewPackRevisionExecutor:
         )
         checked = await checks.check(result.sections)
         new_manifest = _revised_manifest(artefact, manifest, checked.sections, lesson_context)
-        await self._write_back(db, artefact, new_manifest, checked.review)
+        await self._write_back(db, artefact, new_manifest, checked.review, base, thread_id)
         return RevisionExecutionOutcome(
             base_version_id=artefact.artefact_id,
             result_version_id=artefact.artefact_id,
@@ -252,24 +268,27 @@ class ReviewPackRevisionExecutor:
             validation_passed=checked.validation.passed,
         )
 
-    async def _write_back(
-        self, db: AsyncSession, artefact: Artefact, manifest: JsonObject, review: JsonObject | None
+    async def _write_back(  # noqa: PLR0913  (the version, and where it was made from)
+        self,
+        db: AsyncSession,
+        artefact: Artefact,
+        manifest: JsonObject,
+        review: JsonObject | None,
+        based_on: int | None,
+        chat_id: str,
     ) -> None:
-        """Rewrite the pack in place; a revised pack still needs the teacher's approval.
+        """Add the revised pack as a version, which learners see once the teacher approves it.
 
-        The row is re-read FOR UPDATE here, not during the slow generation, so the
-        manifest+status rewrite serializes against a concurrent teacher approve rather
-        than racing it (a lost manifest, or an approval silently undone).
-        populate_existing refreshes the loaded object. The service commits.
+        The row is re-read FOR UPDATE here, not during the slow generation, so the new version
+        serializes against a concurrent teacher approve. The service commits.
         """
         locked = await self.repository.get_artefact_for_update(db, artefact.artefact_id)
         target = locked if locked is not None else artefact
-        target.manifest = manifest
-        target.review_status = ArtefactReviewStatus.PENDING
-        # An approve that carries the pre-revise version is then rejected (409) instead of
-        # blessing a manifest the teacher never reviewed.
-        target.version = target.version + 1
-        if review is not None:
+        number = await record_version(
+            db, target, manifest, review=review, based_on=based_on, chat_id=chat_id
+        )
+        # An approved pack keeps what learners see; the revised one waits as a draft version.
+        if review is not None and target.version == number:
             target.artefact_refs = {
                 **(target.artefact_refs or {}),
                 "review": {**review, "version": target.version},

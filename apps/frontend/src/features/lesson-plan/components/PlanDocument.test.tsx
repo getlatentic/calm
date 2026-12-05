@@ -1,18 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+
+import type { SessionPlanData } from "./SessionPlanView";
 
 import { PlanDocument } from "./PlanDocument";
-import type { SessionPlanData } from "./SessionPlanView";
 
 vi.mock("../hooks/useTypesetMath", () => ({ useTypesetMath: () => undefined }));
 vi.mock("@/shared/components/references/SourceReferences", () => ({
-  SourceReferences: ({ references }: { references: string[] }) => (
-    <span>{references.join("; ")}</span>
-  ),
+  SourceReferences: ({ references }: { references: string[] }) => <span>{references.join("; ")}</span>,
 }));
-
-afterEach(cleanup);
 
 const PLAN = {
   lesson_plan_objectives: [
@@ -63,34 +60,29 @@ it("puts what the teacher does beside what the students do, step by step", () =>
   expect(screen.getAllByText("5 min").length).toBeGreaterThan(0);
 });
 
-it("opens the first step and leaves the others closed", () => {
-  const { container } = render(<PlanDocument sessionPlan={PLAN} />);
-  const steps = [...container.querySelectorAll("[data-step-id]")];
+const stepsOpen = () =>
+  PLAN.steps.map(
+    (step) => screen.getByRole("button", { name: new RegExp(step.title) }).getAttribute("aria-expanded") === "true",
+  );
 
-  expect(steps.map((step) => step.hasAttribute("data-open"))).toEqual([
-    true,
-    false,
-  ]);
+it("opens the first step and leaves the others closed", () => {
+  render(<PlanDocument sessionPlan={PLAN} />);
+
+  expect(stepsOpen()).toEqual([true, false]);
 });
 
 it("opens every step, then closes them, from one control", () => {
-  const { container } = render(<PlanDocument sessionPlan={PLAN} />);
-  const steps = () =>
-    [...container.querySelectorAll("[data-step-id]")].map((step) =>
-      step.hasAttribute("data-open"),
-    );
+  render(<PlanDocument sessionPlan={PLAN} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
-  expect(steps()).toEqual([true, true]);
+  expect(stepsOpen()).toEqual([true, true]);
 
   fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
-  expect(steps()).toEqual([false, false]);
+  expect(stepsOpen()).toEqual([false, false]);
 });
 
 it("keeps what the plan is based on closed until it is asked for", () => {
-  const { container } = render(<PlanDocument sessionPlan={PLAN} />);
-  const basis = container.querySelector('[aria-label="Basis for the plan"]');
+  render(<PlanDocument sessionPlan={PLAN} />);
 
-  expect(basis).not.toBeNull();
-  expect(basis?.hasAttribute("data-open")).toBe(false);
+  expect(screen.getByLabelText("Basis for the plan").hasAttribute("data-open")).toBe(false);
 });

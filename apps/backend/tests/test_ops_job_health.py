@@ -21,6 +21,7 @@ from app.infra.jobs.queue import JobQueue
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
+from app.shared.paging import PageRequest
 from app.shared.time import utc_now
 
 pytestmark = pytest.mark.asyncio
@@ -47,15 +48,17 @@ async def _jobs(db: AsyncSession, *states: JobState) -> None:
         )
 
 
-async def test_a_runner_seen_just_now_is_online_and_a_silent_one_is_not(db: AsyncSession) -> None:
-    await _runner(db, "api:1", silent_for=timedelta(seconds=5))
-    await _runner(db, "api:0", silent_for=timedelta(minutes=5))
+async def test_only_runners_online_are_listed_and_ones_stopped_today_are_counted(
+    db: AsyncSession,
+) -> None:
+    await _runner(db, "api:now", silent_for=timedelta(seconds=5))
+    await _runner(db, "api:restarted", silent_for=timedelta(minutes=5))
+    await _runner(db, "api:last-week", silent_for=timedelta(days=7))
 
-    runners = {
-        runner["runner"]: runner["online"] for runner in (await job_ops.job_health(db))["runners"]
-    }
+    health = await job_ops.job_health(db)
 
-    assert runners == {"api:1": True, "api:0": False}
+    assert [runner["runner"] for runner in health["runners"]] == ["api:now"]
+    assert health["stopped_runners"] == 1, "a runner gone for a week is left out"
 
 
 async def test_health_counts_jobs_by_state_and_ages_the_oldest_waiting(db: AsyncSession) -> None:
@@ -76,9 +79,21 @@ async def test_health_counts_jobs_by_state_and_ages_the_oldest_waiting(db: Async
 async def test_unfinished_jobs_are_listed_first(db: AsyncSession) -> None:
     await _jobs(db, JobState.FAILED, JobState.QUEUED, JobState.SUCCEEDED, JobState.RUNNING)
 
-    listed = [job["state"] for job in await job_ops.recent_jobs(db)]
+    jobs, total = await job_ops.recent_jobs(db)
 
-    assert listed == ["running", "queued", "succeeded", "failed"]
+    assert [job["state"] for job in jobs] == ["running", "queued", "succeeded", "failed"]
+    assert total == 4
+
+
+async def test_jobs_come_a_page_at_a_time_with_the_total(db: AsyncSession) -> None:
+    await _jobs(db, *[JobState.SUCCEEDED] * 5)
+
+    first, total = await job_ops.recent_jobs(db, request=PageRequest(page=1, page_size=2))
+    last, _ = await job_ops.recent_jobs(db, request=PageRequest(page=3, page_size=2))
+    failed, none = await job_ops.recent_jobs(db, state="failed")
+
+    assert (len(first), len(last), total) == (2, 1, 5)
+    assert (failed, none) == ([], 0)
 
 
 async def test_cancelling_a_job_ends_it_once(db: AsyncSession) -> None:

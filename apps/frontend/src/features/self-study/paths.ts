@@ -4,5 +4,5 @@ export const TRY_HOME = "/try";
 export const LOOK_AWAY_TEST = `${TRY_HOME}/look-away-test`;
 
 /** Where a session opens; a guided one offers recorded gaze as its single next step. */
-export const sessionPath = (sessionId: string, guided = false) => `${TRY_HOME}/${sessionId}${guided ? "?guided=1" : ""}`;
-
+export const sessionPath = (sessionId: string, guided = false) =>
+  `${TRY_HOME}/${sessionId}${guided ? "?guided=1" : ""}`;

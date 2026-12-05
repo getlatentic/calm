@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { FocusChoiceDialog } from "./FocusChoiceDialog";
-
-afterEach(cleanup);
 
 function dialog() {
   const handlers = { onClose: vi.fn(), onCamera: vi.fn(), onRecorded: vi.fn(), onWithout: vi.fn() };

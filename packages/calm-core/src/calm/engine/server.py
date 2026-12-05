@@ -59,6 +59,22 @@ class Desk:
     may_plan: Callable[[str], Awaitable[None]] = _allowed
     #: What a submit answers besides what the draft was saved as, such as a download link.
     on_saved: Callable[[str], Awaitable[Payload]] = field(default=_nothing_more)
+    #: The chat the call is made in, recorded on the version a draft saves.
+    chat_id: str | None = None
+    #: The ``(content_id, version)`` pairs the teacher chose for this message. When set, a
+    #: ``base_version`` the agent passes counts only if it is one of them, so the agent cannot
+    #: pick which version to change for her; none leaves ``base_version`` unrestricted.
+    chosen: frozenset[tuple[str, int]] | None = None
+    #: The lesson a chat is about: a draft started with no lesson named is for this one.
+    chat_lesson: str | None = None
+    #: Refuses, with ``AccessRefusedError``, a submit the caller is not yet to make.
+    before_submit: Callable[[DraftView], Awaitable[None]] = _allowed
+
+    def base_of(self, content_id: str | None, asked: int | None) -> int | None:
+        """The version a draft is based on: the one asked for, unless it was not the teacher's."""
+        if self.chosen is None or asked is None or (content_id, asked) in self.chosen:
+            return asked
+        return None
 
 
 #: Opens the desk of one call, given the call's MCP context.
@@ -119,20 +135,29 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         content_id: str | None = None,
         student_id: str | None = None,
         generator: str | None = None,
+        base_version: int | None = None,
     ) -> Payload:
         """Open a draft of a content type for a lesson.
 
         Give plan_version_id for a type made from a plan version, or session_id for a lesson
-        plan, which is made from its lesson period. Pass source to write from a document, and
+        plan, which is made from its lesson period. In a chat about one lesson, leave both out:
+        a lesson plan is made for the lesson, and any other type is made from the lesson's
+        approved plan. Pass source to write from a document, and
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
         names learner_uri, the resource to read the learner from. Pass generator to write with a
-        generator that is not the type's default. Returns the draft
+        generator that is not the type's default. Pass base_version to revise one version of
+        content_id. Without it, a chat carries on from the version it last made, else the
+        approved version is revised, or the latest while none is approved; when an approved
+        version has newer drafts, call choose_version so the teacher picks, then start the draft
+        with base_version. Returns the draft
         ID, the brief, the units to write one part each for, the JSON Schema of each kind of
         unit's part, and lesson_uri, the resource to read the lesson from.
         """
-        lesson = LessonRef(plan_version_id, session_id, student_id)
         async with desks(ctx) as desk:
+            if plan_version_id is None and session_id is None:
+                session_id = desk.chat_lesson
+            lesson = LessonRef(plan_version_id, session_id, student_id)
             await refusing(desk.may_make(lesson))
             view = await refusing(
                 desk.drafting.start(
@@ -143,6 +168,8 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
                     source=source or "",
                     content_id=content_id,
                     generator=generator,
+                    base_version=desk.base_of(content_id, base_version),
+                    made_in=desk.chat_id,
                 )
             )
             return as_payload(view.as_json())
@@ -189,6 +216,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         async with desks(ctx) as desk:
             view = await refusing(desk.drafting.read(draft_id=draft_id, by=desk.by))
             await refusing(desk.may_make(_lesson_of(view)))
+            await refusing(desk.before_submit(view))
             saved_as = await refusing(desk.drafting.submit(draft_id=draft_id, by=desk.by))
             saved: Payload = {
                 "type": view.draft.type,

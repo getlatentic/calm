@@ -1,19 +1,94 @@
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 
-import { BAND_LABEL } from "@/features/learners/lib/bands";
 import { Button } from "@/shared/components/ui/button";
+import { ErrorMessage } from "@/shared/components/ui/ErrorMessage";
 import { OptionSelect } from "@/shared/components/ui/option-select";
-import { Link } from "@/shared/router";
+import { assertNever } from "@/shared/lib/assertNever";
 
 import type { StudyLearnerResult } from "../api/studyResults";
-import { useStandIns } from "../hooks/useStudyResults";
-import { importErrorText } from "../lib/importErrors";
-import { suggestStandIns } from "../lib/standIns";
 
-type ClassLearner = { student_id: string; full_name: string; answered: boolean };
+import { useStandIns } from "../hooks/useStudyResults";
+import { resolveStandInsView } from "../lib/evidenceViews";
+import { importErrorText } from "../lib/importErrors";
+import {
+  learnerLabel,
+  learnerOptions,
+  standInRequests,
+  studyLearnerLabel,
+  studyOptions,
+  suggestStandIns,
+} from "../lib/standIns";
+import { Body, Pair, PairList, Panel, SmallMutedText, UnderlinedLink } from "./EvidenceParts";
+
+type ClassLearner = { answered: boolean; full_name: string; student_id: string };
+
 type Choice = { student?: string; study?: string };
 
 const SELECT = "w-auto min-w-0 max-w-full";
+
+type Row = { student: string; study: string };
+
+/** The pairs of class learner and study learner, the suggested ones until the teacher changes them. */
+function useStandInPairing(lessonPeriodId: string, classLearners: ClassLearner[], studyLearners: StudyLearnerResult[]) {
+  const standIns = useStandIns(lessonPeriodId);
+  const [chosen, setChosen] = useState<Partial<Record<number, Choice>>>({});
+  const rows: Row[] = suggestStandIns(classLearners, studyLearners).map((suggested, at) => ({
+    student: chosen[at]?.student ?? suggested.studentId,
+    study: chosen[at]?.study ?? suggested.studyStudentId,
+  }));
+  const choose = (at: number, change: Choice) => setChosen((now) => ({ ...now, [at]: { ...now[at], ...change } }));
+  const free = classLearners.filter((learner) => !learner.answered);
+  return { standIns, rows, choose, free };
+}
+
+function StandInsForm({
+  pairing,
+  studyLearners,
+}: {
+  pairing: ReturnType<typeof useStandInPairing>;
+  studyLearners: StudyLearnerResult[];
+}) {
+  const { standIns, rows, choose, free } = pairing;
+  const learnerChoices = learnerOptions(free);
+  const studyChoices = studyOptions(studyLearners);
+  const submit = () => standIns.mutate(standInRequests(rows));
+  const makeLabel = standIns.isPending ? "Making their results…" : "Make their notes";
+  return (
+    <Panel>
+      <Body>
+        Make a learner&apos;s own revision note from a study learner&apos;s marks. The learner takes those results as
+        theirs.
+      </Body>
+      <PairList>
+        {rows.map((row, at) => (
+          <Pair key={at}>
+            <OptionSelect
+              aria-label={learnerLabel(at)}
+              className={SELECT}
+              options={learnerChoices}
+              value={row.student}
+              onValueChange={(value) => choose(at, { student: value })}
+            />
+            <SmallMutedText>takes the marks of</SmallMutedText>
+            <OptionSelect
+              aria-label={studyLearnerLabel(at)}
+              className={SELECT}
+              options={studyChoices}
+              value={row.study}
+              onValueChange={(value) => choose(at, { study: value })}
+            />
+          </Pair>
+        ))}
+      </PairList>
+      <div>
+        <Button disabled={standIns.isPending} size="sm" onClick={submit}>
+          {makeLabel}
+        </Button>
+      </div>
+      {standIns.isError && <ErrorMessage alert>{importErrorText(standIns.error.message)}</ErrorMessage>}
+    </Panel>
+  );
+}
 
 /**
  * Class learners who have not answered take the marks of study learners, so their own notes can
@@ -24,73 +99,29 @@ export function StandInsPanel({
   classLearners,
   studyLearners,
 }: {
-  lessonPeriodId: string;
   classLearners: ClassLearner[];
+  lessonPeriodId: string;
   studyLearners: StudyLearnerResult[];
-}) {
-  const standIns = useStandIns(lessonPeriodId);
-  const [chosen, setChosen] = useState<Record<number, Choice>>({});
-  const rows = suggestStandIns(classLearners, studyLearners).map((suggested, at) => ({
-    student: chosen[at]?.student ?? suggested.studentId,
-    study: chosen[at]?.study ?? suggested.studyStudentId,
-  }));
-  const choose = (at: number, change: Choice) => setChosen((now) => ({ ...now, [at]: { ...now[at], ...change } }));
-  const free = classLearners.filter((learner) => !learner.answered);
+}): null | ReactElement {
+  const pairing = useStandInPairing(lessonPeriodId, classLearners, studyLearners);
+  const view = resolveStandInsView({
+    rowCount: pairing.rows.length,
+    made: pairing.standIns.isSuccess ? pairing.standIns.data.made : undefined,
+  });
 
-  if (rows.length === 0) return null;
-  if (standIns.isSuccess) {
-    return (
-      <p className="text-sm text-(--ink)">
-        Notes are being made for {standIns.data.made.length} learners.{" "}
-        <Link href="/research/teacher/pack-reviews" className="underline">
-          Review them
-        </Link>
-      </p>
-    );
+  switch (view.kind) {
+    case "form":
+      return <StandInsForm pairing={pairing} studyLearners={studyLearners} />;
+    case "hidden":
+      return null;
+    case "made":
+      return (
+        <Body>
+          Notes are being made for {view.count} learners.{" "}
+          <UnderlinedLink href="/app/pack-reviews">Review them</UnderlinedLink>
+        </Body>
+      );
+    default:
+      return assertNever(view);
   }
-  return (
-    <div className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
-      <p className="text-sm text-(--ink)">
-        Make a learner&apos;s own revision note from a study learner&apos;s marks. The learner takes those results as theirs.
-      </p>
-      <ul className="flex flex-col gap-2">
-        {rows.map((row, at) => (
-          <li key={at} className="flex flex-wrap items-center gap-2">
-            <OptionSelect
-              aria-label={`Learner ${at + 1}`}
-              options={free.map((learner) => ({ value: learner.student_id, label: learner.full_name }))}
-              value={row.student}
-              onValueChange={(value) => choose(at, { student: value })}
-              className={SELECT}
-            />
-            <span className="text-xs text-(--ink-2)">takes the marks of</span>
-            <OptionSelect
-              aria-label={`Study learner ${at + 1}`}
-              options={studyLearners.map((learner) => ({
-                value: learner.student_id,
-                label: `${learner.full_name} · ${BAND_LABEL[learner.band]} · ${learner.correct} of ${learner.out_of}`,
-              }))}
-              value={row.study}
-              onValueChange={(value) => choose(at, { study: value })}
-              className={SELECT}
-            />
-          </li>
-        ))}
-      </ul>
-      <div>
-        <Button
-          size="sm"
-          disabled={standIns.isPending}
-          onClick={() => standIns.mutate(rows.map((row) => ({ student_id: row.student, study_student_id: row.study })))}
-        >
-          {standIns.isPending ? "Making their results…" : "Make their notes"}
-        </Button>
-      </div>
-      {standIns.isError ? (
-        <p role="alert" className="text-sm text-(--danger)">
-          {importErrorText(standIns.error.message)}
-        </p>
-      ) : null}
-    </div>
-  );
 }

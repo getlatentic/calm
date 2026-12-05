@@ -2,10 +2,10 @@ import type { OpsHealth } from "../api";
 
 /** How the job queue reads right now, and how alarming that is. */
 export type QueueHealth = {
-  state: "running" | "busy" | "stuck" | "no-runner";
-  headline: string;
   detail: string;
-  tone: "ok" | "warn" | "danger";
+  headline: string;
+  state: "busy" | "no-runner" | "running" | "stuck";
+  tone: "danger" | "ok" | "warn";
 };
 
 /**
@@ -13,6 +13,27 @@ export type QueueHealth = {
  * not waiting its turn: the runner is failing to claim it.
  */
 const STUCK_AFTER_SECONDS = 30;
+
+/** Coarse, because the distinction that matters is seconds versus hours. */
+function formatAge(seconds: number): string {
+  const whole = Math.max(Math.round(seconds), 0);
+  if (whole < 90) {
+    return `${whole}s`;
+  }
+  const minutes = Math.round(whole / 60);
+  if (minutes < 90) {
+    return `${minutes}m`;
+  }
+  return `${Math.round(minutes / 60)}h`;
+}
+
+function describeWaiting(health: OpsHealth): string {
+  const age = health.oldest_queued_age_seconds;
+  if (age === null) {
+    return "Nothing is waiting.";
+  }
+  return `${health.counts.queued} waiting; the oldest for ${formatAge(age)}.`;
+}
 
 /**
  * Read the runners and the queue into one verdict.
@@ -63,17 +84,11 @@ export function readQueueHealth(health: OpsHealth): QueueHealth {
   };
 }
 
-function describeWaiting(health: OpsHealth): string {
-  const age = health.oldest_queued_age_seconds;
-  if (age === null) return "Nothing is waiting.";
-  return `${health.counts.queued} waiting; the oldest for ${formatAge(age)}.`;
-}
-
-/** Coarse, because the distinction that matters is seconds versus hours. */
-export function formatAge(seconds: number): string {
-  const whole = Math.max(Math.round(seconds), 0);
-  if (whole < 90) return `${whole}s`;
-  const minutes = Math.round(whole / 60);
-  if (minutes < 90) return `${minutes}m`;
-  return `${Math.round(minutes / 60)}h`;
+/** The note under the runners table when runners stopped in the last day; empty when none did. */
+export function stoppedRunnersNote(stopped: number): string {
+  if (stopped <= 0) {
+    return "";
+  }
+  const noun = stopped === 1 ? "runner" : "runners";
+  return `${stopped} ${noun} stopped in the last day, each left by a restart of the API.`;
 }

@@ -1,7 +1,8 @@
 import type { GazeSlot } from "@calm/attention";
+
 import { expect, it } from "vitest";
 
-import { scoreCue, scoreRecording, type Cue, type SecondRow } from "./lookAwayScript";
+import { type Cue, scoreCue, scoreRecording, type SecondRow } from "./lookAwayScript";
 
 const read: Cue = { id: "read", instruction: "Read", seconds: 4, expected: "on" };
 const phone: Cue = { id: "phone", instruction: "Phone", seconds: 4, expected: "off" };
@@ -22,6 +23,6 @@ it("scores reading as on, and leaves chat or blank seconds out of accuracy", () 
 it("gives the share of seconds judged and the accuracy over them", () => {
   const all = [...rows(read, ["on", "on", "on", "unknown"]), ...rows(phone, ["away", "away", "on", "unknown"], 4)];
   const score = scoreRecording([read, phone], all);
-  expect(score.judgedShare).toBe(6 / 8);
-  expect(score.accuracy).toBe(5 / 6);
+  expect(score.judgedShare).toBeCloseTo(6 / 8);
+  expect(score.accuracy).toBeCloseTo(5 / 6);
 });

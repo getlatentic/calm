@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useRouter } from "@/shared/router";
-import { sessionPath } from "@/features/self-study/paths";
 import {
   askAboutSection,
   fetchMySessions,
@@ -9,6 +7,8 @@ import {
   fetchTopics,
   startSession,
 } from "@/features/self-study/api/selfStudy";
+import { sessionPath } from "@/features/self-study/paths";
+import { useRouter } from "@/shared/router";
 
 const KEY = ["selfStudy"] as const;
 const WRITING_POLL_MS = 1500;
@@ -32,7 +32,7 @@ export function useStartSession() {
   const router = useRouter();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ planVersionId }: { planVersionId: string; guided: boolean }) => startSession(planVersionId),
+    mutationFn: ({ planVersionId }: { guided: boolean; planVersionId: string }) => startSession(planVersionId),
     onSuccess: (session, { guided }) => {
       client.setQueryData([...KEY, "session", session.session_id], session);
       void client.invalidateQueries({ queryKey: [...KEY, "sessions"] });
@@ -43,4 +43,7 @@ export function useStartSession() {
 
 /** Ask the tutor about one section of the note. */
 export const useAskAboutSection = (sessionId: string) =>
-  useMutation({ mutationFn: ({ stepId, question }: { stepId: string; question: string }) => askAboutSection(sessionId, stepId, question) });
+  useMutation({
+    mutationFn: ({ stepId, question }: { question: string; stepId: string }) =>
+      askAboutSection(sessionId, stepId, question),
+  });

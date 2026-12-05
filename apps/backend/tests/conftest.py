@@ -220,7 +220,8 @@ async def db(_test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
     Uses SQLAlchemy's "join external transaction" pattern: a connection
     holds an outer transaction; the session runs inside it. Whatever the
     test does — ``add``, ``flush``, even ``commit`` — is discarded when
-    the outer transaction rolls back on teardown.
+    the outer transaction rolls back on teardown. A rollback or a failed flush in the code under
+    test undoes only what it did since its last commit, as in production.
 
     The session has the same config as the production session factory
     (``autoflush=False``, ``expire_on_commit=False``) so test-DB behaviour
@@ -233,6 +234,7 @@ async def db(_test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
         autoflush=False,
         expire_on_commit=False,
         class_=AsyncSession,
+        join_transaction_mode="create_savepoint",
     )
     session = session_maker()
     try:
@@ -262,3 +264,6 @@ _hypothesis_settings.register_profile(
     verbosity=Verbosity.normal,
 )
 _hypothesis_settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))
+
+# Read once the settings above are in place: the plugin imports the app.
+pytest_plugins = ["tests.learner_sign_in_world"]

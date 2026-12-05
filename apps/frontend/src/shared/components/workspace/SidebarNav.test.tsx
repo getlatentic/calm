@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+
+import { SidebarProvider } from "@/shared/components/ui/sidebar";
 
 import { SidebarNav } from "./SidebarNav";
-
-afterEach(cleanup);
 
 function renderNav(groups: Parameters<typeof SidebarNav>[0]["groups"]) {
   return render(
     <MemoryRouter>
-      <SidebarNav label="Class" groups={groups} />
+      <SidebarProvider>
+        <SidebarNav groups={groups} label="Class" />
+      </SidebarProvider>
     </MemoryRouter>,
   );
 }
@@ -25,18 +27,12 @@ it("marks the selected page and nothing else", () => {
     },
   ]);
 
-  expect(
-    screen.getByRole("link", { name: "Lessons" }).getAttribute("aria-current"),
-  ).toBe("page");
-  expect(
-    screen.getByRole("link", { name: "Learners" }).getAttribute("aria-current"),
-  ).toBeNull();
+  expect(screen.getByRole("link", { name: "Lessons" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Learners" }).getAttribute("aria-current")).toBeNull();
 });
 
 it("shows a disabled item in the list without making it a link", () => {
-  renderNav([
-    { items: [{ label: "Slides", href: "/slides", disabled: true }] },
-  ]);
+  renderNav([{ items: [{ label: "Slides", href: "/slides", disabled: true }] }]);
 
   expect(screen.queryByRole("link", { name: "Slides" })).toBeNull();
   expect(screen.getByText("Slides").getAttribute("aria-disabled")).toBe("true");
@@ -66,8 +62,5 @@ it("lists several rows that open the same page, each once", () => {
     },
   ]);
 
-  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Slides",
-    "Exam questions",
-  ]);
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Slides", "Exam questions"]);
 });
