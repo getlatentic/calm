@@ -169,4 +169,4 @@ All paths are under `apps/backend/src/app/`.
 | Student job gate                     | `domains/artefacts/types/post_class_review_pack/application/learner_pack_gate.py`    |
 | Content API                          | `domains/content/api/routes.py`                                                      |
 | Job kinds                            | `infra/jobs/kinds.py`                                                                |
-| Study conditions                     | `domains/experiments/review_pack_study/conditions/profiles.py`                       |
+| Study conditions                     | `calm_study/design/conditions/profiles.py`                                           |

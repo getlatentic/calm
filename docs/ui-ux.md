@@ -51,34 +51,42 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
           ─▶ personalised notes ─▶ approve each note
 ```
 
-| Task                                                                         | Route                                                            |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Pick a week and a lesson                                                     | `/app/lessons`                                                   |
-| Open one lesson's home                                                       | `/app/lessons/:lessonPeriodId`                                   |
-| Make the lesson plan with the agent                                          | `/app/lessons/:lessonPeriodId/plan/new`                          |
-| Import a plan document                                                       | `/app/lessons/:lessonPeriodId/plan/import`                       |
-| Write a plan by hand                                                         | `/app/lessons/:lessonPeriodId/plan/write`                        |
-| Reuse an existing plan                                                       | `/app/lessons/:lessonPeriodId/reuse-plan`                        |
-| Reuse an existing lesson note                                                | `/app/lessons/:lessonPeriodId/reuse-note`                        |
-| See class evidence, import class results, make learners' notes               | `/app/lessons/:lessonPeriodId/evidence`                          |
-| See one learner's result on the lesson                                       | `/app/lessons/:lessonPeriodId/evidence/:studentId`               |
-| Switch plugins on or off, and add plugins                                    | `/app/settings`                                                  |
-| See subtopics that need a lesson plan                                        | `/app/to-do`                                                     |
-| Open the list of lessons to prepare                                          | `/app/experiment-plans`                                          |
-| Open every lesson, finished ones too                                         | `/app/experiment-plans/all`                                      |
-| Work through one lesson's checklist                                          | `/app/experiment-plans/:experimentId`                            |
-| Review and accept the lesson plan                                            | `/app/experiment-plans/:experimentId/plan`                       |
-| Enter a lesson plan by hand                                                  | `/app/experiment-plans/:experimentId/manual`                     |
-| Reuse an existing lesson plan                                                | `/app/experiment-plans/:experimentId/reuse`                      |
-| Enter the lesson's classwork by hand                                         | `/app/experiment-plans/:experimentId/classwork`                  |
-| Enter students' results for them: per question, as marked work, or as scores | `/app/experiment-plans/:experimentId/responses`                  |
-| Review a lesson plan                                                         | `/app/lesson-plan/:planId`                                       |
-| Review any content: approve it, or revise it by instruction                  | `/app/content/:contentId`                                        |
-| Review the class test                                                        | `/app/diagnostics/:planVersionId`                                |
-| Review learners' personalised notes, waiting and approved                    | `/app/pack-reviews`, `/app/pack-reviews/:artefactId`             |
-| Read a lesson's revision note                                                | `/app/lesson-preview`, `/app/lesson-preview/:artefactId`         |
-| Manage the class roster                                                      | `/app/learners`, `/app/learners/new`, `/app/learners/:learnerId` |
-| Browse the scheme of work                                                    | `/app/syllabus`                                                  |
+| Task                                                                         | Route                                                    |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Ask the agent, and see what waits for my review                              | `/app/home`                                              |
+| Set up a class from a curriculum (workspace owner)                           | `/app/setup`                                             |
+| Pick a week and a lesson                                                     | `/app/lessons`                                           |
+| Open one lesson's home                                                       | `/app/lessons/:lessonPeriodId`                           |
+| Chat with the agent about the lesson plan                                    | `/app/lessons/:lessonPeriodId/chat`                      |
+| Chat with the agent about one material made from the plan                    | `/app/lessons/:lessonPeriodId/chat/:type`                |
+| Chat about the whole lesson, its materials beside the chat                   | `/app/lessons/:lessonPeriodId/chats`, `…/chats/:chatId`  |
+| Make the lesson plan with the agent                                          | `/app/lessons/:lessonPeriodId/plan/new`                  |
+| Import a plan document                                                       | `/app/lessons/:lessonPeriodId/plan/import`               |
+| Write a plan by hand                                                         | `/app/lessons/:lessonPeriodId/plan/write`                |
+| Reuse an existing plan                                                       | `/app/lessons/:lessonPeriodId/reuse-plan`                |
+| Reuse an existing lesson note                                                | `/app/lessons/:lessonPeriodId/reuse-note`                |
+| See class evidence, import class results, make learners' notes               | `/app/lessons/:lessonPeriodId/evidence`                  |
+| See one learner's result on the lesson                                       | `/app/lessons/:lessonPeriodId/evidence/:studentId`       |
+| My account, and how I sign in                                                | `/app/settings/account`                                  |
+| Switch materials on or off for my lessons                                    | `/app/settings/preferences`                              |
+| A workspace's members, classes and plugins                                   | `/app/settings/workspaces/:workspaceId/:tab`             |
+| See subtopics that need a lesson plan                                        | `/app/to-do`                                             |
+| Open the list of lessons to prepare                                          | `/app/experiment-plans`                                  |
+| Open every lesson, finished ones too                                         | `/app/experiment-plans/all`                              |
+| Work through one lesson's checklist                                          | `/app/experiment-plans/:experimentId`                    |
+| Review and accept the lesson plan                                            | `/app/experiment-plans/:experimentId/plan`               |
+| Enter a lesson plan by hand                                                  | `/app/experiment-plans/:experimentId/manual`             |
+| Reuse an existing lesson plan                                                | `/app/experiment-plans/:experimentId/reuse`              |
+| Enter the lesson's classwork by hand                                         | `/app/experiment-plans/:experimentId/classwork`          |
+| Enter students' results for them: per question, as marked work, or as scores | `/app/experiment-plans/:experimentId/responses`          |
+| Review a lesson plan                                                         | `/app/lesson-plan/:planId`                               |
+| Review any content: approve it, or revise it by instruction                  | `/app/content/:contentId`                                |
+| Review the class test                                                        | `/app/diagnostics/:planVersionId`                        |
+| Review learners' personalised notes, waiting and approved                    | `/app/pack-reviews`, `/app/pack-reviews/:artefactId`     |
+| Read a lesson's revision note                                                | `/app/lesson-preview`, `/app/lesson-preview/:artefactId` |
+| Manage the class roster                                                      | `/app/learners`, `/app/learners/:learnerId`              |
+| Print the class's sign-in cards                                              | `/app/learners/sign-in-cards`                            |
+| Browse the scheme of work                                                    | `/app/syllabus`                                          |
 
 - Each teacher page has a right panel with two tabs: **Agent** (a chat about the page) and **Needs you** (the decisions on the page). Drag the panel edge to change its width. The app keeps the width for the next visit.
 - While the agent writes a plan, the page shows **Writing the plan**. The objectives and steps appear as the agent writes them.
@@ -104,6 +112,16 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 - The test shows all questions as one numbered list.
 - The survey opens after the student submits the answers. It groups its items by objective ("About Objective N").
 - The reader shows one section at a time.
+
+## Self-study
+
+Anyone with the link studies a published lesson as a guest, with no account. The guest picks a lesson, reads its class note one section at a time, and asks about a section; the answer comes from that section alone. A lesson with no class note gets one written first, while the guest waits. With the camera on, the attention helper (`@calm/attention`) offers check-ins while the guest reads. A guided start shows the same flow on recorded gaze.
+
+| Task                                                              | Route                                                |
+| ----------------------------------------------------------------- | ---------------------------------------------------- |
+| Pick a lesson, or open an earlier session                         | `/try`                                               |
+| Read the note and ask about it                                    | `/try/:sessionId` (`?guided=1` for the guided start) |
+| The scripted look-away test of the helper's accuracy (not linked) | `/try/look-away-test`                                |
 
 ## Rater
 
@@ -160,25 +178,28 @@ Other experiment pages: `/lesson-plan`, `/assessment`, and `/:conditionCode` for
 
 ## Pages outside `/research`
 
-| Route                                                      | Page                                                      |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| `/`, `/home`                                               | sign-in                                                   |
-| `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | redirects to the teacher's lesson-plan pages under `/app` |
+| Route                                                      | Page                                                                    |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `/`, `/home`                                               | the home page                                                           |
+| `/sign-in`, `/sign-in/done`                                | sign-in with Google, with a link to the learners' sign-in at `/student` |
+| `/invites/:token`                                          | join a workspace                                                        |
+| `/study`, `/study/stories/:experimentId`                   | the research study, and one experiment's story                          |
+| `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | redirects to the teacher's lesson-plan pages under `/app`               |
 
 Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect into `/research`. See `src/routes/redirects.tsx`.
 
 ## Shared content renderer
 
-`src/shared/components/renderer/` renders lesson plans and revision notes with the same components.
+`@calm/react` (`packages/calm-react`) renders lesson plans and revision notes with the same components.
 
-| Component                                     | Renders                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `ContentBlockRenderer`                        | one block, by `block.type`: `explanation`, `worked_example`, `practice`, `visual`    |
-| `VisualBlock`                                 | an `image` from the local figure cache (remote URL as fallback), or a `diagram_tikz` |
-| `TikzFigure`                                  | a TikZ drawing as an SVG that the backend draws (`/figures/<id>.svg`)                |
-| `RichText`                                    | markdown and maths                                                                   |
-| `ReviewNoteSections`, `ReviewNoteSectionCard` | the sections of a revision note                                                      |
-| `ReviewNoteReader`                            | a revision note, one section at a time, with Previous and Next                       |
+| Component               | Renders                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `ContentBlockRenderer`  | one block, by `block.type`: `explanation`, `worked_example`, `practice`, `visual`    |
+| `VisualBlock`           | an `image` from the local figure cache (remote URL as fallback), or a `diagram_tikz` |
+| `TikzFigure`            | a TikZ drawing as an SVG that the backend draws (`/figures/<id>.svg`)                |
+| `RichText`              | markdown and maths                                                                   |
+| `ReviewNoteSectionCard` | the sections of a revision note                                                      |
+| `ReviewNoteReader`      | a revision note, one section at a time, with Previous and Next                       |
 
 ## Code
 
@@ -188,5 +209,5 @@ Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect int
 | Role guard            | `apps/frontend/src/shared/components/layouts/ResearchRoleGuard.tsx` |
 | Role homes            | `apps/frontend/src/features/home/pages/ResearchHome.tsx`            |
 | Feature modules       | `apps/frontend/src/features/`                                       |
-| Shared renderer       | `apps/frontend/src/shared/components/renderer/`                     |
+| Shared renderer       | `packages/calm-react/src/`                                          |
 | Run and test commands | `apps/frontend/README.md`                                           |

@@ -229,7 +229,7 @@ The content page lets a teacher select text, write a comment and send it. The pa
 - **The session outlives the agent's process.** OpenCode keeps a session's messages in its data folder. The app keeps that folder and the agent's workspace in `apps/backend/var/engine-sessions/<agent key>/`, with the session id beside them, under the key the chat holds. When the agent has been idle for 600 seconds, has made room for another, or the API restarts, the next comment starts a new process on the same folder and continues the same session. The app removes a thread's folder after 30 days without a comment.
 - **Limits.** The app keeps at most 3 agent processes running. A comment that arrives while every one is working is refused until one finishes. A comment in progress when the API restarts is lost, and the teacher sends it again. Turns on one thread run one at a time, whether they come from the page or from the revise request.
 
-The code is in `apps/backend/src/app/domains/content_engine/` (`infrastructure/live.py`, `application/comments.py`, `mcp/comment_tools.py` and `mcp/viewer_conversation.js`). A host that does not take messages, but lets the page call the server's tools, gets the page's own conversation panel through `comment_on_content` and `conversation_state`.
+The code is `packages/calm-core/src/calm/engine/live.py` and, in `apps/backend/src/app/domains/content_engine/`, `application/comments.py`, `mcp/comment_tools.py` and `mcp/viewer_conversation.js`. A host that does not take messages, but lets the page call the server's tools, gets the page's own conversation panel through `comment_on_content` and `conversation_state`.
 
 ## Write a lesson plan
 
@@ -305,18 +305,18 @@ A lesson plan version records its generator in `run_metadata.generator`, and a p
 
 ## Code
 
-| Part                                                         | Path                                                                                                    |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Types, specs and generators                                  | `apps/backend/src/app/domains/content/` (`domain/generators.py`, `infrastructure/generator_store.py`)   |
-| The part schema                                              | `packages/calm-core/src/calm/specification/parts.py`, `part_fields.py`, `part_check.py`                 |
-| Drafts and the engine                                        | `apps/backend/src/app/domains/content_engine/`                                                          |
-| The MCP server                                               | `apps/backend/src/app/domains/content_engine/mcp/server.py`                                             |
-| Where a finished draft is saved                              | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |
-| A plan put together from its parts, and split back into them | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py`                      |
-| The lesson's sources for a writer                            | `apps/backend/src/app/domains/content_engine/infrastructure/plan_grounding.py`                          |
-| Drafting a plan as a job                                     | `apps/backend/src/app/domains/content_engine/infrastructure/plan_generator.py`, `jobs.py`               |
-| The skill the writer follows                                 | `apps/backend/src/app/domains/content/skills/writing-lesson-plans/`                                     |
-| Engine content in the app                                    | `apps/frontend/src/features/content/components/EngineContentView.tsx`                                   |
+| Part                                                         | Path                                                                                                  |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Types, specs and generators                                  | `apps/backend/src/app/domains/content/` (`domain/generators.py`, `infrastructure/generator_store.py`) |
+| The part schema                                              | `packages/calm-core/src/calm/specification/parts.py`, `part_fields.py`, `part_check.py`               |
+| Drafts and the engine                                        | `apps/backend/src/app/domains/content_engine/`                                                        |
+| The MCP server                                               | `apps/backend/src/app/domains/content_engine/mcp/server.py`                                           |
+| Where a finished draft is saved                              | `packages/calm-core/src/calm/engine/drafting/content_destination.py`, `plan_destination.py`           |
+| A plan put together from its parts, and split back into them | `packages/calm-core/src/calm/lesson_plan/plan_sections.py`                                            |
+| The lesson's sources for a writer                            | `apps/backend/src/app/domains/content_engine/infrastructure/plan_grounding.py`                        |
+| Drafting a plan as a job                                     | `apps/backend/src/app/domains/content_engine/infrastructure/plan_generator.py`, `jobs.py`             |
+| The skill the writer follows                                 | `apps/backend/src/app/domains/content/skills/writing-lesson-plans/`                                   |
+| Engine content in the app                                    | `packages/calm-react/src/engine-content/EngineContentView.tsx`                                        |
 
 ## A generator at learner level
 
