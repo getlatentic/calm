@@ -11,7 +11,7 @@ happened to be, so a different subset of tests errors each run and it reads as f
 concurrency tests rather than as interference.
 
 Sharing is the default rather than an edge case: each git worktree has its own
-checkout but no ``.env``, so all of them fall back to the same ``lpcg_test``.
+checkout but no ``.env``, so all of them fall back to the same ``calm_test``.
 
 Naming a database after the process that owns it keeps sessions apart — across
 worktrees, or several within one. A killed session never drops its database, so
@@ -32,7 +32,7 @@ from sqlalchemy.engine import URL, make_url
 
 _OWNER = re.compile(r"_p(\d+)\Z")
 
-DEFAULT_BASE_URL = "mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test"
+DEFAULT_BASE_URL = "mysql+aiomysql://calm:calm@localhost:3306/calm_test"
 
 
 def base_url() -> str:

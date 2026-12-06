@@ -25,7 +25,7 @@ from app.config import BACKEND_DIR
 sys.path.insert(0, str(BACKEND_DIR))
 
 import app.db.metadata  # noqa: F401
-from app.db.session import AsyncSessionLocal
+from app.db.session import AsyncSessionLocal, engine
 from app.domains.expert_content.domain.types import TextbookSeedRunStatus
 from app.domains.expert_content.models import (
     TextbookPacket,
@@ -304,5 +304,13 @@ async def main() -> None:
     )
 
 
+async def _seed_then_close() -> None:
+    try:
+        await main()
+    finally:
+        # Pooled connections closed after asyncio.run ends the loop raise "Event loop is closed".
+        await engine.dispose()
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(_seed_then_close())

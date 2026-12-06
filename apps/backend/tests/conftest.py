@@ -6,7 +6,7 @@ Test-DB isolation
 Tests that touch SQLAlchemy use the ``db`` fixture (defined below). It:
 
 - runs against a SEPARATE database private to this pytest session
-  (``lpcg_test_p<pid>``, see ``session_database``) — never the dev DB,
+  (``calm_test_p<pid>``, see ``session_database``) — never the dev DB,
   and never a database another session is rebuilding,
 - has its schema applied via ``target_metadata.create_all()`` once per
   session (same engine, same ORM definitions, no in-memory SQLite
@@ -21,7 +21,7 @@ Configuration
 -------------
 
 ``TEST_DATABASE_URL`` (defaulting to
-``mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test``) names the BASE
+``mysql+aiomysql://calm:calm@localhost:3306/calm_test``) names the BASE
 database; the one this session actually uses is derived from it and
 created per-process by ``session_database``. Before importing any app
 module, this conftest sets ``DATABASE_URL`` to that derived URL so any

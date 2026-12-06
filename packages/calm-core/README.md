@@ -14,7 +14,7 @@ It holds the framework's concepts and needs no model framework, database or sign
 The model-backed programs are in [`calm-dspy`](../calm-dspy); the shipped materials in [`calm-materials`](../calm-materials). The CALM app is built on all three.
 
 ```bash
-uv add calm-core
+uv add ./packages/calm-core   # from a clone of this repository
 ```
 
 ```python

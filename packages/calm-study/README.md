@@ -11,7 +11,7 @@ The CALM study as a package: its design, the worksheets its raters read, and the
 - `calm_study.dataset_export`: the four datasets, built for publication from the thesis folder
 
 ```bash
-uv add calm-study               # the harness-comparison arms need calm-study[frameworks]
+uv add ./packages/calm-study   # from a clone; the harness-comparison arms need the [frameworks] extra
 ```
 
 The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `research/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/research`, which `scripts/seeds/fetch_datasets.py --experiments` fills.

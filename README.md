@@ -1,36 +1,79 @@
 # CALM: Curriculum-Aligned Learning Material
 
-A research platform that makes revision material from a teacher's lesson plan.
-Blinded expert raters then evaluate the material.
+CALM makes learning material from a lesson plan a teacher approves: lesson notes, slides, class tests,
+a class revision note, and a revision note for each learner from their class-test answers. Every
+material is written against the lesson's objectives and checked before a teacher sees it.
 
-1. A teacher approves a lesson plan, a lesson note, and a class test.
-2. The system writes a class revision note from them.
-3. Each student takes the class test and gets a personal revision note.
-4. A researcher runs the same generation as the H1 and H2 experiments.
-5. Raters score the output blind.
+It comes in three parts:
 
-Live: frontend <https://calm.getlatentic.com> · API <https://calm-api.getlatentic.com/api>
+- **The framework and the `calm` command.** Python packages that generate a lesson plan and its
+  materials from files, and make new material types as plugins. No database or server.
+- **The CALM app.** A web app for teachers, learners, researchers and raters, built on the framework.
+- **The study.** The MSc study that evaluated the framework, reproducible with `calm study`.
 
-## Install
+Live: <https://calm.getlatentic.com> · API <https://calm-api.getlatentic.com/api>
 
-You need Node 20.19 or later (or Node 22.12 or later), [uv](https://docs.astral.sh/uv/), and MySQL 9.
+## The `calm` command
+
+You need [uv](https://docs.astral.sh/uv/). From a clone of this repository:
+
+```bash
+uv tool install ./packages/calm-core --with ./packages/calm-dspy --with ./packages/calm-materials --with ./packages/calm-study
+calm --help
+```
+
+Make a new material type, and check it:
+
+```bash
+calm plugin new concept-maps
+calm plugin validate concept-maps
+```
+
+Generate a lesson from files. `packages/calm-dspy/tests/lesson/` holds one lesson's input files:
+
+```bash
+export DEEPSEEK_API_KEY=...
+cd packages/calm-dspy/tests/lesson   # or a copy of it, so the outputs stay out of the repo
+calm plan --lesson lesson.json --curriculum curriculum.json --textbook textbook.jsonl --model deepseek-v4-flash --out plan.json
+calm materials plan.json --textbook textbook.jsonl --model deepseek-v4-flash --out materials/
+calm notes plan.json materials/ --class-test class-test.json --answers answers.csv --textbook textbook.jsonl --model deepseek-v4-flash --out notes/
+calm write slide-deck plan.json --note materials/lesson-note.json --model deepseek-v4-flash --out slides.json
+```
+
+`--model` takes a LiteLLM id, or a model the framework knows, such as `deepseek-v4-flash` or
+`gpt-oss-120b`. [`packages/calm-dspy/README.md`](packages/calm-dspy/README.md) explains each command
+and its files; [`docs/artefact-plugins.md`](docs/artefact-plugins.md) explains plugins.
+
+## The app
+
+You need Node 20.19 or later (or 22.12 or later), uv, and MySQL 9.
 
 ```bash
 mysql -uroot <<'SQL'
-CREATE DATABASE lpcg CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
-CREATE USER 'lpcg'@'localhost' IDENTIFIED BY 'lpcg';
-GRANT ALL PRIVILEGES ON lpcg.* TO 'lpcg'@'localhost';
+CREATE DATABASE calm CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
+CREATE USER 'calm'@'localhost' IDENTIFIED BY 'calm';
+GRANT ALL PRIVILEGES ON calm.* TO 'calm'@'localhost';
+GRANT ALL PRIVILEGES ON `calm\_test%`.* TO 'calm'@'localhost';   -- the backend tests' databases
 SQL
-cp apps/backend/.env.example apps/backend/.env   # set BEDROCK_MANTLE_API_KEY and DEEPSEEK_API_KEY. The engine writes on DeepSeek.
+cp apps/backend/.env.example apps/backend/.env   # set DEEPSEEK_API_KEY (the engine) and BEDROCK_MANTLE_API_KEY
 npm install
-export HF_TOKEN=...   # a Hugging Face read token with access to the gated tosinamuda/ng-jss1-math-* datasets
-cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/seed_all.py   # the schema, the corpus, then the seed data
 ```
 
-The setup downloads the seed corpus into `apps/backend/dataset/processed/` at the versions `apps/backend/dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git. The study's experiment data, such as the lesson plans, the eval sets and the raters' documents, is optional: `scripts/seeds/seed_all.py --experiments` also fetches it and imports the MSc study into the app. Without it the app runs and says the study is not loaded. [`apps/backend/dataset/README.md`](apps/backend/dataset/README.md) lists what the fetch downloads, where it goes, and what is never fetched.
-The last line of the setup is `✓ Database setup complete (migrate + seed).`
+The app needs the curriculum and the textbook in its database. Both come from gated datasets on the
+Hugging Face Hub, so request access to the
+[CALM datasets](https://huggingface.co/collections/tosinamuda/calm-datasets-6aa829e086a8430172381585)
+first, then seed:
 
-## Run
+```bash
+export HF_TOKEN=...   # a read token for an account with access
+(cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/seed_all.py)
+```
+
+The seed creates the schema, downloads the datasets at the versions
+[`datasets.lock.json`](apps/backend/dataset/datasets.lock.json) pins, checks every file, and loads them.
+It ends with `✓ Database setup complete (migrate + seed).` Add `--experiments` to also load the MSc
+study into the app; without it the app runs and says the study is not loaded.
+[`apps/backend/dataset/README.md`](apps/backend/dataset/README.md) lists what is downloaded and where.
 
 ```bash
 npm run dev    # the frontend on :3000, the API on :8000
@@ -38,17 +81,32 @@ npm run dev    # the frontend on :3000, the API on :8000
 
 The API also runs the background jobs, so this is the whole system.
 
+## The study
+
+`calm study reproduce` reruns the runs the study reports, from their records in the datasets. H1
+refuses to start if today's code would send different prompts.
+
+```bash
+(cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments)
+calm study reproduce h1 --root apps/backend --lessons t3-w05 --repeats 1
+calm study run h1 --root apps/backend --harness langgraph   # a new run on today's code
+```
+
+[`apps/backend/research/README.md`](apps/backend/research/README.md) describes the runs and where
+they are written.
+
 ## Files
 
 ```
-apps/frontend/     the web app (README inside)
-apps/backend/      the API and its fetched datasets (README inside)
-packages/          the framework the app is built on, one README each:
+packages/          the framework, one README each:
   calm-core/       concepts, plugins, the engine, the calm command
-  calm-dspy/       the DSPy programs, the engine's writer, calm plan, materials, notes and write
+  calm-dspy/       the DSPy programs, and calm plan, materials, notes, write and draft
   calm-materials/  the shipped plugins and the server for their checks
-  calm-study/      the study's design, worksheets and harnesses
+  calm-study/      the study's design, harnesses, analysis and dataset export, and calm study
   calm-react/      @calm/react, the renderers of each material
+  calm-attention/  @calm/attention, the attention helper of self-study
+apps/frontend/     the web app (README inside)
+apps/backend/      the API, its datasets lock and the study's data folder (README inside)
 integrations/      the Claude Code and Codex plugins for the MCP server
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works
