@@ -1,6 +1,6 @@
 # Architecture
 
-How CALM is built. Terms: [glossary.md](glossary.md); [prototype and study, harness and DSPy](glossary.md#o-words-that-name-more-than-one-thing) say what overlaps. Tables: [data-model.md](data-model.md). Revision-note generation: [revision-note-generation.md](revision-note-generation.md).
+How CALM is built. Terms: [glossary.md](glossary.md); [prototype and study, harness and DSPy](glossary.md#words-that-name-more-than-one-thing) say what overlaps. Tables: [data-model.md](data-model.md). Revision-note generation: [revision-note-generation.md](revision-note-generation.md).
 
 ## 1. System
 
@@ -41,7 +41,7 @@ app/config.py      tunables in code (the environment holds secrets only)
 
 ### Domain layout
 
-Business logic lives in `src/app/domains/<domain>/`. [`domain-architecture-baseline.md`](../apps/backend/docs/domain-architecture-baseline.md) defines the layers.
+Business logic lives in `src/app/domains/<domain>/`. [`application-boundaries.md`](../apps/backend/docs/application-boundaries.md) defines the layers.
 
 | Layer             | Holds                                    |
 | ----------------- | ---------------------------------------- |
@@ -82,12 +82,12 @@ Business logic lives in `src/app/domains/<domain>/`. [`domain-architecture-basel
 
 The lesson plan is the input specification. The revision note is the evaluated output. Two separate subsystems make them.
 
-|        | Lesson-plan drafting                                                                                                                                                  | Revision-note generation                                                                         |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Code   | `content_engine/infrastructure/plan_generator.py`                                                                                                                     | `artefacts/types/post_class_review_pack/`                                                        |
-| Steps  | The content engine's agent reads the lesson period, the curriculum and the linked textbook records. It writes the plan with the MCP draft tools. A checker checks it. | A `ConditionProfile` (`calm_study/design/conditions/`) sets the context, evidence and validation |
-| Output | `PlanVersion.session_plan`                                                                                                                                            | An `artefacts` row of kind `post_class_review_pack`                                              |
-| Gate   | The teacher approves the plan version (`draft` → `approved`). The teacher can reject a draft or withdraw an approval.                                                 | The teacher approves the class revision note                                                     |
+|        | Lesson-plan drafting                                                                                                                                                  | Revision-note generation                                                                                     |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Code   | `content_engine/infrastructure/plan_generator.py`                                                                                                                     | `artefacts/types/post_class_review_pack/`                                                                    |
+| Steps  | The content engine's agent reads the lesson period, the curriculum and the linked textbook records. It writes the plan with the MCP draft tools. A checker checks it. | A generation policy (`calm/revision_note/domain/generation_policy.py`) sets the context, evidence and checks |
+| Output | `PlanVersion.session_plan`                                                                                                                                            | An `artefacts` row of kind `post_class_review_pack`                                                          |
+| Gate   | The teacher approves the plan version (`draft` → `approved`). The teacher can reject a draft or withdraw an approval.                                                 | The teacher approves the class revision note                                                                 |
 
 The teacher edits a plan by hand with `POST /artefacts/lesson-plans/{id}/manual-edit`, which saves the edit as a new draft version. The teacher comments on a part of the plan, and the comment goes to the agent that wrote the plan. Each turn records the base version and the result version. `GET /artefacts/lesson-plans/drafting-progress` gives the agent's progress lines and the plan outline.
 
@@ -104,25 +104,14 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 ```
 
 - The API adds a job of kind `experiments.run_conditioned_execution` in the same transaction as the execution.
-- H1 generates C0–C3. C4 takes the C3 pack and adds the teacher gate.
-- `h1_main_condition_codes()` returns C0–C3. H1 packets and statistics use only these codes.
-
-- H2 personalizes one approved base pack. In the study, the base is the first draw's C3 pack, approved once its validation ran. In the teacher's flow, the base is the C4 pack after the teacher approves it.
-- Each condition run keeps `condition_profile`, `validation_result`, `generated_pack`, `model_name` and `prompt_version`.
+- Each condition run keeps the inputs and outputs of its generation, so a run can be read back. The conditions: [calm-study](../packages/calm-study/README.md#study-design).
 
 ## 6. LLM calls
 
 - DSPy makes every LLM call of the study pipelines. The DSPy programs and their signatures live in calm-dspy, for example `packages/calm-dspy/src/calm_dspy/lesson_plan/signatures/`. The content engine's writer runs in an agent harness. OpenCode is the default (`content_engine/infrastructure/harness/choice.py`).
-- `packages/calm-dspy/src/calm_dspy/models/records.py` assigns a model to each role:
-
-  | Role        | Model               | Host                                |
-  | ----------- | ------------------- | ----------------------------------- |
-  | `generator` | `gpt-oss-120b`      | Bedrock mantle (OpenAI wire format) |
-  | `judge`     | `claude-sonnet-4.6` | Bedrock runtime                     |
-  | `engine`    | `deepseek-v4-flash` | DeepSeek API (OpenAI wire format)   |
-
+- `packages/calm-dspy/src/calm_dspy/models/records.py` assigns a model and its host to each role.
 - `packages/calm-dspy/src/calm_dspy/models/lm.py` builds the one shared LM. The API process and each job process use it.
-- The DSPy lesson-plan program loads the GEPA checkpoint `whole_lesson_gepa_nolinkage.json` from `.../dspy/optimized/`. The content engine does not read it.
+- The DSPy lesson-plan program loads a GEPA checkpoint from `calm_dspy/lesson_plan/optimized/`. The content engine does not read it.
 - `GenerationLogRecorder` writes each call to `generation_events`. `DspyStatusLogger` logs progress. `src/app/config.py` switches each one on.
 
 ## 7. Background jobs and progress
@@ -132,16 +121,15 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 Code: `src/app/infra/jobs/`.
 
 - A request adds a row to the `jobs` table and returns `202` with the `job_id`.
-- The runner in the API process claims a job with `FOR UPDATE SKIP LOCKED`. It runs each job in a child process, 4 slots by default.
-
-- A running job renews a 120-second lease. A job whose lease lapses runs again, up to the limit of its kind.
-- The runner stops a job that runs longer than 2 hours and runs it again.
+- The runner in the API process claims a job with `FOR UPDATE SKIP LOCKED`. It runs each job in a child process, up to its number of slots at once.
+- A running job renews a lease. A job whose lease lapses runs again, up to the limit of its kind.
+- The runner stops a job that runs past its time limit and runs it again.
 - `uq_jobs_active_subject` allows one unfinished job of a kind per subject.
 - The frontend polls `/jobs/{job_id}` until the job ends.
 
 ### Progress
 
-- Experiment jobs, lesson-plan drafts and content generation write live progress to `progress_events`. Each experiment and each lesson has its own channel. Rows expire after one day.
+- Experiment jobs, lesson-plan drafts and content generation write live progress to `progress_events`. Each experiment and each lesson has its own channel, and old rows expire.
 - The websocket `/experiments/{experiment_id}/synthetic/ws` streams an experiment channel to the page. For a lesson, the page polls `/artefacts/lesson-plans/drafting-progress` and `/content/generation-progress`.
 
 ### Job kinds
@@ -162,36 +150,14 @@ Code: `src/app/infra/jobs/`.
 
 - MySQL 9 through async SQLAlchemy. Routes get a session from `Depends(get_db)`.
 - `src/app/db/metadata.py` imports every ORM model for Alembic.
-
 - Schema migrations: `migrations/schema/versions/` (`uv run alembic upgrade head`).
 - Data migrations: `migrations/data/` (`uv run python -m migrations.data.<module>`).
-
 - UUID keys use `CHAR(32)`. Versioned payloads use MySQL `JSON` columns.
 - `/textbook-images/<file>` serves the textbook images that the fetch places in `dataset/processed/textbook/images/`.
 - `/figures/<sha256>.svg` serves each TikZ drawing from the `figures` table.
 
 ## 9. Frontend
 
-- A single-page app built by Vite. `src/routes/` holds the route tree.
-- Each of the 37 features has a folder in `src/features/`. Most have `pages/`, `hooks/` and `components/`.
-- Shared code lives in `src/shared/`.
-
-- `ContentBlockRenderer` in `@calm/react` (`packages/calm-react/src/blocks/ContentBlockRenderer.tsx`) renders the blocks `explanation`, `worked_example`, `practice` and `visual`. Lesson plans and revision notes use it.
+- A single-page app built by Vite. Pages and flows by role: [ui-ux.md](ui-ux.md).
+- `@calm/react` (`packages/calm-react`) renders every material; lesson plans and revision notes share its block renderer.
 - `@calm/attention` (`packages/calm-attention`) is the attention agent of self-study and the student revision note. It reads gaze samples the page supplies and proposes check-ins; it calls no network and reads no clock.
-- Flows by role: [ui-ux.md](ui-ux.md).
-
-## 10. Where to look in code
-
-| Concern                            | Path                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------- |
-| App factory, `/static` mount       | `src/app/server.py`                                                                   |
-| All routes                         | `src/app/router.py`                                                                   |
-| Startup and job runner             | `src/app/lifespan.py`, `src/app/infra/jobs/`                                          |
-| Live progress                      | `src/app/infra/progress.py`                                                           |
-| Models per role                    | `packages/calm-dspy/src/calm_dspy/models/records.py`                                  |
-| ORM registry                       | `src/app/db/metadata.py`                                                              |
-| Content engine and MCP server      | `src/app/domains/content_engine/`, `src/app/domains/content/infrastructure/wiring.py` |
-| Lesson-plan drafting               | `src/app/domains/content_engine/infrastructure/plan_generator.py`                     |
-| Revision-note generation           | `src/app/domains/artefacts/types/post_class_review_pack/`                             |
-| Condition profiles and study scale | `packages/calm-study/src/calm_study/design/conditions/`                               |
-| Experiment models                  | `src/app/domains/experiments/infrastructure/models.py`                                |

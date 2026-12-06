@@ -10,7 +10,6 @@ export default defineConfig([
     "**/coverage/**",
     "**/package-lock.json",
     "apps/backend/**",
-    "design-review/**",
     ".claude/**",
     "packages/calm-study/**",
   ]),

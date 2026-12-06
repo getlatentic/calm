@@ -17,7 +17,6 @@ deploy_env: staging
 repo_branch: main
 api_service: ptt-api-staging
 nginx_site: plan-to-tutor-staging
-retired_units: [] # production's retired Celery units are not staging's to stop
 
 backend_port: 8011
 

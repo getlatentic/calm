@@ -1,12 +1,8 @@
 # Backend application boundaries
 
-The callable that HTTP, jobs, CLI scripts and tests invoke, and the size rules for packages,
-files, classes and functions.
-
-- Layer meanings: [`domain-architecture-baseline.md`](domain-architecture-baseline.md)
-- Transaction ownership: [`persistence-boundaries.md`](persistence-boundaries.md)
-- Terms: [`code-vocabulary.md`](code-vocabulary.md)
-- Per-route classification for `experiments`: [`experiments-entrypoint-census.md`](experiments-entrypoint-census.md)
+The callable that HTTP, jobs, CLI scripts and tests invoke, who owns a transaction, the size
+rules for packages, files, classes and functions, and the names this codebase uses for each
+shape. The research and product terms are in [`docs/glossary.md`](../../../docs/glossary.md).
 
 ## The callable boundary
 
@@ -89,8 +85,7 @@ Two kinds of immutable record cross these seams:
 - A query is a use case: one input, one output, collaborators bound at composition.
 - Its output is an application record. `api/` maps that record to a response model.
 
-- `application/` never imports `api/`. The import-linter contract
-  `application does not import api transport` enforces this against a shrink-only exemption list.
+- `application/` never imports `api/`.
 - One exception: when `to_http_response` would copy field for field, use one type.
   That type lives in `application/`, and `api/` returns it or validates it.
 
@@ -134,14 +129,21 @@ async def create_experiment_execution(
 
 - The use case constructs no SQLAlchemy, DSPy or HTTP object.
 - Bind collaborators once. Per-call data travels in the input value.
-- The import-linter contract `application does not import infrastructure directly` enforces the
-  first rule for the packages it lists. Each exemption has a comment that names the change that deletes it.
-- `tests/test_import_contract_ceilings.py` fails when an exemption list grows or when a fix
-  leaves its entry behind.
-- `tests/test_experiment_entrypoint_boundaries.py` fails an `experiments` transport that
-  receives the request session, names a concrete adapter, or takes more than three injected roles.
+- FastAPI dependency functions and job wiring are composition roots. Routes and job handlers
+  receive finished readers and stores.
 
 ## Stores and readers
+
+A use case receives persistence capabilities: readers and stores. It never receives an
+`AsyncSession`.
+
+```text
+composition root (api/deps.py, a job's wiring)
+  -> open a SQLAlchemy-backed store on one session
+  -> pass a reader or the store to the use case
+  -> the use case decides when the business transaction commits
+  -> the store commits; on error, the store's context rolls back
+```
 
 A **store** is the unit of work: one object that owns one transaction and exposes the
 capabilities that act inside it.
@@ -154,6 +156,11 @@ await store.commit()
 
 - Only a store has `commit` and `rollback`. A protocol with either one must end in `Store`
   and have both (`test_transaction_capability_is_exposed_only_by_stores`).
+- The use case decides when to commit. The store decides how.
+- A store context rolls back on error and never commits on its own. If nobody calls `commit`,
+  nothing persists.
+- Opening a store opens the transaction. H1 opens two stores, so that minutes of model calls
+  hold no transaction open.
 
 - Scope a store to the transaction one workflow commits: `ExecutionLaunchStore`. A store scoped
   to a whole domain collects every method of that domain.
@@ -171,6 +178,8 @@ A **reader** is the read-only counterpart. It serves **one operation**.
 - A read that the write decision depends on must see the write's snapshot. Put it on a store
   capability.
 - A read that only supplies reference data comes from a reader injected beside the store.
+- A use case that commits is a command and gets a store. A use case that only reads is a query
+  and gets readers.
 
 - A reader carries the `Reader` suffix. A capability reached through a store has a bare name,
   and the property supplies the context: `store.jobs`, `store.ratings`.
@@ -179,12 +188,40 @@ A **reader** is the read-only counterpart. It serves **one operation**.
 
 When three or more readers in one domain declare the same method, their operations share a
 collaborator set. Merge the operations into a capability package with one
-`<capability>_ports.py`. Do not merge the readers. The census row
-`duplicated_reader_signatures` in [`code-vocabulary.md`](code-vocabulary.md) counts these.
+`<capability>_ports.py`. Do not merge the readers.
 
 Stores and readers return persistence-neutral records, not ORM rows. A pure rule can then live
-in `domain/`. The census row `application_signatures_returning_orm` holds the remaining ORM
-signatures to a ceiling that only falls.
+in `domain/`.
+
+`uv run python -m scripts.code_vocabulary_census` prints the counts of each shape and of the
+debt that `tests/test_code_vocabulary_census.py` holds to a ceiling, such as
+`duplicated_reader_signatures` and `application_signatures_returning_orm`.
+
+### Repositories, ports and adapters
+
+- A repository is a concrete `infrastructure/` class that runs reads and stages writes. It never
+  commits a transaction that a wider use case owns. In `store.ratings`, `ratings` is the
+  repository and `store` is the transaction.
+- A port describes one caller role. It never mirrors a table, an ORM repository or a domain
+  directory. Name it for the role, with no `Port` suffix.
+- Group the methods that change for the same use case. Write no protocol or class per method.
+- An adapter is a concrete port implementation, named for its mechanism:
+  `SqlAlchemyExecutionLaunchStore`. One adapter may satisfy many role protocols. Split it only
+  when its persistence duties, read model or resource lifecycle differ.
+- `AsyncSession`, SQLAlchemy statements, `commit`, `flush` and `rollback` stay in composition
+  roots and `infrastructure/` adapters.
+- Writes in two domains that must be atomic go through capabilities bound to one store and one
+  session. A use case never passes the session across a domain boundary.
+
+### Background jobs
+
+A job is a row in the MySQL `jobs` table (`src/app/infra/jobs/models.py`).
+
+- Queue a job in the same transaction as the change that asks for it: `store.jobs.add(...)`,
+  or `JobQueue.add` on the request session. The job and the change commit together, or neither
+  commits.
+- Use `JobQueue.submit` only when the job is the whole transaction.
+- Use `JobQueue.ensure` to follow an unfinished job of the same kind and subject.
 
 ## How a use case reaches domain and infrastructure
 
@@ -205,6 +242,11 @@ transport adapter
 | `domain/` | invariants, allowed transitions, calculations, classifications, policies with no I/O, business values, persistence-neutral records |
 | `application/` | which records to load, which rules run and in what order, authorization, transaction timing, coordination of domains and external capabilities, mapping to the output |
 | `infrastructure/` | SQLAlchemy statements and ORM mapping, the transaction implementation, the job queue, files, network, DSPy and third-party calls, translation of external payloads |
+| `validation/` | validation operations and typed results, when more than one flow uses them |
+
+- Each layer means the same thing in every domain. A domain creates only the layers it needs.
+- A subdomain has its own layers at any depth. `scripts/layer_paths.py` names the layers for
+  every structural test.
 
 Move a pure helper from `application/` to `domain/` when it names a stable business rule,
 serves callers outside one use case, or protects an invariant. CRUD with no rules gets no
@@ -251,6 +293,22 @@ experiments/application/execution_launch/
 - No `application/` module or class name contains `helper`
   (`test_application_modules_and_classes_are_not_named_helper`).
 
+### File and package names
+
+| Name | Holds only |
+| --- | --- |
+| `models/`, `infrastructure/models.py` | SQLAlchemy ORM classes |
+| `schemas/`, `schemas.py` | Pydantic contracts |
+| `types.py` | internal typed records: dataclasses, `TypedDict`, `Protocol`, aliases |
+| `deps.py`, `api/deps.py` | dependency wiring: a composition root |
+| `infrastructure/wiring.py` | the composition root for jobs and other callers |
+| `jobs.py` | job handlers that `src/app/infra/jobs/kinds.py` names |
+| `application/errors.py` | the domain's application errors |
+
+- Put no SQLAlchemy model in `schemas`. Put no Pydantic contract in `types.py`.
+- Define each schema class once. Import it everywhere else.
+- Name an artefact kind directly: `artefacts/<kind>/`, beside `artefacts/core/`.
+
 ### Files
 
 - One file owns one public operation, or one tightly coupled family of operations.
@@ -285,4 +343,47 @@ Otherwise write a function or an immutable record. A class never groups unrelate
 5. private policies, transformations and mappers
 
 Keep a constant beside the rule that gives it meaning. Move it to a shared module only when
-sibling operations own the same contract.
+sibling operations own the same contract. Before you extract a string into a constant, prefer a
+typed model to raw dict access, then `Literal`, `StrEnum` or a schema field for a fixed set of
+values. A `Final[str]` key constant is for a repeated key in a raw payload that cannot be typed.
+
+## Standard names
+
+Each name is a standard pattern. Search for the right column in the DDD, hexagonal or
+clean-architecture literature.
+
+| This codebase | Standard name |
+| --- | --- |
+| Business domain | bounded context |
+| Subdomain | nested context, module |
+| Transport | controller, driving adapter |
+| Composition root | composition root, DI wiring |
+| Use case | application service, interactor |
+| Command | command handler |
+| Query | query handler |
+| Application record | DTO, request/response model |
+| Persistence-neutral record | read model, domain DTO |
+| Port | port, gateway |
+| Store | unit of work |
+| Reader | read-side repository, finder |
+| Capability *(role group)* | repository on the unit of work |
+| Capability *(package)* | vertical slice, feature module |
+| Policy | specification, policy object |
+| Repository | repository |
+| Adapter | driven adapter |
+
+## Names not used
+
+| Not used | Use instead | Why |
+| --- | --- | --- |
+| `Service`, `ApplicationService` | the business verb: `LaunchExecution` | names a bucket, not an operation |
+| "domain service", "orchestration service" | that domain's use case | `Service` is not a shape this codebase has |
+| `Manager`, `Handler`, `Helper` | the business verb, or a named policy | says nothing about what the code does |
+| `Command` / `Query` suffix | the business verb | the concepts are real; the suffixes are noise |
+| `UnitOfWork`, `uow` | `Store` | names the mechanism rather than the role |
+| `Transaction` (as a role name) | `Store` | describes only the commit half, not the capabilities |
+| `Port` suffix | the role name: `SectionGenerator`, `PlanApprovalReader` | the role name already carries it |
+| `Persistence` suffix | `Store` or `Reader` | says where data goes, not what the caller needs |
+| `RepositoryPort` | the role name | a port named after the adapter it hides |
+| `services/`, `controllers/` | capability packages beside their caller | sorting buckets, not boundaries |
+| domain-wide `ports.py` | `<capability>_ports.py` beside its callers | a whole domain is not one caller's role set |

@@ -1,24 +1,24 @@
-"""Measure every number `docs/code-vocabulary.md` states about the tree.
+"""Count the code shapes `docs/application-boundaries.md` names, and the debt against its names.
 
-Two kinds of number live in that table and they want opposite treatment.
+Two kinds of count, with opposite treatment.
 
-**Debt** counts what the vocabulary has not finished renaming or unpicking. Each trends to
-zero, so it is a ceiling: a cleanup lowers it, and only a regression raises it.
-``tests/test_code_vocabulary_census.py`` fails when one rises.
+**Debt** counts what the code has not finished renaming or unpicking. Each trends to zero, so
+it has a ceiling that equals the current count: a regression raises it above the ceiling, and a
+cleanup leaves the ceiling stale until the same change lowers it.
+``tests/test_code_vocabulary_census.py`` fails in both cases.
 
-**Population** counts how many Stores, Readers, and port modules exist. These grow with the
-product and have no target, so asserting them would tax every feature branch that adds a
-reader with a markdown edit. They are regenerated on demand and never asserted.
+**Population** counts how many Stores, Readers and port modules exist. These grow with the
+product and have no target, so they are printed and never asserted.
 
-Refresh the table with ``uv run python -m scripts.code_vocabulary_census --write``.
+Print the census with ``uv run python -m scripts.code_vocabulary_census``.
 """
 
 from __future__ import annotations
 
-import argparse
 import ast
 import re
 from collections import defaultdict
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -26,25 +26,36 @@ import tomllib
 
 from scripts.layer_paths import BACKEND_DIR, DOMAINS, application_files
 
-VOCABULARY = BACKEND_DIR / "docs" / "code-vocabulary.md"
 PYPROJECT = BACKEND_DIR / "pyproject.toml"
 
-CENSUS_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*(?P<value>\d+)\s*\|")
-# A debt row carries a fourth column naming the change that removes it.
-DEBT_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*\d+\s*\|[^|]*\|(?P<gap>[^|]*)\|")
 
-# Debt still carried, and the ceiling each may not exceed. Lower these; never raise them.
-DEBT_CEILINGS = {
-    "port_suffixed_names": 7,
-    "port_suffixed_references": 63,
-    "port_suffixed_files": 23,
-    "persistence_suffixed_protocols": 1,
-    "domain_wide_port_modules": 2,
-    "application_to_infrastructure_exemptions": 111,
-    "application_to_transport_exemptions": 11,
-    "application_signatures_returning_orm": 275,
-    "duplicated_reader_signatures": 15,
-    "artefact_types_under_a_sorting_dir": 2,
+@dataclass(frozen=True)
+class Debt:
+    """A count that must fall to zero, its ceiling, and the change that removes it."""
+
+    ceiling: int
+    removed_by: str
+
+
+# Lower a ceiling in the change that lowers its count; never raise one.
+DEBT = {
+    "port_suffixed_names": Debt(6, "drop the `Port` suffix"),
+    "port_suffixed_references": Debt(47, "drop the `Port` suffix"),
+    "port_suffixed_files": Debt(15, "drop the `Port` suffix"),
+    "persistence_suffixed_protocols": Debt(1, "name `UserOnboardingPersistence` for what it does"),
+    "domain_wide_port_modules": Debt(2, "name each port module for its capability"),
+    "application_to_infrastructure_exemptions": Debt(
+        93, "bind the remaining leaf-domain services to stores"
+    ),
+    "application_to_transport_exemptions": Debt(
+        11, "give the read-side services their own application records"
+    ),
+    # A floor, not a total: a return type containing `Any` can hide an ORM row.
+    "application_signatures_returning_orm": Debt(
+        274, "application callables return application records"
+    ),
+    "duplicated_reader_signatures": Debt(15, "share the repeated read signatures"),
+    "artefact_types_under_a_sorting_dir": Debt(2, "name each artefact kind directly"),
 }
 
 # Counts that track the product's size. Regenerated, never asserted.
@@ -239,80 +250,14 @@ def _measured() -> tuple[tuple[str, int], ...]:
 
 
 def census() -> dict[str, int]:
-    """Every number `code-vocabulary.md` states about the current tree."""
+    """Every debt and population count of the current tree."""
     return dict(_measured())
 
 
-def documented_gaps() -> dict[str, str]:
-    """Debt row -> the change its Gap column names.
-
-    A measured number with no owner is reported forever, which is how a metric becomes
-    decoration. Every debt row names the change that removes it, the same rule
-    `test_import_contract_ceilings.py` already applies to each import exemption.
-    """
-    gaps: dict[str, str] = {}
-    for line in VOCABULARY.read_text(encoding="utf-8").splitlines():
-        row = DEBT_ROW.match(line)
-        if row is not None and row["key"] in DEBT_CEILINGS:
-            gaps[row["key"]] = row["gap"].strip()
-    return gaps
-
-
-def documented_census() -> dict[str, int]:
-    lines = VOCABULARY.read_text(encoding="utf-8").splitlines()
-    rows = (CENSUS_ROW.match(line) for line in lines)
-    return {row["key"]: int(row["value"]) for row in rows if row is not None}
-
-
-def rewrite_table() -> list[str]:
-    """Rewrite each census row to its measured count, and re-sort debt by size.
-
-    Debt rows read largest-first so the table ranks what is worth attention. Counts move, so
-    the order is generated rather than typed — a hand-kept order drifts the moment a row
-    shrinks past its neighbour.
-    """
-    measured = census()
-    changed: list[str] = []
-    lines = VOCABULARY.read_text(encoding="utf-8").splitlines(keepends=True)
-
-    debt_slots: list[int] = []
-    for index, line in enumerate(lines):
-        row = CENSUS_ROW.match(line)
-        if row is None or row["key"] not in measured:
-            continue
-        if row["key"] in DEBT_CEILINGS:
-            debt_slots.append(index)
-        current = int(row["value"])
-        if current == measured[row["key"]]:
-            continue
-        head, _, tail = line.partition(f"| {current} |")
-        lines[index] = f"{head}| {measured[row['key']]} |{tail}"
-        changed.append(f"{row['key']}: {current} -> {measured[row['key']]}")
-
-    def rank(line: str) -> tuple[int, str]:
-        key = CENSUS_ROW.match(line)["key"]  # type: ignore[index]
-        return -measured[key], key  # name breaks ties, so a tail of zeros stops churning
-
-    ranked = sorted((lines[slot] for slot in debt_slots), key=rank)
-    if [lines[slot] for slot in debt_slots] != ranked:
-        changed.append("debt rows re-sorted by count")
-    for slot, line in zip(debt_slots, ranked, strict=True):
-        lines[slot] = line
-
-    VOCABULARY.write_text("".join(lines), encoding="utf-8")
-    return changed
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="update the table in place")
-    if parser.parse_args().write:
-        changed = rewrite_table()
-        print("\n".join(changed) if changed else "table already matches the tree")
-        return
     for key, value in census().items():
-        ceiling = DEBT_CEILINGS.get(key)
-        marker = f"  (ceiling {ceiling})" if ceiling is not None else "  (population)"
+        debt = DEBT.get(key)
+        marker = f"  (ceiling {debt.ceiling})" if debt is not None else "  (population)"
         print(f"{key:44} {value:>5}{marker}")
 
 

@@ -9,18 +9,11 @@ full reference for every file and field is [artefact-plugins.md](artefact-plugin
 
 ## How a plugin is used
 
-A plugin says what the material is and how to write it well. The engine does the writing:
-
-1. A teacher approves a lesson plan and asks for the material.
-2. The engine's writer, an agent, reads the lesson: the plan and the approved lesson note.
-3. It writes one part for each unit of the lesson, such as each objective, following the plugin's
-   skill. The app checks each part against the plugin's spec.
-4. A second reader checks each part against the requirements, and the writer fixes what it finds.
-5. The teacher reviews the material and approves it.
-
-So a plugin holds two things: a **spec** (the shape of one part and the rules it must meet) and a
-**skill** (instructions for writing it well). It can also link MCP servers whose tools the writer
-may use, or that check a draft by program.
+A plugin says what the material is and how to write it well; the engine does the writing
+([content-types.md](content-types.md#how-the-engine-builds-content)). A plugin holds two things: a
+**spec** (the shape of one part and the rules it must meet) and a **skill** (instructions for
+writing it well). It can also link MCP servers whose tools the writer may use, or that check a
+draft by program.
 
 ## 1. Decide what one part is
 

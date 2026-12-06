@@ -45,8 +45,7 @@ calm notes plan.json materials/ --class-test class-test.json --answers answers.c
 calm write slide-deck plan.json --note materials/lesson-note.json --model deepseek-v4-flash --out slides.json
 ```
 
-`--model` takes a LiteLLM id, or a model the framework knows, such as `deepseek-v4-flash` or
-`gpt-oss-120b`. [`packages/calm-dspy/README.md`](packages/calm-dspy/README.md) explains each command
+[`packages/calm-dspy/README.md`](packages/calm-dspy/README.md) explains each command
 and its files; [`docs/artefact-plugins.md`](docs/artefact-plugins.md) explains plugins.
 
 The same plugins work in Claude Code, Codex and other agents, through the app's MCP server:
@@ -115,15 +114,11 @@ packages/          the framework, one README each:
   calm-attention/  @calm/attention, the attention helper of self-study
 apps/frontend/     the web app (README inside)
 apps/backend/      the API, its datasets lock and the study's data folder (README inside)
-integrations/      the Claude Code and Codex plugins for the MCP server
+integrations/      the calm workflow plugin for agents (docs/agent-harnesses.md)
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works
 ```
 
 ## Deploy
 
-`main` deploys to staging. Production deploys a release tag.
-
-- The API: [`deploy/ansible/README.md`](deploy/ansible/README.md).
-- The frontend: Cloudflare Pages builds `apps/frontend` with `npm run build`.
-  See [Frontend](deploy/ansible/README.md#frontend) for the branches and `VITE_API_BASE_URL`.
+`main` deploys to staging; production deploys a release tag. See [`deploy/ansible/README.md`](deploy/ansible/README.md).

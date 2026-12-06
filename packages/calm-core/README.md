@@ -24,12 +24,7 @@ from calm.plugins.reader import read_plugins
 plugins, problems = read_plugins(Path("concept-maps"))
 ```
 
-A new material is a plugin folder. The `calm` command writes one with every field to fill in marked, and checks one:
-
-```bash
-calm plugin new concept-maps
-calm plugin validate concept-maps
-```
+To make a new material as a plugin folder, see [docs/add-a-material.md](../../docs/add-a-material.md).
 
 With `calm-dspy` installed, `calm` also runs a lesson from files (`calm plan`, `calm materials`, `calm notes`) and drafts a plugin from a description (`calm draft`). See [docs/artefact-plugins.md](../../docs/artefact-plugins.md).
 
