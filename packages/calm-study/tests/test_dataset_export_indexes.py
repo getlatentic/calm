@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 
 import pytest
 from openpyxl import Workbook
 
 from calm_study.dataset_export.build import Entry, Release, provenance
-from calm_study.dataset_export.indexes import RATINGS_WORKBOOK, indexed
+from calm_study.dataset_export.indexes import JUDGED, RATINGS_WORKBOOK, indexed
 from calm_study.dataset_export.rewrite import ExportError
 
 PART1 = "ratings/delivered/Part 1 - Class revision material"
@@ -17,6 +18,18 @@ PART2 = "ratings/delivered/Part 2 - Student-specific revision material"
 H1_HEADER = ("rater", "external_packet_id", "criterion", "score", "comment")
 H2_HEADER = ("rater", "external_packet_id", "criterion", "chose", "favoured_arm")
 DOCUMENTS_HEADER = ("rater", "external_packet_id", "state", "date_completed", "closing_comment")
+JUDGE_HEADER = (
+    "candidate_id",
+    "lesson",
+    "condition",
+    "draw",
+    "pass",
+    "dimension",
+    "score",
+    "evidence",
+)
+JUDGE_ROW = ("cand-0001", "t2-w09", "C0", 1, "a", "taught_lesson_alignment", 3, "Avoids division.")
+JUDGED_REPLY = f"{JUDGED}/_judged_a/cand-0001.json"
 DOCUMENTS = [
     ("rater-2", "h1-pkt-033", "complete", "September 2nd, 2026.", "Clear throughout."),
     ("rater-1", "h2-pkt-004", "complete", "", ""),
@@ -27,13 +40,16 @@ def _copied(path: str, body: bytes = b"x") -> Entry:
     return Entry(path, body, body)
 
 
-def _workbook(h1_rows: list[tuple], h2_rows: list[tuple]) -> bytes:
+def _workbook(
+    h1_rows: list[tuple], h2_rows: list[tuple], judge_rows: tuple[tuple, ...] = (JUDGE_ROW,)
+) -> bytes:
     book = Workbook()
     book.remove(book.active)
     for title, header, rows in (
         ("H1 scores", H1_HEADER, h1_rows),
         ("H2 comparisons", H2_HEADER, h2_rows),
         ("Coverage", DOCUMENTS_HEADER, DOCUMENTS),
+        ("Judge scores", JUDGE_HEADER, judge_rows),
     ):
         sheet = book.create_sheet(title)
         sheet.append(header)
@@ -44,12 +60,22 @@ def _workbook(h1_rows: list[tuple], h2_rows: list[tuple]) -> bytes:
     return out.getvalue()
 
 
-def _ratings_release(h1_rows: list[tuple]) -> Release:
+def _reply(score: int) -> bytes:
+    return json.dumps({"taught_lesson_alignment": {"score": score}}).encode()
+
+
+def _ratings_release(
+    h1_rows: list[tuple], judge_rows: tuple[tuple, ...] = (JUDGE_ROW,), judged_score: int | None = 3
+) -> Release:
+    replies = () if judged_score is None else (_copied(JUDGED_REPLY, _reply(judged_score)),)
     entries = (
         _copied(
             RATINGS_WORKBOOK,
-            _workbook(h1_rows, [("rater-1", "h2-pkt-004", 1, "B clearly better", "P1")]),
+            _workbook(
+                h1_rows, [("rater-1", "h2-pkt-004", 1, "B clearly better", "P1")], judge_rows
+            ),
         ),
+        *replies,
         _copied(f"{PART1}/Rater 2/R2-P1-01 h1-pkt-033.docx"),
         _copied(f"{PART1}/Rater 2/R2-00 General instructions.docx"),
         _copied(f"{PART2}/Rater 1/R1-P2-01 h2-pkt-004.docx"),
@@ -88,6 +114,28 @@ def test_each_returned_document_is_a_row_with_its_date_and_closing_comment():
 def test_a_rating_with_no_returned_document_stops_the_export():
     with pytest.raises(ExportError, match="rater-3 and h1-pkt-099"):
         indexed(_ratings_release([("rater-3", "h1-pkt-099", 1, 4, None)]))
+
+
+RATED = [("rater-2", "h1-pkt-033", 1, 5, None)]
+
+
+def test_each_judge_score_is_a_row_that_names_the_reply_it_was_read_from():
+    judge = _table(indexed(_ratings_release(RATED)), "ratings/judge_scores.csv")
+    assert judge == [
+        [*JUDGE_HEADER, "judged_file"],
+        ["cand-0001", "t2-w09", "C0", "1", "a", "taught_lesson_alignment", "3", "Avoids division.",
+         JUDGED_REPLY],
+    ]  # fmt: skip
+
+
+def test_a_judge_score_with_no_published_reply_stops_the_export():
+    with pytest.raises(ExportError, match="is not published"):
+        indexed(_ratings_release(RATED, judged_score=None))
+
+
+def test_a_judge_score_that_differs_from_its_reply_stops_the_export():
+    with pytest.raises(ExportError, match="differently"):
+        indexed(_ratings_release(RATED, judged_score=4))
 
 
 LESSON = "\n".join(

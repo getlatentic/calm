@@ -52,7 +52,9 @@ PILOT_SHEETS = "t3-w05-rater-worksheets-C0-C3.pdf"
 
 #: The runs the dissertation reports. The development runs and their reports are kept in the
 #: private working-records dataset, not released.
-REPORTED_RUNS = ("runs/h1/c0c3-prism-objective", "runs/h2/h2-deepseek-clean")
+H1_REPORTED_RUN = "runs/h1/c0c3-prism-objective"
+H2_REPORTED_RUN = "runs/h2/h2-deepseek-clean"
+REPORTED_RUNS = (H1_REPORTED_RUN, H2_REPORTED_RUN)
 
 #: Each puts the original photograph beside its transcription, to check one against the
 #: other. They are the only photographs in any source; every other render is typeset.
