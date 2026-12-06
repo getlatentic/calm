@@ -66,10 +66,9 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
 )
 
 from calm_study.design.conditions.variants import profiles_for_variant
-from calm_study.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.h1_condition_eval.note_editorial import CLEAN_DIR
+from calm_study.h1_condition_eval.config import H1_EVAL_CONDITIONS
 from calm_study.h1_condition_eval.source_workspace import file_tools
+from calm_study.paths import clean_notes_dir, eval_set_path, h1_runs_dir
 
 _SPECIMEN_UNIT = SectionGenerationUnit(
     unit_id="specimen",
@@ -139,7 +138,7 @@ def fingerprint_material(
         "arm.figures": figures,
         "arm.sampling": json.dumps(sampling_settings(), sort_keys=True),
         "notes.clean": "".join(
-            sorted(path.read_text(encoding="utf-8") for path in CLEAN_DIR.rglob("*.md"))
+            sorted(path.read_text(encoding="utf-8") for path in clean_notes_dir().rglob("*.md"))
         )
         if note_source == "clean"
         else "",
@@ -149,7 +148,7 @@ def fingerprint_material(
         },
         **{
             f"plan.{case['lesson']}": case["plan_sha256"]
-            for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+            for case in json.loads(eval_set_path().read_text())["cases"]
         },
     }
 
@@ -248,7 +247,7 @@ def diff_fingerprints(left: str, right: str) -> int:
     """Print the named inputs that differ between two recorded runs."""
     loaded = {}
     for label in (left, right):
-        path = RUNS_DIR / label / "fingerprint.json"
+        path = h1_runs_dir() / label / "fingerprint.json"
         if not path.exists():
             print(f"{label}: no fingerprint.json (run predates per-input recording)")
             return 1

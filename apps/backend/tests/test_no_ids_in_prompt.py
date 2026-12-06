@@ -35,14 +35,14 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
 )
 from calm_study.design.conditions.profiles import H1_CONDITION_PROFILES
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.dump_inputs import _dump_lesson_json
+from calm_study.paths import eval_set_path
 
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
+CASES = json.loads(eval_set_path().read_text())["cases"]
 RECORD_KEY = re.compile(r"\b(?:lo-|step-|unit:|objective:)[a-z0-9:\-]+", re.IGNORECASE)
 
 

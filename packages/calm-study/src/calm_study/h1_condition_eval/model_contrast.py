@@ -17,13 +17,13 @@ import json
 import statistics
 
 from calm_study.h1_condition_eval.condition_trace.scores import DIMENSIONS, LABELS, load_scores
-from calm_study.h1_condition_eval.config import RUNS_DIR
+from calm_study.paths import h1_runs_dir
 
 
 def _arm(label: str) -> tuple[str, dict[str, dict[str, float]], dict[str, float]]:
     """Per-condition means over draws, and the judge's own spread between passes."""
-    run = json.loads((RUNS_DIR / label / "run.json").read_text())
-    scores = load_scores(RUNS_DIR / label)
+    run = json.loads((h1_runs_dir() / label / "run.json").read_text())
+    scores = load_scores(h1_runs_dir() / label)
     if scores is None:
         raise SystemExit(f"{label}: no archived judge passes")
     means = {
@@ -37,9 +37,9 @@ def _arm(label: str) -> tuple[str, dict[str, dict[str, float]], dict[str, float]
     }
     key = {
         r["candidate_id"]: r
-        for r in json.loads((RUNS_DIR / label / "rating" / "_key.json").read_text())
+        for r in json.loads((h1_runs_dir() / label / "rating" / "_key.json").read_text())
     }
-    passes = sorted((RUNS_DIR / label / "rating").glob("judgments_pass_*.json"))
+    passes = sorted((h1_runs_dir() / label / "rating").glob("judgments_pass_*.json"))
     per_pass = []
     for path in passes:
         rows = json.loads(path.read_text())["judgments"]

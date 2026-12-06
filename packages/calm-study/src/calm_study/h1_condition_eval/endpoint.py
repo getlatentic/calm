@@ -28,9 +28,7 @@ from calm_dspy.models.lm import custom_endpoint
 from calm_dspy.models.records import HOSTS, hosted_at
 from dotenv import load_dotenv
 
-from calm_study.paths import harness_dir
-
-HERE = harness_dir("h1_condition_eval")
+from calm_study.paths import h1_runs_dir
 
 
 def _key_for(base: str) -> str:
@@ -187,7 +185,7 @@ def price(model: str) -> tuple[float, float] | None:
 
 def judging_cost(run_label: str, model: str) -> str:
     """What one blinded pass over a run's packets would cost, before running it."""
-    packets = HERE / "runs" / run_label / "rating" / "packets"
+    packets = h1_runs_dir() / run_label / "rating" / "packets"
     if not packets.is_dir():
         return f"no packets for {run_label!r} — build them with rater_packets first"
     sizes = [len(path.read_text(encoding="utf-8")) for path in packets.glob("*.md")]

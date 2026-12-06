@@ -19,7 +19,6 @@ import argparse
 import statistics
 
 from calm_study.h1_condition_eval.condition_trace.scores import DIMENSIONS, LABELS
-from calm_study.h1_condition_eval.config import RUNS_DIR
 from calm_study.h1_condition_eval.final_analysis import (
     TERMS,
     Cell,
@@ -29,6 +28,7 @@ from calm_study.h1_condition_eval.final_analysis import (
     _topics,
     _verdict,
 )
+from calm_study.paths import h1_runs_dir
 
 #: The rungs, each named by what it adds. Order matters: every step is against the one
 #: below it, so a reader can add them and get C3 − C0.
@@ -148,7 +148,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", help="a run carrying C0, C1, C2 and C3")
     args = parser.parse_args()
-    out = RUNS_DIR / f"LADDER-{args.run}.md"
+    out = h1_runs_dir() / f"LADDER-{args.run}.md"
     out.write_text(report(args.run), encoding="utf-8")
     print(f"  {out}")
     return 0

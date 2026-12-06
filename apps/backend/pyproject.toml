@@ -156,12 +156,11 @@ extend-immutable-calls = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests + one-off research/maintenance scripts: don't require full annotation
+# Tests + one-off maintenance scripts: don't require full annotation
 # coverage, deliberate broad-except, or the complexity gate. The typing and
 # complexity gates target product code under app/.
 "tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "scripts/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
-"experiments/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "migrations/data/**" = ["C901", "D", "PLR0912", "PLR0915"]
 "migrations/schema/**" = ["C901", "D", "PLR0912", "PLR0915"]
 # --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
@@ -177,12 +176,11 @@ extend-immutable-calls = [
 [tool.mypy]
 python_version = "3.11"
 plugins = ["returns.contrib.mypy.returns_plugin"]
-# `scripts` is in scope because it CALLS app/, and an unchecked caller rots silently: a
-# script keeps passing an argument the service no longer takes until a run dies on it. The
-# study harnesses are checked, strictly, in `calm-study`. The rest of `experiments/` is
-# retired bake-offs with type debt of their own. `scripts` needs its `__init__.py`: without
-# it mypy sees one file under two module names (`prompt_snapshots.arms` and
-# `scripts.prompt_snapshots.arms`) and refuses.
+# `scripts` is in scope because it CALLS app/ and the packages, and an
+# unchecked caller rots silently: a script keeps passing an argument the service no longer
+# takes until a run dies on it. The study's own code is checked, strictly, in `calm-study`.
+# `scripts` needs its `__init__.py`: without it mypy sees one file under two module names
+# (`prompt_snapshots.arms` and `scripts.prompt_snapshots.arms`) and refuses.
 files = ["src/app", "scripts"]
 # `app` lives in `src/`: without this a test file checked on its own cannot find `app`, and
 # every name it imports from `app` is `Any`. Tests are not in `files`; this is for checking one.
@@ -230,8 +228,8 @@ fail_under = 75  # 76% on the CI runner on 2026-12-05, which skips tests that ne
 
 # --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
 [tool.bandit]
-exclude_dirs = ["tests", "scripts", "experiments", ".venv", "migrations"]
-# B311: `random` is used for synthetic research data, never crypto.
+exclude_dirs = ["tests", "scripts", ".venv", "migrations"]
+# B311: `random` is used for synthetic data, never crypto.
 # B406: `xml.sax.saxutils.escape` escapes text for the reportlab PDF fallback; it does
 # not parse untrusted XML.
 skips = ["B311", "B406"]
@@ -264,13 +262,12 @@ ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_
 [tool.pylint.main]
 py-version = "3.10"
 jobs = 0                      # parallelise across all CPUs
-# Product code only. Tests / one-off scripts / generated migrations / experiments
+# Product code only. Tests / one-off scripts / generated migrations
 # are exempt from the typing+complexity+design gates elsewhere too (see ruff
 # per-file-ignores + bandit/vulture excludes), so keep pylint off them as well.
 ignore-paths = [
     "^tests/.*$",
     "^scripts/.*$",
-    "^experiments/.*$",
     "^migrations/schema/.*$",
     "^migrations/data/.*$",
 ]

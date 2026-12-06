@@ -96,7 +96,7 @@ def _class_definition(path: Path, class_name: str) -> ast.ClassDef:
 
 def _deleted_experiment_port_references() -> list[str]:
     references: list[str] = []
-    roots = (Path("src/app"), Path("tests"), Path("scripts"), Path("experiments"))
+    roots = (Path("src/app"), Path("tests"), Path("scripts"), Path("research"))
     for path in (path for root in roots for path in root.rglob("*.py")):
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):

@@ -19,8 +19,8 @@ import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.schemas import PostClassReviewPack
 from calm_study.design.lesson_reference import lesson_reference, reference_sheet
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.rater_packets import packet
+from calm_study.paths import eval_set_path
 from calm_study.worksheets.html.renderer import render_h1_worksheet_html
 
 from app.domains.evaluation.api.schemas import EvaluationReferenceSheetResponse
@@ -29,7 +29,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
 LESSONS = sorted(CASES)
 
 

@@ -25,9 +25,7 @@ from calm.revision_note.request.sources import (
 )
 from calm_study.design.conditions.profiles import H1_CONDITION_PROFILES
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.note_editorial import (
-    CLEAN_DIR,
     DECLARED_ADDITIONS,
     _cleaned_source,
     addition_digest,
@@ -37,13 +35,14 @@ from calm_study.h1_condition_eval.note_editorial import (
     orphans,
     verify,
 )
+from calm_study.paths import clean_notes_dir, eval_set_path
 
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.thesis_data import requires_thesis_folder
 
 skip_module_without_fetched_inputs()
 
-CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
 
 # Commentary about the document rather than the mathematics. None of it may survive
 # into what the generator reads.
@@ -135,7 +134,10 @@ def test_lessons_without_editorial_are_untouched() -> None:
 
 def test_a_missing_file_fails_loudly(monkeypatch) -> None:  # noqa: ANN001
     """An arm claiming to be cleaned must not silently fall back to the raw note."""
-    monkeypatch.setattr("calm_study.h1_condition_eval.note_editorial.CLEAN_DIR", CLEAN_DIR / "nope")
+    missing = clean_notes_dir() / "nope"
+    monkeypatch.setattr(
+        "calm_study.h1_condition_eval.note_editorial.clean_notes_dir", lambda: missing
+    )
     plan = dict(CASES["t3-w06"]["plan"])
     plan["lesson_key"] = "t3-w06"
     with pytest.raises(SystemExit, match="no cleaned note"):
@@ -249,7 +251,7 @@ def test_a_renumbered_step_is_caught_in_all_three_places(monkeypatch) -> None:  
     far. All three categories have to light up, or the clean result means only that
     nothing was looked at.
     """
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     for case in cases:
         for step in case["plan"]["steps"]:
             if step["step_id"] == "step-t3w06-02":

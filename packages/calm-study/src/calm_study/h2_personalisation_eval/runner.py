@@ -25,13 +25,15 @@ import argparse
 import ast
 import asyncio
 import json
-from dataclasses import asdict, dataclass
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 import dspy
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.domain.generation_policy import ReviewPackGenerationPolicy
+from calm.revision_note.domain.pipeline import CURRENT_PIPELINE, ReviewPackPipeline
 from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
@@ -51,16 +53,12 @@ from dotenv import load_dotenv
 
 from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.types import ConditionCode, Hypothesis
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.note_editorial import clean_plan
 from calm_study.h2_personalisation_eval.learner_states import states_for
 from calm_study.h2_personalisation_eval.students import LESSONS, StudentScript, load
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_runs_dir, h2_runs_dir
+from calm_study.pipeline_argument import add_pipeline_argument
 from calm_study.run_folders import add_run_arguments, open_run
-
-HERE = harness_dir("h2_personalisation_eval")
-RUNS = HERE / "runs"
-H1_RUNS = HERE.parent / "h1_condition_eval" / "runs"
 
 #: Where the base packs come from: the judged C3 packs of the clean-harness ladder.
 #: Moved to `c0c3-prism-objective` on 2026-08-25 — the same arm re-run over the corrected
@@ -88,6 +86,19 @@ class BasePacks:
         return f"{self.run}/{lesson}/{self.condition}/r{self.repeat}"
 
 
+@dataclass(frozen=True)
+class Arm:
+    """What decides a P1 answer besides the learner: the model, the base packs, the code."""
+
+    model: str
+    base: BasePacks = field(default_factory=BasePacks)
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE
+
+    def identity(self) -> dict[str, object]:
+        """The arm as a run and each checkpoint record it."""
+        return {"model": self.model, "base": asdict(self.base), "pipeline": self.pipeline.value}
+
+
 def _configure(model: str) -> None:
     load_dotenv(override=False)
     set_model_override(model)
@@ -99,7 +110,7 @@ def _configure(model: str) -> None:
 
 
 def _base_sections(base: BasePacks, lesson: str) -> list[ReviewPackSection]:
-    run = json.loads((H1_RUNS / base.run / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / base.run / "run.json").read_text())
     case = next(
         c
         for c in run["cases"]
@@ -113,7 +124,7 @@ def _base_sections(base: BasePacks, lesson: str) -> list[ReviewPackSection]:
 
 
 def _plan(lesson: str) -> SessionPlanView:
-    frozen = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    frozen = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
     runner_plan, _ = clean_plan({**frozen[lesson], "lesson_key": lesson})
     return SessionPlanView.model_validate(runner_plan)
 
@@ -129,15 +140,10 @@ DEFAULT_CONCURRENCY = 6
 
 
 def _checkpoint(label: str, lesson: str, student_id: str) -> Path:
-    return RUNS / label / "learners" / f"{lesson}.{student_id}.json"
+    return h2_runs_dir() / label / "learners" / f"{lesson}.{student_id}.json"
 
 
-def _identity(model: str, base: BasePacks) -> dict[str, object]:
-    """What a checkpoint must match to be reused: the arm, and the pack it personalises."""
-    return {"model": model, "base": asdict(base)}
-
-
-def _save(path: Path, model: str, base: BasePacks, rows: list[dict[str, Any]]) -> None:
+def _save(path: Path, arm: Arm, rows: list[dict[str, Any]]) -> None:
     """Write one learner's rows the moment they exist, atomically.
 
     Through a temporary file and a rename, so a run killed mid-write leaves either the
@@ -145,14 +151,14 @@ def _save(path: Path, model: str, base: BasePacks, rows: list[dict[str, Any]]) -
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     scratch = path.with_suffix(".partial")
-    scratch.write_text(json.dumps({**_identity(model, base), "rows": rows}, indent=1) + "\n")
+    scratch.write_text(json.dumps({**arm.identity(), "rows": rows}, indent=1) + "\n")
     scratch.replace(path)
 
 
-def _resume(path: Path, model: str, base: BasePacks) -> list[dict[str, Any]] | None:
+def _resume(path: Path, arm: Arm) -> list[dict[str, Any]] | None:
     """A finished learner's rows, or None if this run has to generate them.
 
-    A checkpoint from a different model or a different base pack is a different
+    A checkpoint from a different model, base pack or pipeline is a different
     experiment's answer to the same question. Refused rather than reused: silently
     mixing two arms into one run is the failure this guards against, and it would be
     invisible in the result.
@@ -160,11 +166,11 @@ def _resume(path: Path, model: str, base: BasePacks) -> list[dict[str, Any]] | N
     if not path.exists():
         return None
     saved = json.loads(path.read_text())
-    identity = _identity(model, base)
+    identity = arm.identity()
     if {key: saved.get(key) for key in identity} != identity:
         raise SystemExit(
-            f"{path.name} was generated by a different arm "
-            f"({saved.get('model')}, base {saved.get('base')}). Delete "
+            f"{path.name} was generated by a different arm ({saved.get('model')}, "
+            f"base {saved.get('base')}, pipeline {saved.get('pipeline')}). Delete "
             f"{path.parent} to regenerate, or run under a new --label."
         )
     rows: list[dict[str, Any]] = saved["rows"]
@@ -176,7 +182,7 @@ async def _one_learner(
     personaliser: PersonaliseReviewPack,
     lesson: str,
     plan: SessionPlanView,
-    base: BasePacks,
+    arm: Arm,
     base_sections: list[ReviewPackSection],
     base_dump: list[dict[str, Any]],
     sources: LessonSources,
@@ -185,7 +191,6 @@ async def _one_learner(
     policy: ReviewPackGenerationPolicy,
     gate: asyncio.Semaphore,
     label: str,
-    model: str,
 ) -> list[dict[str, Any]]:
     """This learner's P0 and P1 rows, in that order, saved before they are returned.
 
@@ -194,7 +199,7 @@ async def _one_learner(
     protects. A learner already on disk is returned without calling anything.
     """
     path = _checkpoint(label, lesson, student.id)
-    if (done := _resume(path, model, base)) is not None:
+    if (done := _resume(path, arm)) is not None:
         print(f"  {lesson} {student.id}: already done")
         return done
 
@@ -204,7 +209,7 @@ async def _one_learner(
             session_plan=plan,
             base_sections=base_sections,
             learner_states=states,
-            base_pack_id=base.pack_id(lesson),
+            base_pack_id=arm.base.pack_id(lesson),
             focal_learner_id=student.id,
             policy=policy,
             sources=sources,
@@ -228,21 +233,20 @@ async def _one_learner(
             "personalisation": personalisation,
         },
     ]
-    _save(path, model, base, rows)
+    _save(path, arm, rows)
     print(f"  {lesson} {student.id}: P1 outcomes {[o['outcome'] for o in personalisation]}")
     return rows
 
 
 async def run(
     label: str,
-    model: str,
+    arm: Arm,
     *,
-    base: BasePacks,
     lessons: tuple[str, ...] = LESSONS,
     concurrency: int = DEFAULT_CONCURRENCY,
 ) -> Path:
-    _configure(model)
-    personaliser = learner_note_personaliser(section_collaborators(build_dspy_lm()))
+    _configure(arm.model)
+    personaliser = learner_note_personaliser(section_collaborators(build_dspy_lm(), arm.pipeline))
     policy = profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
     gate = asyncio.Semaphore(concurrency)
 
@@ -250,7 +254,7 @@ async def run(
     for lesson in lessons:
         classwork = load(lesson)
         plan = _plan(lesson)
-        base_sections = _base_sections(base, lesson)
+        base_sections = _base_sections(arm.base, lesson)
         base_dump = [section.model_dump(mode="json") for section in base_sections]
         sources = LessonSources.unresolved(plan.references)
         pending += [
@@ -258,7 +262,7 @@ async def run(
                 personaliser=personaliser,
                 lesson=lesson,
                 plan=plan,
-                base=base,
+                arm=arm,
                 base_sections=base_sections,
                 base_dump=base_dump,
                 sources=sources,
@@ -267,7 +271,6 @@ async def run(
                 policy=policy,
                 gate=gate,
                 label=label,
-                model=model,
             )
             for student in classwork.students
         ]
@@ -276,14 +279,13 @@ async def run(
     # whatever order the calls actually finish in. Only the progress lines interleave.
     cases = [row for learner in await asyncio.gather(*pending) for row in learner]
 
-    out = RUNS / label
+    out = h2_runs_dir() / label
     out.mkdir(parents=True, exist_ok=True)
     (out / "run.json").write_text(
         json.dumps(
             {
                 "label": label,
-                "model": model,
-                "base": asdict(base),
+                **arm.identity(),
                 "policy_condition": "P1",
                 "cases": cases,
             },
@@ -294,9 +296,10 @@ async def run(
     return out / "run.json"
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_arguments(parser, stem_help="what this run is called (default h2)")
+    add_pipeline_argument(parser)
     parser.add_argument("--model", default="openai/deepseek-v4-flash")
     parser.add_argument(
         "--lessons", nargs="*", default=list(LESSONS), help="restrict to these lesson keys"
@@ -312,18 +315,14 @@ def main() -> int:
         default=DEFAULT_CONCURRENCY,
         help=f"learners personalised at once (default {DEFAULT_CONCURRENCY})",
     )
-    args = parser.parse_args()
-    label, _folder = open_run(RUNS, stem=args.label or "h2", resume=args.resume)
-    base = BasePacks(run=args.base_run)
-    path = asyncio.run(
-        run(
-            label,
-            args.model,
-            base=base,
-            lessons=tuple(args.lessons),
-            concurrency=args.concurrency,
-        )
+    args = parser.parse_args(argv)
+    label, _folder = open_run(h2_runs_dir(), stem=args.label or "h2", resume=args.resume)
+    arm = Arm(
+        model=args.model,
+        base=BasePacks(run=args.base_run),
+        pipeline=ReviewPackPipeline(args.pipeline),
     )
+    path = asyncio.run(run(label, arm, lessons=tuple(args.lessons), concurrency=args.concurrency))
     print(f"wrote {path}")
     return 0
 

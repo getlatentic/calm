@@ -1,0 +1,10 @@
+# Run folders stay out of git. The kept ones are in the private working-records dataset on
+# the Hub. See research/README.md, "Runs".
+/*/
+# The run reports are written here by their scripts. The kept copies are in the working records.
+/DIAGNOSTIC-V4-RESULTS.md
+/FINAL-ANALYSIS*.md
+/HTML-INSTRUCTION-RESULTS.md
+/LADDER-c0c3-deepseek-native.md
+/MANIFEST.json
+/MANIFEST.md

@@ -198,9 +198,9 @@ def test_a_lock_can_place_a_folder_inside_the_dataset_and_take_only_some_of_its_
 
 def test_experiment_datasets_are_fetched_only_when_asked_for(tmp_path):
     files = {"lessons/t2-w09.xml": b"<lesson/>"}
-    _lock(tmp_path, _entry(files, {"lessons": "experiments/lessons"}, experiments=True))
+    _lock(tmp_path, _entry(files, {"lessons": "research/lessons"}, experiments=True))
     asked: list[list[str]] = []
     assert _fetch(tmp_path, _hub(files, asked=asked)) == 0
-    assert asked == [] and not (tmp_path / "experiments").exists()
+    assert asked == [] and not (tmp_path / "research").exists()
     assert _fetch(tmp_path, _hub(files), "--experiments") == 0
-    assert (tmp_path / "experiments/lessons/t2-w09.xml").read_bytes() == b"<lesson/>"
+    assert (tmp_path / "research/lessons/t2-w09.xml").read_bytes() == b"<lesson/>"

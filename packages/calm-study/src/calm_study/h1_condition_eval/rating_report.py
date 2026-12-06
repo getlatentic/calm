@@ -20,9 +20,8 @@ from typing import Any
 
 from calm_study.design.rubrics import H1_RUBRIC
 from calm_study.h1_condition_eval.note_editorial import describe_note_source
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_runs_dir
 
-HERE = harness_dir("h1_condition_eval")
 DIMENSIONS = tuple(str(c["criterion_id"]) for c in H1_RUBRIC)
 LABELS = {str(c["criterion_id"]): str(c["label"]) for c in H1_RUBRIC}
 # The frozen endpoint: the one comparison H1a was registered on.
@@ -36,7 +35,7 @@ Cells = dict[tuple[str, str], list[dict[str, Any]]]
 
 
 def _load(run_label: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    rating = HERE / "runs" / run_label / "rating"
+    rating = h1_runs_dir() / run_label / "rating"
     key = {r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text())}
     data = json.loads((rating / "judgments.json").read_text())
     judged = {j["candidate_id"]: j for j in data["judgments"]}
@@ -246,7 +245,7 @@ def _notes_line(run_label: str) -> str:
     unreadable on purpose. A rating that does not name its inputs invites the reader to
     assume the good ones.
     """
-    run = json.loads((HERE / "runs" / run_label / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / run_label / "run.json").read_text())
     arm = run.get("arm")
     if not arm:
         return (
@@ -310,7 +309,7 @@ def main() -> int:
             cell = (lesson, condition)
             lines += _judgment(lesson, condition, by[cell], by_id[cell])
 
-    out = HERE / "runs" / args.run_label / "rating" / "RATING-RESULTS.md"
+    out = h1_runs_dir() / args.run_label / "rating" / "RATING-RESULTS.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {out} — {len(out.read_text()):,} chars")
     return 0

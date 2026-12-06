@@ -101,7 +101,7 @@ class SqlAlchemyExperimentStore:
         return await commit_with_unique_retry(
             self._session,
             build,
-            conflict_token="investigation_code",
+            unique_key="investigation_code",
         )
 
     async def rollback(self) -> None:

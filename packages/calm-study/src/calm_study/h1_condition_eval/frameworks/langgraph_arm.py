@@ -36,7 +36,7 @@ class LangGraphComposeSection(FrameworkComposer):
     framework = "langgraph"
 
     async def compose(self, *, draft: SectionDraft, instructions: str, inputs: str) -> str:
-        graph = _cycle(composition_tools(draft))
+        graph = _cycle(composition_tools(draft, self.pipeline))
         opening: MessagesState = {
             "messages": [SystemMessage(content=instructions), HumanMessage(content=inputs)]
         }

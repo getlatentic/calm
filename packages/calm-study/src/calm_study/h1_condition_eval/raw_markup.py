@@ -25,7 +25,7 @@ from typing import Any
 from calm.text.llm_html import count_html_tags
 from calm.text.llm_markup import count_bare_math
 
-from calm_study.h1_condition_eval.config import RUNS_DIR
+from calm_study.paths import h1_runs_dir
 
 _CALL_ARGS = re.compile(r"args=\{")
 # A unit id spells its lesson without the hyphen: `objective:lo-t3w02-02`, `step:step-t3w05-02`.
@@ -85,7 +85,7 @@ def _strings(value: Any) -> list[str]:
 def measure(run_label: str) -> dict[str, collections.Counter[str]]:
     """Per lesson: tool calls read, characters written, HTML tags, bare commands."""
     per_lesson: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    with (RUNS_DIR / run_label / "traces.jsonl").open(encoding="utf-8") as handle:
+    with (h1_runs_dir() / run_label / "traces.jsonl").open(encoding="utf-8") as handle:
         for line in handle:
             record = json.loads(line)
             match = _LESSON.search(record.get("unit_id") or "")

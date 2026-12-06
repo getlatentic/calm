@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.source_boundary import audit, audit_step
+from calm_study.paths import eval_set_path
 
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
 
 
 def _step(lesson: str, index: int):

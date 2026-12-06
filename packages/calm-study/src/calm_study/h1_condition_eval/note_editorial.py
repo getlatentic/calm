@@ -27,11 +27,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.paths import harness_dir
+from calm_study.paths import clean_notes_dir, eval_set_path
 from calm_study.thesis_folder import thesis_folder
-
-CLEAN_DIR = harness_dir("h1_condition_eval") / "notes-clean"
 
 # Curriculum mapping carried in step titles, which ship to the model on the evidence
 # item and as its citable label. Mechanical, so it is stripped here rather than by
@@ -49,7 +46,7 @@ def _frozen() -> list[dict[str, Any]]:
     compare a file with itself — 39 visible additions become 0 and every declaration goes
     quiet. ``note_frozen`` is the transcription, carried forward for exactly this.
     """
-    cases: list[dict[str, Any]] = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases: list[dict[str, Any]] = json.loads(eval_set_path().read_text())["cases"]
     for case in cases:
         for step in case["plan"]["steps"]:
             if step.get("note_frozen"):
@@ -58,7 +55,7 @@ def _frozen() -> list[dict[str, Any]]:
 
 
 def note_path(lesson: str, step_id: str) -> Path:
-    return CLEAN_DIR / lesson / f"{step_id}.md"
+    return clean_notes_dir() / lesson / f"{step_id}.md"
 
 
 #: What each ``--note-source`` actually is, spelled out. "clean" badly understates the
@@ -105,7 +102,7 @@ def export() -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(step["note"], encoding="utf-8")
             written += 1
-    print(f"wrote {written} note files, kept {skipped} already edited -> {CLEAN_DIR}")
+    print(f"wrote {written} note files, kept {skipped} already edited -> {clean_notes_dir()}")
     return 0
 
 
@@ -461,7 +458,7 @@ def orphans() -> dict[str, list[tuple[str, str]]]:
     step ids and hit all three on the same day `t3-w05`'s intro step had already shifted two.
     """
     frozen = _steps_with_notes()
-    on_disk = {(path.parent.name, path.stem) for path in CLEAN_DIR.glob("*/*.md")}
+    on_disk = {(path.parent.name, path.stem) for path in clean_notes_dir().glob("*/*.md")}
     return {
         "orphaned_copies": sorted(on_disk - frozen),
         "missing_copies": sorted(frozen - on_disk),

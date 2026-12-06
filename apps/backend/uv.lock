@@ -722,9 +722,11 @@ name = "calm-study"
 version = "0.1.0"
 source = { editable = "../../packages/calm-study" }
 dependencies = [
+    { name = "cairosvg" },
     { name = "calm-core" },
     { name = "calm-dspy" },
     { name = "dspy" },
+    { name = "huggingface-hub" },
     { name = "jinja2" },
     { name = "krippendorff" },
     { name = "litellm" },
@@ -734,22 +736,28 @@ dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "openpyxl" },
+    { name = "pandas" },
     { name = "pydantic" },
     { name = "pymdown-extensions" },
+    { name = "python-docx" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "reportlab" },
     { name = "scipy" },
+    { name = "statsmodels" },
     { name = "weasyprint" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "cairosvg", specifier = ">=2.9.0" },
     { name = "calm-core", editable = "../../packages/calm-core" },
     { name = "calm-dspy", editable = "../../packages/calm-dspy" },
     { name = "deepagents", marker = "extra == 'frameworks'", specifier = ">=0.7.7" },
     { name = "deepseek-harness-sdk", marker = "extra == 'frameworks'", specifier = ">=0.1.0rc7" },
     { name = "dspy", specifier = "==3.3.0" },
     { name = "google-adk", marker = "extra == 'frameworks'", specifier = ">=2.7.1" },
+    { name = "huggingface-hub", specifier = ">=1.8,<2" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "krippendorff", specifier = ">=0.8.2" },
     { name = "langchain-core", marker = "extra == 'frameworks'", specifier = ">=1.0" },
@@ -761,11 +769,15 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.9" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pandas", specifier = ">=2.2" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "pymdown-extensions", specifier = ">=10.0" },
+    { name = "python-docx", specifier = ">=1.2.0" },
     { name = "python-dotenv", specifier = ">=1.1.1" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "reportlab", specifier = ">=4.4.10" },
     { name = "scipy", specifier = ">=1.15.3" },
+    { name = "statsmodels", specifier = ">=0.15.0" },
     { name = "weasyprint", specifier = ">=69.0" },
 ]
 provides-extras = ["frameworks"]

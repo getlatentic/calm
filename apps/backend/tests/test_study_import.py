@@ -36,17 +36,17 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
 from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
 from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
-from app.domains.learners.models import LearnerProfile
-from app.domains.teaching.models import LessonPeriod, SchemeOfWork
-from app.shared.concluded import ConcludedLessonError
-from experiments.study_import.dataset import (
+from app.domains.experiments.study_import.dataset import (
     LESSON_PLANS,
     DatasetMismatchError,
     ReleasedStudy,
 )
-from experiments.study_import.documents import ReturnedDocument
-from experiments.study_import.importer import AlreadyImportedError, import_study
-from experiments.study_import.ratings import ObjectiveNames
+from app.domains.experiments.study_import.documents import ReturnedDocument
+from app.domains.experiments.study_import.importer import AlreadyImportedError, import_study
+from app.domains.experiments.study_import.ratings import ObjectiveNames
+from app.domains.learners.models import LearnerProfile
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork
+from app.shared.concluded import ConcludedLessonError
 from migrations.data.content_registry_seed import seed_content_types
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request

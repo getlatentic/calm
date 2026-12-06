@@ -68,7 +68,7 @@ async def commit_with_unique_retry(
     db: AsyncSession,
     build: Callable[[], Awaitable[T]],
     *,
-    conflict_token: str,
+    unique_key: str,
     attempts: int = 12,
     base_delay: float = 0.02,
 ) -> T:
@@ -76,7 +76,7 @@ async def commit_with_unique_retry(
 
     ``build`` (re)derives the entity — allocating its sequential code from the
     current max — and adds it to ``db``; this helper commits. If the commit loses
-    a race on the named unique key (``conflict_token`` appears in the driver error,
+    a race on the named unique key (``unique_key`` appears in the driver error,
     e.g. ``"experiment_code"``), it rolls back and calls ``build`` again, which
     re-derives the code against the now-higher max. Collisions on a *different*
     constraint are real anomalies and propagate immediately.
@@ -87,7 +87,7 @@ async def commit_with_unique_retry(
             await db.commit()
         except IntegrityError as exc:
             await db.rollback()
-            is_code_conflict = conflict_token in str(getattr(exc, "orig", exc))
+            is_code_conflict = unique_key in str(getattr(exc, "orig", exc))
             if attempt >= attempts or not is_code_conflict:
                 raise
             await asyncio.sleep(base_delay * attempt)

@@ -26,13 +26,13 @@ from typing import Any
 
 from lxml import etree
 
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.lesson_document import heading_sets_work, read_headings
 from calm_study.h1_condition_eval.note_editorial import note_path
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 
-HERE = harness_dir("h1_condition_eval")
-LESSONS = HERE / "lessons"
+
+def lessons_dir() -> Path:
+    return h1_dir() / "lessons"
 
 
 HEADER = """<?xml version="1.0" encoding="utf-8"?>
@@ -260,7 +260,7 @@ def _questions_element(questions: list[dict[str, Any]]) -> etree._Element:
 def draft(lesson: str, *, force: bool = False) -> int:
     plan = next(
         case["plan"]
-        for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+        for case in json.loads(eval_set_path().read_text())["cases"]
         if case["lesson"] == lesson
     )
     root = etree.Element("lesson")
@@ -298,13 +298,13 @@ def draft(lesson: str, *, force: bool = False) -> int:
     for step in plan["steps"]:
         root.append(_step_element(step, lesson, proposals))
 
-    out = LESSONS / f"{lesson}.xml"
+    out = lessons_dir() / f"{lesson}.xml"
     if out.exists() and not force:
         raise SystemExit(f"{out.name} exists — hand edits are the point. Pass --force to redraft.")
     etree.indent(root, space="  ")
     out.write_text(_readable(root), encoding="utf-8")
     _refuse_prose(out, plan)
-    print(f"drafted {out.relative_to(HERE)} — roles PROPOSED, read them:")
+    print(f"drafted {out.relative_to(h1_dir())} — roles PROPOSED, read them:")
     print("\n".join(proposals))
     return 0
 

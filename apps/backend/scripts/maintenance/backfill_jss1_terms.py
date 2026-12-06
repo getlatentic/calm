@@ -27,7 +27,7 @@ sys.path.insert(0, str(BACKEND_DIR))  # apps/backend root
 from sqlalchemy import text  # noqa: E402
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
-from experiments.dataset_lock import PROCESSED  # noqa: E402
+from app.infra.datasets import PROCESSED  # noqa: E402
 
 SCHEME = PROCESSED / "scheme-of-work/jss1_scheme.json"
 

@@ -7,18 +7,17 @@ import json
 import shutil
 from pathlib import Path
 
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.h1_condition_eval.note_editorial import CLEAN_DIR
+from calm_study.paths import clean_notes_dir, eval_set_path
 from docx import Document
 from openpyxl import Workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.experiments.study_import.dataset import LESSON_PLANS, RATINGS
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Course
-from experiments.study_import.dataset import LESSON_PLANS, RATINGS
 
-PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/run.json")
-PART_2 = Path("experiments/h2_personalisation_eval/runs/h2-deepseek-clean/run.json")
+PART_1 = Path("research/h1_condition_eval/runs/c0c3-prism-objective/run.json")
+PART_2 = Path("research/h2_personalisation_eval/runs/h2-deepseek-clean/run.json")
 #: Rows in the published datasets' shape; the repository holds no rating documents.
 PART_1_RATINGS = (
     "rater,delivery_order,external_packet_id,internal_packet_id,lesson,condition,draw,"
@@ -153,7 +152,7 @@ def _provenance(root: Path) -> None:
 
 def write_release(tmp_path: Path) -> Path:
     """The study's files as the two datasets publish them, from the repository's copies."""
-    shutil.copytree(CLEAN_DIR, tmp_path / LESSON_PLANS / "notes")
+    shutil.copytree(clean_notes_dir(), tmp_path / LESSON_PLANS / "notes")
     classwork = tmp_path / LESSON_PLANS / "transcripts" / "t2-w09" / "classwork.xml"
     classwork.parent.mkdir(parents=True)
     classwork.write_text(CLASSWORK, encoding="utf-8")
@@ -163,7 +162,7 @@ def write_release(tmp_path: Path) -> Path:
         path.write_text(text, encoding="utf-8")
     ratings = tmp_path / RATINGS
     for source, target in (
-        (EVAL_SET_PATH, "inputs/eval_set.json"),
+        (eval_set_path(), "inputs/eval_set.json"),
         (PART_1, "runs/h1/c0c3-prism-objective/run.json"),
         (PART_2, "runs/h2/h2-deepseek-clean/run.json"),
     ):

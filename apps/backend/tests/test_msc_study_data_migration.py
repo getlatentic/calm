@@ -16,13 +16,13 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.assessments.models import StudyClassworkScript
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMismatchError
+from app.domains.experiments.study_import.lessons import plan_version_id
+from app.domains.experiments.study_import.release import StudyDataMissingError, check_pinned
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.infrastructure.study_results_repository import StudyResultsRepository
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
-from experiments.dataset_lock import Pinned
-from experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMismatchError
-from experiments.study_import.lessons import plan_version_id
-from experiments.study_import.release import StudyDataMissingError, check_pinned
+from app.infra.datasets import Pinned
 from migrations.data import msc_study_import
 from migrations.data.msc_study_import import bring_in_the_study
 from tests.fetched_data import skip_module_without_fetched_inputs
