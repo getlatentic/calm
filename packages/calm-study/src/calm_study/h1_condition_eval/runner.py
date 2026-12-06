@@ -12,6 +12,7 @@ Examples:
 
 import argparse
 import asyncio
+from collections.abc import Sequence
 from typing import get_args
 
 from calm.revision_note.request.evidence import (
@@ -110,9 +111,9 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Parse CLI controls and run or compare an H1 evaluation."""
-    args = _parser().parse_args()
+    args = _parser().parse_args(argv)
     if args.diff:
         return diff_fingerprints(*args.diff)
     return asyncio.run(

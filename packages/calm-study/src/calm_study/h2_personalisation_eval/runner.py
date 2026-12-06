@@ -25,6 +25,7 @@ import argparse
 import ast
 import asyncio
 import json
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -294,7 +295,7 @@ async def run(
     return out / "run.json"
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_arguments(parser, stem_help="what this run is called (default h2)")
     parser.add_argument("--model", default="openai/deepseek-v4-flash")
@@ -312,7 +313,7 @@ def main() -> int:
         default=DEFAULT_CONCURRENCY,
         help=f"learners personalised at once (default {DEFAULT_CONCURRENCY})",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     label, _folder = open_run(RUNS, stem=args.label or "h2", resume=args.resume)
     base = BasePacks(run=args.base_run)
     path = asyncio.run(

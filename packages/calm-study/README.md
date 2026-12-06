@@ -18,9 +18,11 @@ The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-mat
 
 ```bash
 cd apps/backend
-uv run python -m calm_study.h1_condition_eval.runner --label replication
-uv run python -m calm_study.h2_personalisation_eval.runner --label replication
+uv run calm study run h1 --harness dspy --label replication
+uv run calm study run h2 --harness dspy --label replication
 ```
+
+No command here opens a database. `--harness dspy` is the default and runs the arm the study reported (`compose-v2`). H1 also runs under `langgraph`, `google-adk`, `deepagents` and `deepseek-harness`, which need `calm-study[frameworks]`; H2 runs only under `dspy`. All other options go to the harness's runner, and `calm study run h1 --help` lists them. `--root <folder>` runs from a folder other than the current one.
 
 Each run writes its own folder under `research/<harness>/runs/`; see `apps/backend/research/README.md`. The models each role runs are in `calm_dspy.models.records`.
 
