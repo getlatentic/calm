@@ -11,6 +11,9 @@ A teacher can write and revise lesson content from Claude Code. Claude supplies 
    claude plugin marketplace add getlatentic/calm
    ```
 
+   The repository is private. Without access to it on GitHub, add the marketplace from a local
+   clone instead: `claude plugin marketplace add /path/to/calm`.
+
 2. Install the plugin for each type you need. `lpcg`, which holds the connection, comes with the
    first one:
 

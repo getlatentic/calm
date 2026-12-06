@@ -11,6 +11,9 @@ MCP server supplies the tools, and the plugins supply the skills.
    codex plugin marketplace add getlatentic/calm
    ```
 
+   The repository is private. Without access to it on GitHub, add the marketplace from a local
+   clone instead: `codex plugin marketplace add /path/to/calm`.
+
 2. Install the workflow plugin and the plugins for the types you need:
 
    ```bash

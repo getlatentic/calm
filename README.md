@@ -49,6 +49,9 @@ calm write slide-deck plan.json --note materials/lesson-note.json --model deepse
 `gpt-oss-120b`. [`packages/calm-dspy/README.md`](packages/calm-dspy/README.md) explains each command
 and its files; [`docs/artefact-plugins.md`](docs/artefact-plugins.md) explains plugins.
 
+The same plugins work in Claude Code, Codex and other agents, through the app's MCP server:
+[`docs/agent-harnesses.md`](docs/agent-harnesses.md).
+
 ## The app
 
 You need Node 20.19 or later (or 22.12 or later), uv, and MySQL 9.
