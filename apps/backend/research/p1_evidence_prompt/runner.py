@@ -61,6 +61,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
+from research.legacy_sections import read_section
 from research.p1_evidence_prompt.evidence import (
     evidence_states_for_learner,
     load_answer_evidence,
@@ -123,7 +124,7 @@ async def _load_case(
     ).scalar_one()
     session_plan = SessionPlanView.model_validate(plan_version.session_plan)
     base_sections = [
-        ReviewPackSection.model_validate(section)
+        read_section(section).section
         for section in (p0_run.generated_pack or {}).get("sections", [])
     ]
     return focal_case, experiment, session_plan, base_sections, p0_run

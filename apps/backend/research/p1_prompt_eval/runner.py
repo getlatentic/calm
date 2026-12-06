@@ -73,6 +73,7 @@ from calm_study.run_folders import add_run_arguments, open_run
 from pydantic import ValidationError
 
 import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
+from research.legacy_sections import read_section
 from research.p1_prompt_eval.dataset import EVAL_SET_PATH
 
 RUNS_DIR = Path(__file__).parent / "runs"
@@ -160,34 +161,34 @@ class EvalCase:
     base_sections: list[ReviewPackSection]
     session_plan: SessionPlanView
     sources: LessonSources
+    retired_blocks: int
 
 
 def read_cases(eval_set_path: Path) -> list[EvalCase]:
     """Every case of the eval set, all read before the first LLM call.
 
-    A set frozen under an older section schema fails here, naming the case, at no cost.
+    Sets frozen before 2026-08-10 read too: see `research.legacy_sections`. A case that
+    fits neither schema fails here, naming the case, at no cost.
     """
     cases = []
     for case in json.loads(eval_set_path.read_text())["cases"]:
         try:
+            sections = [read_section(section) for section in case["base_sections"]]
             cases.append(
                 EvalCase(
                     raw=case,
                     learner_state=LearnerState.model_validate(case["learner_state"]),
-                    base_sections=[
-                        ReviewPackSection.model_validate(section)
-                        for section in case["base_sections"]
-                    ],
+                    base_sections=[read.section for read in sections],
                     session_plan=SessionPlanView.model_validate(case["session_plan"]),
                     sources=LessonSources(
                         items=tuple(LessonSource(**source) for source in case["sources"])
                     ),
+                    retired_blocks=sum(read.retired_blocks for read in sections),
                 )
             )
         except ValidationError as error:
             raise ValueError(
-                f"{eval_set_path} case {case['case_id']} does not fit today's schemas; "
-                "re-freeze it with research.p1_prompt_eval.dataset --out"
+                f"{eval_set_path} case {case['case_id']} does not fit today's schemas"
             ) from error
     return cases
 
@@ -213,6 +214,7 @@ async def run_case(
     return {
         "case_id": case.raw["case_id"],
         "student_id": case.raw["student_id"],
+        "retired_base_blocks": case.retired_blocks,
         "learner_state_inputs": {
             objective_id: state.model_dump(mode="json", exclude_none=True)
             for objective_id, state in spec_states.items()
