@@ -36,8 +36,7 @@ from calm_dspy.lesson_plan.generation.service import (
 from calm_dspy.lesson_plan.modules.generator import (
     LessonGenerationArtifacts,
 )
-
-from .monolithic_signature import MonolithicArtifacts
+from calm_dspy.lesson_plan.modules.whole_lesson_generator import WholeLessonArtifacts
 
 
 @dataclass
@@ -130,9 +129,8 @@ class ScoredLessonGenerationService(LessonGenerationService):
                 objective_count=len(inputs.curriculum_objectives),
                 **self._generation_program_kwargs(inputs, prior_violations),
             )
-            # Accept the staged artifacts OR the monolithic backend's duck-typed
-            # twin (both expose the same attribute surface the scorer reads).
-            if not isinstance(artifacts, (LessonGenerationArtifacts, MonolithicArtifacts)):
+            # The staged and the monolithic artifacts expose the attributes the scorer reads.
+            if not isinstance(artifacts, (LessonGenerationArtifacts, WholeLessonArtifacts)):
                 raise ValueError("lesson_generation_program returned unsupported payload")
 
             normalized_draft = self.session_plan_assembler.normalize_draft(

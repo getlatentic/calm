@@ -1,6 +1,8 @@
 """Run the v1-vs-v2 P1 prompt comparison on a real focal case.
 
-Replays a real H2 focal case (default: the dress-rehearsal case for Ngozi):
+Replays a real H2 focal case from the database. The June 2026 run used the
+dress-rehearsal case EFC-caa170f9905345e1aff3cb06d0e3a658 with ``--session 4,2``;
+that case is no longer in the dev database, and its output was not kept.
 
   * v1 = the EXACT production path — ``PersonalisedReviewPackRequestBuilder`` +
     ``SectionPersonalisation`` with the distilled state card;
@@ -15,7 +17,7 @@ independent comparison step (one assessor per approach + a blinded comparer).
 Usage:
     cd apps/backend
     uv run python -m research.p1_evidence_prompt.runner \
-      --focal-case EFC-caa170f9905345e1aff3cb06d0e3a658 --session 4,2
+      --focal-case <experiment_focal_case_id> --session <interest>,<affect>
 """
 
 from __future__ import annotations
@@ -58,6 +60,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from research.p1_evidence_prompt.evidence import (
     evidence_states_for_learner,
     load_answer_evidence,
@@ -67,7 +70,6 @@ from research.p1_evidence_prompt.requests_v2 import (
 )
 
 OUT_DIR = Path(__file__).parent / "out"
-DEFAULT_FOCAL_CASE = "EFC-caa170f9905345e1aff3cb06d0e3a658"
 
 
 def _last_prompt(lm: dspy.LM) -> str:
@@ -128,7 +130,7 @@ async def _load_case(
 
 
 async def run(focal_case_id: str, session: tuple[int, int], session_provenance: str) -> Path:
-    profile = profile_for(Hypothesis.H2, ConditionCode.P1)
+    policy = profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
     builder = PersonalisedReviewPackRequestBuilder()
 
     async with AsyncSessionLocal() as db:
@@ -143,7 +145,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
             student_id=focal_case.student_id,
             plan_version_id=experiment.plan_version_id,
         )
-        sources = await resolve_lesson_sources(db, session_plan)
+        sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
 
     spec_states = {
         s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
@@ -160,7 +162,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         base_pack_id=p0_run.experiment_condition_run_id,
         focal_learner_id=focal_case.student_id,
         learner_states=spec_states,
-        policy=profile,
+        policy=policy,
         session_signals=session_signals,
         sources=sources,
     )
@@ -244,19 +246,15 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--focal-case", default=DEFAULT_FOCAL_CASE)
+    parser.add_argument("--focal-case", required=True, help="an experiment_focal_case_id")
     parser.add_argument(
         "--session",
-        default="4,2",
-        help="interest,affect 1-5 (default: Ngozi's real week-6 session survey)",
+        required=True,
+        help="interest,affect 1-5: the learner's session survey for this lesson",
     )
     args = parser.parse_args()
     interest, affect = (int(part) for part in args.session.split(","))
-    provenance = (
-        f"interest={interest}, affect={affect} via --session; default values are the same "
-        "student's most recent REAL session survey (a later lesson — the rehearsal "
-        "diagnostic predates the session survey)"
-    )
+    provenance = f"interest={interest}, affect={affect} via --session"
     out_path = asyncio.run(run(args.focal_case, (interest, affect), provenance))
     print(f"wrote {out_path}")
 

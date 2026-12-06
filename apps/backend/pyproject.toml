@@ -211,17 +211,6 @@ module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"
           "casbin.*", "casbin_async_sqlalchemy_adapter.*"]
 ignore_missing_imports = true
 
-# These research modules call APIs that have since changed, so they no longer run: the P1
-# harnesses pass a database session where `resolve_lesson_sources` takes `Excerpts`, pass a
-# `ConditionProfile` as the review-pack policy, and read the personaliser `PersonaliseReviewPack`
-# keeps private; the strategy bake-off hands its own `MonolithicArtifacts` to an assembler
-# that takes `WholeLessonArtifacts`. Their errors are real and need a code change, not types.
-[[tool.mypy.overrides]]
-module = ["research.p1_evidence_prompt.runner", "research.p1_prompt_eval.dataset",
-          "research.p1_prompt_eval.runner", "research.strategy_bakeoff.generation",
-          "research.strategy_bakeoff.optimize"]
-ignore_errors = true
-
 # --- ty: Astral's type checker, scoped to `src/app/` to match mypy's `files` so the two
 # checkers look at the same world. `npm run type-check` and `make types` run mypy and ty
 # (through scripts/check_ty_baseline.py, which fails on any diagnostic not in ty-baseline.txt). ---

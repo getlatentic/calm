@@ -37,6 +37,7 @@ from calm_dspy.lesson_plan.generation.assembly import (
 from calm_dspy.lesson_plan.generation.semantic_validation import (  # noqa: E501
     SemanticPlanValidator,
 )
+from calm_dspy.lesson_plan.modules.whole_lesson_generator import adapt_whole_plan_prediction
 from calm_study.working_records import working_input
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
@@ -44,7 +45,7 @@ import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from .backends import build_scored_service
 from .check_split import opt_reward, split_violations
 from .judge import LessonPlanJudge
-from .monolithic_signature import DraftWholeLessonPlanSignature, adapt_prediction
+from .monolithic_signature import DraftWholeLessonPlanSignature
 from .reasoning import build_reasoning_module
 from .runner import EVAL_SET_PATH, _configure_lm, _payloads_for
 
@@ -72,7 +73,7 @@ def _score_prediction(
 
     Returns (opt_reward, opt_violations). Any structural failure -> reward 0.0.
     """
-    artifacts = adapt_prediction(pred, request)
+    artifacts = adapt_whole_plan_prediction(pred, request)
     normalized_draft = _ASSEMBLER.normalize_draft(artifacts=artifacts, inputs=request)
     violations = _VALIDATOR.collect_issues(
         lesson_plan_objectives=artifacts.lesson_plan_objectives,
@@ -161,7 +162,7 @@ def _evaluate(student: dspy.Module, examples: list[dspy.Example], judge: LessonP
             pred = student(**example.inputs())
             reward, _ = _score_prediction(pred, example.request)
             rewards.append(reward)
-            artifacts = adapt_prediction(pred, example.request)
+            artifacts = adapt_whole_plan_prediction(pred, example.request)
             draft = _ASSEMBLER.normalize_draft(artifacts=artifacts, inputs=example.request)
             content = _ASSEMBLER.build_content(
                 session=example.request.session,
