@@ -37,6 +37,7 @@ def main() -> int:
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     observed = _diagnostics(completed.stdout + completed.stderr)
     expected = Counter(line for line in BASELINE.read_text().splitlines() if line)

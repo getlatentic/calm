@@ -68,6 +68,8 @@ def _run(study: Path, cassette: str, module: str, *arguments: str) -> None:
         env=_environment(study, cassette),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=3600 if recording else 600,
         check=False,
     )

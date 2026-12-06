@@ -247,7 +247,11 @@ def case_rows(run: str = RUN) -> list[dict[str, Any]]:
 def _commit() -> str:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
         ).stdout.strip()
     except (subprocess.CalledProcessError, OSError):
         return "unknown"
