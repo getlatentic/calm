@@ -37,7 +37,7 @@ def _text(element: etree._Element | None) -> str:
 
 
 def _objective_ids(curriculum: Path) -> list[str]:
-    payload = json.loads(curriculum.read_text())
+    payload = json.loads(curriculum.read_text(encoding="utf-8"))
     return [str(objective["id"]) for objective in payload.get("objectives") or []]
 
 

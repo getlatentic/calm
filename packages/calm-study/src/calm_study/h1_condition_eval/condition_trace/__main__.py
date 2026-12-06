@@ -35,7 +35,9 @@ def _title(plan: SessionPlanView) -> str:
 def _last_repeat(run: Path) -> int:
     import json
 
-    return max(int(c.get("repeat", 1)) for c in json.loads(run.read_text())["cases"])
+    return max(
+        int(c.get("repeat", 1)) for c in json.loads(run.read_text(encoding="utf-8"))["cases"]
+    )
 
 
 def per_condition(args: argparse.Namespace) -> int:

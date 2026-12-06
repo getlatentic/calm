@@ -45,6 +45,8 @@ from acp.schema import (
     WriteTextFileResponse,
 )
 
+from app.domains.content_engine.infrastructure.harness.programs import resolved
+
 #: ACP lines carry whole prompts and tool results.
 _LINE_LIMIT = 16 * 1024 * 1024
 #: How much of the agent's error output an error quotes.
@@ -260,8 +262,9 @@ async def launched(
     )
     with errors.open("wb") as error_output:
         transport = {"stderr": error_output.fileno(), "limit": _LINE_LIMIT}
+        command = resolved(argv, env)
         async with spawn_agent_process(
-            listener, argv[0], *argv[1:], env=env, cwd=cwd, transport_kwargs=transport
+            listener, command[0], *command[1:], env=env, cwd=cwd, transport_kwargs=transport
         ) as (connection, _process):
             agent = AcpAgent(connection, listener, errors)
             try:

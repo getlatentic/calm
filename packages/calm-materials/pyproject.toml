@@ -44,7 +44,10 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "B", "BLE", "UP", "ANN", "C901", "PLR0912", "PLR0915", "D"]
+# PLW1514 is a preview rule; only preview rules named in select are on.
+preview = true
+explicit-preview-rules = true
+select = ["E", "F", "I", "N", "W", "B", "BLE", "UP", "ANN", "C901", "PLR0912", "PLR0915", "D", "PLW1514"]
 ignore = [
     "ANN401",
     # Docstring quality, not coverage.

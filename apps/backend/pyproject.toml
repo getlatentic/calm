@@ -104,6 +104,9 @@ src = ["src", "."]
 target-version = "py310"
 
 [tool.ruff.lint]
+# PLW1514 is a preview rule; only preview rules named in select are on.
+preview = true
+explicit-preview-rules = true
 select = [
     "E",       # pycodestyle errors
     "F",       # pyflakes
@@ -118,6 +121,7 @@ select = [
     "PLR0912", # too-many-branches
     "PLR0915", # too-many-statements
     "D",       # pydocstyle: google-style docstring quality (NOT coverage — see below)
+    "PLW1514", # open and read_text name their encoding, so a file reads the same on Windows
 ]
 ignore = [
     "ANN401",  # `Any` is permitted where justified (e.g. cast(Any, litellm) monkeypatches)

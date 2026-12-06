@@ -136,7 +136,7 @@ def _lesson(builder: BaseReviewPackRequestBuilder, plan: SessionPlanView, key: s
 
 def main() -> int:
     builder = BaseReviewPackRequestBuilder()
-    cases = json.loads(Path(eval_set_path()).read_text())["cases"]
+    cases = json.loads(Path(eval_set_path()).read_text(encoding="utf-8"))["cases"]
     plans = {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 
     lines = [

@@ -85,9 +85,9 @@ def write_plugin(
 
 def rewrite(path: Path, change: Callable[[dict[str, Any]], None]) -> None:
     """Load the JSON file, let ``change`` edit it, and save it."""
-    record = json.loads(path.read_text())
+    record = json.loads(path.read_text(encoding="utf-8"))
     change(record)
-    path.write_text(json.dumps(record))
+    path.write_text(json.dumps(record), encoding="utf-8")
 
 
 def rewrite_artefact(

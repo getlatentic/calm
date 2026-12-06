@@ -116,7 +116,7 @@ def _class_shape(node: ast.ClassDef, path: Path, origins: dict[str, str]) -> Ope
 
 def operation_shape(path: Path, symbol: str) -> OperationShape:
     """Read ``symbol`` from ``path`` and report every departure from the operation shape."""
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     origins = import_origins(path)
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and node.name == symbol:

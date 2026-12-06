@@ -36,7 +36,7 @@ class JudgmentError(SystemExit):
 
 def _read(path: Path) -> dict[str, Any]:
     try:
-        loaded = json.loads(path.read_text())
+        loaded = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise JudgmentError(f"{path.name}: not JSON — {error}") from error
     if not isinstance(loaded, dict):
