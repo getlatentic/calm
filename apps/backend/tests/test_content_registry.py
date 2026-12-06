@@ -74,7 +74,7 @@ def test_the_plan_spec_asks_its_generator_what_the_study_s_plans_were_asked() ->
 @requires_fetched_inputs
 def test_the_seeded_pack_brief_is_the_one_the_evaluated_study_sent() -> None:
     """The study fingerprinted its brief; the seed must reproduce that digest exactly."""
-    recorded = json.loads(STUDY_FINGERPRINT.read_text())["inputs"]["artefact_spec"]
+    recorded = json.loads(STUDY_FINGERPRINT.read_text(encoding="utf-8"))["inputs"]["artefact_spec"]
     seeded = revision_pack_spec("JSS1").model_dump_json()
 
     assert hashlib.sha256(seeded.encode()).hexdigest()[:12] == recorded

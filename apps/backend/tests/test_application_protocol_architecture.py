@@ -68,7 +68,7 @@ def _application_files() -> list[Path]:
 
 
 def _protocol_classes(path: Path) -> list[ast.ClassDef]:
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     return [
         node
         for node in tree.body
@@ -87,7 +87,7 @@ def _public_members(node: ast.ClassDef) -> list[ast.FunctionDef | ast.AsyncFunct
 
 
 def _class_definition(path: Path, class_name: str) -> ast.ClassDef:
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             return node
@@ -134,7 +134,9 @@ def test_experiment_dashboard_roles_are_caller_owned() -> None:
 
 
 def test_experiment_dashboard_routes_inject_application_roles() -> None:
-    routes = ast.parse(Path("src/app/domains/experiments/api/routes.py").read_text())
+    routes = ast.parse(
+        Path("src/app/domains/experiments/api/routes.py").read_text(encoding="utf-8")
+    )
     found: set[str] = set()
     for node in routes.body:
         if not isinstance(node, ast.AsyncFunctionDef):
@@ -155,7 +157,7 @@ def test_evaluation_experiment_statistics_role_has_a_responsibility_name() -> No
     path = Path("src/app/domains/evaluation/application/experiment_statistics.py")
     class_names = {
         node.name
-        for node in ast.parse(path.read_text(), filename=str(path)).body
+        for node in ast.parse(path.read_text(encoding="utf-8"), filename=str(path)).body
         if isinstance(node, ast.ClassDef)
     }
     assert "ExperimentStatisticsReader" in class_names

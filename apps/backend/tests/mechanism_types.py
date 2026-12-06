@@ -17,7 +17,7 @@ MECHANISM_LAYER = ".infrastructure."
 @cache
 def import_origins(path: Path) -> dict[str, str]:
     """Map each imported name in ``path`` to the module it came from."""
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     origins: dict[str, str] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:

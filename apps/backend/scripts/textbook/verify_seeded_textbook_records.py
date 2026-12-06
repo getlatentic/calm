@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import json
 import sys
+import tempfile
 from pathlib import Path
 from typing import TypedDict
 
@@ -30,7 +31,7 @@ from app.domains.expert_content.models import (
 )
 from scripts.textbook.textbook_corpus_lib import build_expected_snapshot
 
-REPORT_PATH = Path("/tmp/textbook_seed_verification_report.json")
+REPORT_PATH = Path(tempfile.gettempdir()) / "textbook_seed_verification_report.json"
 
 
 class SnapshotReport(TypedDict):

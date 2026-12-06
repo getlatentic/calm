@@ -165,7 +165,7 @@ def _resume(path: Path, arm: Arm) -> list[dict[str, Any]] | None:
     """
     if not path.exists():
         return None
-    saved = json.loads(path.read_text())
+    saved = json.loads(path.read_text(encoding="utf-8"))
     identity = arm.identity()
     if {key: saved.get(key) for key in identity} != identity:
         raise SystemExit(

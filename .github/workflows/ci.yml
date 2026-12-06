@@ -82,3 +82,30 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: uv sync --frozen
       - run: make quality
+
+  windows:
+    name: Framework on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version-file: apps/backend/.python-version
+          cache-dependency-glob: packages/*/uv.lock
+      - name: The calm command installs and makes a material type
+        run: |
+          uv tool install ./packages/calm-core --with ./packages/calm-dspy --with ./packages/calm-materials --with ./packages/calm-study
+          cd "$RUNNER_TEMP"
+          calm --help
+          calm plugin new exit-tickets
+          calm plugin validate exit-tickets
+      - name: The framework packages' tests
+        run: |
+          for package in calm-core calm-materials calm-dspy calm-study; do
+            (cd "packages/$package" && uv run --frozen pytest -q) || exit 1
+          done

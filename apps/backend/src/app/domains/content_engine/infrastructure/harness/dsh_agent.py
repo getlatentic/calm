@@ -22,6 +22,7 @@ from pathlib import Path
 from calm.json_types import JsonObject
 
 from app.domains.content_engine.infrastructure.harness.acp import AcpAgent, launched
+from app.domains.content_engine.infrastructure.harness.programs import resolved
 from app.domains.content_engine.infrastructure.harness.workspace import (
     WorkspaceSkill,
     write_skills,
@@ -115,7 +116,7 @@ def patch(model: DshModel, prompt: str, home: Path, *, skills: bool = False) -> 
 async def check_version() -> None:
     try:
         process = await asyncio.create_subprocess_exec(
-            "dsh", "--version", stdout=asyncio.subprocess.PIPE
+            *resolved(("dsh", "--version")), stdout=asyncio.subprocess.PIPE
         )
     except FileNotFoundError as error:
         raise DshUnavailableError(f"install it: npm i -g @deepseek-ai/dsh@{DSH_VERSION}") from error
