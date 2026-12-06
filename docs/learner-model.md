@@ -129,7 +129,7 @@ approved class revision note ─────────────────
 | ------------------------------- | --------------------------------------------------------------------------------- |
 | State models                    | `packages/calm-core/src/calm/learners/state.py`                                   |
 | Band thresholds, state building | `packages/calm-core/src/calm/learners/building.py`                                |
-| Scoring and survey levels       | `apps/backend/src/app/domains/assessments/application/scoring.py`                 |
+| Scoring and survey levels       | `packages/calm-core/src/calm/learners/scoring.py`                                 |
 | State as the model reads it     | `packages/calm-core/src/calm/revision_note/learner_state_input.py`                |
 | Personalization instructions    | `packages/calm-dspy/src/calm_dspy/revision_note/contracts/personalise_section.py` |
 | Survey screen                   | `apps/frontend/src/features/student/components/ExitAssessmentObjectiveCard.tsx`   |

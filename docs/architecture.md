@@ -19,6 +19,7 @@ Turborepo monorepo with the framework as a library, two apps built on it, and on
 | Part                 | Stack                                                                                                                                                               | Port |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | `packages/calm-core` | the framework as a Python library: specifications, parts, drafts, learner state, rules, text helpers. No database or server. See [core-library.md](core-library.md) |      |
+| Other packages       | `calm-materials`, `calm-dspy`, `calm-study` (Python); `@calm/react` and `@calm/attention` (TypeScript), see [core-library.md](core-library.md)                      |      |
 | `apps/frontend`      | Vite 8 · React 19 · react-router 7 · TanStack Query · react-hook-form + zod · Tailwind 4 · TipTap · KaTeX                                                           | 3000 |
 | `apps/backend`       | FastAPI · async SQLAlchemy · Alembic · DSPy · litellm · MCP SDK · Casbin · OpenCode (the engine's agent harness)                                                    | 8000 |
 | Database             | MySQL 9: all data, the background jobs, and live progress                                                                                                           | 3306 |
@@ -75,17 +76,18 @@ Business logic lives in `src/app/domains/<domain>/`. [`domain-architecture-basel
 | `events`            | The activity log                                                                                                                                                                              |
 | `generation_log`    | One `generation_events` row per LLM call                                                                                                                                                      |
 | `tutor`             | An in-lesson tutor query endpoint, outside the study                                                                                                                                          |
+| `self_study`        | The public self-study page at `/try`: anonymous guests, their sessions on a published lesson, the note written for each, and the questions they ask (`/self-study/*`)                         |
 
 ## 4. The two generation pipelines
 
 The lesson plan is the input specification. The revision note is the evaluated output. Two separate subsystems make them.
 
-|        | Lesson-plan drafting                                                                                                                                                  | Revision-note generation                                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Code   | `content_engine/infrastructure/plan_generator.py`                                                                                                                     | `artefacts/types/post_class_review_pack/`                                                                    |
-| Steps  | The content engine's agent reads the lesson period, the curriculum and the linked textbook records. It writes the plan with the MCP draft tools. A checker checks it. | A `ConditionProfile` (`experiments/review_pack_study/conditions/`) sets the context, evidence and validation |
-| Output | `PlanVersion.session_plan`                                                                                                                                            | An `artefacts` row of kind `post_class_review_pack`                                                          |
-| Gate   | The teacher approves the plan version (`draft` → `approved`). The teacher can reject a draft or withdraw an approval.                                                 | The teacher approves the class revision note                                                                 |
+|        | Lesson-plan drafting                                                                                                                                                  | Revision-note generation                                                                         |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Code   | `content_engine/infrastructure/plan_generator.py`                                                                                                                     | `artefacts/types/post_class_review_pack/`                                                        |
+| Steps  | The content engine's agent reads the lesson period, the curriculum and the linked textbook records. It writes the plan with the MCP draft tools. A checker checks it. | A `ConditionProfile` (`calm_study/design/conditions/`) sets the context, evidence and validation |
+| Output | `PlanVersion.session_plan`                                                                                                                                            | An `artefacts` row of kind `post_class_review_pack`                                              |
+| Gate   | The teacher approves the plan version (`draft` → `approved`). The teacher can reject a draft or withdraw an approval.                                                 | The teacher approves the class revision note                                                     |
 
 The teacher edits a plan by hand with `POST /artefacts/lesson-plans/{id}/manual-edit`, which saves the edit as a new draft version. The teacher comments on a part of the plan, and the comment goes to the agent that wrote the plan. Each turn records the base version and the result version. `GET /artefacts/lesson-plans/drafting-progress` gives the agent's progress lines and the plan outline.
 
@@ -154,6 +156,7 @@ Code: `src/app/infra/jobs/`.
 | `content.generate`                                                                                                         | Generate a lesson note, class test or revision note                                      |
 | `assessments.generate_student_pack`                                                                                        | One student's personal revision note                                                     |
 | `assessments.synthetic_students`, `evaluation.synthetic_rate`, `evaluation.synthetic_teacher`, `evaluation.synthetic_loop` | Synthetic runs                                                                           |
+| `self_study.write_note`                                                                                                    | Write a self-study guest's note for a lesson that has none                               |
 
 ## 8. Persistence
 
@@ -170,10 +173,11 @@ Code: `src/app/infra/jobs/`.
 ## 9. Frontend
 
 - A single-page app built by Vite. `src/routes/` holds the route tree.
-- Each of the 28 features has a folder in `src/features/`. Most have `pages/`, `hooks/` and `components/`.
+- Each of the 37 features has a folder in `src/features/`. Most have `pages/`, `hooks/` and `components/`.
 - Shared code lives in `src/shared/`.
 
-- `shared/components/renderer/ContentBlockRenderer.tsx` renders the blocks `explanation`, `worked_example`, `practice` and `visual`. Lesson plans and revision notes use it.
+- `ContentBlockRenderer` in `@calm/react` (`packages/calm-react/src/blocks/ContentBlockRenderer.tsx`) renders the blocks `explanation`, `worked_example`, `practice` and `visual`. Lesson plans and revision notes use it.
+- `@calm/attention` (`packages/calm-attention`) is the attention agent of self-study and the student revision note. It reads gaze samples the page supplies and proposes check-ins; it calls no network and reads no clock.
 - Flows by role: [ui-ux.md](ui-ux.md).
 
 ## 10. Where to look in code
@@ -189,5 +193,5 @@ Code: `src/app/infra/jobs/`.
 | Content engine and MCP server      | `src/app/domains/content_engine/`, `src/app/domains/content/infrastructure/wiring.py` |
 | Lesson-plan drafting               | `src/app/domains/content_engine/infrastructure/plan_generator.py`                     |
 | Revision-note generation           | `src/app/domains/artefacts/types/post_class_review_pack/`                             |
-| Condition profiles and study scale | `src/app/domains/experiments/review_pack_study/conditions/`                           |
+| Condition profiles and study scale | `packages/calm-study/src/calm_study/design/conditions/`                               |
 | Experiment models                  | `src/app/domains/experiments/infrastructure/models.py`                                |
