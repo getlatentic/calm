@@ -62,11 +62,11 @@ def _databases(base_url: str) -> set[str]:
 
 def test_owner_of_reads_only_our_own_naming() -> None:
     """``<base>_p<pid>`` identifies an owner; anything else is someone else's."""
-    assert session_database._owner_of("lpcg_test_p4321", "lpcg_test") == 4321
-    assert session_database._owner_of("lpcg_test", "lpcg_test") is None
-    assert session_database._owner_of("lpcg_test_w0", "lpcg_test") is None
-    assert session_database._owner_of("lpcg_test_p12_extra", "lpcg_test") is None
-    assert session_database._owner_of("other_p12", "lpcg_test") is None
+    assert session_database._owner_of("calm_test_p4321", "calm_test") == 4321
+    assert session_database._owner_of("calm_test", "calm_test") is None
+    assert session_database._owner_of("calm_test_w0", "calm_test") is None
+    assert session_database._owner_of("calm_test_p12_extra", "calm_test") is None
+    assert session_database._owner_of("other_p12", "calm_test") is None
 
 
 def test_release_refuses_a_database_it_does_not_own(monkeypatch: pytest.MonkeyPatch) -> None:

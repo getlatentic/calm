@@ -3,7 +3,7 @@
 CALM's DSPy programs: the lesson plan, the lesson note and the revision note the study evaluated, and each learner's revision note adapted from the class's. Each program is given its language model; none reads one from global settings.
 
 ```bash
-uv add calm-dspy
+uv add ./packages/calm-dspy   # from a clone of this repository
 ```
 
 From a shell, a lesson goes from files to its plan, its class materials and each learner's note:

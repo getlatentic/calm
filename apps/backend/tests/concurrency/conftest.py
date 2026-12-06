@@ -17,7 +17,7 @@ requests). ``session_factory`` provides that.
 
 Because the writes really commit, rollback-on-teardown can't clean them up, so
 each test truncates every table before and after it runs. This is safe: the
-test DB (this session's own ``lpcg_test_p<pid>``, provisioned in
+test DB (this session's own ``calm_test_p<pid>``, provisioned in
 ``tests/conftest.py``) is disposable, is never the dev DB, and is never shared
 with another pytest session.
 """

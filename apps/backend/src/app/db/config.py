@@ -17,9 +17,9 @@ class DatabaseSettings(BaseSettings):
     database_url: str | None = None
     db_host: str = "localhost"
     db_port: str = "3306"
-    db_name: str = "lpcg"
-    db_user: str = "lpcg"
-    db_password: str = "lpcg"
+    db_name: str = "calm"
+    db_user: str = "calm"
+    db_password: str = "calm"
 
     @property
     def url(self) -> str:

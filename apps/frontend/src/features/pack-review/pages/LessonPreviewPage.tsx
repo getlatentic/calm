@@ -12,8 +12,8 @@ const BACK_HREF = "/app/lesson-preview";
 
 /**
  * Read-only teacher preview of one compiled lesson's revision note. Renders the
- * same clean sectioned reader the review queue uses (PackManifestPreview →
- * ReviewNoteSections), without the approve / revision controls — so the teacher
+ * same sectioned reader the review queue uses (PackManifestPreview →
+ * ReviewNotePager), without the approve / revision controls — so the teacher
  * sees exactly what a student would, before personalising.
  */
 export default function LessonPreviewPage({ artefactId }: { artefactId: string }) {

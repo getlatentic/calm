@@ -383,7 +383,17 @@ def main() -> int:
 
     import asyncio
 
-    return asyncio.run(run_seed(paths, source_dir))
+    return asyncio.run(_seed_then_close(paths, source_dir))
+
+
+async def _seed_then_close(paths: list[Path], source_dir: Path) -> int:
+    from app.db.session import engine
+
+    try:
+        return await run_seed(paths, source_dir)
+    finally:
+        # Pooled connections closed after asyncio.run ends the loop raise "Event loop is closed".
+        await engine.dispose()
 
 
 if __name__ == "__main__":
