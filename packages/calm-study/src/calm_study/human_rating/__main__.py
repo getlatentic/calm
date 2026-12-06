@@ -54,7 +54,7 @@ def latest_build(builds: Path | None = None) -> Path | None:
 def _provenance(out: Path, h1: sources.H1Run, h2: sources.H2Run, started: str) -> None:
     """What this build was made from, beside the documents it made."""
     revision = subprocess.run(
-        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=HERE
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8", cwd=HERE
     ).stdout.strip()
     (out / "build.json").write_text(
         json.dumps(
