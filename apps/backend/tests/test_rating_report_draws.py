@@ -148,7 +148,9 @@ def test_a_rating_names_the_notes_its_generation_read(tmp_path):
     bare = h1_dir() / "runs" / "_probe_no_arm"
     bare.mkdir(parents=True, exist_ok=True)
     try:
-        (bare / "run.json").write_text('{"label": "_probe_no_arm", "plans": {}, "cases": []}')
+        (bare / "run.json").write_text(
+            '{"label": "_probe_no_arm", "plans": {}, "cases": []}', encoding="utf-8"
+        )
         missing = _notes_line("_probe_no_arm")
         assert "NOT RECORDED" in missing
         assert "fingerprint.json" in missing

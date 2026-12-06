@@ -741,7 +741,7 @@ def test_a_withheld_field_is_absent_from_the_prompt_not_present_and_empty() -> N
     Read off the frozen field plans rather than the fixture above: the fixture states
     neither field, so it cannot tell a withheld field from an absent one.
     """
-    for case in json.loads(eval_set_path().read_text())["cases"]:
+    for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]:
         plan = SessionPlanView.model_validate(case["plan"])
         seen = {}
         for code in (ConditionCode.C0, ConditionCode.C1):

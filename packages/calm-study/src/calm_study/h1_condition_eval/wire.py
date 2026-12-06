@@ -332,7 +332,7 @@ def _shown(path: Path) -> str:
 
 
 def load_plans() -> dict[str, SessionPlanView]:
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in cases}
 
 
@@ -369,14 +369,15 @@ def main() -> int:
                 ],
                 indent=1,
                 ensure_ascii=False,
-            )
+            ),
+            encoding="utf-8",
         )
         print(f"  {_shown(path)}: {len(arm.units)} unit requests")
 
     for left, right in zip(arms, arms[1:], strict=False):
         comparison = compare(left, right)
         path = args.out / f"{left.variant}--vs--{right.variant}.json"
-        path.write_text(json.dumps(comparison, indent=1, ensure_ascii=False))
+        path.write_text(json.dumps(comparison, indent=1, ensure_ascii=False), encoding="utf-8")
         print(_summary(comparison))
         print(f"  {_shown(path)}")
     return 0

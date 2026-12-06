@@ -26,6 +26,7 @@ def _run(database: str, *arguments: str) -> subprocess.CompletedProcess[str]:
         cwd=BACKEND,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=120,
         check=False,
         env={**os.environ, "DATABASE_URL": database},

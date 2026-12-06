@@ -439,6 +439,7 @@ def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
             check=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
         page_count = 0
         for line in info.stdout.splitlines():

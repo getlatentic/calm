@@ -82,7 +82,7 @@ def _leak_report(prompt: str, plan: SessionPlanView) -> dict[str, Any]:
 
 
 def dump(label: str, lessons: list[str] | None, context_variant: str = "v3") -> int:
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     if lessons:
         cases = [case for case in cases if case["lesson"] in lessons]
     builder = BaseReviewPackRequestBuilder()

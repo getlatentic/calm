@@ -252,7 +252,9 @@ async def test_the_served_prompt_from_the_stored_specification_is_the_committed_
 
     for condition in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
         arm = await asyncio.to_thread(served_arm, condition, stored)
-        assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text()
+        assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text(
+            encoding="utf-8"
+        )
 
 
 def test_every_seeded_type_fits_its_seeded_spec() -> None:

@@ -138,7 +138,7 @@ def test_an_artefact_that_records_its_harness_round_trips() -> None:
 
 def test_a_report_is_not_a_set_of_packs(tmp_path) -> None:
     report = tmp_path / "HARNESS-BAKEOFF-2026-01-01.json"
-    report.write_text(json.dumps({"summary": "not cells"}))
+    report.write_text(json.dumps({"summary": "not cells"}), encoding="utf-8")
 
     with pytest.raises(ValueError, match="no bake-off cells"):
         artefact(report)
@@ -194,7 +194,8 @@ def test_a_written_pass_re_reports_without_rating_again(tmp_path) -> None:
                 "judge_model": "a-judge",
                 "rated": [asdict(_rated("one", "sel-rich", 1, 3.0, 4.0))],
             }
-        )
+        ),
+        encoding="utf-8",
     )
 
     restored, judge_model = restore(written)

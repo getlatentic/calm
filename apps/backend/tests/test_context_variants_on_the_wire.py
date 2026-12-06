@@ -27,7 +27,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = json.loads(eval_set_path().read_text())["cases"]
+CASES = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
 PLANS = {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in CASES}
 ONE_LESSON = {"t3-w02": PLANS["t3-w02"]}
 BARE_STEP = "step-t3w02-04"

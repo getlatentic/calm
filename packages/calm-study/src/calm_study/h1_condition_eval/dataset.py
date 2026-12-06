@@ -99,7 +99,9 @@ def _transcribed_notes() -> dict[tuple[str, str], str]:
         payload = from_transcripts()
     except SystemExit:
         payload = (
-            json.loads(eval_set_path().read_text()) if eval_set_path().exists() else {"cases": []}
+            json.loads(eval_set_path().read_text(encoding="utf-8"))
+            if eval_set_path().exists()
+            else {"cases": []}
         )
     return {
         (case["lesson"], step["step_id"]): step.get("note_frozen") or step.get("note") or ""

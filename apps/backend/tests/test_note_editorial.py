@@ -42,7 +42,7 @@ from tests.thesis_data import requires_thesis_folder
 
 skip_module_without_fetched_inputs()
 
-CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
+CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]}
 
 # Commentary about the document rather than the mathematics. None of it may survive
 # into what the generator reads.
@@ -251,7 +251,7 @@ def test_a_renumbered_step_is_caught_in_all_three_places(monkeypatch) -> None:  
     far. All three categories have to light up, or the clean result means only that
     nothing was looked at.
     """
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     for case in cases:
         for step in case["plan"]["steps"]:
             if step["step_id"] == "step-t3w06-02":

@@ -115,9 +115,10 @@ def _render_reference(plan: dict[str, Any]) -> str:
 
 
 def build(label: str, out_dir: Path) -> int:
-    run = json.loads((h1_runs_dir() / label / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / label / "run.json").read_text(encoding="utf-8"))
     plans = {
-        case["lesson"]: case["plan"] for case in json.loads(eval_set_path().read_text())["cases"]
+        case["lesson"]: case["plan"]
+        for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     }
     by_lesson: dict[str, dict[str, Any]] = {}
     for row in run["cases"]:
@@ -147,11 +148,12 @@ def build_arms(arms: dict[str, str], condition: str, out_dir: Path) -> int:
     the condition fixed and varies the run that produced it.
     """
     plans = {
-        case["lesson"]: case["plan"] for case in json.loads(eval_set_path().read_text())["cases"]
+        case["lesson"]: case["plan"]
+        for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     }
     by_lesson: dict[str, dict[str, Any]] = {}
     for arm, label in arms.items():
-        run = json.loads((h1_runs_dir() / label / "run.json").read_text())
+        run = json.loads((h1_runs_dir() / label / "run.json").read_text(encoding="utf-8"))
         for row in run["cases"]:
             if row["condition"] == condition:
                 by_lesson.setdefault(row["lesson"], {})[arm] = row

@@ -95,7 +95,7 @@ def main() -> int:
     notes = notes_by_lesson(eval_set_path())
     rows: list[dict[str, Any]] = []
     for run_path in sorted(runs_dir.glob("*/run.json")):
-        for case in json.loads(run_path.read_text()).get("cases", []):
+        for case in json.loads(run_path.read_text(encoding="utf-8")).get("cases", []):
             if not case.get("sections_json"):
                 continue
             result = score(notes.get(case["lesson"], ""), case["sections_json"])

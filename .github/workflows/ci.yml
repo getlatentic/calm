@@ -54,6 +54,7 @@ jobs:
           --health-retries=30
     env:
       TEST_DATABASE_URL: mysql+aiomysql://root:root@127.0.0.1:3306/calm_test
+      PYTHONWARNDEFAULTENCODING: 1
     defaults:
       run:
         working-directory: apps/backend
@@ -87,6 +88,8 @@ jobs:
     name: Framework on Windows
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      PYTHONWARNDEFAULTENCODING: 1
     defaults:
       run:
         shell: bash

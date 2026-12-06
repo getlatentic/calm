@@ -42,7 +42,7 @@ def _provenance(root: Path) -> None:
         for path in sorted(root.rglob("*"))
         if path.is_file()
     ]
-    (root / "PROVENANCE.json").write_text(json.dumps({"files": files}))
+    (root / "PROVENANCE.json").write_text(json.dumps({"files": files}), encoding="utf-8")
 
 
 @pytest.fixture
@@ -66,7 +66,9 @@ def _assert_reproduces_part_1(lessons: list[StudyLesson]) -> None:
                 part_1[lesson.lesson], condition
             ), f"{lesson.lesson} {condition.value}"
     notes = "".join(sorted(body for lesson in lessons for _, body in lesson.note_sections))
-    recorded = json.loads((PART_1 / "fingerprint.json").read_text())["inputs"]["notes.clean"]
+    recorded = json.loads((PART_1 / "fingerprint.json").read_text(encoding="utf-8"))["inputs"][
+        "notes.clean"
+    ]
     assert hashlib.sha256(notes.encode()).hexdigest()[:12] == recorded
 
 
@@ -84,7 +86,7 @@ def test_an_imported_lesson_rebuilds_part_1s_input(repo_release: Path) -> None:
 
 def test_a_file_that_differs_from_its_record_is_refused(repo_release: Path) -> None:
     note = next((repo_release / LESSON_PLANS / "notes").rglob("*.md"))
-    note.write_text(note.read_text() + " ")
+    note.write_text(note.read_text(encoding="utf-8") + " ", encoding="utf-8")
 
     with pytest.raises(DatasetMismatchError, match="differs from its PROVENANCE.json"):
         ReleasedStudy(repo_release).lessons()

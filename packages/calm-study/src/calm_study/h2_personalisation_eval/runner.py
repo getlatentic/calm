@@ -110,7 +110,7 @@ def _configure(model: str) -> None:
 
 
 def _base_sections(base: BasePacks, lesson: str) -> list[ReviewPackSection]:
-    run = json.loads((h1_runs_dir() / base.run / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / base.run / "run.json").read_text(encoding="utf-8"))
     case = next(
         c
         for c in run["cases"]
@@ -124,7 +124,10 @@ def _base_sections(base: BasePacks, lesson: str) -> list[ReviewPackSection]:
 
 
 def _plan(lesson: str) -> SessionPlanView:
-    frozen = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
+    frozen = {
+        c["lesson"]: c["plan"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
     runner_plan, _ = clean_plan({**frozen[lesson], "lesson_key": lesson})
     return SessionPlanView.model_validate(runner_plan)
 
@@ -151,7 +154,9 @@ def _save(path: Path, arm: Arm, rows: list[dict[str, Any]]) -> None:
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     scratch = path.with_suffix(".partial")
-    scratch.write_text(json.dumps({**arm.identity(), "rows": rows}, indent=1) + "\n")
+    scratch.write_text(
+        json.dumps({**arm.identity(), "rows": rows}, indent=1) + "\n", encoding="utf-8"
+    )
     scratch.replace(path)
 
 
@@ -291,7 +296,8 @@ async def run(
             },
             indent=1,
         )
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     return out / "run.json"
 

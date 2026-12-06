@@ -95,7 +95,7 @@ def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block()
 
     [plan] = [
         case["plan"]
-        for case in json.loads(eval_set_path().read_text())["cases"]
+        for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
         if case["lesson"] == "t3-w02"
     ]
     steps = [

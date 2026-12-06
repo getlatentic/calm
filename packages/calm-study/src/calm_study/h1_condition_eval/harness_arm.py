@@ -226,7 +226,8 @@ def write_run(label: str, drawn: list[Draw], variant: str) -> Path:
     run_dir = h1_runs_dir() / label
     run_dir.mkdir(parents=True, exist_ok=True)
     frozen = {
-        c["lesson"]: c["plan_sha256"] for c in json.loads(eval_set_path().read_text())["cases"]
+        c["lesson"]: c["plan_sha256"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     }
     cases = [
         {
@@ -277,7 +278,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     label, root = open_run(h1_runs_dir(), stem=args.label or "harness", resume=args.resume)
 
-    cases = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
+    cases = {
+        c["lesson"]: c for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
     plan = SessionPlanView.model_validate(cases[args.lesson]["plan"])
     codes = tuple(ConditionCode(c) for c in args.conditions)
     drawn = generate(

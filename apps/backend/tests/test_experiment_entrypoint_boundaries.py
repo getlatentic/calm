@@ -189,7 +189,7 @@ def test_scripts_do_not_read_experiments_persistence() -> None:
     offenders = {
         path
         for path in Path("scripts").rglob("*.py")
-        if "app.domains.experiments.infrastructure" in path.read_text()
+        if "app.domains.experiments.infrastructure" in path.read_text(encoding="utf-8")
     }
     assert offenders == PERSISTENCE_READING_SCRIPTS
 
@@ -211,7 +211,7 @@ def test_launch_is_the_first_transport_neutral_operation() -> None:
 
 def test_the_ratchet_recognizes_the_canonical_operation(tmp_path: Path) -> None:
     path = tmp_path / "launch.py"
-    path.write_text(CANONICAL_OPERATION)
+    path.write_text(CANONICAL_OPERATION, encoding="utf-8")
     assert operation_shape(path, "LaunchExecution").conforms
 
 
@@ -219,7 +219,7 @@ def test_the_ratchet_rejects_per_call_collaborators_and_mechanism_contracts(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "launch.py"
-    path.write_text(PER_CALL_COLLABORATORS)
+    path.write_text(PER_CALL_COLLABORATORS, encoding="utf-8")
     shape = operation_shape(path, "LaunchExecution")
     assert shape.reasons == (
         "takes 2 per-call parameters; an operation takes one input",

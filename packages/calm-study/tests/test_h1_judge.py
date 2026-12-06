@@ -97,7 +97,7 @@ def test_the_run_pass_judges_every_candidate_the_packets_contain(
     monkeypatch.chdir(tmp_path)
     rating = tmp_path / "research/h1_condition_eval/runs" / "any-run" / "rating"
     rating.mkdir(parents=True)
-    (rating / "_key.json").write_text("[]")
+    (rating / "_key.json").write_text("[]", encoding="utf-8")
     lm = RecordingLM(*(_answer() for _ in packets))
 
     judged = asyncio.run(judge_run("any-run", lm=lm, concurrency=2))

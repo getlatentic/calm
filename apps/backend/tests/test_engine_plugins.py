@@ -141,7 +141,7 @@ async def test_installed_its_skills_reach_a_harness_workspace_as_the_plugin_has_
 
 
 def test_every_plugin_folder_is_installed_by_each_deploy() -> None:
-    deployed = yaml.safe_load(GROUP_VARS.read_text())["content_plugins"]
+    deployed = yaml.safe_load(GROUP_VARS.read_text(encoding="utf-8"))["content_plugins"]
 
     assert sorted(deployed) == sorted(
         folder.name for folder in PLUGINS.iterdir() if folder.is_dir()

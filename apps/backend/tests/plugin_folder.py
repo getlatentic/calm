@@ -72,14 +72,14 @@ def write_plugin(
         "description": "x",
         "extensions": {NAMESPACE: {"artefacts": [ARTEFACT_PATH]}},
     }
-    (folder / "plugin.json").write_text(json.dumps(manifest))
+    (folder / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
     artefact = folder / ARTEFACT_PATH.removeprefix("./")
     artefact.parent.mkdir(parents=True, exist_ok=True)
-    artefact.write_text(json.dumps(artefact_record(type_slug)))
-    (folder / "mcp.json").write_text(json.dumps(mcp_record()))
+    artefact.write_text(json.dumps(artefact_record(type_slug)), encoding="utf-8")
+    (folder / "mcp.json").write_text(json.dumps(mcp_record()), encoding="utf-8")
     skill = folder / "skills" / "checking-worked-answers"
     skill.mkdir(parents=True, exist_ok=True)
-    (skill / "SKILL.md").write_text(SKILL_MD)
+    (skill / "SKILL.md").write_text(SKILL_MD, encoding="utf-8")
     return folder
 
 

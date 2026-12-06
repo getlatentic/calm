@@ -37,6 +37,9 @@ calm-core = { path = "../calm-core", editable = true }
 calm-materials = { path = "../calm-materials", editable = true }
 
 [tool.pytest.ini_options]
+# With PYTHONWARNDEFAULTENCODING=1 (as in CI), a file our code opens without naming its encoding
+# fails the test: on Windows it would be read in the locale's code page, not UTF-8.
+filterwarnings = ["error::EncodingWarning:(calm|app\\.|scripts\\.|test|conftest)"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_default_fixture_loop_scope = "function"

@@ -80,7 +80,7 @@ def problems(xml_path: Path, curriculum_path: Path) -> list[str]:
     if root.tag != "sections":
         return [f"root element is <{root.tag}>, expected <sections>"]
 
-    objectives = [str(o["id"]) for o in json.loads(curriculum_path.read_text())["objectives"]]
+    objectives = [str(o["id"]) for o in json.loads(curriculum_path.read_text(encoding="utf-8"))["objectives"]]
     sections = root.findall("section")
     found: list[str] = []
     out: list[str] = []
