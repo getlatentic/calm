@@ -37,13 +37,13 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
 )
 from calm_study.design.conditions.profiles import H1_CONDITION_PROFILES
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.paths import eval_set_path
 
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
+CASES = json.loads(eval_set_path().read_text())["cases"]
 LESSONS = [case["lesson"] for case in CASES]
 LADDER = [ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3]
 

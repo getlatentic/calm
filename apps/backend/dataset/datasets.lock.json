@@ -2,7 +2,7 @@
   "datasets": [
     {
       "repo": "tosinamuda/ng-jss1-math-curriculum",
-      "revision": "229682b0fb1738c0b8ee46cddf02c62c823c9843",
+      "revision": "c4f8236549c7d74ae9a8693f8205bdab6a922252",
       "provenance_sha256": "699701ed34cf3f04e706553ced8c38394175aaf47803a660f2fc65a6f541a680",
       "places": {
         "curriculum": "dataset/processed/curriculum",
@@ -11,8 +11,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-textbook-linkage",
-      "revision": "83f7effc5477be9e70183d7294197ec4d90dec71",
-      "provenance_sha256": "d15bc032d9cc035fd1636068283f8d0c35c211d38afb09711e1d46782b7db284",
+      "revision": "0c8130bf8fab1d32c92dafe5b5d058911b040753",
+      "provenance_sha256": "b9144ff1d44911c23b1404d9683a583b1e3fce2e490035189981ca10c43fc611",
       "places": {
         "textbook": "dataset/processed/textbook",
         "linkage": "dataset/processed/ao_textbook_linkage/manual"
@@ -20,7 +20,7 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-lesson-plans",
-      "revision": "cfbfdb5ce145a57a0a1691221acf6fa856261d74",
+      "revision": "73cc871d886cdb06f5f05b5d463287a293b17f32",
       "provenance_sha256": "d857c330d81b3afe9b8e8104268faec5a4e1a179463344aa117c3220b92760ed",
       "experiments": true,
       "include": [
@@ -33,47 +33,36 @@
         "transcripts/*/*.md"
       ],
       "places": {
-        "lessons": "experiments/h1_condition_eval/lessons",
-        "notes": "experiments/h1_condition_eval/notes-clean",
-        "coding": "experiments/h1_condition_eval"
+        "lessons": "research/h1_condition_eval/lessons",
+        "notes": "research/h1_condition_eval/notes-clean",
+        "coding": "research/h1_condition_eval"
       }
     },
     {
       "repo": "tosinamuda/ng-jss1-math-alignment-ratings",
-      "revision": "c973e833136d8fde0875207da15ae83d33a4a18b",
-      "provenance_sha256": "6f76cd1970bc28e37c8c09a326992b5e6835410c28737c228eaa53a3449f9c36",
+      "revision": "288d03a12349d124e5a44a9b2f1754b6ea0e5569",
+      "provenance_sha256": "f84efeabb6c65beffd8d2a102dd685d14f8b46dff116d6fba3a6d2bd3805e8c6",
       "experiments": true,
       "include": [
         "ratings/delivered/*.docx",
         "ratings/delivered/build.json",
         "inputs/eval_set.json",
         "inputs/frozen/*",
-        "inputs/p1/eval_set.json",
         "runs/h1-wire/*.json",
         "ratings/allocation/h1.xlsx",
         "ratings/allocation/h2.xlsx",
         "runs/h1/c0c3-prism-objective/*",
-        "runs/h1/DIAGNOSTIC-V4-RESULTS.md",
-        "runs/h1/FINAL-ANALYSIS-full-v3-deepseek-native.md",
-        "runs/h1/FINAL-ANALYSIS-full-v3-deepseek.md",
-        "runs/h1/FINAL-ANALYSIS-full-v3-enriched.md",
-        "runs/h1/FINAL-ANALYSIS.md",
-        "runs/h1/HTML-INSTRUCTION-RESULTS.md",
-        "runs/h1/LADDER-c0c3-deepseek-native.md",
-        "runs/h1/MANIFEST.json",
-        "runs/h1/MANIFEST.md",
         "runs/h2/h2-deepseek-clean/run.json",
         "ratings/*.csv"
       ],
       "places": {
-        "inputs": "experiments/h1_condition_eval",
-        "inputs/frozen": "experiments/h1_condition_eval/frozen",
-        "inputs/p1": "experiments/p1_prompt_eval",
-        "runs/h1-wire": "experiments/h1_condition_eval/wire",
-        "ratings/allocation": "experiments/human_rating/mapping",
-        "runs/h1": "experiments/h1_condition_eval/runs",
-        "runs/h2": "experiments/h2_personalisation_eval/runs",
-        "ratings/delivered": "experiments/human_rating/delivered"
+        "inputs": "research/h1_condition_eval",
+        "inputs/frozen": "research/h1_condition_eval/frozen",
+        "runs/h1-wire": "research/h1_condition_eval/wire",
+        "ratings/allocation": "research/human_rating/mapping",
+        "runs/h1": "research/h1_condition_eval/runs",
+        "runs/h2": "research/h2_personalisation_eval/runs",
+        "ratings/delivered": "research/human_rating/delivered"
       }
     }
   ]

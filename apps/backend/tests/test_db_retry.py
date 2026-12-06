@@ -70,9 +70,7 @@ async def test_unique_retry_reallocates_on_code_collision() -> None:
     db.commit.side_effect = [_integrity_error("Duplicate entry for key 'experiment_code'"), None]
     build = AsyncMock(return_value="entity")
 
-    result = await commit_with_unique_retry(
-        db, build, conflict_token="experiment_code", base_delay=0
-    )
+    result = await commit_with_unique_retry(db, build, unique_key="experiment_code", base_delay=0)
     assert result == "entity"
     assert build.await_count == 2  # re-derived the code on the second attempt
     db.rollback.assert_awaited_once()
@@ -85,5 +83,5 @@ async def test_unique_retry_reraises_unrelated_constraint() -> None:
     build = AsyncMock(return_value="entity")
 
     with pytest.raises(IntegrityError):
-        await commit_with_unique_retry(db, build, conflict_token="experiment_code", base_delay=0)
+        await commit_with_unique_retry(db, build, unique_key="experiment_code", base_delay=0)
     assert build.await_count == 1  # not retried — different constraint

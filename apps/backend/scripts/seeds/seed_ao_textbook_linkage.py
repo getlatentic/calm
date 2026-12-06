@@ -32,7 +32,7 @@ from app.config import BACKEND_DIR
 
 sys.path.insert(0, str(BACKEND_DIR))
 
-from experiments.dataset_lock import PROCESSED  # noqa: E402
+from app.infra.datasets import PROCESSED  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 logger = logging.getLogger(__name__)

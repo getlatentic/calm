@@ -10,7 +10,7 @@ import argparse
 import json
 from collections.abc import Iterator
 
-from calm_study.h1_condition_eval.config import RUNS_DIR
+from calm_study.paths import h1_runs_dir
 
 
 def _steps(trajectory: object) -> Iterator[tuple[int | str, str, str, str]]:
@@ -36,7 +36,7 @@ def main() -> int:
     parser.add_argument("label")
     parser.add_argument("--unit", help="only this unit_id / section_id")
     args = parser.parse_args()
-    path = RUNS_DIR / args.label / "traces.jsonl"
+    path = h1_runs_dir() / args.label / "traces.jsonl"
     if not path.exists():
         raise SystemExit(f"no traces recorded for {args.label}")
     for line in path.read_text().splitlines():

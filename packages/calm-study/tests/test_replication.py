@@ -37,7 +37,7 @@ OBJECTIVES = {"lo-fx01-01", "lo-fx01-02"}
 def study(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The folder a run starts in, with the fixture's inputs and a thesis-folder setting."""
     folder = tmp_path_factory.mktemp("study")
-    shutil.copytree(FIXTURE / "experiments", folder / "experiments")
+    shutil.copytree(FIXTURE / "research", folder / "research")
     shutil.copytree(FIXTURE / "thesis", folder / "thesis")
     setting = folder / "home" / ".config" / "lpcg" / "thesis-folder"
     setting.parent.mkdir(parents=True)
@@ -89,7 +89,7 @@ def h1(study: Path) -> dict[str, Any]:
         "calm_study.h1_condition_eval.runner",
         *("--label", "replication", "--lessons", LESSON, "--model", MODEL),
     )
-    return _only_run(study / "experiments" / "h1_condition_eval" / "runs")
+    return _only_run(study / "research" / "h1_condition_eval" / "runs")
 
 
 def test_h1_writes_a_revision_note_per_condition_for_each_objective(h1: dict[str, Any]) -> None:
@@ -112,7 +112,7 @@ def test_h2_personalises_the_c3_note_for_each_learner(study: Path, h1: dict[str,
         *("--label", "replication", "--lessons", LESSON, "--model", MODEL),
         *("--base-run", h1["label"]),
     )
-    h2 = _only_run(study / "experiments" / "h2_personalisation_eval" / "runs")
+    h2 = _only_run(study / "research" / "h2_personalisation_eval" / "runs")
     rows = {(row["student"], row["condition"]): row for row in h2["cases"]}
     base = next(case for case in h1["cases"] if case["condition"] == "C3")["sections_json"]
 

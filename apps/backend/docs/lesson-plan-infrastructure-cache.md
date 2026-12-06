@@ -1,6 +1,6 @@
 # Lesson-plan infrastructure cache
 
-`scripts/research/build_lesson_infrastructure.py` plans the lesson infrastructure for curriculum
+`scripts/maintenance/build_lesson_infrastructure.py` plans the lesson infrastructure for curriculum
 subtopics ahead of time. It writes the result to a file cache. The database holds no part of it.
 
 - The unit of work is one subtopic.
@@ -52,8 +52,8 @@ Use `--output-dir` to make the script write somewhere else.
 
 ```bash
 cd apps/backend
-uv run python scripts/research/build_lesson_infrastructure.py --subtopic-id <subtopic_id>  # one subtopic
-uv run python scripts/research/build_lesson_infrastructure.py                              # all subtopics
+uv run python scripts/maintenance/build_lesson_infrastructure.py --subtopic-id <subtopic_id>  # one subtopic
+uv run python scripts/maintenance/build_lesson_infrastructure.py                              # all subtopics
 ```
 
 The script prints the quality report and the path of `summary.json`.
@@ -89,7 +89,7 @@ The report lists every invalid subtopic. Violation codes:
 
 | Part | Path |
 | --- | --- |
-| Script | `scripts/research/build_lesson_infrastructure.py` (`build_subtopic_infrastructure`) |
+| Script | `scripts/maintenance/build_lesson_infrastructure.py` (`build_subtopic_infrastructure`) |
 | Planning package | `src/app/domains/artefacts/types/lesson_plan/drafting/application/precompute/` |
 | Cache | `precompute/cache.py` (`InfrastructureArtifactCache`) |
 | Runtime caller | `src/app/domains/artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/generator.py` |

@@ -36,7 +36,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_runs_dir
 
 # TikZ coordinates are drawing source, not taught quantities: "(2.4,0)" is a
 # line's endpoint, and counting it would score packs on geometry they never see.
@@ -91,8 +91,8 @@ def notes_by_lesson(eval_set: Path) -> dict[str, str]:
 
 def main() -> int:
     """Score every recorded run, so arms compare without a new rating round."""
-    runs_dir = harness_dir("h1_condition_eval") / "runs"
-    notes = notes_by_lesson(harness_dir("h1_condition_eval") / "eval_set.json")
+    runs_dir = h1_runs_dir()
+    notes = notes_by_lesson(eval_set_path())
     rows: list[dict[str, Any]] = []
     for run_path in sorted(runs_dir.glob("*/run.json")):
         for case in json.loads(run_path.read_text()).get("cases", []):

@@ -2,7 +2,7 @@
 
     PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py [--experiments] [--root DIR]
 
-``dataset/datasets.lock.json`` pins each dataset (see ``experiments/dataset_lock.py``). Each one
+``dataset/datasets.lock.json`` pins each dataset (see ``src/app/infra/datasets.py``). Each one
 is kept in ``dataset/hub/<name>/`` as the Hub lays it out, and only the files missing there or
 unlike their recorded SHA-256 are downloaded. A ``PROVENANCE.json`` that is not the one the
 lock pins, or a downloaded file unlike its record, refuses the whole fetch before anything is
@@ -30,7 +30,7 @@ from pathlib import Path
 from huggingface_hub import snapshot_download
 
 from app.config import BACKEND_DIR
-from experiments.dataset_lock import LOCK, PROVENANCE, Pinned, load_lock
+from app.infra.datasets import LOCK, PROVENANCE, Pinned, load_lock
 
 #: Finder writes this into any folder it shows; it is never part of a dataset.
 DESKTOP_JUNK = frozenset({".DS_Store"})

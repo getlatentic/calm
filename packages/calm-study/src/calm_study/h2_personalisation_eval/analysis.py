@@ -25,10 +25,9 @@ from itertools import product
 from typing import Any
 
 from calm_study.design.rubrics import H2_RUBRIC
-from calm_study.h2_personalisation_eval.rating import DIMENSIONS, RUNS
-from calm_study.paths import harness_dir
+from calm_study.h2_personalisation_eval.rating import DIMENSIONS
+from calm_study.paths import h2_dir, h2_runs_dir
 
-HERE = harness_dir("h2_personalisation_eval")
 LABELS = {str(c["criterion_id"]): str(c["label"]) for c in H2_RUBRIC}
 
 
@@ -49,7 +48,7 @@ def _signed_rank(diffs: list[float]) -> tuple[float | None, int, int]:
 
 
 def _load(run_label: str) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
-    rating = RUNS / run_label / "rating"
+    rating = h2_runs_dir() / run_label / "rating"
     key: list[dict[str, Any]] = json.loads((rating / "_key.json").read_text())
     by_candidate: dict[str, list[dict[str, Any]]] = {}
     for path in sorted(rating.glob("judgments_pass_*.json")):
@@ -161,7 +160,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_label")
     args = parser.parse_args()
-    out = HERE / f"H2-ANALYSIS-{args.run_label}.md"
+    out = h2_dir() / f"H2-ANALYSIS-{args.run_label}.md"
     out.write_text(report(args.run_label), encoding="utf-8")
     print(f"  {out}")
     return 0

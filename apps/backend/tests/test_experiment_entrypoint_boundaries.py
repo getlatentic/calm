@@ -102,16 +102,9 @@ WORKFLOW_ASSEMBLY_ENTRYPOINTS = {
 # Application callables already shaped as one input to one output.
 RECOGNIZED_OPERATIONS = {"LaunchExecution"}
 
-# Scripts and harnesses reaching into experiments persistence for want of an operation to call.
-PERSISTENCE_READING_HARNESSES = {
-    Path("experiments/p1_evidence_prompt/runner.py"),
-    Path("experiments/p1_prompt_eval/dataset.py"),
+# Scripts reaching into experiments persistence for want of an operation to call.
+PERSISTENCE_READING_SCRIPTS = {
     Path("scripts/seeds/seed_jss1_curriculum.py"),
-    #: The study import writes the concluded study's rows, as the seed writes the curriculum.
-    Path("experiments/study_import/importer.py"),
-    Path("experiments/study_import/runs.py"),
-    Path("experiments/study_import/transcript_rows.py"),
-    Path("experiments/study_import/withdraw.py"),
 }
 
 LAUNCH_OPERATIONS = {
@@ -205,14 +198,13 @@ def test_transports_do_not_assemble_multi_role_workflows() -> None:
     assert offenders == WORKFLOW_ASSEMBLY_ENTRYPOINTS
 
 
-def test_scripts_and_harnesses_do_not_read_experiments_persistence() -> None:
+def test_scripts_do_not_read_experiments_persistence() -> None:
     offenders = {
         path
-        for root in (Path("scripts"), Path("experiments"))
-        for path in root.rglob("*.py")
+        for path in Path("scripts").rglob("*.py")
         if "app.domains.experiments.infrastructure" in path.read_text()
     }
-    assert offenders == PERSISTENCE_READING_HARNESSES
+    assert offenders == PERSISTENCE_READING_SCRIPTS
 
 
 def test_recognized_application_operations_match_the_baseline() -> None:

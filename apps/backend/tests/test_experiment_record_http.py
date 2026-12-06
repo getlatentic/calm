@@ -16,11 +16,11 @@ from httpx import ASGITransport, AsyncClient
 from app.db.deps import get_db
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.study_import.dataset import ReleasedStudy
+from app.domains.experiments.study_import.importer import import_study
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
-from experiments.study_import.dataset import ReleasedStudy
-from experiments.study_import.importer import import_study
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.study_release import seed_curriculum, write_release

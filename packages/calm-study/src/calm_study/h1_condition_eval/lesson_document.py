@@ -29,9 +29,7 @@ from typing import Any
 from calm.lesson_plan.lesson_document import violations
 from lxml import etree
 
-from calm_study.paths import harness_dir
-
-HERE = harness_dir("h1_condition_eval")
+from calm_study.paths import h1_dir
 
 
 class LessonError(SystemExit):
@@ -213,7 +211,8 @@ def _regions(text: str, headings: list[str | None], where: str) -> list[str]:
     return [body.strip() for body in bodies]
 
 
-NOTE_HEADINGS = HERE / "note_headings.json"
+def note_headings_path() -> Path:
+    return h1_dir() / "note_headings.json"
 
 
 @cache
@@ -224,7 +223,7 @@ def read_headings() -> dict[str, dict[str, Any]]:
     file says which, the way ``student_work.json`` says which activities set work: a
     reader's verdict, listed, where it can be disagreed with.
     """
-    rows = json.loads(NOTE_HEADINGS.read_text())["headings"]
+    rows = json.loads(note_headings_path().read_text())["headings"]
     return {row["heading"]: row for row in rows}
 
 
@@ -477,7 +476,7 @@ def main() -> int:
     parser.add_argument("command", choices=("validate", "reseal"))
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
-    path = args.path if args.path.is_absolute() else HERE / args.path
+    path = args.path if args.path.is_absolute() else h1_dir() / args.path
     return {"validate": validate, "reseal": reseal}[args.command](path)
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from calm.revision_note.domain.pipeline import CURRENT_PIPELINE, ReviewPackPipeline
 from calm.revision_note.domain.section.assembly import (
     normalise_section,
 )
@@ -70,9 +71,11 @@ class FrameworkComposer(ABC):
         *,
         contract_mode: ContractMode = "leveled",
         max_iterations: int = COMPOSITION_MAX_ITERATIONS,
+        pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     ) -> None:
         self.contract_mode = contract_mode
         self.max_iterations = max_iterations
+        self.pipeline = pipeline
 
     async def generate_section(
         self, *, request: ReviewPackRequest, unit: SectionGenerationUnit

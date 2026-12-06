@@ -169,7 +169,7 @@ def _port_suffix_reach() -> tuple[int, int]:
         return 0, 0
     references = 0
     files = 0
-    for root in ("src/app", "tests", "scripts", "experiments"):
+    for root in ("src/app", "tests", "scripts", "research"):
         for path in _python_files(BACKEND_DIR / root):
             hits = len(pattern.findall(path.read_text(encoding="utf-8")))
             if hits:

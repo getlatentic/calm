@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from experiments.dataset_lock import PROCESSED
+from app.infra.datasets import PROCESSED
 
 LINKED_ROOT = PROCESSED / "textbook" / "jsonl" / "linked"
 CURRICULUM_PATH = PROCESSED / "curriculum" / "jss1_topics_enriched.json"

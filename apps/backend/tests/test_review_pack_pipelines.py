@@ -29,7 +29,7 @@ from tests.fetched_data import requires_fetched_inputs
 
 EVALUATED_DIR = Path("tests/snapshots/prompts/evaluated")
 EVALUATED = EVALUATED_DIR / "2026-08-25" / "first-turn-messages.json"
-STUDY_RUN = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective")
+STUDY_RUN = Path("research/h1_condition_eval/runs/c0c3-prism-objective")
 BASE = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
 PACK = seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value)
 

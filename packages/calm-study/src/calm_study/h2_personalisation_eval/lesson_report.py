@@ -28,8 +28,9 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
 from calm_study.h1_condition_eval.condition_trace.render import CSS, _section_html
 from calm_study.h2_personalisation_eval.analysis import _cell, _load
 from calm_study.h2_personalisation_eval.learner_states import states_for
-from calm_study.h2_personalisation_eval.rating import DIMENSIONS, RUNS
+from calm_study.h2_personalisation_eval.rating import DIMENSIONS
 from calm_study.h2_personalisation_eval.students import Classwork, StudentScript, load
+from calm_study.paths import h2_runs_dir
 from calm_study.worksheets.html.renderer import html_to_pdf
 
 EXTRA_CSS = """
@@ -150,7 +151,7 @@ def _scores_block(run_label: str, lesson: str, student: str) -> str:
 
 
 def report_html(run_label: str, lesson: str, student_id: str) -> str:
-    run = json.loads((RUNS / run_label / "run.json").read_text())
+    run = json.loads((h2_runs_dir() / run_label / "run.json").read_text())
     cases = {
         c["condition"]: c
         for c in run["cases"]
@@ -184,7 +185,7 @@ def main() -> int:
     parser.add_argument("--student", required=True)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
-    path = args.out or RUNS / args.run / f"{args.lesson}-{args.student}.pdf"
+    path = args.out or h2_runs_dir() / args.run / f"{args.lesson}-{args.student}.pdf"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(html_to_pdf(report_html(args.run, args.lesson, args.student)))
     print(f"wrote {path}")

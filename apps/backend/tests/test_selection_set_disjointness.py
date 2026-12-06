@@ -12,21 +12,21 @@ import json
 import re
 
 import pytest
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.selection_set import (
     LESSONS,
     SCREENING_CONDITION,
-    SELECTION_SET_PATH,
     freeze,
     frozen_eval_lessons,
+    selection_set_path,
 )
+from calm_study.paths import eval_set_path
 
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-FROZEN = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))["cases"]
-SELECTION = json.loads(SELECTION_SET_PATH.read_text(encoding="utf-8"))["cases"]
+FROZEN = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+SELECTION = json.loads(selection_set_path().read_text(encoding="utf-8"))["cases"]
 _WORD = re.compile(r"[a-z]{4,}")
 
 
@@ -86,7 +86,7 @@ def test_screening_happens_where_the_metric_can_see_the_note() -> None:
 def test_the_committed_set_matches_the_declaration() -> None:
     expected = json.dumps(freeze(), indent=2) + "\n"
 
-    assert SELECTION_SET_PATH.read_text(encoding="utf-8") == expected, (
+    assert selection_set_path().read_text(encoding="utf-8") == expected, (
         "the selection set is stale — regenerate with "
         "`uv run python -m calm_study.h1_condition_eval.selection_set`"
     )

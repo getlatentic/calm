@@ -30,7 +30,7 @@ ATOMIC_OBJECTIVES_PATH = (
 TEXTBOOK_RECORDS_PATH = (
     BACKEND_DIR / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
 )
-PROMPT_TEMPLATE_PATH = BACKEND_DIR / "scripts/manual_ao_textbook_linkage_prompt.md"
+PROMPT_TEMPLATE_PATH = BACKEND_DIR / "scripts/textbook/manual_ao_textbook_linkage_prompt.md"
 MANUAL_LINKAGE_DIR = BACKEND_DIR / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 MANIFEST_PATH = MANUAL_LINKAGE_DIR / "manifest.json"
 REVIEW_TRIAGE_PATH = MANUAL_LINKAGE_DIR / "review_triage.json"

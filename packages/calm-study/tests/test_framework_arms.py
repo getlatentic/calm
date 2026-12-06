@@ -11,6 +11,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -117,9 +118,11 @@ def test_a_framework_arm_is_registered_and_builds(name: str) -> None:
         case={"lesson": "sel-rich", "plan": {"steps": []}},
         workspace_root=None,  # type: ignore[arg-type] - no arm here materialises files
         signatures="leveled",
+        pipeline=ReviewPackPipeline.V2026_08_25,
     )
 
     assert isinstance(built, FrameworkComposer)
+    assert built.pipeline is ReviewPackPipeline.V2026_08_25
     assert hasattr(built, "generate_section")
 
 

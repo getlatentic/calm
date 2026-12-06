@@ -1,6 +1,6 @@
 """The MSc study's ratings, kept in the study's own instrument.
 
-The study rated on paper documents with its own criteria (``domain.study_instrument``): Part 1
+The study rated on paper documents with its own criteria (``calm_study.design.instrument``): Part 1
 scored each class revision note 1–5 per objective on three criteria; Part 2 judged a learner's
 two notes against each other. Neither fits the app's rubric, so each is kept here as
 the study recorded it, beside the revision notes it rated, and never changed.

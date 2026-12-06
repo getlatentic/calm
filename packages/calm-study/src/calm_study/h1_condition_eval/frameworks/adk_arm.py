@@ -48,7 +48,7 @@ class AdkComposeSection(FrameworkComposer):
             name="compose_section",
             model=_model(),
             instruction=_instruction(instructions),
-            tools=composition_tools(draft),
+            tools=composition_tools(draft, self.pipeline),
         )
         runner = InMemoryRunner(agent=agent, app_name=APP_NAME)
         try:
