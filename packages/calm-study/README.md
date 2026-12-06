@@ -24,6 +24,15 @@ uv run calm study run h2 --harness dspy --label replication
 
 No command here opens a database. `--harness dspy` is the default and runs the arm the study reported (`compose-v2`). H1 also runs under `langgraph`, `google-adk`, `deepagents` and `deepseek-harness`, which need `calm-study[frameworks]`; H2 runs only under `dspy`. All other options go to the harness's runner, and `calm study run h1 --help` lists them. `--root <folder>` runs from a folder other than the current one.
 
+To run a reported run again, use `--as-reported`. It takes the run's recorded settings and the pipeline version that generated it (`apps/backend/docs/pipeline-versions.md`). For H1, it refuses to start if any input the run fingerprinted differs under today's code:
+
+```bash
+uv run calm study run h1 --as-reported c0c3-prism-objective
+uv run calm study run h2 --as-reported h2-deepseek-clean
+```
+
+A reproduction takes only options that choose where it is written and what part it reruns, such as `--label` and `--lessons`. The same prompts do not give the same notes: the provider is not deterministic at temperature 0. The study's own outputs are in the published run records.
+
 Each run writes its own folder under `research/<harness>/runs/`; see `apps/backend/research/README.md`. The models each role runs are in `calm_dspy.models.records`.
 
 `make quality` in this folder runs the package's lint, strict types, import contract and tests. The tests that read fetched data or the thesis folder skip without them; run them from `apps/backend`, where the data is.
