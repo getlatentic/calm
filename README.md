@@ -1,17 +1,17 @@
 # CALM: Curriculum-Aligned Learning Material
 
-CALM makes learning material from a lesson plan a teacher approves: lesson notes, slides, class tests,
-a class revision note, and a revision note for each learner from their class-test answers. Every
-material is written against the lesson's objectives and checked before a teacher sees it.
+CALM is a framework for making curriculum-aligned learning material from a lesson plan a teacher
+approves: lesson notes, slides, class tests, a class revision note, and a revision note for each
+learner from their class-test answers. Every material is written against the lesson's objectives
+and checked before a teacher sees it.
 
 It comes in three parts:
 
 - **The framework and the `calm` command.** Python packages that generate a lesson plan and its
   materials from files, and make new material types as plugins. No database or server.
 - **The CALM app.** A web app for teachers, learners, researchers and raters, built on the framework.
+  Try it at <https://calm.getlatentic.com>.
 - **The study.** The MSc study that evaluated the framework, reproducible with `calm study`.
-
-Live: <https://calm.getlatentic.com> · API <https://calm-api.getlatentic.com/api>
 
 ## The `calm` command
 
