@@ -16,7 +16,7 @@ from huggingface_hub import HfApi
 NAMESPACE = "tosinamuda"
 COLLECTION_TITLE = "CALM datasets"
 COLLECTION_DESCRIPTION = (
-    "Curriculum, textbook linkage, lesson plans and alignment ratings from the LPCG study of "
+    "Curriculum, textbook linkage, lesson plans and alignment ratings from the CALM study of "
     "JSS1 mathematics in Nigeria."
 )
 

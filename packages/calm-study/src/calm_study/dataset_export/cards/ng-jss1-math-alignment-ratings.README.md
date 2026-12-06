@@ -36,11 +36,11 @@ configs:
 
 # Nigerian JSS1 Mathematics Alignment Ratings
 
-What the LPCG framework generated from six JSS1 mathematics lessons, and how four blinded raters and
+What the CALM framework generated from six JSS1 mathematics lessons, and how four blinded raters and
 a model judge rated it: the inputs as frozen, the two reported runs with their records, the documents
 the raters received and returned, and the ratings.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). The lessons themselves are in
+This is one of four datasets released with the CALM framework (called CLCG in the dissertation) from the MSc study *Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). The lessons themselves are in
 `ng-jss1-math-lesson-plans`.
 
 $file_count files, $size.
@@ -141,9 +141,9 @@ raters' and `claude-sonnet-4-6`'s.
 ## Citation
 
 ```bibtex
-@mastersthesis{amuda2026lpcg,
+@mastersthesis{amuda2026calm,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
+  title  = {Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}

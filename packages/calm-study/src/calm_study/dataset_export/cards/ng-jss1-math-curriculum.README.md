@@ -28,7 +28,7 @@ State Ministry of Education uses to pace it across the three terms of the school
 here as readable Markdown and as structured JSON, with the curriculum's performance objectives
 split into atomic objectives.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). Its subtopic and objective ids are what the other
+This is one of four datasets released with the CALM framework (called CLCG in the dissertation) from the MSc study *Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). Its subtopic and objective ids are what the other
 three join on.
 
 $file_count files, $size.
@@ -40,7 +40,7 @@ $file_count files, $size.
 | `curriculum/JSS1 Math Curriculum.md` and the five theme files | the curriculum as written, in five themes from Number and Numeration to Everyday Statistics; each topic with its performance objectives, teacher and student activities, teaching and learning materials, and evaluation guide |
 | `curriculum/jss1_themes.json` | the five themes and the topics under each |
 | `curriculum/jss1_topics.json`, `curriculum/topics/` | the 24 topics as JSON: objectives, subtopics, activities, materials (`tlm`) and evaluation guide |
-| `curriculum/jss1_topics_enriched.json`, `curriculum/topics_enriched/` | the same 24 topics organised by subtopic, the form the LPCG prototype seeds its curriculum from |
+| `curriculum/jss1_topics_enriched.json`, `curriculum/topics_enriched/` | the same 24 topics organised by subtopic, the form the CALM prototype seeds its curriculum from |
 | `curriculum/jss1_knowledge_components.json` | 118 knowledge components, each tied to a subtopic and given a Bloom level |
 | `curriculum/manual_authoring/` | atomic objectives by topic and combined, with the specification they follow |
 | `scheme-of-work/` | the Lagos State scheme of work for each term, as Markdown and as `jss1_scheme.json` |
@@ -82,9 +82,9 @@ atomic objectives — is this work's, released under
 ## Citation
 
 ```bibtex
-@mastersthesis{amuda2026lpcg,
+@mastersthesis{amuda2026calm,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
+  title  = {Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}
