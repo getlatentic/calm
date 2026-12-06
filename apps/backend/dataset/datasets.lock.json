@@ -2,7 +2,7 @@
   "datasets": [
     {
       "repo": "tosinamuda/ng-jss1-math-curriculum",
-      "revision": "229682b0fb1738c0b8ee46cddf02c62c823c9843",
+      "revision": "c4f8236549c7d74ae9a8693f8205bdab6a922252",
       "provenance_sha256": "699701ed34cf3f04e706553ced8c38394175aaf47803a660f2fc65a6f541a680",
       "places": {
         "curriculum": "dataset/processed/curriculum",
@@ -11,8 +11,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-textbook-linkage",
-      "revision": "83f7effc5477be9e70183d7294197ec4d90dec71",
-      "provenance_sha256": "d15bc032d9cc035fd1636068283f8d0c35c211d38afb09711e1d46782b7db284",
+      "revision": "0c8130bf8fab1d32c92dafe5b5d058911b040753",
+      "provenance_sha256": "b9144ff1d44911c23b1404d9683a583b1e3fce2e490035189981ca10c43fc611",
       "places": {
         "textbook": "dataset/processed/textbook",
         "linkage": "dataset/processed/ao_textbook_linkage/manual"
@@ -20,7 +20,7 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-lesson-plans",
-      "revision": "cfbfdb5ce145a57a0a1691221acf6fa856261d74",
+      "revision": "73cc871d886cdb06f5f05b5d463287a293b17f32",
       "provenance_sha256": "d857c330d81b3afe9b8e8104268faec5a4e1a179463344aa117c3220b92760ed",
       "experiments": true,
       "include": [
@@ -40,7 +40,7 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-alignment-ratings",
-      "revision": "0827f0d298b9bf8a4230ee91bc5628f008bbae8f",
+      "revision": "288d03a12349d124e5a44a9b2f1754b6ea0e5569",
       "provenance_sha256": "f84efeabb6c65beffd8d2a102dd685d14f8b46dff116d6fba3a6d2bd3805e8c6",
       "experiments": true,
       "include": [

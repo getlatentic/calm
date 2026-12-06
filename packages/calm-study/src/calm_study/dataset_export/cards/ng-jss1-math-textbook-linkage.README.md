@@ -26,9 +26,9 @@ configs:
 
 Siyavula's open textbook *Mathematics JSS-1*, digitised into chapters and records with its images, and a linkage
 from the atomic objectives of the Nigerian JSS1 mathematics curriculum to the textbook records
-that teach them. The LPCG prototype is seeded from this linkage.
+that teach them. The CALM prototype is seeded from this linkage.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026).
+This is one of four datasets released with the CALM framework (called CLCG in the dissertation) from the MSc study *Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026).
 
 $file_count files, $size.
 
@@ -92,9 +92,9 @@ Two licences apply; `LICENSE.md` sets out which covers what.
 ## Citation
 
 ```bibtex
-@mastersthesis{amuda2026lpcg,
+@mastersthesis{amuda2026calm,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
+  title  = {Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}

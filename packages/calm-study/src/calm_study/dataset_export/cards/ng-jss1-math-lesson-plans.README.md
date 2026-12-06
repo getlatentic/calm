@@ -29,7 +29,7 @@ Each lesson is here as the teacher wrote it, as a cleaned transcription, as stru
 as a declared XML document valid against a RELAX NG grammar. The three lessons that ended in a
 class exercise also carry the learners' de-identified, marked answers.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). The framework generates revision material from
+This is one of four datasets released with the CALM framework (called CLCG in the dissertation) from the MSc study *Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). The framework generates revision material from
 these lessons; `ng-jss1-math-alignment-ratings` holds what it generated.
 
 $file_count files, $size.
@@ -104,9 +104,9 @@ a child. The photographs the class work was transcribed from are not released.
 ## Citation
 
 ```bibtex
-@mastersthesis{amuda2026lpcg,
+@mastersthesis{amuda2026calm,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
+  title  = {Design and Evaluation of a Framework for Curriculum- and Lesson-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}
