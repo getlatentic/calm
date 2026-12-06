@@ -31,27 +31,41 @@ to it on GitHub. Without access, add the marketplace from a local clone instead,
 
 ```bash
 claude plugin marketplace add getlatentic/calm
-claude plugin install lesson-plan@calm     # and lesson-note, class-test, revision-note, slide-deck
+claude plugin install lesson-plan@calm
+claude plugin install lesson-note@calm
+claude plugin install class-test@calm
+claude plugin install revision-note@calm
+claude plugin install slide-deck@calm
 export CALM_ACCESS_CODE=<your access code>
 ```
 
 The first plugin brings the workflow plugin, `calm`, with it. It connects to production; for
 another server, set `CALM_MCP_URL` to its address. Then ask in plain words: "Use CALM to
-write the slide deck for my lesson on types of nouns." Details:
-[integrations/claude-code/README.md](../integrations/claude-code/README.md).
+write the slide deck for my lesson on types of nouns." A slide deck needs the lesson's approved
+plan and note first.
+
+To try a plugin without installing it, load its folder:
+
+```bash
+claude --plugin-dir packages/calm-materials/src/calm_materials/plugins/slide-deck --plugin-dir integrations/calm
+```
 
 ## Codex
 
 ```bash
 codex plugin marketplace add getlatentic/calm
 codex plugin add calm@calm
-codex plugin add lesson-plan@calm          # and the other types you need
+codex plugin add lesson-plan@calm
+codex plugin add lesson-note@calm
+codex plugin add class-test@calm
+codex plugin add revision-note@calm
+codex plugin add slide-deck@calm
 export CALM_ACCESS_CODE=<your access code>
 codex mcp add calm --url https://calm-api.getlatentic.com/api/mcp --bearer-token-env-var CALM_ACCESS_CODE
 ```
 
-Codex needs the server added by hand, because the server asks for an access code and not OAuth.
-Details: [integrations/codex/README.md](../integrations/codex/README.md).
+Codex needs the server added by hand, because the server asks for an access code and not OAuth,
+so a plugin cannot carry the connection. For another server, change `--url`.
 
 ## A material you made
 
@@ -83,10 +97,6 @@ Any agent that can call MCP tools over streamable HTTP and read skills can use C
    `.agents/skills/`. An agent without skills can read the same files from the server:
    `skills://` lists them and `skill://{slug}` returns one.
 3. **Ask** for the material for a lesson by name or topic.
-
-The app's own engine works this way too: OpenCode, DeepSeek Harness and pi load the plugin's skills
-into `.agents/skills/` of their workspace and write through the same tools. See
-[artefact-plugins.md](artefact-plugins.md#run).
 
 ## Without a server
 

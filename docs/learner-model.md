@@ -6,15 +6,7 @@ Terms: [glossary.md](glossary.md).
 
 ## The state
 
-One record per lesson objective, for one student and one lesson:
-
-```
-Σ_i(u) = { σ_i(o) | o ∈ O(u) }                      # student i, lesson u, objective o
-σ_i(o) = ⟨ band, mastery, misconception, confidence, perceived difficulty, evidence ⟩
-band ∈ { remediate, reinforce, extend }
-```
-
-The model is `ObjectiveLearnerState`, held on `LearnerState.objective_states`:
+One record per lesson objective, for one student and one lesson. The model is `ObjectiveLearnerState`, held on `LearnerState.objective_states`:
 
 | Field                                                   | Source                                                                                 |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -63,14 +55,13 @@ The student takes the class test first. The survey opens after the app marks the
 
 - A lesson with `n` objectives gives `2n + 2` survey answers.
 - The app stores each 1–5 answer as given. The scorer also derives a level: 1–2 is `low`, 3 is `medium`, 4–5 is `high`.
-- The test shows the questions as one numbered list. The survey groups its items by objective ("About Objective N").
 
 ## Personalization
 
 A student's revision note is the approved class revision note, adapted section by section. Each section teaches one objective.
 
 ```
-approved class section + σ_i(o) + session survey ──► personalized section
+approved class section + objective state + session survey ──► personalized section
 ```
 
 For each section, the personalizer:
@@ -84,10 +75,8 @@ The instructions to the model (`SectionPersonalisation`) set what each band gets
 | Band        | Explanation        | Worked example | Practice               | Hints    | Feedback |
 | ----------- | ------------------ | -------------- | ---------------------- | -------- | -------- |
 | `remediate` | full, step by step | required       | easier than the base   | generous | full     |
-| `reinforce` | moderate           | —              | at the lesson's target | optional | standard |
-| `extend`    | minimal            | —              | above the target       | —        | concise  |
-
-A dash means that the instructions set nothing for that band.
+| `reinforce` | moderate           | not set        | at the lesson's target | optional | standard |
+| `extend`    | minimal            | not set        | above the target       | not set  | concise  |
 
 Other signals adapt the section as follows:
 
@@ -109,19 +98,6 @@ What personalization keeps and what it adapts:
 - The model also receives the source evidence that the base section cites. When the base section cites none, it receives all the evidence of the section.
 - The model does not receive the full lesson plan or the teacher's edit history.
 - The `objective_preservation` check confirms that each section keeps its base objective. See [revision-note-generation.md](revision-note-generation.md).
-
-## Flow
-
-```text
-class test answers (chosen options)          post-class survey
-            │                                       │
-            ▼                                       ▼
-   mastery + misconception per objective ──► ObjectiveLearnerState per objective
-                                                    │
-approved class revision note ──────────────────────►├──► personalized revision note (pending)
-                                                    │
-                                          teacher approves ──► the student reads it
-```
 
 ## Code
 

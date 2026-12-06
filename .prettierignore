@@ -4,7 +4,6 @@ coverage
 package-lock.json
 apps/backend
 packages/calm-study
-design-review
 .claude
 **/__screenshots__
 **/playwright-visual-report

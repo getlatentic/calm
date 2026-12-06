@@ -2,7 +2,7 @@
 
 An artefact plugin adds one kind of learning material to the app. A plugin is a folder. The app reads the folder, checks it, and registers what it makes: a type, and the generators that write it. A plugin has one manifest, one `mcp.json` and one `skills/` folder, and an artefact file for each type or generator it makes.
 
-A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in a file in a folder named for its namespace, `com.getlatentic.calm`, and `plugin.json` names the files under `extensions`, as the standard says. Other clients ignore both, so the same folder loads in them.
+A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in a file in a folder named for its namespace, `com.getlatentic.calm`, and `plugin.json` names the files under `extensions`, as the standard says. Other clients ignore both, so the same folder loads in them. [add-a-material.md](add-a-material.md) walks through making one.
 
 ## Layout
 
@@ -85,8 +85,8 @@ When every part of a draft is written, and again when the writer submits, the ap
 The app calls the check tools in the order listed and stops at the first that finds faults. List a tool that costs a model call, such as `class_test_second_reading`, last: it then reads only a draft the others pass.
 
 - A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds, saves and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code. `calm.rules` (in `packages/calm-core`) holds the rules of the lesson note, the revision note, the class test and the slide deck. `calm/engine/drafting/plan_review.py` holds `check_lesson_plan`. `content_engine/infrastructure/class_test_reading.py` holds `class_test_second_reading`. A rule change is a change to that code.
-- A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
-- The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note`, `check_class_test`, `check_lesson_plan` and `class_test_second_reading`. A caller other than the app reads only its own drafts.
+- A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`.
+- A caller other than the app reads only its own drafts.
 - A rule about wording belongs in `SKILL.md`.
 
 ## Adding tools
@@ -127,7 +127,7 @@ Content that is taken as a file, such as a slide deck as a PowerPoint file, is m
 { "files": { "lpcg": ["build_slide_deck_file"] } }
 ```
 
-The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<base64>"}}`. The app names no type: `GET /content/{id}/file` answers the file of any content whose plugin lists a file tool, with the media type and the extension the tool gave, and `has_file` on the content says whether its type has one. An MCP client reads the resource `content://{id}/file` or calls `get_content_file_link`; `submit_draft` hands back the download of content that has a file. Content made before its plugin listed a file tool is made into a file by the tool of the plugin the type has now. A type whose plugin lists no file tool answers `409 file_unavailable`. The app's own tool is `build_slide_deck_file`: its builder and its layout, the sizes and colours in `powerpoint.json`, are in `apps/backend/src/app/domains/content_engine/files/slide_deck/`.
+The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<base64>"}}`. The app names no type: `GET /content/{id}/file` answers the file of any content whose plugin lists a file tool, with the media type and the extension the tool gave, and `has_file` on the content says whether its type has one. An MCP client reads the resource `content://{id}/file` or calls `get_content_file_link`; `submit_draft` hands back the download of content that has a file. Any content of the type is made into a file by the file tool of the type's current plugin. A type whose plugin lists no file tool answers `409 file_unavailable`. The app's own tool is `build_slide_deck_file`: its builder and its layout, the sizes and colours in `powerpoint.json`, are in `apps/backend/src/app/domains/content_engine/files/slide_deck/`.
 
 ## MCP servers
 
@@ -170,36 +170,11 @@ The `packages/calm-materials/src/calm_materials/library/` folder holds plugins t
 
 A library plugin is added per workspace. The owner adds or removes it in **Settings** (`/app/settings`), in their workspace's panel; a teacher in the workspace sees which plugins it has. The first time any workspace adds a plugin, the app registers what it makes. A class can make a library material only when its workspace has added the plugin: `GET /content/types?workspace={id}` leaves the others out, and `POST /content` refuses them with 409 `material_not_added_to_the_workspace`. Removing a plugin stops new materials; what was made stays. Built-in and shipped materials are in every workspace.
 
-A plugin that leaves `packages/calm-materials/src/calm_materials/plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
+To retire a shipped plugin, delete its folder and run `remove --if-installed <name>` on each instance. New drafts of its type stop; content already made stays readable.
 
 ## Manage plugins in the app
 
-A researcher opens **Plugins** in the researcher navigation (`/research/plugins`). The page has two tabs: **Plugins** lists the installed plugins, and **Generators** (`/research/plugins/generators`) lists how each kind of content can be made and which way new content uses.
-
-- **Add a plugin:** choose its folder. The page sends the folder's text files, leaving out hidden files and `node_modules`, and lists every problem the app finds. A plugin that passes is installed at once, each of its artefacts as a row. A folder with an error installs nothing.
-- **Update:** choose the folder again on an artefact's row. The app updates every artefact the folder holds and stores what changed. Content already made keeps the revision it was built with.
-- **Remove:** stops new drafts of the plugin's type. Content already made stays readable, and a lesson shows no Generate button for the type.
-- **System plugins:** the folders in `packages/calm-materials/src/calm_materials/plugins/` ship with the app, and each deploy installs and updates them. The list marks them **System**, and the API refuses to install, update or remove one, because the next deploy would undo the change.
-
-The same calls are `GET`, `POST`, `PUT /{name}` and `DELETE /{name}` on `/content/plugins`. A content type in `GET /content/types` has `retired: true` once its plugin is removed.
-
-## Make a plugin
-
-A new material is a new folder; no file of the core, the app or another plugin changes. [add-a-material.md](add-a-material.md) walks through one from start to finish. The `calm` command of `calm-core` writes one:
-
-```bash
-calm plugin new concept-maps
-```
-
-It writes `concept-maps/` with `plugin.json`, `com.getlatentic.calm/concept-maps.json` and `skills/writing-concept-maps/SKILL.md`, each field to fill in marked `TODO`. The material is written one part per lesson objective until `unit` says otherwise.
-
-```bash
-calm draft concept-maps --describe "a concept map of each objective: the ideas, and how each leads to the next" --model openai/gpt-4o-mini
-```
-
-`calm draft` has a model draft the spec and the skill. The plugin loader reads every attempt back, and what it refuses goes back to the model, up to three times. What is written installs, or the command lists what is still wrong and exits with 1. Read every file before installing it: a drafted spec and skill are a start, not a finished material.
-
-`calm plugin validate <folder>` runs the checks below without the app.
+A researcher manages plugins on the **Plugins** page (`/research/plugins`), which sends a chosen folder's text files and lists every problem the app finds. It does what the commands below do. The folders in `packages/calm-materials/src/calm_materials/plugins/` are marked **System**: each deploy installs and updates them, so the API refuses to install, update or remove one.
 
 ## Check a plugin
 
@@ -208,14 +183,14 @@ cd apps/backend
 uv run python -m app.domains.content.plugins validate /path/to/worked-examples
 ```
 
-The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
+`calm plugin validate <folder>` runs the same checks without the app. The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
 
 - `plugin.json` and `mcp.json` against the official Agent Plugins 1.0.0 JSON Schemas, kept in `packages/calm-core/src/calm/plugins/schemas/`
 - each listed skill has a `SKILL.md` with front matter, a `name` equal to its folder, and a description of at most 1024 letters
 - the servers, the URLs, the header and the tool lists
 - the spec, as the API checks it when a type is registered
 
-A skill folder that no spec pins is a warning. So is a `revision` in front matter: installing numbers the revisions. So is a reference file that the skill's instructions never name, since nothing then tells the writer when to read it.
+A skill folder that no spec pins is a warning. So is a `revision` in a skill's front matter ([Skills](content-types.md#skills)). So is a reference file that the skill's instructions never name, since nothing then tells the writer when to read it.
 
 ## Install, update and remove
 
@@ -249,19 +224,10 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 - Update stores a new skill revision only when the skill's text or files changed. It stores a new spec revision only when the spec or a pinned skill changed. A folder that has not changed updates to nothing.
 - Content keeps the spec revision it was built with, so an update never changes existing content.
 - A plugin keeps its type. Update refuses a new slug, label or audience.
-- Remove stops new drafts of the type. Content already made stays readable. Update installs a removed plugin again.
+- Remove stops new drafts of the type, and the type shows `retired: true` in `GET /content/types`. Content already made stays readable. Update installs a removed plugin again.
 - Each install, update and removal is one row in `content_plugins`. The rows are never edited.
 - Install and update keep the folder's files, as text, in the row. A plugin holds text files only, and hidden files and folders are left out. A file that is not text is an error that names it.
 
 ## Run
 
 When OpenCode, DeepSeek Harness or pi writes a plugin's content with native skills, the engine copies the plugin's `skills/<name>/` folders, as installed, into `.agents/skills/<name>/` of the run's workspace. The copy is the plugin's own files, byte for byte, for the spec revision the draft was made with. The engine's server serves them as `plugin-skills://<type>`. A type that no plugin made has its skills written from their stored revisions.
-
-## Where hooks go
-
-Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in a `com.getlatentic.calm` folder, as the standard says for client files, and the app adds them in a later sprint.
-
-## Other clients
-
-- Claude Code reads its skills from the same `skills/` layout and needs no manifest of its own: `.claude-plugin/marketplace.json` lists the plugins and gives each its description and its `dependencies`. The `lpcg` plugin holds the connection to the app's MCP server in `.mcp.json`, and each type plugin depends on it. `integrations/claude-code/README.md` shows how to install them.
-- Codex reads the portable `plugin.json`. A later sprint checks that a plugin loads there.

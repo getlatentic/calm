@@ -66,7 +66,7 @@ class LessonPlanConfig(BaseModel):
     generation: LessonPlanSettings = Field(
         default_factory=lambda: LessonPlanSettings(
             diagnostics_dir=BACKEND_DIR / ".diagnostics" / "lesson-plans",
-            # docs/lesson-plan-infrastructure-cache.md
+            # packages/calm-dspy/README.md, "The lesson-plan planning cache"
             infrastructure_cache_dir=BACKEND_DIR / ".cache" / "lesson-plan-infrastructure",
         )
     )
