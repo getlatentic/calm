@@ -1,9 +1,11 @@
 # CALM: Curriculum-Aligned Learning Material
 
 CALM is a framework for making curriculum-aligned learning material from a lesson plan a teacher
-approves: lesson notes, slides, class tests, a class revision note, and a revision note for each
-learner from their class-test answers. Every material is written against the lesson's objectives
-and checked before a teacher sees it.
+approves. It ships lesson notes, slides, class tests and revision notes, including a revision note
+for each learner from their class-test answers, and any other material can be added as a plugin:
+a folder that describes the material and how to write it, which CALM's agent then writes for every
+lesson. Every material is written against the lesson's objectives and checked before a teacher
+sees it.
 
 It comes in three parts:
 
@@ -25,9 +27,12 @@ calm --help
 Make a new material type, and check it:
 
 ```bash
-calm plugin new concept-maps
-calm plugin validate concept-maps
+calm plugin new exit-tickets
+calm plugin validate exit-tickets
 ```
+
+[`docs/add-a-material.md`](docs/add-a-material.md) walks through a new material from the empty folder
+to the app.
 
 Generate a lesson from files. `packages/calm-dspy/tests/lesson/` holds one lesson's input files:
 

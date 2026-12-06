@@ -185,7 +185,7 @@ The same calls are `GET`, `POST`, `PUT /{name}` and `DELETE /{name}` on `/conten
 
 ## Make a plugin
 
-A new material is a new folder; no file of the core, the app or another plugin changes. The `calm` command of `calm-core` writes one:
+A new material is a new folder; no file of the core, the app or another plugin changes. [add-a-material.md](add-a-material.md) walks through one from start to finish. The `calm` command of `calm-core` writes one:
 
 ```bash
 calm plugin new concept-maps
@@ -194,10 +194,10 @@ calm plugin new concept-maps
 It writes `concept-maps/` with `plugin.json`, `com.getlatentic.calm/concept-maps.json` and `skills/writing-concept-maps/SKILL.md`, each field to fill in marked `TODO`. The material is written one part per lesson objective until `unit` says otherwise.
 
 ```bash
-calm plugin new concept-maps --describe "a concept map of each objective: the ideas, and how each leads to the next" --model openai/gpt-4o-mini
+calm draft concept-maps --describe "a concept map of each objective: the ideas, and how each leads to the next" --model openai/gpt-4o-mini
 ```
 
-With `--describe`, a model drafts the spec and the skill. The plugin loader reads every attempt back, and what it refuses goes back to the model, up to three times. What is written installs, or the command lists what is still wrong and exits with 1. Read every file before installing it: a drafted spec and skill are a start, not a finished material.
+`calm draft` has a model draft the spec and the skill. The plugin loader reads every attempt back, and what it refuses goes back to the model, up to three times. What is written installs, or the command lists what is still wrong and exits with 1. Read every file before installing it: a drafted spec and skill are a start, not a finished material.
 
 `calm plugin validate <folder>` runs the checks below without the app.
 
@@ -205,7 +205,7 @@ With `--describe`, a model drafts the spec and the skill. The plugin loader read
 
 ```bash
 cd apps/backend
-uv run python -m app.domains.content.plugins validate ../../plugins/worked-examples
+uv run python -m app.domains.content.plugins validate /path/to/worked-examples
 ```
 
 The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
@@ -221,9 +221,9 @@ A skill folder that no spec pins is a warning. So is a `revision` in front matte
 
 ```bash
 cd apps/backend
-uv run python -m app.domains.content.plugins install ../../plugins/worked-examples
-uv run python -m app.domains.content.plugins update ../../plugins/worked-examples
-uv run python -m app.domains.content.plugins sync ../../plugins/worked-examples
+uv run python -m app.domains.content.plugins install /path/to/worked-examples
+uv run python -m app.domains.content.plugins update /path/to/worked-examples
+uv run python -m app.domains.content.plugins sync /path/to/worked-examples
 uv run python -m app.domains.content.plugins remove worked-examples
 uv run python -m app.domains.content.plugins remove --if-installed worked-examples
 uv run python -m app.domains.content.plugins list
