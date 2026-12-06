@@ -10,6 +10,7 @@ const FOLDERS = [
       ".agents",
       ".claude-plugin",
       ".editorconfig",
+      ".gitattributes",
       ".github",
       ".gitignore",
       ".prettierignore",

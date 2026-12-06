@@ -50,7 +50,8 @@ def _recording(cassette: str) -> bool:
 
 
 def _environment(study: Path, cassette: str) -> dict[str, str]:
-    env = {**os.environ, "HOME": str(study / "home")}
+    home = str(study / "home")
+    env = {**os.environ, "HOME": home, "USERPROFILE": home}  # Windows reads USERPROFILE
     if not _recording(cassette):
         env["DEEPSEEK_API_KEY"] = "test-key-not-a-real-one"
     return env
