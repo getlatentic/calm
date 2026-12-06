@@ -18,7 +18,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.shipped import shipped_names
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     pinned_skills,
@@ -147,13 +146,6 @@ def test_every_plugin_folder_is_installed_by_each_deploy() -> None:
     assert sorted(deployed) == sorted(
         folder.name for folder in PLUGINS.iterdir() if folder.is_dir()
     )
-
-
-def test_a_plugin_the_deploy_retires_is_not_one_the_checkout_ships() -> None:
-    retired = yaml.safe_load(GROUP_VARS.read_text())["retired_plugins"]
-
-    assert retired
-    assert not set(retired) & shipped_names()
 
 
 @pytest.mark.asyncio

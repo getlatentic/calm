@@ -7,8 +7,8 @@ app_root: /opt/plan-to-tutor
 # One host can carry more than one instance (production and staging), each an
 # inventory host of its own. These names keep the instances apart on the box;
 # the defaults are production's. A second instance also sets its own app_root,
-# backend_port, server_name, db_name, db_user, db_backup_unit and
-# retired_units: [] (host_vars/greencloud-staging.yml is the example).
+# backend_port, server_name, db_name, db_user and db_backup_unit
+# (host_vars/greencloud-staging.yml is the example).
 deploy_env: production # production deploys a release tag only (see release_tag)
 api_service: ptt-api # the systemd unit of the API
 nginx_site: plan-to-tutor # /etc/nginx/sites-available/<nginx_site>.conf
@@ -32,7 +32,7 @@ manage_default_site: true
 # the app user and add the public key under the repo's Settings → Deploy keys.
 repo_url: git@github.com:getlatentic/calm.git
 repo_branch: main
-# A tag on origin, e.g. -e release_tag=v2026.09.26. Production requires one;
+# A tag on origin, e.g. -e release_tag=vYYYY.MM.DD. Production requires one;
 # any other instance deploys it instead of repo_branch when it is set.
 release_tag: ""
 release_tag_pattern: '^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$'
@@ -123,13 +123,6 @@ content_plugins: # the folders under packages/calm-materials/src/calm_materials/
   - class-test
   - revision-note
   - slide-deck
-# Plugin names that left packages/calm-materials/src/calm_materials/plugins/. Each deploy removes them where installed: their types are
-# retired and no longer offered; content already made stays readable.
-retired_plugins:
-  - lesson-plan-engine
-  - lesson-note-engine
-  - class-test-engine
-  - revision-note-engine
 opencode_prefix: /opt/ptt-tools
 # Where OpenCode 2 is unpacked; the API's service puts it first on its PATH.
 opencode_bin: "{{ opencode_prefix }}/bin"

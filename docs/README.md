@@ -1,6 +1,6 @@
 # Docs
 
-How CALM works now.
+How CALM works.
 
 ## The system
 
@@ -9,8 +9,8 @@ How CALM works now.
 | [core-library.md](core-library.md)                         | The framework as a library (`calm-core`), and the app built on it          |
 | [architecture.md](architecture.md)                         | The apps, the backend domains, the content engine, and the background jobs |
 | [../deploy/ansible/README.md](../deploy/ansible/README.md) | How the app is deployed                                                    |
-| [data-model.md](data-model.md)                             | Every table, its keys, and the identifier patterns                         |
-| [glossary.md](glossary.md)                                 | The terms and codes, and where each one lives in the code                  |
+| [data-model.md](data-model.md)                             | How the tables relate, and the identifier patterns                         |
+| [glossary.md](glossary.md)                                 | The terms, and where each one lives in the code                            |
 | [ui-ux.md](ui-ux.md)                                       | The pages and flows for each role                                          |
 | [design-system.html](design-system.html)                   | The visual design system                                                   |
 

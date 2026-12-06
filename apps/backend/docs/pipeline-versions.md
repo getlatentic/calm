@@ -32,8 +32,10 @@ The versions differ only in prompt text:
 ## How the tests hold each version
 
 Each frozen version must send, byte for byte, the prompts recorded from the code that generated
-its material. The records are in `tests/snapshots/prompts/evaluated/`.
-`tests/test_review_pack_pipelines.py` checks them.
+its material. The records are in `tests/snapshots/prompts/evaluated/`, and
+`tests/test_review_pack_pipelines.py` checks them. Never regenerate these records: they are the
+only proof that a frozen version still sends what the study sent. A change that breaks them
+needs a new version.
 
 | Version | Recorded at | Checked |
 | --- | --- | --- |
@@ -42,23 +44,5 @@ its material. The records are in `tests/snapshots/prompts/evaluated/`.
 
 - Part 2's run wrote no fingerprint. Its record depends on the commit and the time of the run.
 - Identical prompts do not give identical material. The decoding settings changed after the study, and the model is not deterministic.
-
-## Running a version
-
-The study harnesses take the version as `--pipeline`. `calm study reproduce` reruns a
-hypothesis's reported run on the version that generated it, with the run's own recorded
-settings:
-
-```bash
-uv run calm study reproduce h1    # c0c3-prism-objective, pipeline 2026-08-25
-uv run calm study reproduce h2    # h2-deepseek-clean, pipeline 2026-09-02
-```
-
-`calm study run` runs today's code with the runner's own defaults and options instead.
-
-For H1 it first recomputes every input digest the run fingerprinted and refuses to start if
-any differs. On 2026-12-06, all 68 distinct first-turn requests of the 24 H1 cells and the
-P1 requests of all 26 H2 learners matched, byte for byte, what the study's own commits send.
-Each request was refused before it reached the provider.
 
 `packages/calm-core/src/calm/revision_note/domain/pipeline.py` defines the versions.

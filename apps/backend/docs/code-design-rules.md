@@ -1,9 +1,8 @@
 # Code design rules
 
 Nine rules for when a seam, a layer, a module or a constant earns its place, and the check
-or tool that holds each one. The layer taxonomy lives in
-[`domain-architecture-baseline.md`](domain-architecture-baseline.md). The callable boundary
-lives in [`application-boundaries.md`](application-boundaries.md).
+that holds each one. The layers and the callable boundary are in
+[`application-boundaries.md`](application-boundaries.md).
 
 Abstraction and decoupling pay in one currency: change. Abstract to absorb a variation you
 can name, or to invert a dependency on something volatile. Decouple so that a change in one
@@ -41,8 +40,7 @@ If you cannot, inline the seam.
 - If package A imports B and B imports A, they are one module. `make pylint` fails on
   `cyclic-import`.
 
-- The import-linter contracts fix the direction. The list is in
-  [`domain-architecture-baseline.md`](domain-architecture-baseline.md#dependency-contracts).
+- The import-linter contracts in `pyproject.toml` fix the direction. `make imports` runs them.
 - Shapes you do not control, such as ORM rows and external payloads, stop at the boundary.
   Map them into your own records there.
 
@@ -102,10 +100,8 @@ transports to this.
 | ruff `C901`, `PLR0912`, `PLR0915` | `max-complexity = 10` | `make lint` |
 | xenon | no block worse than C, no module worse than B, average A | `make complexity` |
 
-- `[tool.ruff.lint.per-file-ignores]` in `pyproject.toml` names five files with known complex
+- `[tool.ruff.lint.per-file-ignores]` in `pyproject.toml` names the files with known complex
   functions. Add no file to that list.
-- `h1_worksheet_pdf.py` and `audit_pack_pdf.py` in `evaluation/application/` hold the reportlab
-  renderers. No route calls them. `h1_worksheet_pdf.py` holds `H1_MAJOR_ISSUE_FLAGS`. Add features to the WeasyPrint renderer.
 
 **Check.** Can you name each layer for a responsibility, not a position? Does each unit stay
 inside the gates?
@@ -169,9 +165,6 @@ The application layer has two shapes. Keep one shape per file.
   `calm_dspy/revision_note/contracts/` holds what the model must return, and
   `calm/revision_note/tools/` holds what an agent may do.
 
-- `src/app/domains/experiments/` is production code. The study's harnesses are `packages/calm-study`,
-  which imports no `app` code; `apps/backend/research/` holds only the study's data.
-
 **Check.** Can you explain the siblings at each directory level as one coherent set?
 `tests/test_study_pack_architecture.py` holds the review-pack product to its names and its
 boundary with the study.
@@ -179,16 +172,5 @@ boundary with the study.
 ## Enforcement
 
 `make quality` runs the tool gates. `uv run pytest -m architecture` runs every structural test.
-
-| Rule | Tool or test |
-| --- | --- |
-| 1, 4 | import-linter `application does not import infrastructure directly`, `mypy` |
-| 2 | `pylint` cyclic-import, import-linter contracts, census row `application_signatures_returning_orm` |
-| 4 | `tests/test_experiment_entrypoint_boundaries.py` |
-| 5 | ruff complexity rules, xenon |
-| 7 | `tests/test_read_write_seam.py` |
-| 8 | `tests/test_api_does_not_import_models.py`, import-linter `api transport does not directly import peer-domain code` |
-| 9 | `tests/test_study_pack_architecture.py`, `tests/test_code_vocabulary_census.py` |
-
 Rule 3 (name the verb), Rule 6 (count the invariants) and the naming half of Rule 9 need a
 reviewer.

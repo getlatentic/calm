@@ -1,26 +1,6 @@
 # UI / UX
 
-The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` for the route table, `features/` for pages, and `shared/` for shared components. Generation flows: [revision-note-generation.md](revision-note-generation.md).
-
-## Stack
-
-| Concern              | Library                                           |
-| -------------------- | ------------------------------------------------- |
-| Build and dev server | Vite                                              |
-| UI                   | React 19                                          |
-| Routing              | React Router 7                                    |
-| Server data          | TanStack Query (React Query)                      |
-| Forms                | react-hook-form with zod                          |
-| Styles               | Tailwind 4                                        |
-| Components           | shadcn on Base UI, in `src/shared/components/ui/` |
-| Maths and markdown   | react-markdown, remark-math, rehype-katex         |
-| Rich-text editing    | TipTap                                            |
-| Charts               | Recharts                                          |
-
-- Each feature has its own folder under `src/features/`, with `api`, `hooks`, `components` and `pages` as it needs them.
-- Code that two or more features use goes in `src/shared/`.
-- Controls come from the kit in `src/shared/components/ui/`: `Button`, `Input`, `Textarea`, `Checkbox`, `RadioGroup`, `Switch`, `Select` (`OptionSelect` and `Picker` for a list of options), `Collapsible`, `Dialog`, `Sheet`, `Tabs`, `ToggleGroup`, `Card` and `Badge`. They are shadcn components on Base UI, copied into the repo and styled with the graspy tokens in `src/styles/globals.css`. Add another with `npx shadcn@latest add <name>` from `apps/frontend`, then run `python3 scripts/graspy_tokens.py src/shared/components/ui/<name>.tsx`, which maps its colour classes to the graspy tokens and imports `cn` from `src/shared/lib/utils.ts`, and remove the `cn` package the CLI adds (`npm uninstall cn --workspace @app/frontend`).
-- In a test, open a Select and choose an option with `pickOption` from `src/shared/testing/pickOption.ts`.
+The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` for the route table, `features/` for pages, and `shared/` for shared components. Each feature has its own folder under `features/`; code that two or more features use goes in `shared/`. The stack: [architecture.md](architecture.md). Generation flows: [revision-note-generation.md](revision-note-generation.md).
 
 ## Sign-in and roles
 
@@ -134,8 +114,6 @@ Raters rate blinded packets. A packet never shows a condition code.
 | Rate H2 packets (a base note against a personalized note) | `/research/rater/h2`, `/research/rater/h2/:packetId`     |
 | Score source-grounding audit items                        | `/research/rater/audit`, `/research/rater/audit/:itemId` |
 
-Rubric dimensions: the pre-registration, which is not in this repository.
-
 ## Researcher
 
 The `research_manager` role sees a tab rail: Studies, Experiments, Setup, Plugins, Ops.
@@ -167,39 +145,6 @@ One experiment has these tabs under `/research/experiments/:experimentId`:
 | Compare  | `/compare`                       | C0–C3 side by side, and base against P1 |
 
 Other experiment pages: `/lesson-plan`, `/assessment`, and `/:conditionCode` for the note of one condition.
-
-## Admin
-
-| Task                             | Route             |
-| -------------------------------- | ----------------- |
-| Users                            | `/admin/users`    |
-| Schools, workspaces and learners | `/admin/schools`  |
-| Study roster                     | `/admin/learners` |
-
-## Pages outside `/research`
-
-| Route                                                      | Page                                                                    |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `/`, `/home`                                               | the home page                                                           |
-| `/sign-in`, `/sign-in/done`                                | sign-in with Google, with a link to the learners' sign-in at `/student` |
-| `/invites/:token`                                          | join a workspace                                                        |
-| `/study`, `/study/stories/:experimentId`                   | the research study, and one experiment's story                          |
-| `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | redirects to the teacher's lesson-plan pages under `/app`               |
-
-Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect into `/research`. See `src/routes/redirects.tsx`.
-
-## Shared content renderer
-
-`@calm/react` (`packages/calm-react`) renders lesson plans and revision notes with the same components.
-
-| Component               | Renders                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| `ContentBlockRenderer`  | one block, by `block.type`: `explanation`, `worked_example`, `practice`, `visual`    |
-| `VisualBlock`           | an `image` from the local figure cache (remote URL as fallback), or a `diagram_tikz` |
-| `TikzFigure`            | a TikZ drawing as an SVG that the backend draws (`/figures/<id>.svg`)                |
-| `RichText`              | markdown and maths                                                                   |
-| `ReviewNoteSectionCard` | the sections of a revision note                                                      |
-| `ReviewNoteReader`      | a revision note, one section at a time, with Previous and Next                       |
 
 ## Code
 

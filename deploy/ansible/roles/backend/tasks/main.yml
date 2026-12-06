@@ -47,31 +47,6 @@
   register: uv_sync
   changed_when: "'No changes' not in uv_sync.stderr"
 
-# ── Retired services ────────────────────────────────────────────────────────
-# Background jobs run inside the API process from the jobs table, so the Celery worker,
-# Flower and the launch-relay timer are stopped and removed — before the migrations below
-# drop the relay's outbox. A generation the worker was running is queued again as a job by
-# the "Unfinished work" step. Idempotent: on a host without them, nothing happens.
-- name: Retired Celery, Flower and relay units stopped and disabled
-  ansible.builtin.systemd:
-    name: "{{ item }}"
-    state: stopped
-    enabled: false
-  loop: "{{ retired_units }}"
-  failed_when: false
-
-- name: Retired unit files removed
-  ansible.builtin.file:
-    path: "/etc/systemd/system/{{ item }}"
-    state: absent
-  loop: "{{ retired_units }}"
-  register: retired_unit_files
-
-- name: Systemd reloaded after removing retired units
-  ansible.builtin.systemd:
-    daemon_reload: true
-  when: retired_unit_files.changed
-
 # The engine writes its sessions and the OpenCode cache here as the app user. Declared, with
 # the contents re-owned, so a folder made by another user is put right at the next deploy.
 - name: Engine var folder owned by the app user
@@ -172,19 +147,6 @@
   loop: "{{ content_plugins }}"
   register: plugin_sync
   changed_when: "plugin_sync.stdout is search(', changed$', multiline=True)"
-
-# A plugin that left packages/calm-materials/src/calm_materials/plugins/ stops offering its type; content already made stays readable.
-# remove --if-installed does nothing where it was never installed or is already removed.
-- name: Retired content plugins (every deploy)
-  ansible.builtin.command:
-    cmd: "/usr/local/bin/uv run python -m app.domains.content.plugins remove --if-installed {{ item }}"
-    chdir: "{{ app_root }}/apps/backend"
-  become_user: "{{ app_user }}"
-  environment:
-    PYTHONPATH: "."
-  loop: "{{ retired_plugins }}"
-  register: plugin_retire
-  changed_when: "plugin_retire.stdout is search('removed')"
 
 # A QUEUED or RUNNING generation always has the job that runs it; one queued before jobs
 # existed, or left by a run the deploy cut short, is given its job here. Idempotent.

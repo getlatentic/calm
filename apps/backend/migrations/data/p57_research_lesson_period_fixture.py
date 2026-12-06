@@ -8,7 +8,7 @@ were generated against the NERDC curriculum directly, before the
 teacher-workspace + scheme_of_work flow existed end-to-end.
 
 The user's chosen direction (recorded in
-``docs/domain-architecture-baseline.md`` "Canonical Lesson Chain"): make
+``docs/curriculum-model.md``): make
 ``lesson_period`` the canonical execution entity for `lesson_plan`. To do
 that without dropping data, this function builds a clearly-labeled
 ``research_*`` execution context (school -> class -> teacher -> workspace

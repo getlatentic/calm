@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SubjectSlotRules(BaseModel):
@@ -26,7 +23,7 @@ class SubjectCatalog(BaseModel):
     trade_subjects: list[str] = Field(default_factory=list)
 
 
-_FALLBACK_CATALOG = SubjectCatalog(
+_SUBJECT_CATALOG = SubjectCatalog(
     curriculum="Senior Secondary Curriculum Offering",
     subject_slots=SubjectSlotRules(
         total_subjects=9,
@@ -90,22 +87,8 @@ _FALLBACK_CATALOG = SubjectCatalog(
 )
 
 
-def _find_catalog_path() -> Path | None:
-    for parent in Path(__file__).resolve().parents:
-        candidate = parent / "docs" / "data" / "ss-subjects.json"
-        if candidate.exists():
-            return candidate
-    return None
-
-
 def load_subject_catalog() -> SubjectCatalog:
-    path = _find_catalog_path()
-    if path is None:
-        return _FALLBACK_CATALOG
-    try:
-        return SubjectCatalog.model_validate(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError, ValidationError):
-        return _FALLBACK_CATALOG
+    return _SUBJECT_CATALOG
 
 
 def validate_student_subject_profile(
