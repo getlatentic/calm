@@ -11,7 +11,6 @@ FETCHED = (
     RESEARCH / "h1_condition_eval/lessons/t2-w09.xml",
     RESEARCH / "h1_condition_eval/eval_set.json",
     RESEARCH / "h1_condition_eval/selection_set.json",
-    RESEARCH / "p1_prompt_eval/eval_set.json",
     RESEARCH / "human_rating/mapping/h1.xlsx",
     RESEARCH / "human_rating/mapping/h2.xlsx",
     RESEARCH / "h1_condition_eval/runs/c0c3-prism-objective/run.json",

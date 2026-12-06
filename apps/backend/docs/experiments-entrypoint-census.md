@@ -19,13 +19,11 @@ This census lists every entrypoint into the experiments domain and the use case 
 | dispatch | 4 | The handler queues a job from its body. It calls no use case. |
 | transport-only | 2 | The handler needs no use case. It returns static configuration or relays a progress channel. |
 
-## Scripts and harnesses
+## Scripts
 
-No script or research harness calls an experiments use case. These files import
+No script calls an experiments use case. These files import
 `app.domains.experiments.infrastructure` directly:
 
-- `research/p1_evidence_prompt/runner.py`
-- `research/p1_prompt_eval/dataset.py`
 - `scripts/seeds/seed_jss1_curriculum.py`
 - `src/app/domains/experiments/study_import/`: `importer.py`, `runs.py`, `transcript_rows.py`, `withdraw.py`. They write the rows of the concluded study.
 

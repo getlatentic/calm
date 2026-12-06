@@ -20,7 +20,6 @@ from typing import Any
 
 from calm.revision_note.domain.pipeline import ReviewPackPipeline
 
-from calm_study.cli import option_flags
 from calm_study.paths import harness_dir
 
 
@@ -37,37 +36,24 @@ REPORTED_RUNS: dict[str, ReportedRun] = {
     "h2": ReportedRun("h2-deepseek-clean", ReviewPackPipeline.V2026_09_02),
 }
 
-#: What a reproduction may still choose: where it is written, and a subset of what it reruns.
-SELECTION_OPTIONS = {
-    "h1": {"--label", "--resume", "--lessons", "--conditions", "--repeats"},
-    "h2": {"--label", "--resume", "--lessons", "--concurrency"},
-}
 
+def reproduction_argv(hypothesis: str, selection: Sequence[str]) -> list[str]:
+    """The runner's arguments that regenerate the hypothesis's reported run, then ``selection``.
 
-def reproduction_argv(hypothesis: str, options: Sequence[str]) -> list[str]:
-    """The runner's arguments that regenerate the hypothesis's reported run, then ``options``.
-
-    The selection options come last, so ``--lessons t3-w05`` narrows the rerun. Any option
-    that would change what the model is sent is refused.
+    ``selection`` holds only options that choose where the run is written and what part of
+    it reruns (``calm study reproduce`` accepts no others). They come last, so
+    ``--lessons t3-w05`` narrows the rerun.
     """
     reported = REPORTED_RUNS[hypothesis]
-    label = reported.label
-    changed = option_flags(options) - SELECTION_OPTIONS[hypothesis]
-    if changed:
-        raise ValueError(
-            f"{', '.join(sorted(changed))} would change what {label} sent; a reproduction "
-            f"takes only {', '.join(sorted(SELECTION_OPTIONS[hypothesis]))}. "
-            "Pass --experiment to run today's code with your own options"
-        )
-    record = _run_record(hypothesis, label)
+    record = _run_record(hypothesis, reported.label)
     if hypothesis == "h1":
         argv = _h1_argv(record, reported)
-        _refuse_changed_inputs(label, record, reported)
+        _refuse_changed_inputs(reported.label, record, reported)
     else:
         argv = _h2_argv(record, reported)
-    named = option_flags(options) & {"--label", "--resume"}
-    label_options = [] if named else ["--label", f"{label}-repro"]
-    return argv + label_options + list(options)
+    named = {"--label", "--resume"} & set(selection)
+    label_options = [] if named else ["--label", f"{reported.label}-repro"]
+    return argv + label_options + list(selection)
 
 
 def _run_folder(hypothesis: str, label: str) -> Path:

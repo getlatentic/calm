@@ -1,19 +1,17 @@
-"""``calm study``: run the study's harnesses from a shell. Nothing here opens a database.
+"""``calm study``: the CALM study from a shell. Nothing here opens a database.
 
-calm study run h1           the H1 run the study reports (c0c3-prism-objective), again
-calm study run h2           the H2 run the study reports (h2-deepseek-clean), again
+calm study reproduce h1     the H1 run the study reports (c0c3-prism-objective), again
+calm study reproduce h2     the H2 run the study reports (h2-deepseek-clean), again
 
-A reproduction takes the run's recorded settings and the pipeline version that wrote it.
-H1 refuses to start while any input it fingerprinted differs under today's code. It still
-takes options that choose where it is written and what part it reruns: ``--label``,
-``--lessons``, and for H1 ``--conditions`` and ``--repeats``.
+A reproduction takes the reported run's recorded settings and the pipeline version that
+generated it. H1 refuses to start while any input it fingerprinted differs under today's
+code. ``calm study reproduce h1 --help`` lists what a reproduction may still choose.
 
-calm study run h1 --experiment --label pre      today's code with the runner's defaults
-calm study run h1 --harness langgraph           the conditions through another framework
-                                                (every harness but dspy is an experiment)
+calm study run h1 --label pre             a new run of today's code, from the runner's defaults
+calm study run h1 --harness langgraph     the H1 conditions through another agent framework
 
-An experiment passes every other option to the harness's runner;
-``calm study run h1 --experiment --help`` prints the runner's own options.
+``calm study run`` passes every other option to the harness's runner, and
+``calm study run h1 --help`` prints the runner's own options.
 """
 
 from __future__ import annotations
@@ -24,6 +22,9 @@ import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from calm_study.reproduce import REPORTED_RUNS, reproduction_argv
+from calm_study.run_folders import add_run_arguments
 
 #: The DSPy arm the study reported, and the one production wires.
 STUDY_ARM = "compose-v2"
@@ -57,63 +58,104 @@ ROUTES: dict[str, dict[str, Route]] = {
     },
 }
 
+#: What a reproduction may still choose, besides where it is written: a part of what it reruns.
+_SELECTION = {
+    "h1": ("--lessons", "--conditions", "--repeats"),
+    "h2": ("--lessons", "--concurrency"),
+}
 
-def _add_own_options(parser: argparse.ArgumentParser) -> None:
-    harnesses = sorted({name for routes in ROUTES.values() for name in routes})
-    parser.add_argument("--harness", default="dspy", choices=harnesses)
+
+def add_study_command(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    study = commands.add_parser("study", help="reproduce the CALM study, or run its harnesses")
+    actions = study.add_subparsers(required=True, metavar="action")
+    _add_reproduce(actions)
+    _add_run(actions)
+
+
+def _add_reproduce(actions: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    reproduce = actions.add_parser(
+        "reproduce",
+        help="run a hypothesis's reported run again",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    hypotheses = reproduce.add_subparsers(required=True, metavar="hypothesis")
+    for hypothesis, run in REPORTED_RUNS.items():
+        reported = run.label
+        parser = hypotheses.add_parser(hypothesis, help=f"run {reported} again")
+        add_run_arguments(parser, stem_help=f"name the reproduction (default {reported}-repro)")
+        parser.add_argument("--lessons", nargs="+", help="rerun only these lessons")
+        if hypothesis == "h1":
+            parser.add_argument("--conditions", nargs="+", help="rerun only these conditions")
+            parser.add_argument("--repeats", type=int, help="rerun only the first N draws")
+        else:
+            parser.add_argument("--concurrency", type=int, help="learners personalised at once")
+        _add_root(parser)
+        parser.set_defaults(run=reproduce_study, hypothesis=hypothesis)
+
+
+def _add_run(actions: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    run = actions.add_parser(
+        "run",
+        help="run H1 or H2 on today's code under one harness",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_run_options(run)
+    run.add_argument("hypothesis", choices=tuple(ROUTES))
+    run.add_argument("options", nargs=argparse.REMAINDER, help="passed to the harness's runner")
+    run.set_defaults(run=run_study)
+
+
+def _add_root(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--root",
         type=Path,
         default=None,
         help="the folder holding research/ and .env (default: the current folder)",
     )
-    parser.add_argument(
-        "--experiment",
-        action="store_true",
-        default=False,
-        help="run today's code with your own options instead of the study's reported run",
-    )
 
 
-def add_study_command(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    study = commands.add_parser("study", help="run the study's H1 and H2 harnesses")
-    actions = study.add_subparsers(required=True, metavar="action")
-    run = actions.add_parser(
-        "run",
-        help="run H1 or H2 under one harness",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    _add_own_options(run)
-    run.add_argument("hypothesis", choices=tuple(ROUTES))
-    run.add_argument("options", nargs=argparse.REMAINDER, help="passed to the harness's runner")
-    run.set_defaults(run=run_study)
+def _add_run_options(parser: argparse.ArgumentParser) -> None:
+    harnesses = sorted({name for routes in ROUTES.values() for name in routes})
+    parser.add_argument("--harness", default="dspy", choices=harnesses)
+    _add_root(parser)
+
+
+def reproduce_study(args: argparse.Namespace) -> int:
+    """Run the hypothesis's reported run again, narrowed to the part the caller chose."""
+    _start_in(args.root)
+    selection: list[str] = []
+    for flag in ("--label", "--resume", *_SELECTION[args.hypothesis]):
+        value = getattr(args, flag.removeprefix("--"))
+        if value is not None:
+            values = value if isinstance(value, list) else [value]
+            selection += [flag, *map(str, values)]
+    route = ROUTES[args.hypothesis]["dspy"]
+    return _runner(route.module)(route.argv(reproduction_argv(args.hypothesis, selection)))
 
 
 def run_study(args: argparse.Namespace) -> int:
-    """Reproduce the hypothesis's reported run, or run an experiment under the chosen harness."""
+    """Run the hypothesis on today's code under the chosen harness, with the runner's options."""
     own = argparse.ArgumentParser(add_help=False)
-    _add_own_options(own)
-    own.set_defaults(harness=None, root=None, experiment=False)
+    _add_run_options(own)
+    own.set_defaults(harness=None, root=None)
     placed, options = own.parse_known_args(args.options)
     harness = placed.harness or args.harness
-    root = placed.root or args.root
-    # The study ran only under dspy, so any other harness is an experiment.
-    reproduce = harness == "dspy" and not (placed.experiment or args.experiment)
     route = ROUTES[args.hypothesis].get(harness)
     if route is None:
         raise ValueError(
             f"{args.hypothesis} runs under {', '.join(ROUTES[args.hypothesis])}, not {harness}"
         )
+    _start_in(placed.root or args.root)
+    _check_generator(harness, route, options)
+    return _runner(route.module)(route.argv(options))
+
+
+def _start_in(root: Path | None) -> None:
     if root is not None:
         # The harnesses read research/ and .env under the current folder.
         os.chdir(root)
-    _check_generator(harness, route, options)
-    if reproduce:
-        from calm_study.reproduce import reproduction_argv
-
-        options = reproduction_argv(args.hypothesis, options)
-    return _runner(route.module)(route.argv(options))
 
 
 def _runner(module: str) -> Callable[[list[str]], int]:
@@ -121,14 +163,10 @@ def _runner(module: str) -> Callable[[list[str]], int]:
     return main
 
 
-def option_flags(options: Sequence[str]) -> set[str]:
-    """The long options named in an argument list, ``--x=1`` counted as ``--x``."""
-    return {option.split("=", 1)[0] for option in options if option.startswith("--")}
-
-
 def _check_generator(harness: str, route: Route, options: Sequence[str]) -> None:
     """Refuse a ``--generator`` whose arm belongs to another harness than the one named."""
-    if route.arm is None or "--generator" not in option_flags(options):
+    flags = {option.split("=", 1)[0] for option in options if option.startswith("--")}
+    if route.arm is None or "--generator" not in flags:
         return
     # Imported here so that ``calm --help`` does not load DSPy and every framework arm.
     from calm_study.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for

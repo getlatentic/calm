@@ -138,20 +138,6 @@ def test_h2_refuses_a_base_the_runner_cannot_personalise(study: Path) -> None:
         reproduction_argv("h2", [])
 
 
-@pytest.mark.parametrize(
-    ("hypothesis", "options", "message"),
-    [
-        ("h1", ["--model", "openai/gpt-4o"], "--model would change"),
-        ("h2", ["--pipeline=2026-08-25"], "--pipeline would change"),
-    ],
-)
-def test_a_reproduction_that_would_not_be_one_points_to_an_experiment(
-    study: Path, hypothesis: str, options: list[str], message: str
-) -> None:
-    with pytest.raises(ValueError, match=f"{message}.*--experiment"):
-        reproduction_argv(hypothesis, options)
-
-
 def test_a_run_not_fetched_names_the_fetch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
 

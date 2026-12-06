@@ -31,7 +31,7 @@ const FOLDERS = [
   },
   {
     prefix: "apps/backend/",
-    hint: "server code goes in src/app, commands in scripts, retired study code in research",
+    hint: "server code goes in src/app, commands in scripts, the study's data in research",
     entries: [
       ".env.example",
       ".gitignore",

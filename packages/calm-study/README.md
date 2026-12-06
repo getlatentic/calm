@@ -16,24 +16,24 @@ uv add calm-study               # the harness-comparison arms need calm-study[fr
 
 The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `research/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/research`, which `scripts/seeds/fetch_datasets.py --experiments` fills.
 
+Two commands, one for each purpose:
+
 ```bash
 cd apps/backend
-uv run calm study run h1
-uv run calm study run h2
+uv run calm study reproduce h1     # the study's H1 run, again
+uv run calm study reproduce h2     # the study's H2 run, again
 ```
 
-With no options, each command runs the study's reported run again: `c0c3-prism-objective` for H1, `h2-deepseek-clean` for H2. It takes the run's recorded settings and the pipeline version that generated it (`apps/backend/docs/pipeline-versions.md`). H1 refuses to start if any input the run fingerprinted differs under today's code. No command here opens a database.
-
-A reproduction takes only options that choose where it is written and what part it reruns: `--label`, `--lessons`, and for H1 `--conditions` and `--repeats`. The same prompts do not give the same notes: the provider is not deterministic at temperature 0. The study's own outputs are in the published run records.
-
-For anything else, pass `--experiment`. The runner then starts from its own defaults and takes all its options; `calm study run h1 --experiment --help` lists them:
+`calm study reproduce` runs the study's reported run again: `c0c3-prism-objective` for H1, `h2-deepseek-clean` for H2. It takes the run's recorded settings and the pipeline version that generated it (`apps/backend/docs/pipeline-versions.md`). H1 refuses to start if any input the run fingerprinted differs under today's code. It accepts only options that choose where the reproduction is written and what part it reruns: `--label`, `--lessons`, and for H1 `--conditions` and `--repeats` (`calm study reproduce h1 --help`). The same prompts do not give the same notes: the provider is not deterministic at temperature 0. The study's own outputs are in the published run records.
 
 ```bash
-uv run calm study run h1 --experiment --label pre
-uv run calm study run h1 --harness langgraph
+uv run calm study run h1 --label pre          # today's code, from the runner's defaults
+uv run calm study run h1 --harness langgraph  # H1 through another agent framework
 ```
 
-The study ran under `dspy` with the `compose-v2` arm, so every other harness is an experiment. H1 also runs under `langgraph`, `google-adk`, `deepagents` and `deepseek-harness`, which need `calm-study[frameworks]`; H2 runs only under `dspy`. `--root <folder>` runs from a folder other than the current one.
+`calm study run` runs the harnesses on today's code. It passes every option to the harness's runner; `calm study run h1 --help` lists them. No command here opens a database.
+
+`--harness dspy` is the default and runs the arm the study reported (`compose-v2`). H1 also runs under `langgraph`, `google-adk`, `deepagents` and `deepseek-harness`, which need `calm-study[frameworks]`; H2 runs only under `dspy`. `--root <folder>` runs from a folder other than the current one.
 
 Each run writes its own folder under `research/<harness>/runs/`; see `apps/backend/research/README.md`. The models each role runs are in `calm_dspy.models.records`.
 
