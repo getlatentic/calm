@@ -57,16 +57,16 @@ def test_a_checkpoint_from_another_model_is_refused(path) -> None:
 
 def test_a_checkpoint_from_another_base_pack_is_refused(path) -> None:
     _save(path, ARM, ROWS)
-    saved = json.loads(path.read_text())
+    saved = json.loads(path.read_text(encoding="utf-8"))
     saved["base"] = {"run": "some-older-run", "condition": BASE_CONDITION, "repeat": BASE_REPEAT}
-    path.write_text(json.dumps(saved))
+    path.write_text(json.dumps(saved), encoding="utf-8")
     with pytest.raises(SystemExit, match="different arm"):
         _resume(path, ARM)
 
 
 def test_the_current_base_is_what_a_fresh_save_records(path) -> None:
     _save(path, ARM, ROWS)
-    assert json.loads(path.read_text())["base"] == {
+    assert json.loads(path.read_text(encoding="utf-8"))["base"] == {
         "run": BASE_RUN,
         "condition": BASE_CONDITION,
         "repeat": BASE_REPEAT,

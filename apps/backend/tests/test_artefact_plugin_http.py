@@ -25,7 +25,9 @@ TYPE = "plugin-examples"
 
 def _files(folder: Path) -> dict[str, str]:
     return {
-        p.relative_to(folder).as_posix(): p.read_text() for p in folder.rglob("*") if p.is_file()
+        p.relative_to(folder).as_posix(): p.read_text(encoding="utf-8")
+        for p in folder.rglob("*")
+        if p.is_file()
     }
 
 
@@ -41,7 +43,7 @@ async def test_a_researcher_installs_updates_and_removes_a_plugin(
     types = await client.get("/content/types")
     again = await client.post("/content/plugins", json={"files": _files(folder)})
     skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
-    skill.write_text(skill.read_text() + "More.\n")
+    skill.write_text(skill.read_text(encoding="utf-8") + "More.\n", encoding="utf-8")
     updated = await client.put("/content/plugins/lesson-tools", json={"files": _files(folder)})
     removed = await client.delete("/content/plugins/lesson-tools")
 

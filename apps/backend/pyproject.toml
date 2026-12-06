@@ -89,6 +89,9 @@ build-backend = "hatchling.build"
 packages = ["src/app"]
 
 [tool.pytest.ini_options]
+# With PYTHONWARNDEFAULTENCODING=1 (as in CI), a file our code opens without naming its encoding
+# fails the test: on Windows it would be read in the locale's code page, not UTF-8.
+filterwarnings = ["error::EncodingWarning:(calm|app\\.|scripts\\.|test|conftest)"]
 pythonpath = [
   ".",
 ]

@@ -40,7 +40,7 @@ def main() -> int:
         encoding="utf-8",
     )
     observed = _diagnostics(completed.stdout + completed.stderr)
-    expected = Counter(line for line in BASELINE.read_text().splitlines() if line)
+    expected = Counter(line for line in BASELINE.read_text(encoding="utf-8").splitlines() if line)
 
     new = observed - expected
     resolved = expected - observed

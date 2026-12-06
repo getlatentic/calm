@@ -48,7 +48,7 @@ def lesson():
 
 @pytest.fixture(scope="module")
 def frozen() -> dict:
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return next(case["plan"] for case in cases if case["lesson"] == "t3-w05")
 
 
@@ -329,7 +329,7 @@ def corpus() -> dict:
 
 @pytest.fixture(scope="module")
 def frozen_plans() -> dict:
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return {case["lesson"]: case["plan"] for case in cases}
 
 
@@ -455,7 +455,10 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
             sources=LessonSources.unresolved(view.references),
         )
 
-    frozen = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
+    frozen = {
+        c["lesson"]: c["plan"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
     checked = regioned = 0
     for case in from_documents()["cases"]:
         lesson = case["lesson"]

@@ -25,7 +25,7 @@ def test_a_tagged_call_is_written_as_one_json_line(tmp_path: Path) -> None:
     with dspy.context(lm=lm, callbacks=[recorder]), log_context(kind="test", lesson="t1-w01"):
         dspy.Predict(_Answer)(question="2 + 2?")
 
-    (line,) = path.read_text().splitlines()
+    (line,) = path.read_text(encoding="utf-8").splitlines()
     call = json.loads(line)
     assert call["tags"] == {"kind": "test", "lesson": "t1-w01"}
     assert call["response"]["completions"]

@@ -141,7 +141,7 @@ async def run_case(
 def _selected_cases(config: RunConfig) -> list[dict[str, Any]]:
     if not eval_set_path().exists():
         raise SystemExit("no frozen eval set — run calm_study.h1_condition_eval.dataset first")
-    cases: list[dict[str, Any]] = json.loads(eval_set_path().read_text())["cases"]
+    cases: list[dict[str, Any]] = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     if config.lessons:
         cases = [case for case in cases if case["lesson"] in config.lessons]
     if config.note_source != "clean":
@@ -379,7 +379,7 @@ def _write_run(
     """
     plans_used = {
         case["lesson"]: case["plan_sha256"]
-        for case in json.loads(eval_set_path().read_text())["cases"]
+        for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     }
     (run_dir / "run.json").write_text(
         json.dumps(

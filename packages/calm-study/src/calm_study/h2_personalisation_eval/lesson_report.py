@@ -151,7 +151,7 @@ def _scores_block(run_label: str, lesson: str, student: str) -> str:
 
 
 def report_html(run_label: str, lesson: str, student_id: str) -> str:
-    run = json.loads((h2_runs_dir() / run_label / "run.json").read_text())
+    run = json.loads((h2_runs_dir() / run_label / "run.json").read_text(encoding="utf-8"))
     cases = {
         c["condition"]: c
         for c in run["cases"]

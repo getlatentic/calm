@@ -70,7 +70,9 @@ def test_each_skill_is_written_where_a_harness_looks_for_project_skills(tmp_path
 
     written = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*.md"))
     assert written == [".agents/skills/other/SKILL.md", ".agents/skills/show-the-working/SKILL.md"]
-    assert (tmp_path / ".agents/skills/show-the-working/SKILL.md").read_text() == SKILL.document()
+    assert (tmp_path / ".agents/skills/show-the-working/SKILL.md").read_text(
+        encoding="utf-8"
+    ) == SKILL.document()
 
 
 def test_the_manifest_changes_with_any_skills_text_and_not_with_their_order() -> None:
@@ -129,8 +131,8 @@ def test_a_skills_reference_files_are_written_beside_its_instructions(tmp_path: 
     write_skills(tmp_path, [WorkspaceSkill("a", "Use it.", "Read the rules.", files)])
 
     root = tmp_path / ".agents/skills/a"
-    assert (root / "references/rules.md").read_text() == "Rule one."
-    assert (root / "references/x/two.md").read_text() == "Two."
+    assert (root / "references/rules.md").read_text(encoding="utf-8") == "Rule one."
+    assert (root / "references/x/two.md").read_text(encoding="utf-8") == "Two."
 
 
 def test_a_change_to_a_reference_file_changes_the_manifest() -> None:

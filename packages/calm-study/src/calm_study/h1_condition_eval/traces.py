@@ -39,7 +39,7 @@ def main() -> int:
     path = h1_runs_dir() / args.label / "traces.jsonl"
     if not path.exists():
         raise SystemExit(f"no traces recorded for {args.label}")
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         entry = json.loads(line)
         anchor = entry.get("unit_id") or entry.get("section_id") or "?"
         if args.unit and args.unit != anchor:

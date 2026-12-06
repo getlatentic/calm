@@ -285,8 +285,11 @@ def packet(cid: str, plan: dict[str, Any], sections: list[dict[str, Any]]) -> di
 
 
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    run = json.loads((h1_runs_dir() / run_label / "run.json").read_text())
-    plans = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
+    run = json.loads((h1_runs_dir() / run_label / "run.json").read_text(encoding="utf-8"))
+    plans = {
+        c["lesson"]: c["plan"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
     packets, key = [], []
     for case in run["cases"]:
         cid = candidate_id(run_label, case["lesson"], case["condition"], case["repeat"])
@@ -317,11 +320,13 @@ def main() -> int:
     (out / "packets").mkdir(parents=True, exist_ok=True)
     (out / "worksheets").mkdir(parents=True, exist_ok=True)
     for packet in packets:
-        (out / "packets" / f"{packet['candidate_id']}.md").write_text(packet["body"])
+        (out / "packets" / f"{packet['candidate_id']}.md").write_text(
+            packet["body"], encoding="utf-8"
+        )
         pdf = out / "worksheets" / f"{packet['candidate_id']}.pdf"
         pdf.write_bytes(render_h1_worksheet_html_pdf(packet["detail"]))
     # Kept OUT of the packet directory: reading it would unblind every candidate at once.
-    (out / "_key.json").write_text(json.dumps(key, indent=2) + "\n")
+    (out / "_key.json").write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {len(packets)} blinded packets -> {out / 'packets'}")
     print(f"rendered {len(packets)} worksheets -> {out / 'worksheets'}")
     print(f"de-anonymisation key -> {out / '_key.json'}")

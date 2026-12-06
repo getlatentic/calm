@@ -179,10 +179,13 @@ def h2_rows(folder: Path) -> list[dict[str, Any]]:
 def judge(run: str) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     """The run's de-anonymisation key, and each judging pass by candidate id."""
     folder = h1_runs_dir() / run / "rating"
-    key = {row["candidate_id"]: row for row in json.loads((folder / "_key.json").read_text())}
+    key = {
+        row["candidate_id"]: row
+        for row in json.loads((folder / "_key.json").read_text(encoding="utf-8"))
+    }
     passes = {}
     for name in ("judgments_pass_a.json", "judgments_pass_b.json"):
-        record = json.loads((folder / name).read_text())
+        record = json.loads((folder / name).read_text(encoding="utf-8"))
         passes[name[-6]] = {j["candidate_id"]: j for j in record["judgments"]}
     return key, passes
 
@@ -235,7 +238,7 @@ GENERATION_FIELDS = (
 
 def generation_rows(run: str) -> list[dict[str, Any]]:
     """Whether each condition's components ran, and whether validation closed."""
-    record = json.loads((h1_runs_dir() / run / "run.json").read_text())
+    record = json.loads((h1_runs_dir() / run / "run.json").read_text(encoding="utf-8"))
     return [{field: case.get(field) for field in GENERATION_FIELDS} for case in record["cases"]]
 
 

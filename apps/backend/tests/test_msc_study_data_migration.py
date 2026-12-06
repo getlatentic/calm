@@ -92,7 +92,7 @@ def test_a_copy_that_is_not_the_pinned_release_is_refused(tmp_path: Path) -> Non
     pins = _pins(root)
     assert check_pinned(root, pins) == root
 
-    (root / RATINGS / "PROVENANCE.json").write_text('{"files": []}')
+    (root / RATINGS / "PROVENANCE.json").write_text('{"files": []}', encoding="utf-8")
 
     with pytest.raises(DatasetMismatchError, match="is not the pinned release"):
         check_pinned(root, pins)

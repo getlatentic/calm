@@ -92,19 +92,27 @@ def _missing_skill_file(folder: Path) -> None:
 
 
 def _skill_without_front_matter(folder: Path) -> None:
-    (folder / "skills" / "checking-worked-answers" / "SKILL.md").write_text("no front matter")
+    (folder / "skills" / "checking-worked-answers" / "SKILL.md").write_text(
+        "no front matter", encoding="utf-8"
+    )
 
 
 def _skill_named_unlike_its_folder(folder: Path) -> None:
     skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
     skill.write_text(
-        skill.read_text().replace("name: checking-worked-answers", "name: Show the working")
+        skill.read_text(encoding="utf-8").replace(
+            "name: checking-worked-answers", "name: Show the working"
+        ),
+        encoding="utf-8",
     )
 
 
 def _skill_with_a_long_description(folder: Path) -> None:
     skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
-    skill.write_text(skill.read_text().replace("Use for any worked example.", "x" * 1025))
+    skill.write_text(
+        skill.read_text(encoding="utf-8").replace("Use for any worked example.", "x" * 1025),
+        encoding="utf-8",
+    )
 
 
 def _skill_folder_with_double_hyphen(folder: Path) -> None:
@@ -119,7 +127,10 @@ def _skill_folder_with_a_reserved_word(folder: Path) -> None:
     (folder / "skills" / "checking-worked-answers").rename(folder / "skills" / "claude-helper")
     rewrite_artefact(folder, lambda r: r.update({"skills": ["claude-helper"]}))
     skill = folder / "skills" / "claude-helper" / "SKILL.md"
-    skill.write_text(skill.read_text().replace("checking-worked-answers", "claude-helper"))
+    skill.write_text(
+        skill.read_text(encoding="utf-8").replace("checking-worked-answers", "claude-helper"),
+        encoding="utf-8",
+    )
 
 
 def _skill_folder_that_climbs(folder: Path) -> None:
@@ -244,7 +255,10 @@ def test_each_fault_is_named_with_its_file_and_stops_the_plugin(
 def test_a_revision_in_skill_front_matter_is_warned_about_and_ignored(tmp_path: Path) -> None:
     folder = write_plugin(tmp_path / "p")
     skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
-    skill.write_text(skill.read_text().replace("description:", "revision: 4\ndescription:", 1))
+    skill.write_text(
+        skill.read_text(encoding="utf-8").replace("description:", "revision: 4\ndescription:", 1),
+        encoding="utf-8",
+    )
 
     plugin, problems = read_plugin(folder)
 
@@ -268,7 +282,9 @@ def test_the_plugin_keeps_its_files_as_text_and_leaves_out_hidden_ones(tmp_path:
         "skills/checking-worked-answers/SKILL.md",
     ]
     skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
-    assert plugin.files["skills/checking-worked-answers/SKILL.md"] == skill.read_text()
+    assert plugin.files["skills/checking-worked-answers/SKILL.md"] == skill.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_a_file_that_is_not_text_is_refused_by_name(tmp_path: Path) -> None:
@@ -287,7 +303,7 @@ def test_a_reference_file_the_instructions_never_name_is_a_warning(tmp_path: Pat
     folder = write_plugin(tmp_path / "p")
     references = folder / "skills" / "checking-worked-answers" / "references"
     references.mkdir()
-    (references / "layout.md").write_text("Layout.")
+    (references / "layout.md").write_text("Layout.", encoding="utf-8")
 
     plugin, problems = read_plugin(folder)
 
@@ -319,7 +335,9 @@ def test_a_skill_no_spec_pins_is_a_warning_and_the_plugin_still_reads(tmp_path: 
     folder = write_plugin(tmp_path / "p")
     extra = folder / "skills" / "unused"
     extra.mkdir()
-    (extra / "SKILL.md").write_text("---\nname: unused\ndescription: x\n---\nText.\n")
+    (extra / "SKILL.md").write_text(
+        "---\nname: unused\ndescription: x\n---\nText.\n", encoding="utf-8"
+    )
 
     plugin, problems = read_plugin(folder)
 
@@ -331,7 +349,7 @@ def test_a_skills_reference_files_come_with_it(tmp_path: Path) -> None:
     folder = write_plugin(tmp_path / "p")
     (folder / "skills" / "checking-worked-answers" / "references").mkdir()
     (folder / "skills" / "checking-worked-answers" / "references" / "layout.md").write_text(
-        "Layout."
+        "Layout.", encoding="utf-8"
     )
 
     plugin, _ = read_plugin(folder)

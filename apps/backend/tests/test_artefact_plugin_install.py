@@ -94,7 +94,9 @@ async def test_sync_installs_then_updates_and_changes_nothing_when_nothing_chang
 
     first = await _installer().sync(db, plugin, folder_digest(folder), "Researcher")
     again = await _installer().sync(db, plugin, folder_digest(folder), "Researcher")
-    _skill_file(folder).write_text(_skill_file(folder).read_text() + "Check every answer.\n")
+    _skill_file(folder).write_text(
+        _skill_file(folder).read_text(encoding="utf-8") + "Check every answer.\n", encoding="utf-8"
+    )
     changed_plugin, _ = read_plugin(folder)
     assert changed_plugin is not None
     changed = await _installer().sync(db, changed_plugin, folder_digest(folder), "Researcher")
@@ -109,7 +111,9 @@ async def test_a_skill_name_is_shared_by_equal_text_and_refused_for_different_te
     await _install(db, _plugin(tmp_path))
     same = write_plugin(tmp_path / "q", "other-tools", "other-examples")
     differs = write_plugin(tmp_path / "r", "third-tools", "third-examples")
-    _skill_file(differs).write_text(_skill_file(differs).read_text() + "Check every answer.\n")
+    _skill_file(differs).write_text(
+        _skill_file(differs).read_text(encoding="utf-8") + "Check every answer.\n", encoding="utf-8"
+    )
 
     await _install(db, same)
     with pytest.raises(ContentError, match=f"skill_name_in_use:{SKILL}"):
@@ -142,7 +146,9 @@ async def test_an_unchanged_folder_updates_to_nothing_and_a_changed_skill_is_a_n
     same = await _update(db, folder)
     assert (same.revision, same.digest) == (first.revision, first.digest)
 
-    _skill_file(folder).write_text(_skill_file(folder).read_text() + "Check every answer.\n")
+    _skill_file(folder).write_text(
+        _skill_file(folder).read_text(encoding="utf-8") + "Check every answer.\n", encoding="utf-8"
+    )
     changed = await _update(db, folder)
 
     catalogue = build_content_catalogue()
@@ -225,7 +231,9 @@ async def test_installed_lists_each_plugin_once_at_its_latest_revision(
     await seed_lesson(db)
     folder = _plugin(tmp_path)
     await _install(db, folder)
-    _skill_file(folder).write_text(_skill_file(folder).read_text() + "More.\n")
+    _skill_file(folder).write_text(
+        _skill_file(folder).read_text(encoding="utf-8") + "More.\n", encoding="utf-8"
+    )
     await _update(db, folder)
 
     listed = await _installer().installed(db)
@@ -243,7 +251,9 @@ async def test_the_files_a_revision_was_installed_with_are_kept_for_its_spec_rev
     first_files = read_plugin(folder)[0]
     assert first_files is not None
     await _install(db, folder)
-    _skill_file(folder).write_text(_skill_file(folder).read_text() + "Check every answer.\n")
+    _skill_file(folder).write_text(
+        _skill_file(folder).read_text(encoding="utf-8") + "Check every answer.\n", encoding="utf-8"
+    )
     await _update(db, folder)
     catalogue = build_content_catalogue()
 

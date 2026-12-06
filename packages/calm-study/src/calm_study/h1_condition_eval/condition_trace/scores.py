@@ -55,11 +55,11 @@ def load_scores(run_dir: Path) -> RunScores | None:
     passes = sorted(rating.glob("judgments_pass_*.json"))
     if not key_path.exists() or not passes:
         return None
-    key = {r["candidate_id"]: r for r in json.loads(key_path.read_text())}
+    key = {r["candidate_id"]: r for r in json.loads(key_path.read_text(encoding="utf-8"))}
     per_pass: dict[Key, list[dict[str, float]]] = {}
     reasons: dict[tuple[str, str, str], list[str]] = {}
     for path in passes:
-        for j in json.loads(path.read_text())["judgments"]:
+        for j in json.loads(path.read_text(encoding="utf-8"))["judgments"]:
             row = key[j["candidate_id"]]
             scores = {d: float(j[d]["score"]) for d in DIMENSIONS}
             per_pass.setdefault((row["lesson"], row["condition"], int(row["repeat"])), []).append(

@@ -158,7 +158,7 @@ def main() -> int:
         lines += _lesson(builder, plan, key)
 
     output_path().write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {output_path()} — {len(output_path().read_text()):,} chars")
+    print(f"wrote {output_path()} — {len(output_path().read_text(encoding='utf-8')):,} chars")
     return 0
 
 

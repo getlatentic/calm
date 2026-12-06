@@ -52,7 +52,9 @@ def _built(tmp_path: Path, files: dict[str, bytes]) -> Path:
                 "rewritten": False,
             }
         )
-    (root / "PROVENANCE.json").write_text(json.dumps({"dataset": "lpcg-test", "files": entries}))
+    (root / "PROVENANCE.json").write_text(
+        json.dumps({"dataset": "lpcg-test", "files": entries}), encoding="utf-8"
+    )
     return root
 
 

@@ -69,7 +69,8 @@ def _provenance(out: Path, h1: sources.H1Run, h2: sources.H2Run, started: str) -
             },
             indent=2,
         )
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
 
 
@@ -139,7 +140,7 @@ def build(args: argparse.Namespace) -> int:
             )
     key_dir = args.out / "_key"
     key_dir.mkdir(parents=True, exist_ok=True)
-    (key_dir / "key.json").write_text(json.dumps(key, indent=2) + "\n")
+    (key_dir / "key.json").write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
     _provenance(args.out, h1_run, h2_run, started)
     _report(h1, h2, panels, sensitive, args.out)
     return 0

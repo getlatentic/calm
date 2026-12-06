@@ -45,7 +45,7 @@ def test_a_cell_from_another_context_variant_is_refused(path) -> None:
 
 def test_the_arm_is_stored_beside_the_rows(path) -> None:
     write_cell(path, ARM, ROWS)
-    assert json.loads(path.read_text())["arm"] == ARM
+    assert json.loads(path.read_text(encoding="utf-8"))["arm"] == ARM
 
 
 def test_a_save_leaves_no_partial_file_behind(path) -> None:
