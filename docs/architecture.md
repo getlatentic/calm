@@ -109,6 +109,7 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 ## 6. LLM calls
 
 - DSPy makes every LLM call of the study pipelines. The DSPy programs and their signatures live in calm-dspy, for example `packages/calm-dspy/src/calm_dspy/lesson_plan/signatures/`. The content engine's writer runs in an agent harness. OpenCode is the default (`content_engine/infrastructure/harness/choice.py`).
+- The app does not install a harness. Install the one you run, OpenCode, pi or DeepSeek Harness, at the release its adapter pins (`OPENCODE_VERSION`, `PI_VERSION`, `DSH_VERSION` in `content_engine/infrastructure/harness/`). The adapter refuses any other release and says what to install. The deploy installs OpenCode for our own instances.
 - `packages/calm-dspy/src/calm_dspy/models/records.py` assigns a model and its host to each role.
 - `packages/calm-dspy/src/calm_dspy/models/lm.py` builds the one shared LM. The API process and each job process use it.
 - The DSPy lesson-plan program loads a GEPA checkpoint from `calm_dspy/lesson_plan/optimized/`. The content engine does not read it.
