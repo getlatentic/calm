@@ -1,7 +1,7 @@
 # Runs
 
 The run folders of `h1_condition_eval`, one for each run, and the reports on them.
-[`MANIFEST.md`](MANIFEST.md) sorts every run into tiers.
+`MANIFEST.md`, in the working records, sorts every run into tiers.
 
 ## Folders
 
@@ -10,7 +10,7 @@ The run folders of `h1_condition_eval`, one for each run, and the reports on the
 - The code finds a run at `h1_runs_dir() / <folder>` ([`paths.py`](../../../../../packages/calm-study/src/calm_study/paths.py)).
 - `metrics.py` scores every `*/run.json` on disk, and the dataset export publishes the copy of this folder that the study record keeps under `sources/`.
 - Git ignores each folder; the kept ones are in the private working-records dataset ([Runs](../../README.md#runs)).
-- `c0c3-prism-objective`, the study's Part 1 run, and the reports in this folder come from the Hub with the other fetched inputs ([Fetched inputs](../../README.md#fetched-inputs)), because the tests read it.
+- `c0c3-prism-objective`, the study's Part 1 run, comes from the Hub with the other fetched inputs ([Fetched inputs](../../README.md#fetched-inputs)), because the tests read it.
 
 ## A label is not a draw
 

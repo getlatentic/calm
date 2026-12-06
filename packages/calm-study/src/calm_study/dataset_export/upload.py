@@ -14,7 +14,7 @@ from pathlib import Path
 from huggingface_hub import HfApi
 
 NAMESPACE = "tosinamuda"
-COLLECTION_TITLE = "LPCG datasets"
+COLLECTION_TITLE = "CALM datasets"
 COLLECTION_DESCRIPTION = (
     "Curriculum, textbook linkage, lesson plans and alignment ratings from the LPCG study of "
     "JSS1 mathematics in Nigeria."

@@ -50,6 +50,10 @@ COMPLETE_RATINGS = "2026-09-13-ratings.xlsx"
 RATER_GUIDE = "Research_Assistant_Guide_Mathematics_Revision_Evaluation.docx"
 PILOT_SHEETS = "t3-w05-rater-worksheets-C0-C3.pdf"
 
+#: The runs the dissertation reports. The development runs and their reports are kept in the
+#: private working-records dataset, not released.
+REPORTED_RUNS = ("runs/h1/c0c3-prism-objective", "runs/h2/h2-deepseek-clean")
+
 #: Each puts the original photograph beside its transcription, to check one against the
 #: other. They are the only photographs in any source; every other render is typeset.
 PHOTOGRAPHS = frozenset({"_render/comparison-figures.png", "_render/comparison-student-01.png"})
@@ -105,10 +109,8 @@ def datasets() -> tuple[Dataset, ...]:
                     ratings,
                     "inputs/eval_set.json",
                     "inputs/frozen",
-                    "inputs/p1/eval_set.json",
-                    "runs/h1",
+                    *REPORTED_RUNS,
                     "runs/h1-wire",
-                    "runs/h2",
                     "ratings/delivered",
                     "ratings/allocation",
                 ),

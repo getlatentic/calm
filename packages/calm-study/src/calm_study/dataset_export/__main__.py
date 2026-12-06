@@ -1,4 +1,4 @@
-"""Build, verify and upload the four LPCG datasets.
+"""Build, verify and upload the four study datasets.
 
     uv run python -m calm_study.dataset_export build [--out DIR] [--replace]
     uv run python -m calm_study.dataset_export verify [--out DIR]

@@ -1,8 +1,7 @@
 # Run folders stay out of git. The kept ones are in the private working-records dataset on
 # the Hub. See research/README.md, "Runs".
 /*/
-# The study's Part 1 run and its reports come from the alignment-ratings dataset on the Hub, through
-# scripts/seeds/fetch_datasets.py --experiments.
+# The run reports are written here by their scripts. The kept copies are in the working records.
 /DIAGNOSTIC-V4-RESULTS.md
 /FINAL-ANALYSIS*.md
 /HTML-INSTRUCTION-RESULTS.md

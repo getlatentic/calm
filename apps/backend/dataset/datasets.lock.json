@@ -40,8 +40,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-alignment-ratings",
-      "revision": "c973e833136d8fde0875207da15ae83d33a4a18b",
-      "provenance_sha256": "6f76cd1970bc28e37c8c09a326992b5e6835410c28737c228eaa53a3449f9c36",
+      "revision": "ac38e2acbb302733f0eaaa571997762a0c4b4b03",
+      "provenance_sha256": "01439332a4a6bdc494354db18ed8a309355eec3be63f1bcab66fdbd5f53be169",
       "experiments": true,
       "include": [
         "ratings/delivered/*.docx",
@@ -52,15 +52,6 @@
         "ratings/allocation/h1.xlsx",
         "ratings/allocation/h2.xlsx",
         "runs/h1/c0c3-prism-objective/*",
-        "runs/h1/DIAGNOSTIC-V4-RESULTS.md",
-        "runs/h1/FINAL-ANALYSIS-full-v3-deepseek-native.md",
-        "runs/h1/FINAL-ANALYSIS-full-v3-deepseek.md",
-        "runs/h1/FINAL-ANALYSIS-full-v3-enriched.md",
-        "runs/h1/FINAL-ANALYSIS.md",
-        "runs/h1/HTML-INSTRUCTION-RESULTS.md",
-        "runs/h1/LADDER-c0c3-deepseek-native.md",
-        "runs/h1/MANIFEST.json",
-        "runs/h1/MANIFEST.md",
         "runs/h2/h2-deepseek-clean/run.json",
         "ratings/*.csv"
       ],
