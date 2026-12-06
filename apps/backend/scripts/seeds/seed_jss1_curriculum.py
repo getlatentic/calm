@@ -889,11 +889,15 @@ async def seed_jss1(db: AsyncSession) -> None:
 
 
 async def main() -> None:
-    from app.db.session import AsyncSessionLocal
+    from app.db.session import AsyncSessionLocal, engine
 
-    async with AsyncSessionLocal() as db:
-        await ensure_default_school(session=db)
-        await seed_jss1(db)
+    try:
+        async with AsyncSessionLocal() as db:
+            await ensure_default_school(session=db)
+            await seed_jss1(db)
+    finally:
+        # Pooled connections closed after asyncio.run ends the loop raise "Event loop is closed".
+        await engine.dispose()
 
 
 if __name__ == "__main__":

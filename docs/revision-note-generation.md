@@ -41,7 +41,7 @@ A submission that arrives first waits. Approval of the class revision note start
 
 ## The revision note
 
-The specification (`content_specifications`, seeded from `artefacts/specifications/seed.json`) sets the structure:
+The specification (`content_specifications`, seeded from `calm/specification/shipped/seed.json` in calm-core) sets the structure:
 
 - One section per lesson objective, in the plan's order.
 - Each section has a title, explanation blocks, worked examples, and practice.

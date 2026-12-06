@@ -29,7 +29,7 @@ A script run also writes `quality-report.txt` and `summary.json` at the cache ro
 
 ## Cache root
 
-The cache root is `CONFIG.lesson_plan.infrastructure_cache_dir` in `src/app/config.py`:
+The cache root is `CONFIG.lesson_plan.generation.infrastructure_cache_dir` in `src/app/config.py`:
 `apps/backend/.cache/lesson-plan-infrastructure`.
 The script writes there, and the drafting runtime reads from there.
 Use `--output-dir` to make the script write somewhere else.
@@ -90,6 +90,6 @@ The report lists every invalid subtopic. Violation codes:
 | Part | Path |
 | --- | --- |
 | Script | `scripts/maintenance/build_lesson_infrastructure.py` (`build_subtopic_infrastructure`) |
-| Planning package | `src/app/domains/artefacts/types/lesson_plan/drafting/application/precompute/` |
+| Planning package | `packages/calm-core/src/calm/lesson_plan/precompute/` |
 | Cache | `precompute/cache.py` (`InfrastructureArtifactCache`) |
-| Runtime caller | `src/app/domains/artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/generator.py` |
+| Runtime caller | `packages/calm-dspy/src/calm_dspy/lesson_plan/modules/generator.py` |

@@ -28,7 +28,7 @@ Rules: `domain-architecture-baseline.md`.
 **Subdomain**: a business boundary inside another, because it is a variant of the parent. It has its own layers.
 
 - `artefacts/core/` holds what is true of every artefact. Each artefact kind has its own package.
-- A kind can nest again for a phase, for example `lesson_plan/drafting/`.
+- A kind can nest again for a phase, for example `calm/lesson_plan/precompute/`.
 - The target path is `artefacts/<kind>/`, for example `artefacts/lesson_note/`.
 - `lesson_plan` and `post_class_review_pack` are under `artefacts/types/`. A planned refactor moves them (census row `artefact_types_under_a_sorting_dir`).
 

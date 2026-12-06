@@ -29,7 +29,7 @@ BASELINE_REVISION = "0025_job_results"
 def scratch_database() -> Iterator[str]:
     """A database of its own, named so the test user may create and drop it."""
     base = make_url(get_sync_database_url())
-    name = f"lpcg_test_migrations_p{os.getpid()}"
+    name = f"calm_test_migrations_p{os.getpid()}"
     admin = create_engine(base, isolation_level="AUTOCOMMIT")
     with admin.connect() as connection:
         connection.execute(text(f"DROP DATABASE IF EXISTS `{name}`"))

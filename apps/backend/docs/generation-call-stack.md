@@ -14,6 +14,8 @@ Path legend:
 | --- | --- |
 | `src/app/`, `tests/` | `apps/backend/` |
 | `calm_study/` | `packages/calm-study/src/` |
+| `calm_dspy/` | `packages/calm-dspy/src/` |
+| `calm/` | `packages/calm-core/src/` |
 | `application/`, `infrastructure/`, `domain/` | `src/app/domains/artefacts/types/post_class_review_pack/` |
 | anything else | `src/app/domains/` |
 
@@ -120,13 +122,13 @@ GenerateBaseReviewPack.generate(session_plan, policy, sources, specification)
        └─ FinaliseReviewPack.finalise(policy, request, sections)
 ```
 
-`generator` is a `SectionGenerator`, a `Protocol` in `application/section_generation.py`.
+`generator` is a `SectionGenerator`, a `Protocol` in `calm/revision_note/section_generation.py`.
 These classes implement it:
 
 | Class | Where it is used |
 | --- | --- |
-| `ComposeSection` (`infrastructure/dspy/compose_section.py`) | Production, and the harness arms `compose`, `compose-v2`, `compose-read` |
-| `GenerateSection` (`infrastructure/dspy/generate_section.py`) | The harness arm `packed` |
+| `ComposeSection` (`calm_dspy/revision_note/compose_section.py`) | Production, and the harness arms `compose`, `compose-v2`, `compose-read` |
+| `GenerateSection` (`calm_dspy/revision_note/generate_section.py`) | The harness arm `packed` |
 | `GenerateSectionFromSources` | The harness arms `agentic*` |
 | `EchoModel` (`tests/condition_leakage_support.py`) | Tests, with no provider |
 
@@ -144,10 +146,10 @@ The comment in `infrastructure/generation_wiring.py` says why.
 ### The model call
 
 ```text
-ComposeSection.generate_section(request, unit)       infrastructure/dspy/compose_section.py
+ComposeSection.generate_section(request, unit)       calm_dspy/revision_note/compose_section.py
   └─ aforward(...)
        ├─ contract = composition_contract(signature_for(request.generation_policy))
-       ├─ tools = composition_tools(draft, pipeline)                 infrastructure/dspy/tools/section_draft.py
+       ├─ tools = composition_tools(draft, pipeline)                 calm/revision_note/tools/section_draft.py
        ├─ agent = dspy.ReActV2(contract, tools=tools, max_iters=16)
        ├─ record_prompt(f"composition.{contract.__name__}", contract)
        └─ run_agent_loop(agent, lm, inputs) → draft.to_section()
@@ -159,7 +161,7 @@ ComposeSection.generate_section(request, unit)       infrastructure/dspy/compose
 
 ### Signatures by condition
 
-`signature_for(policy)` in `infrastructure/dspy/contracts/write_section.py` selects the level from
+`signature_for(policy)` in `calm_dspy/revision_note/contracts/write_section.py` selects the level from
 `policy.retrieval.enabled`. It never reads the condition label.
 
 | Condition | Leveled signature (production) | Input fields |
@@ -170,9 +172,9 @@ ComposeSection.generate_section(request, unit)       infrastructure/dspy/compose
 | C3 | `WriteGroundedSection` | as C2 |
 | C4 | none: C4 forks C3's pack | none |
 
-- `lesson_plan_field_contract(context)` in `infrastructure/dspy/contracts/lesson_context.py` appends a codebook for the plan fields that the condition receives. C0 receives no plan fields and gets no codebook.
+- `lesson_plan_field_contract(context)` in `calm/revision_note/contracts/lesson_context.py` appends a codebook for the plan fields that the condition receives. C0 receives no plan fields and gets no codebook.
 - The task text before the codebook is identical for C0 and C1.
-- `grounded_lesson_content()` in `infrastructure/dspy/prompt_projection.py` raises when a grounded contract has no evidence. It does not send an empty `lesson_content`.
+- `grounded_lesson_content()` in `calm_dspy/revision_note/prompt_projection.py` raises when a grounded contract has no evidence. It does not send an empty `lesson_content`.
 - The `shared` mode (`WriteSection`, five fields including `policy` and `source_evidence`) is reachable only with `--signatures shared`.
 
 The provenance component on each condition run shows the path that ran:
@@ -195,7 +197,7 @@ The provenance component on each condition run shows the path that ran:
 | C3 | `+ validation=_FULL_VALIDATION` | The same generation call, then `FinaliseReviewPack` validates and repairs. |
 | C4 | `+ teacher_validation=TeacherValidationPolicy(enabled=True)` | No call. It forks C3's pack. The artefact is written PENDING. |
 
-The profiles are in `experiments/review_pack_study/conditions/profiles.py`.
+The profiles are in `calm_study/design/conditions/profiles.py`.
 
 ### C3 validation and repair
 
@@ -226,7 +228,7 @@ C4 generates nothing in H1. The teacher revises the PENDING pack later:
 ```text
 ArtefactRevisionService.submit_turn(...)             artefact_revision/application/service.py
   └─ ReviewPackRevisionExecutor                      artefact_revision/application/review_pack_executor.py
-       └─ ReviseReviewPack                           infrastructure/dspy/revise_review_pack.py
+       └─ ReviseReviewPack                           calm_dspy/revision_note/revise_review_pack.py
             dspy.ChainOfThought(ApplyReviewPackFeedback)                           MODEL CALL
 ```
 
@@ -299,9 +301,9 @@ generate_student_pack(generation_id)                 assessments/jobs.py
 
 | Question | File |
 | --- | --- |
-| What a condition is | `experiments/review_pack_study/conditions/profiles.py` |
+| What a condition is | `calm_study/design/conditions/profiles.py` |
 | What reached the prompt | `calm_study/h1_condition_eval/dump_inputs.py`, which writes it per condition |
-| Which signature a run used | `infrastructure/dspy/prompt_fingerprint.py`, and the provenance of the run |
+| Which signature a run used | `calm_dspy/revision_note/prompt_fingerprint.py`, and the provenance of the run |
 | Product model wiring | `infrastructure/generation_wiring.py` |
 | Experiment wiring | `experiments/review_pack_study/wiring.py` |
 | Job kinds and handlers | `src/app/infra/jobs/kinds.py` |

@@ -62,7 +62,7 @@ A module earns its place when it makes a choice its caller does not make:
 A body that is one forwarding call owns nothing. Inline it.
 
 The precedent is `H1_CONDITION_PROFILES` and `H2_CONDITION_PROFILES` in
-`experiments/review_pack_study/conditions/profiles.py`. One data registry owns the dispatch
+`calm_study/design/conditions/profiles.py`. One data registry owns the dispatch
 decision, and no `if hypothesis == H1` chain repeats it.
 
 After you split a module, run the verb test again on each part. A part that only loads from a
@@ -80,8 +80,8 @@ repository and returns has moved the work, not decomposed it.
 
 - A use-case constructor takes its collaborators as required arguments. A default such as
   `repo or ConcreteRepo()` would import `infrastructure/`, which the import-linter contract forbids.
-- Keep volatile libraries behind one adapter. `src/app/infra/dspy_lm.py` builds every DSPy LM,
-  and `src/app/infra/llm_models.py` declares each model's quirks.
+- Keep volatile libraries behind one adapter. `calm_dspy/models/lm.py` builds every DSPy LM,
+  and `calm_dspy/models/records.py` declares each model's quirks.
 
 - Separate the ports, injected once, from the per-call data, passed in one input dataclass.
 - Never call another object's private members.
@@ -165,11 +165,12 @@ The application layer has two shapes. Keep one shape per file.
 
 - Create no `services/`, `managers/`, `handlers/` or `repositories/` directory to sort files by
   shape.
-- In review-pack generation, `infrastructure/dspy/` is the model boundary. Inside it,
-  `contracts/` holds what the model must return and `tools/` holds what an agent may do.
+- In review-pack generation, `calm_dspy/revision_note/` is the model boundary.
+  `calm_dspy/revision_note/contracts/` holds what the model must return, and
+  `calm/revision_note/tools/` holds what an agent may do.
 
-- `src/app/domains/experiments/` is production code. The top-level `research/` directory is a
-  research harness. The harness may import production code. Production never imports the harness.
+- `src/app/domains/experiments/` is production code. The study's harnesses are `packages/calm-study`,
+  which imports no `app` code; `apps/backend/research/` holds only the study's data.
 
 **Check.** Can you explain the siblings at each directory level as one coherent set?
 `tests/test_study_pack_architecture.py` holds the review-pack product to its names and its

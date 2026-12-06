@@ -3,7 +3,7 @@
 The learning materials that ship with CALM, as plugins: the class test, the slide deck, the lesson note, the revision note and the lesson plan. It also holds the checks those plugins list, and an MCP server that serves them. It adds itself to the `calm.materials` entry point group, so `calm write` finds its plugins and its server when it is installed.
 
 ```bash
-uv add calm-materials
+uv add ./packages/calm-materials   # from a clone of this repository
 calm-materials serve             # serve the checks over stdio
 calm-materials serve --port 8100 # or over streamable HTTP
 calm-materials check draft.json  # a draft's faults, one per line
