@@ -1,6 +1,6 @@
 # CALM in Codex
 
-A teacher can write and revise lesson content from Codex. Codex supplies the model. The `lpcg`
+A teacher can write and revise lesson content from Codex. Codex supplies the model. The `calm`
 MCP server supplies the tools, and the plugins supply the skills.
 
 ## Install
@@ -17,22 +17,23 @@ MCP server supplies the tools, and the plugins supply the skills.
 2. Install the workflow plugin and the plugins for the types you need:
 
    ```bash
-   codex plugin add lpcg@plan-to-tutor
-   codex plugin add lesson-plan@plan-to-tutor
-   codex plugin add lesson-note@plan-to-tutor
-   codex plugin add class-test@plan-to-tutor
-   codex plugin add revision-note@plan-to-tutor
-   codex plugin add slide-deck@plan-to-tutor
+   codex plugin add calm@calm
+   codex plugin add lesson-plan@calm
+   codex plugin add lesson-note@calm
+   codex plugin add class-test@calm
+   codex plugin add revision-note@calm
+   codex plugin add slide-deck@calm
    ```
 
 3. Set your access code, and add the server:
 
    ```bash
-   export LPCG_ACCESS_CODE=<your access code>
-   codex mcp add lpcg --url https://calm-staging-api.getlatentic.com/api/mcp --bearer-token-env-var LPCG_ACCESS_CODE
+   export CALM_ACCESS_CODE=<your access code>
+   codex mcp add calm --url https://calm-api.getlatentic.com/api/mcp --bearer-token-env-var CALM_ACCESS_CODE
    ```
 
-   For a server on your own machine, use `--url http://localhost:8000/mcp`.
+   For staging, use `--url https://calm-staging-api.getlatentic.com/api/mcp`; for a server on your
+   own machine, `--url http://localhost:8000/mcp`.
 
 ## Use
 
@@ -45,7 +46,7 @@ app.
 | Path                                                         | Holds                                                                          |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | `.agents/plugins/marketplace.json`                           | The marketplace: the six plugins below.                                        |
-| `integrations/codex/lpcg/`                                   | The workflow skill, `drafting-lesson-content`.                                 |
+| `integrations/calm/`                                         | The workflow skill, `drafting-lesson-content`.                                 |
 | `packages/calm-materials/src/calm_materials/plugins/<type>/` | One plugin for each type. Each has the skills that say how to write that type. |
 
 The server asks for an access code and not for OAuth, so a plugin cannot carry the connection
