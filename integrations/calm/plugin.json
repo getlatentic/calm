@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "lpcg",
+  "name": "calm",
   "version": "0.1.0",
   "description": "CALM: find your lessons, then write and revise lesson plans, notes and tests for them with the content engine's tools.",
   "license": "UNLICENSED",

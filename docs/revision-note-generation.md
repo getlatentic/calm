@@ -41,7 +41,7 @@ A submission that arrives first waits. Approval of the class revision note start
 
 ## The revision note
 
-The specification (`content_specifications`, seeded from `artefacts/specifications/seed.json`) sets the structure:
+The specification (`content_specifications`, seeded from `calm/specification/shipped/seed.json` in calm-core) sets the structure:
 
 - One section per lesson objective, in the plan's order.
 - Each section has a title, explanation blocks, worked examples, and practice.
@@ -169,4 +169,4 @@ All paths are under `apps/backend/src/app/`.
 | Student job gate                     | `domains/artefacts/types/post_class_review_pack/application/learner_pack_gate.py`    |
 | Content API                          | `domains/content/api/routes.py`                                                      |
 | Job kinds                            | `infra/jobs/kinds.py`                                                                |
-| Study conditions                     | `domains/experiments/review_pack_study/conditions/profiles.py`                       |
+| Study conditions                     | `calm_study/design/conditions/profiles.py`                                           |

@@ -1,14 +1,14 @@
 {
-  "name": "plan-to-tutor",
+  "name": "calm",
   "interface": {
     "displayName": "CALM"
   },
   "plugins": [
     {
-      "name": "lpcg",
+      "name": "calm",
       "source": {
         "source": "local",
-        "path": "./integrations/codex/lpcg"
+        "path": "./integrations/calm"
       },
       "policy": {
         "installation": "AVAILABLE",

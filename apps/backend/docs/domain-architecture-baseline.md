@@ -140,7 +140,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 - `artefacts/core/` owns the shared lifecycle vocabulary, the `ContentRegistry`, build jobs,
   rendered artefact persistence, and export and download.
 - Each content specification is a row in `content_specifications`, one per kind and revision.
-  `artefacts/specifications/seed.json` seeds the rows. Each artefact records its revision.
+  `calm/specification/shipped/seed.json` (calm-core) seeds the rows. Each artefact records its revision.
 
 - `artefacts` owns no teaching workflow, no curriculum and no experiment orchestration.
 - Each kind owns its own drafting. Do not use `review` as the generic word for an artefact.
@@ -161,29 +161,31 @@ job kind and its handler. The API process's runner claims each job and runs it i
 
 ## Lesson-plan package
 
+The app keeps the plan's storage and routes. Drafting is in the packages.
+
 ```text
-artefacts/types/lesson_plan/
+apps/backend/src/app/domains/artefacts/types/lesson_plan/
   api/                # routes and HTTP schemas
   application/        # use cases and the role protocols they depend on
   domain/             # plan records and business helpers
-  infrastructure/     # repository and ORM models
-  drafting/
-    application/
-      precompute/     # ahead-of-time planning per subtopic, into the file cache
-      runtime/        # per-request drafting, validation, diagnostics
-    domain/
-    infrastructure/dspy/
-      modules/        # one module class per task
-      signatures/     # one signature module per task
-    schemas/          # session_plan.py, the canonical plan contract
-    validation/
+  infrastructure/     # repository, ORM models, and the generator the jobs call
   deps.py
   jobs.py
+
+packages/calm-core/src/calm/lesson_plan/
+  session_plan.py     # the canonical plan contract
+  precompute/         # ahead-of-time planning per subtopic, into the file cache
+  planning/, validation/, settings.py
+
+packages/calm-dspy/src/calm_dspy/lesson_plan/
+  generation/         # per-request drafting, validation, diagnostics
+  modules/            # one module class per task
+  signatures/         # one signature module per task
 ```
 
 - `precompute/` builds planning data ahead of time, keyed by subtopic. It writes a file cache,
   never the plan tables. See [`lesson-plan-infrastructure-cache.md`](lesson-plan-infrastructure-cache.md).
-- `runtime/` reads the cache. It rebuilds the planning data only when a caller runs the
+- `generation/` reads the cache. It rebuilds the planning data only when a caller runs the
   precompute path.
 
 - A DSPy module's public `.forward()` reads as three steps: build the prompt input, call DSPy,
@@ -240,7 +242,7 @@ execution side (teaching, then artefacts)
 - `calm.lesson_plan.session_plan` (in `packages/calm-core`) is the canonical lesson-plan
   contract: `SessionPlan`, `SessionPlanContent`, `CurriculumObjectiveRef`. Import it. Make no
   local copy.
-- `src/app/shared/session_plan_view.py` holds `SessionPlanView`, a lenient view for code that
+- `calm/lesson_plan/session_plan_view.py` (calm-core) holds `SessionPlanView`, a lenient view for code that
   reads a stored plan.
 
 - `calm.json_types` (in `packages/calm-core`) holds the shared JSON aliases.

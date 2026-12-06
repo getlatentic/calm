@@ -44,7 +44,7 @@ PROVIDERS = ("openai", "anthropic", "bedrock")
 
 
 def configured_model(role: str) -> str:
-    """The model *role* runs: the environment's override, else ``llm_models.ROLES``.
+    """The model *role* runs: the environment's override, else ``records.ROLES``.
 
     The assignment lives in code because it is an experimental condition — see ``ROLES``.
     The environment overrides it for a one-off without editing the repository.
@@ -80,7 +80,7 @@ def active_model_name(role: str = "generator") -> str:
 
 
 #: An escape hatch, not the configuration. A role's host normally comes from its model's
-#: record in ``llm_models``; this only exists so a one-off can be pointed at another
+#: record in ``records``; this only exists so a one-off can be pointed at another
 #: endpoint without editing the repository.
 _ENDPOINT_ENV = {
     "generator": ("GENERATOR_API_BASE", "LLM_API_BASE", "BEDROCK_ENDPOINT"),
@@ -231,7 +231,7 @@ def lm_for(model: str, role: str = "generator", *, responses: bool | None = None
         # parse failure where a model omits the newline before a field marker.
         kwargs["model_type"] = "responses"
     elif known and known.drops_response_format:
-        # Declared per model in llm_models, not inferred from the name. These checks used
+        # Declared per model in records, not inferred from the name. These checks used
         # to read `model.startswith("deepseek/")`, and pointing DeepSeek at its own
         # OpenAI-compatible endpoint as `openai/deepseek-v4-flash` silently stopped them
         # firing — the param came back and the first call would have failed.

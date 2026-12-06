@@ -19,10 +19,12 @@ In the trees, `─<` is one-to-many and `─>` is a foreign key.
 
 ### Users and access
 
-| Table         | Model     | Key columns                                                                                                           |
-| ------------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
-| `users`       | `User`    | `auth_id` (`code\|<code>`), `email`, `full_name`, `role` (`teacher`, `research_manager`, `rater`, `admin`, `student`) |
-| `casbin_rule` | (adapter) | `ptype`, `v0`–`v5`                                                                                                    |
+| Table              | Model           | Key columns                                                                                                           |
+| ------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `users`            | `User`          | `auth_id` (`code\|<code>`), `email`, `full_name`, `role` (`teacher`, `research_manager`, `rater`, `admin`, `student`) |
+| `casbin_rule`      | (adapter)       | `ptype`, `v0`–`v5`                                                                                                    |
+| `sign_in_sessions` | `SignInSession` | `id`, `user_id` (→ `users`), `token_hash` (SHA-256 of the session token), `expires_at`                                |
+| `sign_in_handoffs` | `SignInHandoff` | `code_hash`, `user_id`, `expires_at`. The one-time code a Google sign-in trades for a session, within two minutes     |
 
 ### School
 
@@ -129,6 +131,7 @@ RevisionThread ─< ChatEvent
 | `artefact_plans`           | `ArtefactPlan`               | `artefact_plan_id`, `artefact_kind`, `scope`, `plan_version_id`, `student_id`, `experiment_condition_run_id`, `payload`, `learner_state_snapshot`, `status`                                                                              |
 | `artefacts`                | `Artefact`                   | `artefact_id`, `artefact_kind`, `scope`, `plan_version_id`, `student_id`, `experiment_condition_run_id`, `parent_artefact_id`, `manifest`, `version`, `review_status`, `review_reason`                                                   |
 | `content_approvals`        | `ContentApproval`            | `approval_id`, `artefact_id`, `approved_version`, `approved_by`                                                                                                                                                                          |
+| `content_versions`         | `ContentVersion`             | `artefact_id`, `number`, `manifest`, `based_on`, `chat_id`, `summary`, `review`, `created_by`. One row per version of a material, unique per (`artefact_id`, `number`)                                                                   |
 | `content_specifications`   | `ContentSpecificationRecord` | `kind`, `revision`, `material`, `audience`, `levels`, `structure`, `requirements`, `unit`, `parts`, `lesson_parts`, `skills`, `mcp`, `generator`                                                                                         |
 | `content_types`            | `ContentTypeRecord`          | `slug`, `kind`, `label`, `audience`, `engine`, `made_from_a_plan_version`, `position`                                                                                                                                                    |
 | `content_type_generators`  | `ContentTypeGeneratorRecord` | `type_slug`, `level`, `harness`, `schema_source`, `ref`, `spec_revision`, `status`, `default_key`                                                                                                                                        |
@@ -215,6 +218,16 @@ The MSc field study, imported from its published release. Once a lesson conclude
 | `study_criterion_scores`       | `StudyCriterionScore`       | `artefact_id`, `rater_db_id`, `lesson_objective_id`, `criterion_id`, `score` (1–5)              |
 | `study_comparative_judgements` | `StudyComparativeJudgement` | `artefact_a_id`, `artefact_b_id`, `rater_db_id`, `criterion_id`, `choice`, `favoured_condition` |
 | `study_rating_documents`       | `StudyRatingDocument`       | `document`, `rater_db_id`, `part`, `artefact_a_id`, `artefact_b_id`, `state`, `closing_comment` |
+
+### Self-study
+
+The public page at `/try`. A guest has no account: the browser keeps a token and the table keeps only its hash.
+
+| Table                  | Model               | Key columns                                                                                                                |
+| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `self_study_guests`    | `SelfStudyGuest`    | `guest_id`, `token_hash`, `address_hash` (SHA-256 of the address, to slow a burst of new guests)                           |
+| `self_study_sessions`  | `SelfStudySession`  | `session_id`, `guest_id`, `plan_version_id`, `status`, `manifest` (the note), `sections_total`, `sections_read`, `failure` |
+| `self_study_questions` | `SelfStudyQuestion` | `question_id`, `session_id`, `step_id`, `question`, `answer`, `refused`                                                    |
 
 ### Infrastructure
 

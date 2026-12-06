@@ -31,5 +31,5 @@ uv run pytest                          # the tests (one run at a time: they shar
 | `tests/` | The test suite. |
 | `migrations/` | Changes to the database: `schema/` (Alembic, `uv run alembic upgrade head`) and `data/` (data changes, each a module run on deploy or by hand). |
 | `scripts/` | One-off command-line tools: seeding, imports, builds. |
-| `research/` | The study's data and the retired harnesses behind the thesis; the study's code is `packages/calm-study`, and runs stay out of git (`research/README.md`). |
+| `research/` | The study's data only: the reported runs fetched from the Hub and new runs written there, all out of git. The study's code is `packages/calm-study` (`research/README.md`). |
 | `docs/` | Design notes: boundaries, vocabulary, the generation call stack. |
