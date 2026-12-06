@@ -53,17 +53,12 @@ from dotenv import load_dotenv
 
 from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.types import ConditionCode, Hypothesis
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.note_editorial import clean_plan
 from calm_study.h2_personalisation_eval.learner_states import states_for
 from calm_study.h2_personalisation_eval.students import LESSONS, StudentScript, load
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_runs_dir, h2_runs_dir
 from calm_study.pipeline_argument import add_pipeline_argument
 from calm_study.run_folders import add_run_arguments, open_run
-
-HERE = harness_dir("h2_personalisation_eval")
-RUNS = HERE / "runs"
-H1_RUNS = HERE.parent / "h1_condition_eval" / "runs"
 
 #: Where the base packs come from: the judged C3 packs of the clean-harness ladder.
 #: Moved to `c0c3-prism-objective` on 2026-08-25 — the same arm re-run over the corrected
@@ -115,7 +110,7 @@ def _configure(model: str) -> None:
 
 
 def _base_sections(base: BasePacks, lesson: str) -> list[ReviewPackSection]:
-    run = json.loads((H1_RUNS / base.run / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / base.run / "run.json").read_text())
     case = next(
         c
         for c in run["cases"]
@@ -129,7 +124,7 @@ def _base_sections(base: BasePacks, lesson: str) -> list[ReviewPackSection]:
 
 
 def _plan(lesson: str) -> SessionPlanView:
-    frozen = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    frozen = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
     runner_plan, _ = clean_plan({**frozen[lesson], "lesson_key": lesson})
     return SessionPlanView.model_validate(runner_plan)
 
@@ -145,7 +140,7 @@ DEFAULT_CONCURRENCY = 6
 
 
 def _checkpoint(label: str, lesson: str, student_id: str) -> Path:
-    return RUNS / label / "learners" / f"{lesson}.{student_id}.json"
+    return h2_runs_dir() / label / "learners" / f"{lesson}.{student_id}.json"
 
 
 def _save(path: Path, arm: Arm, rows: list[dict[str, Any]]) -> None:
@@ -284,7 +279,7 @@ async def run(
     # whatever order the calls actually finish in. Only the progress lines interleave.
     cases = [row for learner in await asyncio.gather(*pending) for row in learner]
 
-    out = RUNS / label
+    out = h2_runs_dir() / label
     out.mkdir(parents=True, exist_ok=True)
     (out / "run.json").write_text(
         json.dumps(
@@ -321,7 +316,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help=f"learners personalised at once (default {DEFAULT_CONCURRENCY})",
     )
     args = parser.parse_args(argv)
-    label, _folder = open_run(RUNS, stem=args.label or "h2", resume=args.resume)
+    label, _folder = open_run(h2_runs_dir(), stem=args.label or "h2", resume=args.resume)
     arm = Arm(
         model=args.model,
         base=BasePacks(run=args.base_run),

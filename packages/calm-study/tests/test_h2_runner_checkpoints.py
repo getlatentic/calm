@@ -32,7 +32,7 @@ ROWS = [{"condition": "P0", "student": "student-01"}, {"condition": "P1", "stude
 
 @pytest.fixture
 def path(tmp_path, monkeypatch):
-    monkeypatch.setattr("calm_study.h2_personalisation_eval.runner.RUNS", tmp_path)
+    monkeypatch.chdir(tmp_path)
     return _checkpoint("a-run", "t3-w05", "student-01")
 
 

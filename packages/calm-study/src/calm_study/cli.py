@@ -106,8 +106,7 @@ def run_study(args: argparse.Namespace) -> int:
             f"{args.hypothesis} runs under {', '.join(ROUTES[args.hypothesis])}, not {harness}"
         )
     if root is not None:
-        # Before any harness module is imported: they fix research/ and .env from the
-        # current folder when they load.
+        # The harnesses read research/ and .env under the current folder.
         os.chdir(root)
     _check_generator(harness, route, options)
     if reproduce:

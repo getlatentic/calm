@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 
-from calm_study.h1_condition_eval import collect_judgments
 from calm_study.h1_condition_eval.collect_judgments import (
     DIMENSIONS,
     JudgmentError,
@@ -38,8 +37,8 @@ def _judgment(candidate_id: str, score: int = 4) -> dict:
 @pytest.fixture
 def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A run with two candidates in its key, and an empty directory to judge into."""
-    monkeypatch.setattr(collect_judgments, "HERE", tmp_path)
-    rating = tmp_path / "runs" / RUN / "rating"
+    monkeypatch.chdir(tmp_path)
+    rating = tmp_path / "research/h1_condition_eval/runs" / RUN / "rating"
     rating.mkdir(parents=True)
     (rating / "_key.json").write_text(
         json.dumps(

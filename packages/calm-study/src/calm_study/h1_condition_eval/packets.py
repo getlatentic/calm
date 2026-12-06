@@ -20,8 +20,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from calm_study.h1_condition_eval.config import RUNS_DIR
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.paths import eval_set_path, h1_runs_dir
 
 LETTERS = "ABCDEFGH"
 
@@ -116,9 +115,9 @@ def _render_reference(plan: dict[str, Any]) -> str:
 
 
 def build(label: str, out_dir: Path) -> int:
-    run = json.loads((RUNS_DIR / label / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / label / "run.json").read_text())
     plans = {
-        case["lesson"]: case["plan"] for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+        case["lesson"]: case["plan"] for case in json.loads(eval_set_path().read_text())["cases"]
     }
     by_lesson: dict[str, dict[str, Any]] = {}
     for row in run["cases"]:
@@ -148,11 +147,11 @@ def build_arms(arms: dict[str, str], condition: str, out_dir: Path) -> int:
     the condition fixed and varies the run that produced it.
     """
     plans = {
-        case["lesson"]: case["plan"] for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+        case["lesson"]: case["plan"] for case in json.loads(eval_set_path().read_text())["cases"]
     }
     by_lesson: dict[str, dict[str, Any]] = {}
     for arm, label in arms.items():
-        run = json.loads((RUNS_DIR / label / "run.json").read_text())
+        run = json.loads((h1_runs_dir() / label / "run.json").read_text())
         for row in run["cases"]:
             if row["condition"] == condition:
                 by_lesson.setdefault(row["lesson"], {})[arm] = row

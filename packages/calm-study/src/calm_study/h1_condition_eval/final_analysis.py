@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from calm_study.h1_condition_eval.condition_trace.scores import DIMENSIONS, LABELS
-from calm_study.h1_condition_eval.config import RUNS_DIR
+from calm_study.paths import eval_set_path, h1_runs_dir
 
 BASE = "full-v3"
 FULL = "full-v7"
@@ -32,7 +32,7 @@ PASSES = ("a", "b")
 
 def _out_path(base: str) -> Path:
     """One report per base run, so a second analysis cannot overwrite the first."""
-    return RUNS_DIR / ("FINAL-ANALYSIS.md" if base == BASE else f"FINAL-ANALYSIS-{base}.md")
+    return h1_runs_dir() / ("FINAL-ANALYSIS.md" if base == BASE else f"FINAL-ANALYSIS-{base}.md")
 
 
 #: Her two terms. The cohort is one teacher across a term boundary, and the one
@@ -61,7 +61,7 @@ def _judged(
     estimate of the pipeline's own variability this study can make from its own data.
     Reporting a difference without it invites reading 0.3 as a result.
     """
-    rating = RUNS_DIR / run / "rating"
+    rating = h1_runs_dir() / run / "rating"
     key = {r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text())}
     scores: dict[Cell, list[float]] = defaultdict(list)
     reasons: dict[Cell, list[str]] = defaultdict(list)
@@ -97,9 +97,7 @@ def _sign(value: float) -> str:
 
 def _topics() -> dict[str, str]:
     """Her own topic and subtopic for each lesson, so a section names the lesson."""
-    from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     return {c["lesson"]: f"{c['plan']['topic']} — {c['plan']['subtopic']}" for c in cases}
 
 

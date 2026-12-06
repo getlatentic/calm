@@ -20,14 +20,16 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
 
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 
-HERE = harness_dir("h1_condition_eval")
-REPORT = HERE / "SOURCE-BOUNDARY.md"
+
+def report_path() -> Path:
+    return h1_dir() / "SOURCE-BOUNDARY.md"
+
 
 _SPLIT = re.compile(r"(?<=[.!?])\s+|\n{2,}")
 _MIN_SENTENCE = 25
@@ -77,7 +79,7 @@ def audit_step(lesson: str, step: SessionPlanStepView) -> StepAudit:
 
 
 def audit() -> list[StepAudit]:
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     return [
         audit_step(case["lesson"], step)
         for case in sorted(cases, key=lambda c: c["lesson"])
@@ -129,10 +131,10 @@ def report(rows: list[StepAudit]) -> str:
 
 def main() -> int:
     rows = audit()
-    REPORT.write_text(report(rows), encoding="utf-8")
+    report_path().write_text(report(rows), encoding="utf-8")
     leaks = sum(r.leaks for r in rows)
     print(f"  {len(rows)} core steps, {leaks} plan-field sentence(s) found in the note")
-    print(f"  {REPORT.relative_to(HERE)}")
+    print(f"  {report_path().relative_to(h1_dir())}")
     return 1 if leaks else 0
 
 

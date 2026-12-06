@@ -47,14 +47,12 @@ from lxml import etree
 
 from calm_study.design.conditions.variants import profiles_for_variant
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.config import RUNS_DIR
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.sections_document import (
     as_sections,
     content_errors,
     shape_errors,
 )
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_runs_dir
 from calm_study.run_folders import add_run_arguments, open_run
 
 #: Appended to the task per draw. Not part of the brief — the brief is
@@ -78,7 +76,6 @@ Give the editor tool absolute paths beginning with that directory. A bare
 there fails.
 """
 
-HERE = harness_dir("h1_condition_eval")
 HARNESS = Path(__file__).resolve().parent / "dsh-harness"
 COPIED = ("task.md", "check_sections.py")
 
@@ -226,9 +223,11 @@ def _ingest(lesson: str, condition: str, repeat: int, cell: Path, finish: str) -
 
 
 def write_run(label: str, drawn: list[Draw], variant: str) -> Path:
-    run_dir = RUNS_DIR / label
+    run_dir = h1_runs_dir() / label
     run_dir.mkdir(parents=True, exist_ok=True)
-    frozen = {c["lesson"]: c["plan_sha256"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    frozen = {
+        c["lesson"]: c["plan_sha256"] for c in json.loads(eval_set_path().read_text())["cases"]
+    }
     cases = [
         {
             "lesson": d.lesson,
@@ -276,9 +275,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--context-variant", default="v3")
     add_run_arguments(parser, stem_help="what this run is called")
     args = parser.parse_args(argv)
-    label, root = open_run(RUNS_DIR, stem=args.label or "harness", resume=args.resume)
+    label, root = open_run(h1_runs_dir(), stem=args.label or "harness", resume=args.resume)
 
-    cases = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    cases = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
     plan = SessionPlanView.model_validate(cases[args.lesson]["plan"])
     codes = tuple(ConditionCode(c) for c in args.conditions)
     drawn = generate(

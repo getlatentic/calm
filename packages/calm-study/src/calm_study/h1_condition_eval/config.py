@@ -11,9 +11,7 @@ from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
 )
 
 from calm_study.design.types import ConditionCode
-from calm_study.paths import harness_dir
 
-RUNS_DIR = harness_dir("h1_condition_eval") / "runs"
 H1_EVAL_CONDITIONS = (
     ConditionCode.C0,
     ConditionCode.C1,

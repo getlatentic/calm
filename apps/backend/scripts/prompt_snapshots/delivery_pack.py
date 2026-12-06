@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.paths import eval_set_path
 from calm_study.worksheets.html.delivery_renderer import (
     render_delivery_audit_pdf,
 )
@@ -22,7 +22,7 @@ from scripts.prompt_snapshots.cohort_audit import MANIPULATION_KEYS
 from scripts.prompt_snapshots.note_tasks import DISPOSITION_MEANING
 from scripts.prompt_snapshots.step_delivery import LessonDelivery, StepDelivery, cohort_delivery
 
-OUT_DIR = EVAL_SET_PATH.parent / "delivery-audit"
+OUT_DIR = eval_set_path().parent / "delivery-audit"
 KEY_HEADS = tuple(key.split(".")[-1].replace("_", " ") for key in MANIPULATION_KEYS)
 
 #: Emphasis and inline-math delimiters are the transcription's, not hers. This page
@@ -125,7 +125,7 @@ def write_pack(out_dir: Path) -> list[Path]:
 
 def main() -> int:
     for path in write_pack(OUT_DIR):
-        print(f"wrote {path.relative_to(EVAL_SET_PATH.parents[2])}")
+        print(f"wrote {path.relative_to(eval_set_path().parents[2])}")
     return 0
 
 

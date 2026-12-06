@@ -37,7 +37,7 @@ from calm_dspy.revision_note.generate_section import (  # noqa: E501
 )
 from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.types import ConditionCode, Hypothesis
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.paths import eval_set_path
 
 from scripts.prompt_snapshots.arms import _UncallableLM
 from scripts.prompt_snapshots.evidence import rendered_evidence
@@ -74,7 +74,7 @@ class LessonAudit:
 
 def frozen_lessons() -> dict[str, SessionPlanView]:
     """The teacher's plans, as the eval set froze them."""
-    cases = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 
 
@@ -116,7 +116,7 @@ def audit() -> list[LessonAudit]:
 
 
 AUDIT_DATE = "2026-08-14"
-REPORT_PATH = EVAL_SET_PATH.parent / f"COHORT-INPUT-AUDIT-{AUDIT_DATE}.md"
+REPORT_PATH = eval_set_path().parent / f"COHORT-INPUT-AUDIT-{AUDIT_DATE}.md"
 
 _PREAMBLE = f"""# What the pipeline loaded for the frozen cohort — {AUDIT_DATE}
 
@@ -209,7 +209,7 @@ def _mechanism() -> str:
 
 def main() -> int:
     REPORT_PATH.write_text(report(), encoding="utf-8")
-    print(f"wrote {REPORT_PATH.relative_to(EVAL_SET_PATH.parents[2])}")
+    print(f"wrote {REPORT_PATH.relative_to(eval_set_path().parents[2])}")
     return 0
 
 

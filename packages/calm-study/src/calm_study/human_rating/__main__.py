@@ -21,16 +21,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_runs_dir, h2_runs_dir, human_rating_dir
 
 from . import h1_document, h2_comparative, mapping, render, sources
 from .instructions import general_instructions_markdown
 
 HERE = Path(__file__).resolve().parent
-#: Each build writes a folder of its own, stamped with the minute it started, so a
-#: rebuild never overwrites one that has been sent to a rater. The published copy is
-#: archived separately under ``delivered/``.
-BUILDS = harness_dir("human_rating") / "builds"
+def builds_dir() -> Path:
+    """Where each build writes a folder of its own, stamped with the minute it started.
+
+    A rebuild never overwrites one that has been sent to a rater. The published copy is
+    archived separately under ``delivered/``.
+    """
+    return human_rating_dir() / "builds"
+
+
 DEFAULT_H1_RUN = "c0c3-prism-objective"
 
 
@@ -38,9 +43,9 @@ def _name(part: int, order: int, external_id: str) -> str:
     return f"R{{}}-P{part}-{order:02d} {external_id}.docx"
 
 
-def latest_build(builds: Path = BUILDS) -> Path | None:
+def latest_build(builds: Path | None = None) -> Path | None:
     """The most recent build, which is what a check without arguments should read."""
-    folders = sorted(p for p in builds.glob("*") if p.is_dir())
+    folders = sorted(p for p in (builds or builds_dir()).glob("*") if p.is_dir())
     return folders[-1] if folders else None
 
 
@@ -69,7 +74,7 @@ def _provenance(out: Path, h1: sources.H1Run, h2: sources.H2Run, started: str) -
 def build(args: argparse.Namespace) -> int:
     started = datetime.now(UTC).strftime("%Y-%m-%dT%H%M%SZ")
     if args.out is None:
-        args.out = BUILDS / started
+        args.out = builds_dir() / started
     plans = sources.plans()
     h1_run = sources.H1Run(args.h1_run, args.h1_runs_dir)
     h2_run = sources.H2Run(args.h2_run, args.h2_runs_dir)
@@ -158,8 +163,8 @@ def _report(
     panels those sets carry, so the panel counts are shown rather than checked here —
     every set's panels are checked against its own lesson as it is written.
     """
-    expected_h1 = mapping.expected_checks(mapping.H1_WORKBOOK)["printed rows"]
-    expected_h2 = mapping.expected_checks(mapping.H2_WORKBOOK)["printed rows"]
+    expected_h1 = mapping.expected_checks(mapping.h1_workbook_path())["printed rows"]
+    expected_h2 = mapping.expected_checks(mapping.h2_workbook_path())["printed rows"]
     print(f"  {out}")
     print(
         f"  {'rater':9s} {'part 1 sets':>12s} {'expected':>9s} {'panels':>8s} | "
@@ -186,9 +191,9 @@ def _sha(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--h1-run", default=DEFAULT_H1_RUN)
-    parser.add_argument("--h1-runs-dir", type=Path, default=sources.H1_RUNS)
+    parser.add_argument("--h1-runs-dir", type=Path, default=h1_runs_dir())
     parser.add_argument("--h2-run", required=True, help="the personalisation run holding P0 and P1")
-    parser.add_argument("--h2-runs-dir", type=Path, default=sources.H2_RUNS)
+    parser.add_argument("--h2-runs-dir", type=Path, default=h2_runs_dir())
     parser.add_argument(
         "--out", type=Path, default=None, help="defaults to a new timestamped build folder"
     )

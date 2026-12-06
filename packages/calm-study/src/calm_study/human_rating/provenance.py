@@ -20,7 +20,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import mapping, material, panels, sources
+from calm_study.paths import h2_runs_dir
+
+from . import mapping, material, panels
 from .export import RUN, _case_id, _objectives
 from .results import DOCUMENT
 
@@ -86,7 +88,7 @@ def objective_generation_audit(
     folder: Path, plans: dict[str, Any], run: str = RUN
 ) -> list[dict[str, Any]]:
     """One row per generated case-objective: state, exposure, and what P1 changed in it."""
-    record = json.loads((sources.H2_RUNS / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
     sides: dict[tuple[str, str], dict[str, Any]] = {}
     for case in record["cases"]:
         sides.setdefault((case["lesson"], case["student"]), {})[case["condition"]] = case

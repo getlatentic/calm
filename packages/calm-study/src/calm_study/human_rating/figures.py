@@ -19,9 +19,13 @@ from typing import Any
 from calm.native_libs import ensure_native_lib_path
 from calm.text.tikz_svg import tikz_to_svg
 
-from calm_study.paths import harness_dir
+from calm_study.paths import human_rating_dir
 
-CACHE = harness_dir("human_rating") / ".figures"
+
+def cache_dir() -> Path:
+    return human_rating_dir() / ".figures"
+
+
 WIDTH = 1100  #: pixels rendered, for a drawing that stays sharp when printed
 #: Millimetres on the page. A drawing is given the narrower of a comfortable column width
 #: and whatever keeps a tall figure from filling the sheet on its own.
@@ -50,8 +54,8 @@ def png_for(block: dict[str, Any]) -> Path | None:
     source = (block.get("source_tikz") or "").strip()
     if not source:
         return None
-    CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / f"{hashlib.sha256(source.encode()).hexdigest()[:16]}.png"
+    cache_dir().mkdir(parents=True, exist_ok=True)
+    path = cache_dir() / f"{hashlib.sha256(source.encode()).hexdigest()[:16]}.png"
     if path.exists():
         return path
     svg = tikz_to_svg(source)

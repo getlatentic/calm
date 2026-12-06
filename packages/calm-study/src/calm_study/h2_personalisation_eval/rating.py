@@ -31,7 +31,6 @@ from pydantic import BaseModel, Field
 
 from calm_study.design.lesson_reference import lesson_reference
 from calm_study.design.rubrics import H2_RUBRIC
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.judge import (
     DEFAULT_CONCURRENCY,
     DimensionRating,
@@ -39,10 +38,7 @@ from calm_study.h1_condition_eval.judge import (
     build_judge_lm,
 )
 from calm_study.h1_condition_eval.rater_packets import _candidate, _plan_reference, _reader_ready
-from calm_study.paths import harness_dir
-
-HERE = harness_dir("h2_personalisation_eval")
-RUNS = HERE / "runs"
+from calm_study.paths import eval_set_path, h2_runs_dir
 
 DIMENSIONS = tuple(str(c["criterion_id"]) for c in H2_RUBRIC)
 
@@ -125,8 +121,8 @@ def _rubric() -> list[str]:
 
 
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    run = json.loads((RUNS / run_label / "run.json").read_text())
-    plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    run = json.loads((h2_runs_dir() / run_label / "run.json").read_text())
+    plans = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
     packets, key = [], []
     for case in run["cases"]:
         cid = _candidate_id(run_label, case["lesson"], case["student"], case["condition"])
@@ -185,7 +181,7 @@ def _write(run_label: str, judgments: list[dict[str, Any]], model: str, rating_p
     seen = {j["candidate_id"] for j in judgments}
     if seen != known:
         raise JudgeModelError(f"judged {len(seen)} of {len(known)} candidates; refusing to write")
-    rating = RUNS / run_label / "rating"
+    rating = h2_runs_dir() / run_label / "rating"
     rating.mkdir(parents=True, exist_ok=True)
     key_path = rating / "_key.json"
     key_path.write_text(json.dumps(key, indent=2) + "\n")

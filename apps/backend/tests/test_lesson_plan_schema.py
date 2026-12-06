@@ -10,6 +10,7 @@ from calm.json_types import JsonObject
 from calm.lesson_plan.schema import schema_issues
 from calm.lesson_plan.session_plan import StepActivity
 from calm.lesson_plan.validation import validate_session_plan
+from calm_study.paths import eval_set_path
 from pydantic import ValidationError
 
 from tests.fetched_data import skip_module_without_fetched_inputs
@@ -85,7 +86,6 @@ def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block()
         READING_A_STORED_PLAN,
         SessionPlan,
     )
-    from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
     from pydantic import ValidationError
 
     from app.domains.artefacts.types.lesson_plan.application.service import (
@@ -95,7 +95,7 @@ def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block()
 
     [plan] = [
         case["plan"]
-        for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+        for case in json.loads(eval_set_path().read_text())["cases"]
         if case["lesson"] == "t3-w02"
     ]
     steps = [

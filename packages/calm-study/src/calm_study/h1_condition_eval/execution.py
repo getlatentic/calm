@@ -1,6 +1,7 @@
 """Execute an H1 evaluation grid and persist its reproducibility record."""
 
 import asyncio
+import functools
 import json
 from pathlib import Path
 from typing import Any
@@ -46,8 +47,7 @@ from calm_study.design.conditions.policies import ConditionProfile
 from calm_study.design.conditions.variants import profiles_for_variant
 from calm_study.design.types import ConditionCode
 from calm_study.h1_condition_eval.cell_store import read_cell, write_cell
-from calm_study.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.config import H1_EVAL_CONDITIONS, RunConfig
 from calm_study.h1_condition_eval.fingerprints import fingerprint, write_fingerprint
 from calm_study.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for
 from calm_study.h1_condition_eval.log import append_run
@@ -60,9 +60,14 @@ from calm_study.h1_condition_eval.measurements import (
 )
 from calm_study.h1_condition_eval.metrics import notes_by_lesson, score
 from calm_study.h1_condition_eval.note_editorial import clean_plan, describe_note_source
+from calm_study.paths import eval_set_path, h1_runs_dir
 from calm_study.run_folders import open_run
 
-_NOTES = notes_by_lesson(EVAL_SET_PATH) if EVAL_SET_PATH.exists() else {}
+
+@functools.lru_cache(maxsize=1)
+def _teacher_notes(eval_set: Path) -> dict[str, str]:
+    """Each lesson's teacher notes, read once while the eval set stays the same."""
+    return notes_by_lesson(eval_set) if eval_set.exists() else {}
 
 
 async def run_case(
@@ -109,7 +114,7 @@ async def run_case(
         **pack_metrics(result.sections),
         **validation_metrics(result),
         **score(
-            _NOTES.get(lesson, ""),
+            _teacher_notes(eval_set_path()).get(lesson, ""),
             [section.model_dump(mode="json") for section in result.sections],
         ),
         "sections_json": [section.model_dump(mode="json") for section in result.sections],
@@ -134,9 +139,9 @@ async def run_case(
 
 
 def _selected_cases(config: RunConfig) -> list[dict[str, Any]]:
-    if not EVAL_SET_PATH.exists():
+    if not eval_set_path().exists():
         raise SystemExit("no frozen eval set — run calm_study.h1_condition_eval.dataset first")
-    cases: list[dict[str, Any]] = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases: list[dict[str, Any]] = json.loads(eval_set_path().read_text())["cases"]
     if config.lessons:
         cases = [case for case in cases if case["lesson"] in config.lessons]
     if config.note_source != "clean":
@@ -193,7 +198,7 @@ async def run_evaluation(config: RunConfig) -> int:
         context_variant=config.context_variant,
         pipeline=config.pipeline,
     )
-    label, run_dir = open_run(RUNS_DIR, stem=stem, resume=config.resume)
+    label, run_dir = open_run(h1_runs_dir(), stem=stem, resume=config.resume)
     arm_record: dict[str, object] = {
         "model": config.model or "config-default",
         "generator": config.generator,
@@ -242,7 +247,7 @@ async def run_evaluation(config: RunConfig) -> int:
         section_generator = arm.build(
             profile=profiles[code],
             case=case,
-            workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
+            workspace_root=h1_runs_dir() / label / "workspace" / code.value / case["lesson"],
             signatures=config.signatures,
             pipeline=config.pipeline,
         )
@@ -374,7 +379,7 @@ def _write_run(
     """
     plans_used = {
         case["lesson"]: case["plan_sha256"]
-        for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+        for case in json.loads(eval_set_path().read_text())["cases"]
     }
     (run_dir / "run.json").write_text(
         json.dumps(

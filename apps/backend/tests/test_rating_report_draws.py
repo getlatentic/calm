@@ -20,6 +20,7 @@ from calm_study.h1_condition_eval.rating_report import (
     _mean,
     _scores,
 )
+from calm_study.paths import h1_dir
 
 
 def _judgment(score: int) -> dict:
@@ -134,9 +135,9 @@ def test_a_rating_names_the_notes_its_generation_read(tmp_path):
     by design — and no report, summary or filename said so, so the study's headline
     number sat on raw notes for nine days without anyone seeing it.
     """
-    from calm_study.h1_condition_eval.rating_report import HERE, _notes_line
+    from calm_study.h1_condition_eval.rating_report import _notes_line
 
-    if not (HERE / "runs" / "clean-six" / "run.json").exists():
+    if not (h1_dir() / "runs" / "clean-six" / "run.json").exists():
         pytest.skip("clean-six is a kept run, not in git (research/README.md, Runs)")
     line = _notes_line("clean-six")
     assert "CLEAN" in line
@@ -144,7 +145,7 @@ def test_a_rating_names_the_notes_its_generation_read(tmp_path):
 
     # A run whose run.json predates the arm block must SAY it does not know, and point
     # at the only place that still holds the answer.
-    bare = HERE / "runs" / "_probe_no_arm"
+    bare = h1_dir() / "runs" / "_probe_no_arm"
     bare.mkdir(parents=True, exist_ok=True)
     try:
         (bare / "run.json").write_text('{"label": "_probe_no_arm", "plans": {}, "cases": []}')

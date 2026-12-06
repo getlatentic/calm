@@ -94,8 +94,8 @@ def test_the_run_pass_judges_every_candidate_the_packets_contain(
     # A pass is refused unless the run's packets were built, because the key that
     # de-anonymises it is only read after every call has been paid for. The stub stands
     # in for the packets; the key has to be on disk like the real thing.
-    monkeypatch.setattr("calm_study.h1_condition_eval.judge.HERE", tmp_path)
-    rating = tmp_path / "runs" / "any-run" / "rating"
+    monkeypatch.chdir(tmp_path)
+    rating = tmp_path / "research/h1_condition_eval/runs" / "any-run" / "rating"
     rating.mkdir(parents=True)
     (rating / "_key.json").write_text("[]")
     lm = RecordingLM(*(_answer() for _ in packets))

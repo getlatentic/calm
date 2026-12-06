@@ -24,16 +24,18 @@ from pathlib import Path
 from typing import Any
 
 from calm_study.design.instrument import COMPARISON, H2_CRITERIA
-from calm_study.paths import harness_dir
+from calm_study.paths import h2_runs_dir, human_rating_dir
 from calm_study.working_records import working_input
 
 from . import export, provenance, sources, validation
 
-#: Every estimate reported to the researcher from this dataset, with the metadata that
-#: says what it measured. Withdrawn ones stay: a reader checking the analysis needs to
-#: know which numbers were retracted and why, and that is not recoverable from the code.
-DATA = harness_dir("human_rating")
-REPORTED = DATA / "reported_results.csv"
+def reported_path() -> Path:
+    """Every estimate reported to the researcher from this dataset, with what it measured.
+
+    Withdrawn ones stay: a reader checking the analysis needs to know which numbers were
+    retracted and why, and that is not recoverable from the code.
+    """
+    return human_rating_dir() / "reported_results.csv"
 
 
 def _score_row(option: str) -> tuple[int, int]:
@@ -242,7 +244,7 @@ def _hashes(out: Path) -> dict[str, Any]:
 
 
 def _structural_facts(run: str) -> dict[str, Any]:
-    record = json.loads((sources.H2_RUNS / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
     packs = export.artefacts(run)
     outcomes = [v for pack in packs.values() for v in pack.evidence.values()]
     return {
@@ -275,7 +277,8 @@ def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
     repro.mkdir(parents=True, exist_ok=True)
     (repro / "validation_report.md").write_text(validation.report(out), encoding="utf-8")
     shutil.copy(
-        working_input(REPORTED, "ratings/reported_results.csv"), repro / "reported_results.csv"
+        working_input(reported_path(), "ratings/reported_results.csv"),
+        repro / "reported_results.csv",
     )
     here = Path(__file__).resolve().parent
     scripts = repro / "scripts"
@@ -283,7 +286,9 @@ def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
     for name in ("export.py", "validation.py", "handoff.py"):
         shutil.copy(here / name, scripts / name)
     shutil.copytree(
-        working_input(DATA / "analysis_as_run", "analysis/human_rating/analysis_as_run"),
+        working_input(
+            human_rating_dir() / "analysis_as_run", "analysis/human_rating/analysis_as_run"
+        ),
         repro / "analysis_as_run",
         dirs_exist_ok=True,
     )
@@ -292,7 +297,7 @@ def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
     exports = out / "source_exports"
     exports.mkdir(exist_ok=True)
     shutil.copy(
-        DATA / "mapping" / "h2.xlsx",
+        human_rating_dir() / "mapping" / "h2.xlsx",
         exports / "h2_assignment_mapping.xlsx",
     )
 
