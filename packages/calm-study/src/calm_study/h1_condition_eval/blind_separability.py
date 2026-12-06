@@ -36,7 +36,7 @@ from typing import Any, Literal
 import dspy
 from calm_dspy.models.lm import build_dspy_lm
 
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_runs_dir
 
 RUN_LABEL = "c0c3-worksheet"
 COMPARISONS = (("C0", "C1"), ("C0", "C3"))
@@ -54,7 +54,7 @@ class Candidate:
 
 
 def run_dir(label: str = RUN_LABEL) -> Path:
-    return harness_dir("h1_condition_eval") / "runs" / label
+    return h1_runs_dir() / label
 
 
 def candidates(label: str = RUN_LABEL) -> dict[tuple[str, int], dict[str, Candidate]]:

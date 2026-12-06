@@ -9,9 +9,6 @@ import pytest
 from calm.revision_note.domain.pipeline import ReviewPackPipeline
 from fetched_data import requires_fetched_inputs
 
-# Imported now, from the real folder: its paths are fixed from the current folder on import,
-# and the tests below run in a temporary one.
-import calm_study.h1_condition_eval.fingerprints  # noqa: F401
 from calm_study import reproduce
 from calm_study.reproduce import ReportedRun, reproduction_argv
 

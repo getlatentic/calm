@@ -29,12 +29,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
 
 from calm_study.design.types import ConditionCode
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 
-SELECTION_SET_PATH = harness_dir("h1_condition_eval") / "selection_set.json"
+
+def selection_set_path() -> Path:
+    return h1_dir() / "selection_set.json"
+
 
 SCREENING_CONDITION = ConditionCode.C2
 """Screening happens at a GROUNDED condition, and this is not a detail.
@@ -226,15 +230,13 @@ def freeze() -> dict[str, list[dict[str, Any]]]:
 
 def frozen_eval_lessons() -> set[str]:
     """The lessons H1a is measured on. Selection must not touch any of them."""
-    from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-
-    cases = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return {case["lesson"] for case in cases}
 
 
 def main() -> int:
-    SELECTION_SET_PATH.write_text(json.dumps(freeze(), indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {len(LESSONS)} selection lessons to {SELECTION_SET_PATH.name}")
+    selection_set_path().write_text(json.dumps(freeze(), indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {len(LESSONS)} selection lessons to {selection_set_path().name}")
     return 0
 
 

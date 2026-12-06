@@ -21,11 +21,11 @@ from calm_study.h1_condition_eval.condition_trace.lesson_report import lesson_ht
 from calm_study.h1_condition_eval.condition_trace.render import condition_html, to_pdf
 from calm_study.h1_condition_eval.condition_trace.scores import load_scores
 from calm_study.h1_condition_eval.condition_trace.summary import summary_html
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_dir, h1_runs_dir
 
-HERE = harness_dir("h1_condition_eval")
-RUNS = HERE / "runs"
-DEFAULT_OUT = HERE / "input-output"
+
+def default_out_dir() -> Path:
+    return h1_dir() / "input-output"
 
 
 def _title(plan: SessionPlanView) -> str:
@@ -47,11 +47,11 @@ def per_condition(args: argparse.Namespace) -> int:
         for item in build(lesson, plans[lesson], outputs):
             path = args.out / f"{lesson}-{item.condition}.pdf"
             to_pdf(condition_html(item, _title(plans[lesson])), path)
-            print(f"  {path.relative_to(HERE)}")
+            print(f"  {path.relative_to(h1_dir())}")
             everything.append(item)
     analysis = args.out / "LAYER-ANALYSIS.pdf"
     to_pdf(summary_html(everything, len(wanted)), analysis)
-    print(f"  {analysis.relative_to(HERE)}")
+    print(f"  {analysis.relative_to(h1_dir())}")
     return 0
 
 
@@ -77,18 +77,18 @@ def per_lesson(args: argparse.Namespace) -> int:
             ),
             path,
         )
-        print(f"  {path.relative_to(HERE)}")
+        print(f"  {path.relative_to(h1_dir())}")
     if scores:
         path = out / "SUMMARY.pdf"
         to_pdf(scoreboard_html(sorted(plans), plans, scores, conditions), path)
-        print(f"  {path.relative_to(HERE)}")
+        print(f"  {path.relative_to(h1_dir())}")
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", type=Path, default=RUNS / "clean-six" / "run.json")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--run", type=Path, default=h1_runs_dir() / "clean-six" / "run.json")
+    parser.add_argument("--out", type=Path, default=default_out_dir())
     parser.add_argument("--lesson", action="append", help="restrict to these lessons")
     parser.add_argument(
         "--repeat", type=int, help="which draw to show; per-lesson defaults to the last"

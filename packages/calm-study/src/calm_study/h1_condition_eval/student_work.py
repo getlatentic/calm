@@ -25,18 +25,19 @@ the coder, which is why `unclassified` exists to name that case rather than let 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 
-HERE = harness_dir("h1_condition_eval")
-CLASSIFICATION_PATH = HERE / "student_work.json"
-EVAL_SET_PATH = HERE / "eval_set.json"
+
+def classification_path() -> Path:
+    return h1_dir() / "student_work.json"
 
 
 def verdicts() -> dict[tuple[str, int], bool]:
     """Every read verdict, keyed by the activity it belongs to."""
-    loaded = json.loads(CLASSIFICATION_PATH.read_text(encoding="utf-8"))
+    loaded = json.loads(classification_path().read_text(encoding="utf-8"))
     return {
         (str(row["step_id"]), int(row["activity_index"])): bool(row["sets_work"])
         for row in loaded["activities"]
@@ -56,7 +57,7 @@ def _student_activities(plan: dict[str, Any]) -> list[tuple[str, int, dict[str, 
 def unclassified() -> list[tuple[str, int, str]]:
     """Cohort activities no one has read — the list that must be empty before a run."""
     read = verdicts()
-    loaded = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))
+    loaded = json.loads(eval_set_path().read_text(encoding="utf-8"))
     return [
         (step_id, index, str(activity.get("what")))
         for case in loaded["cases"]
@@ -73,17 +74,19 @@ def stamp() -> int:
             "its step and add a verdict to student_work.json before stamping."
         )
     read = verdicts()
-    loaded = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))
+    loaded = json.loads(eval_set_path().read_text(encoding="utf-8"))
     stamped = 0
     for case in loaded["cases"]:
         for step_id, index, activity in _student_activities(case["plan"]):
             activity["sets_work"] = read[(step_id, index)]
             stamped += 1
-    EVAL_SET_PATH.write_text(json.dumps(loaded, indent=2) + "\n", encoding="utf-8")
+    eval_set_path().write_text(json.dumps(loaded, indent=2) + "\n", encoding="utf-8")
     return stamped
 
 
-SHEET_PATH = HERE / "STUDENT-WORK-CONFIRMATION.md"
+def sheet_path() -> Path:
+    return h1_dir() / "STUDENT-WORK-CONFIRMATION.md"
+
 
 _PREAMBLE = """# Did she set this work? — confirmation sheet
 
@@ -107,10 +110,10 @@ step: `python -m calm_study.h1_condition_eval.student_work`.
 
 def sheet() -> str:
     """The 18 rows a researcher checks against her pages."""
-    loaded = json.loads(CLASSIFICATION_PATH.read_text(encoding="utf-8"))
+    loaded = json.loads(classification_path().read_text(encoding="utf-8"))
     plans = {
         str(step.get("step_id")): step
-        for case in json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))["cases"]
+        for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
         for step in case["plan"].get("steps") or []
     }
     lines = [_PREAMBLE]
@@ -138,9 +141,9 @@ def sheet() -> str:
 
 
 def main() -> int:
-    SHEET_PATH.write_text(sheet(), encoding="utf-8")
-    print(f"wrote {SHEET_PATH.name}")
-    print(f"stamped {stamp()} student activities into {EVAL_SET_PATH.name}")
+    sheet_path().write_text(sheet(), encoding="utf-8")
+    print(f"wrote {sheet_path().name}")
+    print(f"stamped {stamp()} student activities into {eval_set_path().name}")
     return 0
 
 

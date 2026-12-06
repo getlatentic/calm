@@ -36,14 +36,10 @@ from calm_study.design.lesson_reference import (
 )
 from calm_study.design.rubrics import H1_ALIGNMENT_GUIDANCE, H1_RUBRIC
 from calm_study.h1_condition_eval.assessment_overlap import overlap
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_runs_dir
 from calm_study.worksheets.html.renderer import (
     render_h1_worksheet_html_pdf,
 )
-
-HERE = harness_dir("h1_condition_eval")
-RUNS = HERE / "runs"
 
 
 def candidate_id(run_label: str, lesson: str, condition: str, repeat: int) -> str:
@@ -289,8 +285,8 @@ def packet(cid: str, plan: dict[str, Any], sections: list[dict[str, Any]]) -> di
 
 
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    run = json.loads((RUNS / run_label / "run.json").read_text())
-    plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    run = json.loads((h1_runs_dir() / run_label / "run.json").read_text())
+    plans = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
     packets, key = [], []
     for case in run["cases"]:
         cid = candidate_id(run_label, case["lesson"], case["condition"], case["repeat"])
@@ -317,7 +313,7 @@ def main() -> int:
     args = parser.parse_args()
 
     packets, key = build(args.run_label)
-    out = RUNS / args.run_label / "rating"
+    out = h1_runs_dir() / args.run_label / "rating"
     (out / "packets").mkdir(parents=True, exist_ok=True)
     (out / "worksheets").mkdir(parents=True, exist_ok=True)
     for packet in packets:

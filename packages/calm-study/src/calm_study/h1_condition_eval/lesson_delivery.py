@@ -57,9 +57,7 @@ from calm_study.design.conditions.profiles import (
 from calm_study.design.types import Hypothesis
 from calm_study.h1_condition_eval.lesson_document import Lesson, Section, load
 from calm_study.h1_condition_eval.lesson_plan_projection import plan
-from calm_study.paths import harness_dir
-
-HERE = harness_dir("h1_condition_eval")
+from calm_study.paths import h1_dir
 
 #: The request field a region of each role travels on. ``recall`` names a region she
 #: wrote for herself to rehearse from; nothing carries it.
@@ -184,7 +182,7 @@ def main() -> int:
     parser.add_argument("command", choices=("check",))
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
-    path = args.path if args.path.is_absolute() else HERE / args.path
+    path = args.path if args.path.is_absolute() else h1_dir() / args.path
     return check(path)
 
 

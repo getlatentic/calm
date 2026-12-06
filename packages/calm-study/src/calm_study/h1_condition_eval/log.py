@@ -22,9 +22,12 @@ from openpyxl import Workbook, load_workbook
 
 from calm_study.h1_condition_eval import comparison
 from calm_study.h1_condition_eval.workbook import ensure_columns, sheet
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_dir
 
-LOG_PATH = harness_dir("h1_condition_eval") / "experiment-log.xlsx"
+
+def log_path() -> Path:
+    return h1_dir() / "experiment-log.xlsx"
+
 
 RUN_COLUMNS = [
     "run_label",
@@ -60,8 +63,8 @@ REGISTER_COLUMNS = [
 
 
 def _load() -> Workbook:
-    if LOG_PATH.exists():
-        return load_workbook(LOG_PATH)
+    if log_path().exists():
+        return load_workbook(log_path())
     book = Workbook()
     book.remove(book.worksheets[0])
     return book
@@ -80,8 +83,8 @@ def append_run(label: str, rows: list[dict[str, Any]], notes: str = "") -> Path:
 
     _append_register(book, label, run_at, rows, notes)
     comparison.rebuild(book)
-    book.save(LOG_PATH)
-    return LOG_PATH
+    book.save(log_path())
+    return log_path()
 
 
 def _append_register(

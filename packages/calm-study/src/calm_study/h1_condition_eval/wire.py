@@ -46,11 +46,12 @@ from calm_dspy.revision_note.compose_section import (
 from calm_study.design.conditions.policies import ConditionProfile
 from calm_study.design.conditions.variants import profiles_for_variant
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 
-HERE = harness_dir("h1_condition_eval")
-DEFAULT_OUT = HERE / "wire"
+
+def default_out_dir() -> Path:
+    return h1_dir() / "wire"
+
 
 # Keys left out of the fingerprint. Caching and retries are client-side and never
 # reach the provider. The key is a secret: it authenticates the request without
@@ -325,13 +326,13 @@ def _summary(comparison: dict[str, Any]) -> str:
 
 def _shown(path: Path) -> str:
     try:
-        return str(path.relative_to(HERE))
+        return str(path.relative_to(h1_dir()))
     except ValueError:
         return str(path)
 
 
 def load_plans() -> dict[str, SessionPlanView]:
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     return {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in cases}
 
 
@@ -344,7 +345,7 @@ def main() -> int:
         help="a context variant; give two or more to compare",
     )
     parser.add_argument("--conditions", nargs="*", default=["C0", "C1"])
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=default_out_dir())
     args = parser.parse_args()
 
     conditions = tuple(ConditionCode(c) for c in args.conditions)

@@ -36,9 +36,8 @@ from calm_study.h1_condition_eval.harness_rating import (
     summarise,
 )
 from calm_study.h1_condition_eval.judge import DEFAULT_CONCURRENCY, build_judge_lm
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_dir
 
-HERE = harness_dir("h1_condition_eval")
 SHORT = {dimension: dimension.split("_")[0] for dimension in DIMENSIONS}
 """Column headings. The full criterion ids are in `H1_RUBRIC` and in the packet itself."""
 
@@ -214,7 +213,7 @@ def main() -> int:
         parser.error("--judge-model is required unless --rated re-reports an existing pass")
 
     stamped = datetime.now(UTC).date().isoformat()
-    out = HERE / f"HARNESS-JUDGED-{stamped}.md"
+    out = h1_dir() / f"HARNESS-JUDGED-{stamped}.md"
     out.write_text(
         report(rated, loaded, source=args.packs.name, judge_model=judge_model),
         encoding="utf-8",

@@ -24,9 +24,8 @@ from typing import Any
 
 from calm_study.design.rubrics import H1_RUBRIC
 from calm_study.h1_condition_eval.rater_packets import rating_protocol
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_runs_dir
 
-HERE = harness_dir("h1_condition_eval")
 DIMENSIONS = tuple(str(c["criterion_id"]) for c in H1_RUBRIC)
 SCORE_RANGE = range(1, 6)
 
@@ -79,7 +78,7 @@ def _check_coverage(judgments: list[dict[str, Any]], key: list[dict[str, Any]]) 
 
 def collect(run_label: str, source: Path) -> list[dict[str, Any]]:
     """Every judgment in ``source``, checked against the run it claims to judge."""
-    rating = HERE / "runs" / run_label / "rating"
+    rating = h1_runs_dir() / run_label / "rating"
     key = json.loads((rating / "_key.json").read_text())
     files = sorted(source.glob("*.json"))
     if not files:
@@ -114,7 +113,7 @@ def main() -> int:
     args = parser.parse_args()
 
     judgments = collect(args.run_label, args.source)
-    rating = HERE / "runs" / args.run_label / "rating"
+    rating = h1_runs_dir() / args.run_label / "rating"
     named = f"judgments_pass_{args.rating_pass}.json" if args.rating_pass else "judgments.json"
     out = rating / named
     out.write_text(

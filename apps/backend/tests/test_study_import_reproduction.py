@@ -18,8 +18,7 @@ import pytest
 from calm.revision_note.request.lesson_note_input import (  # noqa: E501
     with_lesson_note,
 )
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.h1_condition_eval.note_editorial import CLEAN_DIR
+from calm_study.paths import clean_notes_dir, eval_set_path
 
 from app.domains.experiments.study_import.dataset import (
     LESSON_PLANS,
@@ -49,9 +48,9 @@ def _provenance(root: Path) -> None:
 @pytest.fixture
 def repo_release(tmp_path: Path) -> Path:
     """The two datasets' study files, laid out as published, from the repository's copies."""
-    shutil.copytree(CLEAN_DIR, tmp_path / LESSON_PLANS / "notes")
+    shutil.copytree(clean_notes_dir(), tmp_path / LESSON_PLANS / "notes")
     (tmp_path / RATINGS / "inputs").mkdir(parents=True)
-    shutil.copy(EVAL_SET_PATH, tmp_path / RATINGS / "inputs" / "eval_set.json")
+    shutil.copy(eval_set_path(), tmp_path / RATINGS / "inputs" / "eval_set.json")
     _provenance(tmp_path / LESSON_PLANS)
     _provenance(tmp_path / RATINGS)
     return tmp_path

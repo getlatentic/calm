@@ -35,10 +35,13 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
 
 from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.types import ConditionCode, Hypothesis
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 
-OUTPUT_PATH = harness_dir("h1_condition_eval") / "C0-C1-INPUTS.md"
+
+def output_path() -> Path:
+    return h1_dir() / "C0-C1-INPUTS.md"
+
+
 CONDITIONS = (ConditionCode.C0, ConditionCode.C1)
 
 PREAMBLE = """# What C0 and C1 actually send the model
@@ -133,7 +136,7 @@ def _lesson(builder: BaseReviewPackRequestBuilder, plan: SessionPlanView, key: s
 
 def main() -> int:
     builder = BaseReviewPackRequestBuilder()
-    cases = json.loads(Path(EVAL_SET_PATH).read_text())["cases"]
+    cases = json.loads(Path(eval_set_path()).read_text())["cases"]
     plans = {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 
     lines = [
@@ -154,8 +157,8 @@ def main() -> int:
     for key, plan in plans.items():
         lines += _lesson(builder, plan, key)
 
-    OUTPUT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {OUTPUT_PATH} — {len(OUTPUT_PATH.read_text()):,} chars")
+    output_path().write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote {output_path()} — {len(output_path().read_text()):,} chars")
     return 0
 
 

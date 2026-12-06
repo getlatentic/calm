@@ -36,11 +36,11 @@ from calm_study.human_rating import (
     sources,
 )
 from calm_study.human_rating.instructions import general_instructions_markdown
-from calm_study.paths import harness_dir
+from calm_study.paths import h2_runs_dir, harness_dir
 
 #: The personalisation runs are in the repository; the learner evidence they are read
 #: against is not, so anything that needs a whole set still skips off this machine.
-H2_RUNS = sources.H2_RUNS
+H2_RUNS = h2_runs_dir()
 H2_RUN = "h2-deepseek-clean"
 
 
@@ -81,7 +81,7 @@ def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
 @requires_fetched_inputs
 def test_h1_allocation_matches_the_workbooks_own_checks():
     rows = mapping.load_h1()
-    checks = mapping.expected_checks(mapping.H1_WORKBOOK)
+    checks = mapping.expected_checks(mapping.h1_workbook_path())
     assert len(rows) == 144 and len(mapping.RATERS) == 4
     for rater in mapping.RATERS:
         mine = [r for r in rows if r.rater == rater]
@@ -98,7 +98,7 @@ def test_h1_allocation_matches_the_workbooks_own_checks():
 @requires_fetched_inputs
 def test_h2_allocation_is_paired_counterbalanced_and_complete():
     rows = mapping.load_h2()
-    checks = mapping.expected_checks(mapping.H2_WORKBOOK)
+    checks = mapping.expected_checks(mapping.h2_workbook_path())
     assert len(rows) == 52
     for rater in mapping.RATERS:
         mine = [r for r in rows if r.rater == rater]

@@ -39,14 +39,13 @@ from calm_dspy.revision_note.generate_section import (  # noqa: E501
 )
 from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.types import ConditionCode, Hypothesis
-from calm_study.h1_condition_eval.config import RUNS_DIR
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.paths import eval_set_path, h1_runs_dir
 
 from scripts.prompt_snapshots.arms import _UncallableLM
 
 #: Lesson versions a recorded run was built against that ``eval_set.json`` has
 #: since moved past. See ``research/h1_condition_eval/frozen/README.md``.
-FROZEN_DIR = RUNS_DIR.parent / "frozen"
+FROZEN_DIR = h1_runs_dir().parent / "frozen"
 
 COMPOSING_ARMS = {"compose", "compose-v2", "compose-reader"}
 
@@ -75,7 +74,7 @@ class Pair:
 
 
 def run_path(label: str) -> Path:
-    return RUNS_DIR / label / "run.json"
+    return h1_runs_dir() / label / "run.json"
 
 
 def pairs(label: str) -> list[Pair]:
@@ -109,7 +108,7 @@ def _plans_as_run_saw_them(record: dict) -> dict[str, SessionPlanView]:
     that has since been re-frozen would pair a response with inputs it never saw, so the
     mismatch is refused rather than reported.
     """
-    frozen = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))["cases"]
+    frozen = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     by_lesson = {case["lesson"]: case for case in frozen}
     plans = {}
     for lesson, digest in record["plans"].items():
@@ -177,7 +176,7 @@ def _arm(case: dict[str, Any]) -> tuple[ContractFor, InputsFor]:
 
 
 def pairing_dir(label: str) -> Path:
-    return RUNS_DIR / label / "prompt-response-pairs"
+    return h1_runs_dir() / label / "prompt-response-pairs"
 
 
 def _section_text(section: dict) -> str:

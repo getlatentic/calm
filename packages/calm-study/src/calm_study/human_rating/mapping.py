@@ -16,12 +16,18 @@ from pathlib import Path
 import openpyxl
 from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 
-from calm_study.paths import harness_dir
+from calm_study.paths import human_rating_dir
 
 from .workbooks import read_only_sheet
 
-H1_WORKBOOK = harness_dir("human_rating") / "mapping" / "h1.xlsx"
-H2_WORKBOOK = harness_dir("human_rating") / "mapping" / "h2.xlsx"
+
+def h1_workbook_path() -> Path:
+    return human_rating_dir() / "mapping" / "h1.xlsx"
+
+
+def h2_workbook_path() -> Path:
+    return human_rating_dir() / "mapping" / "h2.xlsx"
+
 
 _H1_INTERNAL = re.compile(
     r"^h1-(?P<lesson>l\d\d)-c(?P<condition>\d)-v(?P<version>\d)-c(?P<copy>\d)$"
@@ -79,7 +85,8 @@ def _rows(sheet: ReadOnlyWorksheet) -> list[dict[str, str]]:
     ]
 
 
-def load_h1(path: Path = H1_WORKBOOK) -> list[H1Assignment]:
+def load_h1(path: Path | None = None) -> list[H1Assignment]:
+    path = path or h1_workbook_path()
     book = openpyxl.load_workbook(path, data_only=True, read_only=True)
     out: list[H1Assignment] = []
     for rater in RATERS:
@@ -104,7 +111,8 @@ def load_h1(path: Path = H1_WORKBOOK) -> list[H1Assignment]:
     return out
 
 
-def load_h2(path: Path = H2_WORKBOOK) -> list[H2Assignment]:
+def load_h2(path: Path | None = None) -> list[H2Assignment]:
+    path = path or h2_workbook_path()
     book = openpyxl.load_workbook(path, data_only=True, read_only=True)
     ids = {row["external_packet_id"]: row for row in _rows(read_only_sheet(book, "H2_Packet_Map"))}
     out: list[H2Assignment] = []

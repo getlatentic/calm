@@ -34,7 +34,7 @@ from calm_study.h1_condition_eval.collect_judgments import DIMENSIONS
 from calm_study.h1_condition_eval.harness import require_recorded
 from calm_study.h1_condition_eval.judge import judge_packet
 from calm_study.h1_condition_eval.rater_packets import packet
-from calm_study.h1_condition_eval.selection_set import SELECTION_SET_PATH, freeze
+from calm_study.h1_condition_eval.selection_set import freeze, selection_set_path
 
 PASSES = 2
 """How many times each pack is rated by default. Two is the least that measures the judge:
@@ -94,12 +94,12 @@ def plans() -> dict[str, dict[str, Any]]:
     `selection_set.json`. If the two ever drift, a pack is rated against a lesson that did
     not produce it — and that reads back as a bad harness rather than as a stale file.
     """
-    frozen = json.loads(SELECTION_SET_PATH.read_text(encoding="utf-8"))["cases"]
+    frozen = json.loads(selection_set_path().read_text(encoding="utf-8"))["cases"]
     live = {case["lesson"]: case["plan_sha256"] for case in freeze()["cases"]}
     drifted = [case["lesson"] for case in frozen if live.get(case["lesson"]) != case["plan_sha256"]]
     if drifted or set(live) != {case["lesson"] for case in frozen}:
         raise ValueError(
-            f"{SELECTION_SET_PATH.name} no longer matches selection_set.py "
+            f"{selection_set_path().name} no longer matches selection_set.py "
             f"({drifted or sorted(set(live) ^ {c['lesson'] for c in frozen})}). Re-freeze it "
             "before rating, or the packs are judged against a different lesson."
         )

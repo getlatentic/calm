@@ -54,9 +54,8 @@ from pydantic import BaseModel, Field
 from calm_study.design.rubrics import H1_RUBRIC
 from calm_study.h1_condition_eval.collect_judgments import DIMENSIONS, collect
 from calm_study.h1_condition_eval.rater_packets import build, rating_protocol
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_runs_dir
 
-HERE = harness_dir("h1_condition_eval")
 DEFAULT_CONCURRENCY = 12
 
 
@@ -182,7 +181,7 @@ def _ready(run_label: str) -> None:
     raised FileNotFoundError, leaving the judgments on disk under `_judged_<pass>` with
     nothing to collect them against. Checking here costs a stat.
     """
-    key = HERE / "runs" / run_label / "rating" / "_key.json"
+    key = h1_runs_dir() / run_label / "rating" / "_key.json"
     if not key.exists():
         raise RunNotReadyError(
             f"{run_label} has no rating/_key.json, so nothing could de-anonymise this "
@@ -222,7 +221,7 @@ def _write(
     source.mkdir(parents=True, exist_ok=True)
     for judgment in judgments:
         (source / f"{judgment['candidate_id']}.json").write_text(json.dumps(judgment, indent=2))
-    out = HERE / "runs" / run_label / "rating" / f"judgments_pass_{rating_pass}.json"
+    out = h1_runs_dir() / run_label / "rating" / f"judgments_pass_{rating_pass}.json"
     if out.exists():
         raise JudgeModelError(
             f"{out.name} already exists for {run_label}. Choose another --pass, or move it "
@@ -281,7 +280,7 @@ def main() -> int:
         )
     lm = build_judge_lm(judge_model)
     judgments = asyncio.run(judge_run(args.run_label, lm=lm, concurrency=args.concurrency))
-    rating = HERE / "runs" / args.run_label / "rating"
+    rating = h1_runs_dir() / args.run_label / "rating"
     source = args.out or rating / f"_judged_{args.rating_pass}"
     print(f"wrote {_write(args.run_label, judgments, source, judge_model, args.rating_pass)}")
     print(f"rubric dimensions: {[c['criterion_id'] for c in H1_RUBRIC]}")

@@ -18,20 +18,16 @@ from typing import Any
 
 from calm.text.llm_text import is_math_run, split_math_runs
 
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.rater_packets import _reader_ready
 from calm_study.h2_personalisation_eval.learner_states import _named, states_for
 from calm_study.h2_personalisation_eval.students import Classwork, StudentScript, load
-from calm_study.paths import harness_dir
-
-H1_RUNS = harness_dir("h1_condition_eval") / "runs"
-H2_RUNS = harness_dir("h2_personalisation_eval") / "runs"
+from calm_study.paths import eval_set_path, h1_runs_dir, h2_runs_dir
 
 Sections = list[dict[str, Any]]
 
 
 def plans() -> dict[str, dict[str, Any]]:
-    return {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    return {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
 
 
 #: Every TeX command that begins with ``n``. A ``\n`` followed by anything else is a JSON
@@ -105,9 +101,9 @@ def _sections(raw: Any) -> Sections:
 class H1Run:
     """One ladder run's packs, addressable the way the mapping addresses them."""
 
-    def __init__(self, label: str, runs_dir: Path = H1_RUNS) -> None:
+    def __init__(self, label: str, runs_dir: Path | None = None) -> None:
         self.label = label
-        record = json.loads((runs_dir / label / "run.json").read_text())
+        record = json.loads(((runs_dir or h1_runs_dir()) / label / "run.json").read_text())
         self.arm = record["arm"]
         self._packs = {
             (c["lesson"], c["condition"], int(c["repeat"])): c["sections_json"]
@@ -134,9 +130,9 @@ class Materials:
 class H2Run:
     """One personalisation run's P0 and P1 packs per learner."""
 
-    def __init__(self, label: str, runs_dir: Path = H2_RUNS) -> None:
+    def __init__(self, label: str, runs_dir: Path | None = None) -> None:
         self.label = label
-        record = json.loads((runs_dir / label / "run.json").read_text())
+        record = json.loads(((runs_dir or h2_runs_dir()) / label / "run.json").read_text())
         self.model = record.get("model")
         self.base = record.get("base")
         self._cases: dict[tuple[str, str, str], dict[str, Any]] = {

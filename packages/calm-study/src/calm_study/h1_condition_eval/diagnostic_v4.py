@@ -12,16 +12,18 @@ from __future__ import annotations
 
 import json
 import statistics
+from pathlib import Path
 from typing import Any
 
 from scipy.stats import spearmanr
 
 from calm_study.analysis.statistics import wilcoxon_p
-from calm_study.paths import harness_dir
+from calm_study.paths import h1_runs_dir
 
-HERE = harness_dir("h1_condition_eval")
-RUNS = HERE / "runs"
-OUT = RUNS / "DIAGNOSTIC-V4-RESULTS.md"
+
+def results_path() -> Path:
+    return h1_runs_dir() / "DIAGNOSTIC-V4-RESULTS.md"
+
 
 ARMS = {"D0": ("diag-v3", "C0"), "D1": ("diag-v3", "C1"), "D2": ("diag-v4", "C1")}
 ABLATION = {"D3": ("diag-v4-noassess", "C1")}
@@ -48,7 +50,7 @@ Cell = dict[str, dict[str, list[float]]]  # lesson -> dimension -> draws
 
 
 def _load(run: str, condition: str, judge_pass: str) -> tuple[Cell, dict[str, dict[str, Any]]]:
-    rating = RUNS / run / "rating"
+    rating = h1_runs_dir() / run / "rating"
     key = {r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text())}
     data = json.loads((rating / f"judgments_pass_{judge_pass}.json").read_text())
     cell: Cell = {}
@@ -117,7 +119,9 @@ def _pool(cells: list[Cell]) -> Cell:
 
 def _ablation_available() -> bool:
     run, _ = ABLATION["D3"]
-    return all((RUNS / run / "rating" / f"judgments_pass_{p}.json").exists() for p in PASSES)
+    return all(
+        (h1_runs_dir() / run / "rating" / f"judgments_pass_{p}.json").exists() for p in PASSES
+    )
 
 
 def _lesson_diff(treat: Cell, base: Cell, lesson: str) -> float:
@@ -190,7 +194,7 @@ def _ablation(per_pass: dict[str, Any]) -> list[str]:
 
 def _full_available() -> bool:
     return all(
-        (RUNS / run / "rating" / f"judgments_pass_{p}.json").exists()
+        (h1_runs_dir() / run / "rating" / f"judgments_pass_{p}.json").exists()
         for run, _ in FULL_ARMS.values()
         for p in PASSES
     )
@@ -341,8 +345,8 @@ def report() -> str:
 
 
 def main() -> int:
-    OUT.write_text(report(), encoding="utf-8")
-    print(OUT.read_text())
+    results_path().write_text(report(), encoding="utf-8")
+    print(results_path().read_text())
     return 0
 
 

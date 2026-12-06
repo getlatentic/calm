@@ -18,12 +18,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from calm_study.paths import harness_dir
+from calm_study.paths import eval_set_path, h1_dir
 from calm_study.thesis_folder import thesis_folder
-
-HERE = harness_dir("h1_condition_eval")
-EVAL_SET_PATH = HERE / "eval_set.json"
-
 
 # `t3-w04` and `t3-w05` are both here and do not overlap. Her week-4 plan states four
 # objectives and delivers two; the cleaning trims it to the two it delivers, and the two
@@ -84,7 +80,7 @@ def from_documents() -> dict[str, list[dict[str, Any]]]:
     baseline = _transcribed_notes()
     cases = []
     for lesson in LESSONS:
-        path = HERE / "lessons" / f"{lesson}.xml"
+        path = h1_dir() / "lessons" / f"{lesson}.xml"
         document = load(path)
         raw = path.read_text(encoding="utf-8") + "".join(step.note_text for step in document.steps)
         plan = project(document)
@@ -102,7 +98,9 @@ def _transcribed_notes() -> dict[tuple[str, str], str]:
     try:
         payload = from_transcripts()
     except SystemExit:
-        payload = json.loads(EVAL_SET_PATH.read_text()) if EVAL_SET_PATH.exists() else {"cases": []}
+        payload = (
+            json.loads(eval_set_path().read_text()) if eval_set_path().exists() else {"cases": []}
+        )
     return {
         (case["lesson"], step["step_id"]): step.get("note_frozen") or step.get("note") or ""
         for case in payload["cases"]
@@ -143,9 +141,9 @@ def main() -> int:
     )
     args = parser.parse_args()
     payload = freeze(documents=args.from_documents)
-    EVAL_SET_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    eval_set_path().write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     where = "documents" if args.from_documents else "transcripts"
-    print(f"froze {len(payload['cases'])} lessons from {where} -> {EVAL_SET_PATH}")
+    print(f"froze {len(payload['cases'])} lessons from {where} -> {eval_set_path()}")
     for case in payload["cases"]:
         print(
             f"  {case['lesson']:8s} {case['objectives']} objectives, "

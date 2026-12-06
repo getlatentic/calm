@@ -27,10 +27,10 @@ from calm.revision_note.request.units import (
     SectionGenerationUnitProjector,
 )
 from calm_study.h1_condition_eval import lesson_selections as select
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.lesson_delivery import conditions_reaching, measure
 from calm_study.h1_condition_eval.lesson_document import LessonError, load
 from calm_study.h1_condition_eval.lesson_plan_projection import plan
+from calm_study.paths import eval_set_path
 from lxml import etree
 
 from tests.fetched_data import skip_module_without_fetched_inputs
@@ -48,7 +48,7 @@ def lesson():
 
 @pytest.fixture(scope="module")
 def frozen() -> dict:
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     return next(case["plan"] for case in cases if case["lesson"] == "t3-w05")
 
 
@@ -329,7 +329,7 @@ def corpus() -> dict:
 
 @pytest.fixture(scope="module")
 def frozen_plans() -> dict:
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     return {case["lesson"]: case["plan"] for case in cases}
 
 
@@ -455,7 +455,7 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
             sources=LessonSources.unresolved(view.references),
         )
 
-    frozen = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    frozen = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
     checked = regioned = 0
     for case in from_documents()["cases"]:
         lesson = case["lesson"]

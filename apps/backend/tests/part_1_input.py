@@ -15,8 +15,8 @@ from calm.revision_note.request.sources import (
 )
 from calm_study.design.conditions.variants import profiles_for_variant
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.note_editorial import clean_plan
+from calm_study.paths import eval_set_path
 
 from app.config import BACKEND_DIR
 from app.infra.datasets import MIRROR
@@ -44,7 +44,7 @@ def part_1_request(plan: dict[str, Any], condition: ConditionCode) -> Any:
 
 
 def part_1_inputs() -> dict[str, dict[str, Any]]:
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text())["cases"]
     return {
         case["lesson"]: clean_plan({**case["plan"], "lesson_key": case["lesson"]})[0]
         for case in cases

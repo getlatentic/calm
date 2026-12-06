@@ -20,14 +20,14 @@ from calm_study.design.conditions.variants import (
     profiles_for_variant,
 )
 from calm_study.design.types import ConditionCode
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 from calm_study.h1_condition_eval.wire import NOT_ON_THE_WIRE, WireRequest, compare, render_arm
+from calm_study.paths import eval_set_path
 
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
+CASES = json.loads(eval_set_path().read_text())["cases"]
 PLANS = {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in CASES}
 ONE_LESSON = {"t3-w02": PLANS["t3-w02"]}
 BARE_STEP = "step-t3w02-04"

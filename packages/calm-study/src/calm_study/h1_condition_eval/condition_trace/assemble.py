@@ -32,7 +32,7 @@ from calm_dspy.revision_note.compose_section import (
 
 from calm_study.design.conditions.profiles import profile_for
 from calm_study.design.types import ConditionCode, Hypothesis
-from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.paths import eval_set_path
 
 CONDITIONS = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
 
@@ -114,7 +114,7 @@ def _sections_of(case: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def load_plans() -> dict[str, SessionPlanView]:
-    cases = json.loads(Path(EVAL_SET_PATH).read_text())["cases"]
+    cases = json.loads(Path(eval_set_path()).read_text())["cases"]
     return {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 
 

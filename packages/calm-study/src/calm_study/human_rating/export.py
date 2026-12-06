@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from calm_study.design.instrument import H2_CRITERIA
+from calm_study.paths import h2_runs_dir
 
 from . import mapping, panels, reference, sources
 from .results import DOCUMENT, answers, students
@@ -61,7 +62,7 @@ class Artefacts:
 
 
 def artefacts(run: str = RUN) -> dict[tuple[str, str], Artefacts]:
-    record = json.loads((sources.H2_RUNS / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
     by: dict[tuple[str, str], dict[str, Any]] = {}
     for case in record["cases"]:
         by.setdefault((case["lesson"], case["student"]), {})[case["condition"]] = case
@@ -205,7 +206,7 @@ def learner_rows() -> list[dict[str, Any]]:
 
 def case_rows(run: str = RUN) -> list[dict[str, Any]]:
     """Every planned learner-lesson comparison, with what produced each side."""
-    record = json.loads((sources.H2_RUNS / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
     packs = artefacts(run)
     planned = {(a.lesson, a.student) for a in mapping.load_h2()}
     rated = {(a.lesson, a.student) for a in mapping.load_h2()}

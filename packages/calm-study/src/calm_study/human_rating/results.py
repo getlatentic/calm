@@ -34,6 +34,7 @@ import openpyxl
 from openpyxl.workbook.workbook import Workbook
 
 from calm_study.design.instrument import COMPARISON
+from calm_study.paths import h1_runs_dir
 
 from . import mapping, reference, sources
 
@@ -177,7 +178,7 @@ def h2_rows(folder: Path) -> list[dict[str, Any]]:
 
 def judge(run: str) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     """The run's de-anonymisation key, and each judging pass by candidate id."""
-    folder = sources.H1_RUNS / run / "rating"
+    folder = h1_runs_dir() / run / "rating"
     key = {row["candidate_id"]: row for row in json.loads((folder / "_key.json").read_text())}
     passes = {}
     for name in ("judgments_pass_a.json", "judgments_pass_b.json"):
@@ -234,7 +235,7 @@ GENERATION_FIELDS = (
 
 def generation_rows(run: str) -> list[dict[str, Any]]:
     """Whether each condition's components ran, and whether validation closed."""
-    record = json.loads((sources.H1_RUNS / run / "run.json").read_text())
+    record = json.loads((h1_runs_dir() / run / "run.json").read_text())
     return [{field: case.get(field) for field in GENERATION_FIELDS} for case in record["cases"]]
 
 
