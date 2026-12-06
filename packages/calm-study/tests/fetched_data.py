@@ -12,7 +12,6 @@ FETCHED = tuple(
         "h1_condition_eval/lessons/t2-w09.xml",
         "h1_condition_eval/eval_set.json",
         "h1_condition_eval/selection_set.json",
-        "p1_prompt_eval/eval_set.json",
         "human_rating/mapping/h1.xlsx",
         "human_rating/mapping/h2.xlsx",
         "h1_condition_eval/runs/c0c3-prism-objective/run.json",

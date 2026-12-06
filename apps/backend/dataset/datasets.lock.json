@@ -48,7 +48,6 @@
         "ratings/delivered/build.json",
         "inputs/eval_set.json",
         "inputs/frozen/*",
-        "inputs/p1/eval_set.json",
         "runs/h1-wire/*.json",
         "ratings/allocation/h1.xlsx",
         "ratings/allocation/h2.xlsx",
@@ -68,7 +67,6 @@
       "places": {
         "inputs": "research/h1_condition_eval",
         "inputs/frozen": "research/h1_condition_eval/frozen",
-        "inputs/p1": "research/p1_prompt_eval",
         "runs/h1-wire": "research/h1_condition_eval/wire",
         "ratings/allocation": "research/human_rating/mapping",
         "runs/h1": "research/h1_condition_eval/runs",

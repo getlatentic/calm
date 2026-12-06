@@ -23,7 +23,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     write_skills,
 )
 from app.domains.content_engine.mcp.caller import as_the_app
-from research.lesson_note_engine.engine_arm import RUN_TYPE, _install
 from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson, server_over
 from tests.plugin_folder import read_plugin
 
@@ -149,16 +148,3 @@ async def test_a_mathematics_lesson_still_writes_each_working_line_as_a_formula(
     refused, said = await _added_for(db, "Mathematics")
 
     assert refused and "between $ signs" in said
-
-
-@pytest.mark.asyncio
-async def test_the_comparison_arm_installs_the_generator_as_a_type_of_its_own_run(
-    db: AsyncSession,
-) -> None:
-    await seed_lesson(db)
-
-    slug = await _install(db, PLUGIN, WRITER)
-
-    spec = await build_content_catalogue().current(db, slug)
-    assert slug == RUN_TYPE
-    assert [ref.slug for ref in spec.skills] == [SKILL]

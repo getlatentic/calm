@@ -29,6 +29,7 @@ from calm_study.working_records import working_input
 
 from . import export, provenance, sources, validation
 
+
 def reported_path() -> Path:
     """Every estimate reported to the researcher from this dataset, with what it measured.
 

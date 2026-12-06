@@ -7,7 +7,7 @@ import re
 
 from calm.json_types import JsonObject, JsonValue
 
-from research.lesson_note_engine.wire import Exchange
+from tests.harness_wire import Exchange
 
 _SHOWN = 400
 #: The part schemas in a message, as a harness sends them or as DSPy's adapter writes them.

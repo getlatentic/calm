@@ -19,7 +19,7 @@ The fetch keeps each dataset in `hub/<name>/`, laid out as on the Hub. It then c
 | `ng-jss1-math-curriculum` | always | `dataset/processed/curriculum/`, `dataset/processed/scheme-of-work/` |
 | `ng-jss1-math-textbook-linkage` | always | `dataset/processed/textbook/` (with the textbook's images in `images/`), `dataset/processed/ao_textbook_linkage/manual/` |
 | `ng-jss1-math-lesson-plans` | with `--experiments` | `research/h1_condition_eval/` |
-| `ng-jss1-math-alignment-ratings` | with `--experiments` | `research/h1_condition_eval/`, `research/h2_personalisation_eval/runs/`, `research/p1_prompt_eval/`, `research/human_rating/` |
+| `ng-jss1-math-alignment-ratings` | with `--experiments` | `research/h1_condition_eval/`, `research/h2_personalisation_eval/runs/`, `research/human_rating/` |
 
 The seed corpus is all the app needs. The study import (`scripts/seeds/seed_msc_study.py`) reads the two experiment datasets from `hub/`. Without them the app runs and says that the study is not loaded.
 
