@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import dspy
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
 from calm.revision_note.tools.source_reading import (  # noqa: E501
     evidence_toolset,
 )
@@ -80,44 +81,57 @@ class GeneratorArm:
         case: dict[str, Any],
         workspace_root: Path,
         signatures: ContractMode,
+        pipeline: ReviewPackPipeline,
     ) -> Any:  # noqa: ANN401
         root = (
             materialize_workspace(self.notes(profile, case), workspace_root) if self.notes else None
         )
-        return self.build_generator(root=root, signatures=signatures)
+        return self.build_generator(root=root, signatures=signatures, pipeline=pipeline)
 
 
-def _packed(*, root: Path | None, signatures: ContractMode) -> GenerateSection:
-    del root
+def _packed(
+    *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+) -> GenerateSection:
+    del root, pipeline  # one shot, no composer tools
     return GenerateSection(lm=build_dspy_lm(), contract_mode=signatures)
 
 
-def _composing(*, root: Path | None, signatures: ContractMode) -> ComposeSection:
+def _composing(
+    *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+) -> ComposeSection:
     del root
-    return ComposeSection(lm=build_dspy_lm(), contract_mode=signatures)
+    return ComposeSection(lm=build_dspy_lm(), contract_mode=signatures, pipeline=pipeline)
 
 
-def _composing_v2(*, root: Path | None, signatures: ContractMode) -> ComposeSection:
+def _composing_v2(
+    *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+) -> ComposeSection:
     del root
     return ComposeSection(
         lm=build_dspy_lm(),
         contract_mode=signatures,
         loop=dspy.ReActV2,
+        pipeline=pipeline,
     )
 
 
-def _composing_reader(*, root: Path | None, signatures: ContractMode) -> ComposeSection:
+def _composing_reader(
+    *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+) -> ComposeSection:
     del root
     return ComposeSection(
         lm=build_dspy_lm(),
         contract_mode=signatures,
         source_tools=evidence_toolset(),
+        pipeline=pipeline,
     )
 
 
 def _reader(loop: type[dspy.Module], label: str) -> Callable[..., GenerateSectionFromSources]:
-    def build(*, root: Path | None, signatures: ContractMode) -> GenerateSectionFromSources:
-        del root, signatures
+    def build(
+        *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+    ) -> GenerateSectionFromSources:
+        del root, signatures, pipeline  # reads the note through tools; composes nothing
         return GenerateSectionFromSources(
             lm=build_dspy_lm(),
             tools=evidence_toolset(),
@@ -129,8 +143,10 @@ def _reader(loop: type[dspy.Module], label: str) -> Callable[..., GenerateSectio
 
 
 def _workspace_reader(label: str) -> Callable[..., GenerateSectionFromSources]:
-    def build(*, root: Path | None, signatures: ContractMode) -> GenerateSectionFromSources:
-        del signatures
+    def build(
+        *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+    ) -> GenerateSectionFromSources:
+        del signatures, pipeline  # reads the note through tools; composes nothing
         if root is None:
             raise ValueError(f"{label} needs a materialized workspace")
         return GenerateSectionFromSources(
@@ -149,10 +165,14 @@ def _framework(module: str, composer: str) -> Callable[..., FrameworkComposer]:
     none of it installed (``calm-study[frameworks]``).
     """
 
-    def build(*, root: Path | None, signatures: ContractMode) -> FrameworkComposer:
+    def build(
+        *, root: Path | None, signatures: ContractMode, pipeline: ReviewPackPipeline
+    ) -> FrameworkComposer:
         del root
         arm = import_module(f"calm_study.h1_condition_eval.frameworks.{module}")
-        built: FrameworkComposer = getattr(arm, composer)(contract_mode=signatures)
+        built: FrameworkComposer = getattr(arm, composer)(
+            contract_mode=signatures, pipeline=pipeline
+        )
         return built
 
     return build

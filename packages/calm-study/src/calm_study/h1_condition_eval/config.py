@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from calm.revision_note.domain.pipeline import CURRENT_PIPELINE, ReviewPackPipeline
 from calm.revision_note.request.evidence import (
     FigureSource,
 )
@@ -38,6 +39,7 @@ class RunConfig:
     repeats: int = 1
     temperature: float = 0.0
     context_variant: str = "v3"
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE
     #: The full label of an interrupted run to carry on with, rather than starting one.
     resume: str | None = None
     providers: tuple[str, ...] = ()

@@ -25,11 +25,9 @@ The versions differ only in prompt text:
 
 | Prompt part | `2026-09-02` adds | Code |
 | --- | --- | --- |
-| Composer tools | "Text is markdown … and never HTML" | `infrastructure/dspy/tools/section_draft.py` (`composition_tools`) |
-| Repair block schema | The same markdown sentence | `infrastructure/dspy/contracts/repair_section.py`, `evaluated_revision.py` |
-| Critic instructions | Acceptance of a "fig-NN" figure citation | `infrastructure/dspy/contracts/critique_sections.py` |
-
-The paths are under `src/app/domains/artefacts/types/post_class_review_pack/`.
+| Composer tools | "Text is markdown … and never HTML" | `packages/calm-core/src/calm/revision_note/tools/section_draft.py` (`composition_tools`) |
+| Repair block schema | The same markdown sentence | `packages/calm-dspy/src/calm_dspy/revision_note/contracts/repair_section.py`, `packages/calm-core/src/calm/revision_note/contracts/evaluated_revision.py` |
+| Critic instructions | Acceptance of a "fig-NN" figure citation | `packages/calm-dspy/src/calm_dspy/revision_note/contracts/critique_sections.py` |
 
 ## How the tests hold each version
 
@@ -44,5 +42,20 @@ its material. The records are in `tests/snapshots/prompts/evaluated/`.
 
 - Part 2's run wrote no fingerprint. Its record depends on the commit and the time of the run.
 - Identical prompts do not give identical material. The decoding settings changed after the study, and the model is not deterministic.
+
+## Running a version
+
+The study harnesses take the version as `--pipeline`. `calm study run --as-reported` reruns a
+reported run on the version that generated it, with the run's own recorded settings:
+
+```bash
+uv run calm study run h1 --as-reported c0c3-prism-objective
+uv run calm study run h2 --as-reported h2-deepseek-clean
+```
+
+For H1 it first recomputes every input digest the run fingerprinted and refuses to start if
+any differs. On 2026-12-06, all 68 distinct first-turn requests of the 24 H1 cells and the
+P1 requests of all 26 H2 learners matched, byte for byte, what the study's own commits send.
+Each request was refused before it reached the provider.
 
 `packages/calm-core/src/calm/revision_note/domain/pipeline.py` defines the versions.

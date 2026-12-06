@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.pipeline import CURRENT_PIPELINE
 from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
 )
@@ -119,6 +120,7 @@ async def _one(
         case={"lesson": lesson, "plan": plan_dict},
         workspace_root=Path("/tmp/bakeoff-unused"),
         signatures="leveled",
+        pipeline=CURRENT_PIPELINE,
     )
     lm = build_dspy_lm()
     generator = GenerateBaseReviewPack(

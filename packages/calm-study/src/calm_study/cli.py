@@ -4,6 +4,13 @@ calm study run h1 --harness dspy        the study's own H1 run (the compose-v2 a
 calm study run h1 --harness langgraph   the same conditions through another agent framework
 calm study run h2 --harness dspy        H2, which runs only through DSPy
 
+calm study run h1 --as-reported c0c3-prism-objective
+calm study run h2 --as-reported h2-deepseek-clean
+                                        a reported run again, from its own record: its
+                                        settings and the pipeline version that wrote it.
+                                        H1 refuses to start while any input it
+                                        fingerprinted differs under today's code.
+
 Every other option goes to the harness's runner: ``calm study run h1 --label pre`` names the
 run, and ``calm study run h1 --help`` prints the runner's own options.
 """
@@ -59,6 +66,12 @@ def _add_own_options(parser: argparse.ArgumentParser) -> None:
         default=None,
         help="the folder holding research/ and .env (default: the current folder)",
     )
+    parser.add_argument(
+        "--as-reported",
+        metavar="RUN",
+        default=None,
+        help="run a reported run again with its recorded settings and pipeline",
+    )
 
 
 def add_study_command(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -80,19 +93,27 @@ def run_study(args: argparse.Namespace) -> int:
     """Run the chosen hypothesis under the chosen harness, from the chosen folder."""
     own = argparse.ArgumentParser(add_help=False)
     _add_own_options(own)
-    own.set_defaults(harness=None, root=None)
+    own.set_defaults(harness=None, root=None, as_reported=None)
     placed, options = own.parse_known_args(args.options)
     harness = placed.harness or args.harness
     root = placed.root or args.root
+    reported = placed.as_reported or args.as_reported
     route = ROUTES[args.hypothesis].get(harness)
     if route is None:
         raise ValueError(
             f"{args.hypothesis} runs under {', '.join(ROUTES[args.hypothesis])}, not {harness}"
         )
-    _check_generator(harness, route, options)
+    if reported is not None and harness != "dspy":
+        raise ValueError(f"the reported runs ran under dspy, not {harness}")
     if root is not None:
-        # The runners find research/ and .env from the current folder.
+        # Before any harness module is imported: they fix research/ and .env from the
+        # current folder when they load.
         os.chdir(root)
+    _check_generator(harness, route, options)
+    if reported is not None:
+        from calm_study.reproduce import reproduction_argv
+
+        options = reproduction_argv(args.hypothesis, reported, options)
     return _runner(route.module)(route.argv(options))
 
 
@@ -101,13 +122,14 @@ def _runner(module: str) -> Callable[[list[str]], int]:
     return main
 
 
-def _flags(options: Sequence[str]) -> set[str]:
+def option_flags(options: Sequence[str]) -> set[str]:
+    """The long options named in an argument list, ``--x=1`` counted as ``--x``."""
     return {option.split("=", 1)[0] for option in options if option.startswith("--")}
 
 
 def _check_generator(harness: str, route: Route, options: Sequence[str]) -> None:
     """Refuse a ``--generator`` whose arm belongs to another harness than the one named."""
-    if route.arm is None or "--generator" not in _flags(options):
+    if route.arm is None or "--generator" not in option_flags(options):
         return
     # Imported here so that ``calm --help`` does not load DSPy and every framework arm.
     from calm_study.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for

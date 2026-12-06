@@ -34,7 +34,7 @@ class DeepAgentsComposeSection(FrameworkComposer):
     async def compose(self, *, draft: SectionDraft, instructions: str, inputs: str) -> str:
         agent = create_deep_agent(
             model=LiteLLMChatModel(),
-            tools=composition_tools(draft),
+            tools=composition_tools(draft, self.pipeline),
             system_prompt=instructions,
         )
         try:

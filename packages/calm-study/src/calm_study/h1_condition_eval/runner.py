@@ -15,6 +15,7 @@ import asyncio
 from collections.abc import Sequence
 from typing import get_args
 
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
 from calm.revision_note.request.evidence import (
     FigureSource,
 )
@@ -27,12 +28,14 @@ from calm_study.h1_condition_eval.config import RunConfig
 from calm_study.h1_condition_eval.execution import run_evaluation
 from calm_study.h1_condition_eval.fingerprints import diff_fingerprints
 from calm_study.h1_condition_eval.generator_arms import GENERATOR_ARMS
+from calm_study.pipeline_argument import add_pipeline_argument
 from calm_study.run_folders import add_run_arguments
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_arguments(parser, stem_help="name this run instead of fingerprinting its inputs")
+    add_pipeline_argument(parser)
     parser.add_argument("--lessons", nargs="*", help="restrict to these lesson keys")
     parser.add_argument("--notes", default="", help="what this run is testing")
     parser.add_argument(
@@ -133,6 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 repeats=args.repeats,
                 temperature=args.temperature,
                 context_variant=args.context_variant,
+                pipeline=ReviewPackPipeline(args.pipeline),
                 providers=tuple(args.provider or ()),
                 ignored_providers=tuple(args.ignore_provider or ()),
                 require_parameters=args.require_parameters,

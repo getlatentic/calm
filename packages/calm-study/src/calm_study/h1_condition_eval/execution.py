@@ -191,6 +191,7 @@ async def run_evaluation(config: RunConfig) -> int:
         config.note_source,
         config.figures,
         context_variant=config.context_variant,
+        pipeline=config.pipeline,
     )
     label, run_dir = open_run(RUNS_DIR, stem=stem, resume=config.resume)
     arm_record: dict[str, object] = {
@@ -207,6 +208,8 @@ async def run_evaluation(config: RunConfig) -> int:
         # frozen one; anything else is a named diagnostic derived from it (variants.py),
         # and a run that does not say which it ran cannot be compared to one that does.
         "context_variant": config.context_variant,
+        # The generation code version: the composer's tools, the critic, the repair schema.
+        "pipeline": config.pipeline.value,
     }
     profiles = profiles_for_variant(config.context_variant)
     harness = harness_for(config.generator).recorded()
@@ -241,14 +244,15 @@ async def run_evaluation(config: RunConfig) -> int:
             case=case,
             workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
             signatures=config.signatures,
+            pipeline=config.pipeline,
         )
         return GenerateBaseReviewPack(
             request_builder=BaseReviewPackRequestBuilder(figures=config.figures),
             generator=section_generator,
             finalise=FinaliseReviewPack(
                 generator=section_generator,
-                repairer=RepairGeneratedSection(lm=lm),
-                critic=CritiqueSections(lm=lm),
+                repairer=RepairGeneratedSection(lm=lm, pipeline=config.pipeline),
+                critic=CritiqueSections(lm=lm, pipeline=config.pipeline),
                 reviser=EditSection(lm=lm) if config.repair == "edit" else None,
             ),
         )
@@ -313,6 +317,7 @@ async def run_evaluation(config: RunConfig) -> int:
         note_source=config.note_source,
         figures=config.figures,
         context_variant=config.context_variant,
+        pipeline=config.pipeline,
     )
     _write_traces(run_dir)
     _write_run(run_dir, label, rows, arm_record)
