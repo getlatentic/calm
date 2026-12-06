@@ -9,8 +9,7 @@ Source of truth for the distinct values: ``curriculum_topics``. The catalogs
 hold what the NERDC-published curriculum actually carries — they're curriculum
 identity (not joined to the school-side `subjects`/`grade_levels`/`terms`
 tables, which encode a school's *offering* and may legitimately be a different
-set). This decision is documented in `docs/domain-architecture-baseline.md`
-"Canonical Lesson Chain".
+set). This decision is documented in `docs/curriculum-model.md`.
 
 The data-repair step also fixes the lone curriculum_topics row whose `term`
 was the empty string — `jss1-math-subtraction-of-numbers-in-base-2-numerals`

@@ -6,15 +6,7 @@ CALM's DSPy programs: the lesson plan, the lesson note and the revision note the
 uv add ./packages/calm-dspy   # from a clone of this repository
 ```
 
-From a shell, a lesson goes from files to its plan, its class materials and each learner's note:
-
-```bash
-calm plan --lesson lesson.json --curriculum curriculum.json --textbook textbook.jsonl \
-  --model openai/gpt-4o-mini --out plan.json
-calm materials plan.json --textbook textbook.jsonl --model openai/gpt-4o-mini --out materials/
-calm notes plan.json materials/ --class-test class-test.json --answers answers.csv \
-  --textbook textbook.jsonl --model openai/gpt-4o-mini --out notes/
-```
+From a shell, `calm plan`, `calm materials` and `calm notes` take a lesson from files to its plan, its class materials and each learner's note. The [root README](../../README.md#the-calm-command) has the commands.
 
 `--model` takes a LiteLLM id, or a model `calm_dspy.models.records` knows, such as `deepseek-v4-flash` or `gpt-oss-120b`, which is then called through its own endpoint with its quirks applied; its key is read from the variable its host names (`DEEPSEEK_API_KEY`, `BEDROCK_MANTLE_API_KEY`). `tests/lesson/` holds one lesson's input files.
 
@@ -54,5 +46,52 @@ real = dspy.LM("openai/gpt-4o-mini")
 recorder = ReplayLM(real, Cassette(Path("calls.json"), recording=True))  # calls the model
 replayer = ReplayLM(real, Cassette(Path("calls.json")))  # answers from calls.json
 ```
+
+## How the programs use DSPy
+
+Paths start at `packages/calm-dspy/src/calm_dspy/` (`calm_dspy/`) or `packages/calm-core/src/calm/` (`calm/`). The call path of a revision note, condition by condition, is in [generation-call-stack.md](../../apps/backend/docs/generation-call-stack.md).
+
+- A step that code can do over structured data is Python in calm-core, not a DSPy module: the revision note's structural checks (`calm/revision_note/validation/structural.py`), the repair strategy (`calm/revision_note/revision/decisions.py`), the KC checks (`calm/lesson_plan/precompute/verification.py`) and curated planning. Orchestration is plain Python too: `GenerateBaseReviewPack`, `FinaliseReviewPack`, `PersonaliseReviewPack`.
+- Each signature is a class-based `dspy.Signature` in `calm_dspy/revision_note/contracts/` or `calm_dspy/lesson_plan/signatures/`. The docstring and the field descriptions are the whole prompt text; a `forward` adds none. Each output field is typed, usually with a Pydantic model.
+- When the instructions depend on data, `dspy.make_signature` builds the signature: `signature_for(policy)` for a condition's level and plan-field codebook, `composition_contract(base)` for tool-driven writing, `critique_contract` and `repair_contract` for one pipeline version's text. A condition's prompt differs only in the data it receives.
+- Each module takes its LM in the constructor, calls under `dspy.settings.context(lm=self.lm)`, and returns a domain object. The application depends on the `Protocol`s in `calm/revision_note/section_generation.py`. `section_collaborators(lm, pipeline)` in `calm_dspy/revision_note/programs.py` builds the modules for one pipeline version.
+- Both products retry in a bounded Python loop: a Python check finds the issues and the next call receives them (`_refine_attempts()` in `calm_dspy/lesson_plan/generation/service.py`, `FinaliseReviewPack.finalise()` in calm-core).
+- `record_prompt` in `calm_dspy/revision_note/prompt_fingerprint.py` hashes each signature's instructions, fields and schema, and `capture_prompt_provenance()` in calm-core collects the hashes for each run.
+- The no-linkage lesson-plan writer can load frozen GEPA-optimised instructions: [optimized/README.md](src/calm_dspy/lesson_plan/optimized/README.md).
+- In the backend, `tests/snapshots/prompts/` holds each arm's rendered prompt; after an intended prompt change, run `uv run python -m scripts.prompt_snapshots` and commit the diff. `tests/snapshots/prompts/evaluated/` holds what the study sent and is never regenerated ([pipeline-versions.md](../../apps/backend/docs/pipeline-versions.md)).
+
+## The lesson-plan planning cache
+
+The staged lesson-plan pipeline plans each curriculum subtopic ahead of time and keeps the result in a file cache, not the database. `calm/lesson_plan/precompute/` does the planning and `calm/lesson_plan/precompute/cache.py` (`InfrastructureArtifactCache`) keeps the cache; the drafting runtime reads it. Curated planning on the manual-linkage path skips the cache.
+
+The backend builds it with `scripts/maintenance/build_lesson_infrastructure.py` (`--help` lists the inputs; `--subtopic-id` plans one subtopic, no option plans all). It writes to `CONFIG.lesson_plan.generation.infrastructure_cache_dir`, `apps/backend/.cache/lesson-plan-infrastructure`, under the model the runtime uses, so the runtime reads what the script writes. Each run also writes `quality-report.txt` and `summary.json` at the cache root.
+
+Each subtopic has one directory, `<cache root>/<slugified subtopic_id>/`:
+
+```text
+<subtopic>/
+  metadata.json                  # the cache key
+  atomic_objectives.json
+  combined_kc_plan.json
+  lesson_structure.json          # merged objectives, blueprints, KCs
+  lesson_assessment_items.json
+  step_evidence_plans.json
+  ao-NN/                         # one per atomic objective
+    kc_decomposition.json
+    assessment_items.json
+    verification.json            # violations for this objective
+```
+
+`InfrastructureArtifactCache.get()` returns an entry only when every required file is present and `metadata.json` matches on `subtopic_id`, `infrastructure_version`, `textbook_hash`, `curriculum_hash` and `model_name`. Bump `INFRASTRUCTURE_VERSION` in `cache.py` when a cached pass changes its output shape. `invalidate(subtopic_id)` deletes one entry; `invalidate_all()` deletes every entry.
+
+The quality report lists each invalid subtopic by violation code:
+
+| Code                           | Meaning                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `zero_linked_textbook_records` | The subtopic has no linked textbook records. Nothing is planned for it. |
+| `source_id_not_found`          | A KC cites a record id that is not in the textbook records.             |
+| `bloom_coverage_gap`           | No taught KC reaches the Bloom level of the atomic objective.           |
+| `type_inconsistency`           | A KC type does not agree with the support types of its records.         |
+| `dag_cycle`                    | The prerequisite graph has a cycle.                                     |
 
 Design: [docs/core-library.md](../../docs/core-library.md).

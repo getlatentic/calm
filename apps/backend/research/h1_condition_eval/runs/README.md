@@ -5,7 +5,7 @@ The run folders of `h1_condition_eval`, one for each run, and the reports on the
 
 ## Folders
 
-- A new run writes `<label>-<UTC start>`, for example `pre-20260925T183005Z` ([`run_folders.py`](../../run_folders.py)).
+- A new run writes `<label>-<UTC start>`, for example `pre-20260925T183005Z` ([`run_folders.py`](../../../../../packages/calm-study/src/calm_study/run_folders.py)).
 - `--resume <folder>` is the only way that a run writes into a folder that exists.
 - The code finds a run at `h1_runs_dir() / <folder>` ([`paths.py`](../../../../../packages/calm-study/src/calm_study/paths.py)).
 - `metrics.py` scores every `*/run.json` on disk, and the dataset export publishes the copy of this folder that the study record keeps under `sources/`.

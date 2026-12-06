@@ -163,7 +163,7 @@ extend-immutable-calls = [
 "scripts/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "migrations/data/**" = ["C901", "D", "PLR0912", "PLR0915"]
 "migrations/schema/**" = ["C901", "D", "PLR0912", "PLR0915"]
-# --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
+# --- Existing complexity debt in product code: burn down. ---
 # The gate stays enabled repo-wide so new/other functions are caught; these
 # specific files house the known-complex functions pending refactor.
 "src/app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]

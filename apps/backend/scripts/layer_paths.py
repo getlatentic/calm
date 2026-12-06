@@ -16,7 +16,7 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 DOMAINS = BACKEND_DIR / "src" / "app" / "domains"
 
-# The layers named by `domain-architecture-baseline.md`, each present at any nesting depth.
+# The layers named by `docs/application-boundaries.md`, each present at any nesting depth.
 LAYERS = ("api", "application", "domain", "infrastructure")
 
 

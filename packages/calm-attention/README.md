@@ -44,7 +44,7 @@ The host calls `session.tick()` about twice a second, feeds gaze samples through
 
 The profile (labelled windows, what helped, preferences) belongs on the learner's device. A session export never contains it. Session events hold times relative to the start, window statistics and answers. They hold no gaze coordinates, images or landmarks.
 
-`evaluate(observationsOf(...))` scores the fixed rule, the model with no history and the model fitted on every other answer (leave one out) against the learner's own answers. It reports when there are fewer than eight answers of either kind.
+`evaluate(observationsOf(...))` scores the fixed rule, the model with no history and the model fitted on every other answer (leave one out) against the learner's own answers. It reports when there are too few answers of either kind (`MIN_PER_CLASS`).
 
 ## Limits
 

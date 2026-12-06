@@ -21,7 +21,7 @@ Without `tikz`, a TikZ drawing shows its caption instead.
 
 ## Styling
 
-The renderers are styled with Tailwind 4 utilities and read the host's CSS variables: `--accent`, `--accent-bright`, `--accent-deep`, `--accent-soft`, `--bg`, `--faint`, `--growth-ink`, `--ink`, `--ink-2`, `--line`, `--line-2`, `--muted`, `--success-ink`, `--success-tint`, `--sunken`, `--surface`, `--surface-raised` and `--surface-sunken`. A host that uses Tailwind adds the package to its sources, and imports KaTeX's stylesheet:
+The renderers are styled with Tailwind 4 utilities and use the host's shadcn theme colours, such as `foreground`, `primary` and `border`. A host that uses Tailwind adds the package to its sources, and imports KaTeX's stylesheet:
 
 ```css
 @import "tailwindcss";

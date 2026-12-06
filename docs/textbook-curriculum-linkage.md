@@ -38,21 +38,6 @@ AoTextbookLinkage          one per subtopic; status: mapped | needs_review | no_
 | `AoTextbookRecordLink.method`        | `rule_type`, `rule_heading`, `judgment`                          |
 | `AoTextbookObjectiveLink.assessment` | a question and expected answer from a textbook exercise, or none |
 
-### Coverage
-
-Measured on the source files and on the dev database on 2026-09-25:
-
-| Count                                 | Value |
-| ------------------------------------- | ----- |
-| Subtopic files                        | 78    |
-| Atomic objectives                     | 158   |
-| AOs with at least one record link     | 136   |
-| AOs with no record link               | 22    |
-| Record links                          | 997   |
-| AOs with a reused textbook assessment | 111   |
-
-The AOs with no link cover topics that the textbook does not teach. Examples are pie charts, histograms, complementary angles, the angle sum of a triangle, and significant figures.
-
 ## Lesson-plan drafting
 
 The drafter picks a grounding mode for each subtopic:
@@ -73,23 +58,14 @@ The drafter picks a grounding mode for each subtopic:
 
 ## Textbook records and figures
 
-`TextbookRecord` fields that generation reads:
-
-| Field                                           | Meaning                                                          |
-| ----------------------------------------------- | ---------------------------------------------------------------- |
-| `record_id`                                     | the key that plan references end in                              |
-| `record_type`, `heading_path`, `chapter_id`     | where the record sits in the book                                |
-| `prompt_text`, `content_text`, `retrieval_text` | the record's text                                                |
-| `asset_refs`                                    | the record's images: `src`, `alt`, `ordinal`, `asset_type`       |
-| `primary_subtopic_id`, `link_status`            | the curriculum subtopic, and `linked`, `ambiguous` or `unlinked` |
+A record's fields are in `expert_content/models/textbook.py`. A plan reference ends in the record's `record_id`.
 
 ### Images
 
 - The records link each image by its URL in the Siyavula images gallery.
-- The `ng-jss1-math-textbook-linkage` dataset holds 535 of those 537 images in `textbook/images/`, each named as the last part of its URL. The gallery does not have the other two either: `ebw-jss1-12-093.png` and `ebw-jss1-14-0858.png`.
+- The `ng-jss1-math-textbook-linkage` dataset holds copies in `textbook/images/`, each named as the last part of its URL.
 - The fetch places them in `apps/backend/dataset/processed/textbook/images/`. The API serves them at `/textbook-images/<file>`.
 - The frontend and the audit PDF point a textbook image URL at that copy. If the copy is missing, they load the original URL.
-- The dataset's `captions/textbook-images.json` holds a written description of 57 of the images, made by a vision model. The app does not read it; the fetch keeps it in `apps/backend/dataset/hub/`.
 
 ### Figures in generated text
 

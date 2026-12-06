@@ -3,8 +3,8 @@
 A version is code: which tool descriptions the composer reads, which instructions the critic
 follows, which schema the repair step returns. The pack's spec — its brief — is data, and
 every version injects the same stored spec. A version, once named, never changes; new code is
-a new version. Leaving the version out means the latest. docs/pipeline-versions.md records
-what each version generated in the study.
+a new version. Leaving the version out means the latest.
+apps/backend/docs/pipeline-versions.md records what each version generated in the study.
 """
 
 from collections.abc import Mapping

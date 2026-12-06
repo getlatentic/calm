@@ -21,7 +21,7 @@ The Cypress specs drive the real app, API, database, job runner and model.
 `demo_lesson` plays one study lesson through the app. `mcp_app_view` needs the run that `everyday_path` leaves.
 
 ```bash
-npm run e2e    # everyday_path and research_path; about 7 minutes and 41 model calls
+npm run e2e    # everyday_path and research_path
 ```
 
 Run `demo_lesson` and `mcp_app_view` with `--spec`.
@@ -77,18 +77,18 @@ VISUAL_BASE_URL=http://localhost:3102 npm run visual
 A failed test writes the expected, actual and diff images to `playwright-visual-results/` and to the report.
 Read each diff. Update a baseline only when the new picture is the intended one.
 
-The pixel limit for one picture is `NOISE_FLOOR_PIXELS` in `playwright.visual.config.ts`: 0. Two captures of the same build, 401 pictures each, were identical except one: the teacher's content page differed by 2346 pixels in its side navigation, so that page is allowed 4000.
+The pixel limit for one picture is `NOISE_FLOOR_PIXELS` in `playwright.visual.config.ts`.
 A page that differs between two captures of the same build gets its own limit in `tests/visual/data/tolerances.ts`.
 
 ### CI
 
-Baselines and CI must use the same browser build, the same fonts and the same Playwright version (`1.65.2`).
+Baselines and CI must use the same browser build, the same fonts and the same Playwright version (`@playwright/test` in `package.json`).
 Make the baselines and run CI in the same image, and do not set `VISUAL_BROWSER_CHANNEL`:
 
 ```bash
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e CI=1 -e VISUAL_BASE_URL=http://host.docker.internal:3102 \
-  mcr.microsoft.com/playwright:v1.65.2-noble npm run visual --workspace @app/frontend
+  mcr.microsoft.com/playwright:v<version>-noble npm run visual --workspace @app/frontend
 ```
 
 Raise the image tag together with `@playwright/test` and regenerate all baselines in the same change.

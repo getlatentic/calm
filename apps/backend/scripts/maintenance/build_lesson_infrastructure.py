@@ -1,7 +1,7 @@
 """Build ahead-of-time lesson-planning infrastructure.
 
-See `docs/lesson-plan-infrastructure-cache.md` for the workflow, cache layout,
-and examples for single-subtopic and batch runs.
+`packages/calm-dspy/README.md` ("The lesson-plan planning cache") describes the cache
+layout, its key and the quality report.
 """
 
 from __future__ import annotations

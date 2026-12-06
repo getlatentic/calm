@@ -1,16 +1,14 @@
 """Ratchet the experiments transport-to-application boundary.
 
 Every baseline here is an exact set, not a ceiling. Adding a violation fails; removing one
-fails too, until the baseline is shrunk in the same change — so the recorded debt can only
-go down, and the census cannot silently drift from the code.
+fails too, until the baseline is shrunk in the same change, so the recorded debt can only
+go down.
 
-The rule these guards enforce is ``docs/application-boundaries.md``; the human-readable
-classification is ``docs/experiments-entrypoint-census.md``.
+The rule these guards enforce is ``docs/application-boundaries.md``.
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -21,7 +19,6 @@ from tests.mechanism_types import MECHANISM_LAYER, import_origins, mechanism_typ
 
 pytestmark = pytest.mark.architecture
 
-CENSUS_DOCUMENT = Path("docs/experiments-entrypoint-census.md")
 APPLICATION = Path("src/app/domains/experiments/application")
 SQLALCHEMY = "from sqlalchemy"
 
@@ -151,18 +148,8 @@ class LaunchExecution:
 """
 
 
-def _document_handlers() -> set[str]:
-    rows = CENSUS_DOCUMENT.read_text().splitlines()
-    cells = (re.findall(r"`([^`]+)`", row) for row in rows if row.startswith("|"))
-    return {found[1] for found in cells if len(found) >= 2}
-
-
 def test_every_experiments_entrypoint_is_classified() -> None:
     assert {entrypoint.name for entrypoint in experiments_entrypoints()} == set(CENSUS)
-
-
-def test_census_document_matches_the_enforced_census() -> None:
-    assert _document_handlers() == set(CENSUS)
 
 
 def _entrypoints_naming(origin_marker: str) -> set[str]:

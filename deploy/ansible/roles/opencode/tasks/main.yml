@@ -53,18 +53,3 @@
   register: opencode_checked
   changed_when: false
   failed_when: (opencode_checked.stdout | trim | regex_replace('^opencode v?', '')) != opencode_version
-
-# An earlier release of this role linked OpenCode into /usr/local/bin, where every app finds it.
-# Only a link into the engine's own folder is removed.
-- name: The link in /usr/local/bin
-  ansible.builtin.stat:
-    path: /usr/local/bin/opencode
-  register: opencode_global_link
-
-- name: The global link to the engine's OpenCode is removed
-  ansible.builtin.file:
-    path: /usr/local/bin/opencode
-    state: absent
-  when:
-    - opencode_global_link.stat.islnk | default(false)
-    - opencode_global_link.stat.lnk_source | default('') is match(opencode_prefix)
