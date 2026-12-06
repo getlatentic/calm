@@ -59,11 +59,15 @@ Record A/B/tie + a sentence in the markdown, then de-blind with `key.json`.
 ## Reproducing the June 2026 runs
 
 `eval_set.json` is the set frozen on 2026-06-11, fetched from the alignment-ratings dataset
-(`inputs/p1`). Its base sections write practice as a `practice` block, a type the section schema
-dropped on 2026-08-10, so today's runner refuses it before any LLM call. To re-run that set, check
-out a commit from before that date, such as `70b2118ae^`. The kept runs are in the working-records
-dataset under `runs/p1_prompt_eval/`; each `run.json` holds the exact prompts it sent. To run today's prompt, freeze a new set with `--out` and pass it with
-`--eval-set`; keep `eval_set.json` as the record.
+(`inputs/p1`). The runner reads it and any newer set. Its base sections write practice as a
+`practice` block, which the section schema dropped on 2026-08-10. A June practice block has
+questions and no answers, so the runner keeps it as an explanation block that opens with
+**Practice** and holds the June text unchanged. Each case in `run.json` records how many blocks
+it read this way (`retired_base_blocks`).
+
+This runs today's prompt on the June inputs. The June outputs came from the June prompt; they
+are in the working-records dataset under `runs/p1_prompt_eval/`, and each `run.json` holds the
+exact prompts it sent. To produce them again, check out `70b2118ae^`.
 
 ## Provenance
 
