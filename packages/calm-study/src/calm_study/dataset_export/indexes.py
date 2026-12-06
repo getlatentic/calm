@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Mapping
@@ -18,12 +19,13 @@ from openpyxl import load_workbook
 
 from .build import Entry, Release
 from .rewrite import ExportError
-from .sources import COMPLETE_RATINGS
+from .sources import COMPLETE_RATINGS, H1_REPORTED_RUN
 
 RATINGS_WORKBOOK = f"ratings/workbooks/{COMPLETE_RATINGS}"
 DELIVERED = "ratings/delivered"
 RATER_FOLDER = re.compile(r"/Rater (\d+)/")
 PACKET = re.compile(r"\bh[12]-pkt-\d+\b")
+JUDGED = f"{H1_REPORTED_RUN}/rating"
 
 LESSON_STEP_COLUMNS = (
     "lesson_id",
@@ -81,6 +83,7 @@ def _ratings(files: Files) -> list[Entry]:
             workbook["Coverage"].iter_rows(values_only=True),
             documents,
         ),
+        _judge_table(workbook["Judge scores"].iter_rows(values_only=True), files),
     ]
 
 
@@ -115,6 +118,30 @@ def _rating_table(
             raise ExportError(f"{path}: no returned document for {key[0]} and {key[1]}")
         table.append([_cell(value) for value in row] + [documents[key]])
     return _csv_entry(path, table, (RATINGS_WORKBOOK, DELIVERED))
+
+
+def _judge_table(rows: Iterable[tuple[object, ...]], files: Files) -> Entry:
+    """The model judge's scores, each row naming the reply it was read from in the reported run.
+
+    A score that differs from that reply stops the export: the workbook and the run must agree.
+    """
+    rows = iter(rows)
+    header = [str(name) for name in next(rows)]
+    table = [[*header, "judged_file"]]
+    for row in rows:
+        if all(value is None for value in row):
+            continue
+        record = dict(zip(header, row, strict=True))
+        judged = f"{JUDGED}/_judged_{record['pass']}/{record['candidate_id']}.json"
+        if judged not in files:
+            raise ExportError(f"ratings/judge_scores.csv: {judged} is not published")
+        reply = json.loads(files[judged].body)
+        if reply[str(record["dimension"])]["score"] != record["score"]:
+            raise ExportError(
+                f"ratings/judge_scores.csv: {judged} scores {record['dimension']} differently"
+            )
+        table.append([_cell(value) for value in row] + [judged])
+    return _csv_entry("ratings/judge_scores.csv", table, (RATINGS_WORKBOOK, JUDGED))
 
 
 def _lesson_steps(files: Files) -> list[Entry]:

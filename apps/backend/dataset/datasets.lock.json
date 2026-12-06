@@ -40,8 +40,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-alignment-ratings",
-      "revision": "ac38e2acbb302733f0eaaa571997762a0c4b4b03",
-      "provenance_sha256": "01439332a4a6bdc494354db18ed8a309355eec3be63f1bcab66fdbd5f53be169",
+      "revision": "0827f0d298b9bf8a4230ee91bc5628f008bbae8f",
+      "provenance_sha256": "f84efeabb6c65beffd8d2a102dd685d14f8b46dff116d6fba3a6d2bd3805e8c6",
       "experiments": true,
       "include": [
         "ratings/delivered/*.docx",
