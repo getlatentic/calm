@@ -14,6 +14,7 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 from pathlib import Path
@@ -38,6 +39,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from app.domains.learners.models import LearnerProfile
 
 EVAL_SET_PATH = Path(__file__).parent / "eval_set.json"
@@ -110,7 +112,7 @@ async def _learner_state_for_case(
     return state
 
 
-async def build() -> Path:
+async def build(out: Path) -> Path:
     cases = []
     async with AsyncSessionLocal() as db:
         focal_cases = (await db.execute(select(ExperimentFocalCase))).scalars().all()
@@ -159,7 +161,7 @@ async def build() -> Path:
             if learner_state is None:
                 continue
             session_plan = SessionPlanView.model_validate(plan_version.session_plan)
-            sources = await resolve_lesson_sources(db, session_plan)
+            sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
             if p0_run.generated_pack is None:
                 raise TypeError(f"{p0_run.experiment_condition_run_id} has no generated pack")
             cases.append(
@@ -183,12 +185,19 @@ async def build() -> Path:
                     ],
                 }
             )
-    EVAL_SET_PATH.write_text(json.dumps({"cases": cases}, indent=2))
-    return EVAL_SET_PATH
+    out.write_text(json.dumps({"cases": cases}, indent=2))
+    return out
 
 
 def main() -> None:
-    path = asyncio.run(build())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=EVAL_SET_PATH,
+        help="where to write the set (default: eval_set.json, the fetched June 2026 record)",
+    )
+    path = asyncio.run(build(parser.parse_args().out))
     data = json.loads(path.read_text())
     print(f"froze {len(data['cases'])} cases -> {path}")
     for case in data["cases"]:

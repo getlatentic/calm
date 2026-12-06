@@ -14,16 +14,17 @@ cd apps/backend
 #    One case per focal case with an approved/succeeded base: base sections,
 #    session plan, and the learner's domain state rebuilt from their real
 #    diagnostic, enriched with missed-item answer evidence.
-uv run python -m research.p1_prompt_eval.dataset
+uv run python -m research.p1_prompt_eval.dataset --out research/p1_prompt_eval/eval_set_new.json
 
 # 2. Baseline run of the CURRENT production prompt. The label is a hash of
 #    the signature's instruction block — git is the version history, the
 #    hash is the id; two different prompts can never share a label.
-uv run python -m research.p1_prompt_eval.runner
+uv run python -m research.p1_prompt_eval.runner --eval-set research/p1_prompt_eval/eval_set_new.json
 
 # 3. Author the CANDIDATE prompt under research/ (same input/output
 #    fields as SectionPersonalisation) and run it:
 uv run python -m research.p1_prompt_eval.runner \
+  --eval-set research/p1_prompt_eval/eval_set_new.json \
   --variant research.my_prompt_idea.signature:PersonaliseV3
 
 # 4. Blinded side-by-side for manual judgement (Candidate A/B per case,
@@ -54,6 +55,15 @@ Per case, per objective, ask in order:
    is actually drawn from evidence.
 
 Record A/B/tie + a sentence in the markdown, then de-blind with `key.json`.
+
+## Reproducing the June 2026 runs
+
+`eval_set.json` is the set frozen on 2026-06-11, fetched from the alignment-ratings dataset
+(`inputs/p1`). Its base sections write practice as a `practice` block, a type the section schema
+dropped on 2026-08-10, so today's runner refuses it before any LLM call. To re-run that set, check
+out a commit from before that date, such as `70b2118ae^`. The kept runs are in the working-records
+dataset under `runs/p1_prompt_eval/`; each `run.json` holds the exact prompts it sent. To run today's prompt, freeze a new set with `--out` and pass it with
+`--eval-set`; keep `eval_set.json` as the record.
 
 ## Provenance
 

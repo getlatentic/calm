@@ -24,6 +24,10 @@ from calm.lesson_plan.session_plan import (
 from calm.lesson_plan.textbook import (
     normalize_textbook_records,
 )
+from calm_dspy.lesson_plan.modules.whole_lesson_generator import (
+    WholeLessonArtifacts,
+    adapt_whole_plan_prediction,
+)
 
 from research.strategy_bakeoff.backends import (
     COLD_START_RECORD_ID,
@@ -31,10 +35,6 @@ from research.strategy_bakeoff.backends import (
     StagedScoredService,
     build_scored_service,
     synthetic_curriculum_record,
-)
-from research.strategy_bakeoff.monolithic_signature import (
-    MonolithicArtifacts,
-    adapt_prediction,
 )
 
 
@@ -133,9 +133,9 @@ def test_adapt_prediction_maps_outputs_to_artifacts() -> None:
         ],
         misconceptions=["confuses numerator/denominator"],
     )
-    artifacts = adapt_prediction(prediction, _inputs([]))
+    artifacts = adapt_whole_plan_prediction(prediction, _inputs([]))
 
-    assert isinstance(artifacts, MonolithicArtifacts)
+    assert isinstance(artifacts, WholeLessonArtifacts)
     # list -> dict keyed by lesson_objective_id
     assert set(artifacts.step_evidence_plans) == {"lo1", "lo2"}
     # one evidence summary per objective

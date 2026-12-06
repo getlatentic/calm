@@ -6,7 +6,7 @@ arm of pre-registration axis B: one DSPy call drafts the whole plan.
 
 Design choice that keeps the comparison fair: the monolithic module emits the SAME
 typed structures the staged pipeline produces (`CandidateKC`, `StepEvidencePlan`,
-`PlannerPlanStep`, `GlobalStepSet`, ...), adapted into a `MonolithicArtifacts`
+`PlannerPlanStep`, `GlobalStepSet`, ...), adapted into calm-dspy's `WholeLessonArtifacts`
 object whose attribute surface matches `LessonGenerationArtifacts`. The experiment's
 `generate_scored` then runs the EXACT same `SessionPlanAssembler` +
 `SemanticPlanValidator.collect_issues()` over both arms, so any difference is the
@@ -14,23 +14,14 @@ architecture, not the scoring. Asking one call to satisfy all the nested schema
 validators is hard on purpose — its schema-validity rate is a headline finding
 (pre-reg hypothesis E3).
 
-No production code is modified; this lives entirely in the experiment package.
+The signature is the experiment's own, the prompt GEPA optimised; calm-dspy's has since diverged.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
 import dspy
-from calm.json_types import JsonObject
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
-)
-from calm.lesson_plan.planning.evidence_plan import (
-    summarize_evidence_bundle,
-)
-from calm.lesson_plan.planning.textbook_support import (
-    select_textbook_records,
 )
 from calm.lesson_plan.session_plan import (
     AssessmentItem,
@@ -39,6 +30,10 @@ from calm.lesson_plan.session_plan import (
     LessonPlanObjective,
     PlannerPlanStep,
     StepEvidencePlan,
+)
+from calm_dspy.lesson_plan.modules.whole_lesson_generator import (
+    WholeLessonArtifacts,
+    adapt_whole_plan_prediction,
 )
 
 from .reasoning import REACT_MAX_ITERS, build_reasoning_module, normalize_reasoning
@@ -122,72 +117,6 @@ class DraftWholeLessonPlanSignature(dspy.Signature):
     )
 
 
-@dataclass(frozen=True)
-class _MonolithicKCPlan:
-    """Minimal stand-in for CandidateKCPlan: only the fields the assembler reads."""
-
-    misconceptions: list[str] = field(default_factory=list)
-    theme: str | None = None
-    entry_behaviour: list[str] = field(default_factory=list)
-    instructional_materials: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class MonolithicArtifacts:
-    """Duck-typed twin of LessonGenerationArtifacts (only the consumed fields).
-
-    `SessionPlanAssembler` and `SemanticPlanValidator.collect_issues()` access
-    artifacts purely by attribute, so this object is scored by the exact same code
-    paths as the staged backend without stubbing the heavy `KCPlanningResult`.
-    """
-
-    lesson_plan_objectives: list[LessonPlanObjective]
-    resolved_kcs: list[CandidateKC]
-    step_evidence_plans: dict[str, StepEvidencePlan]
-    core_steps: list[PlannerPlanStep]
-    global_steps: GlobalStepSet
-    assessment_items: list[AssessmentItem]
-    kc_plan: _MonolithicKCPlan
-    evidence_summaries: list[JsonObject]
-
-
-def adapt_prediction(
-    prediction: dspy.Prediction,
-    request: PreparedGenerationInputs,
-) -> MonolithicArtifacts:
-    """Map a one-call DSPy prediction into the artifacts the scorer consumes."""
-    records = request.textbook_record_payloads()
-    evidence_by_objective: dict[str, StepEvidencePlan] = {
-        plan.lesson_objective_id: plan for plan in prediction.step_evidence_plans
-    }
-    evidence_summaries: list[JsonObject] = []
-    for objective in prediction.lesson_plan_objectives:
-        plan = evidence_by_objective.get(objective.lesson_objective_id)
-        bundle = select_textbook_records(plan.selected_record_ids, records) if plan else []
-        evidence_summaries.append(
-            summarize_evidence_bundle(
-                lesson_objective_id=objective.lesson_objective_id,
-                evidence_bundle=bundle,
-            )
-        )
-    kc_plan = _MonolithicKCPlan(
-        misconceptions=list(prediction.misconceptions or []),
-        theme=request.curriculum.theme,
-        entry_behaviour=list(request.curriculum.entry_behaviour),
-        instructional_materials=list(request.curriculum.instructional_materials),
-    )
-    return MonolithicArtifacts(
-        lesson_plan_objectives=list(prediction.lesson_plan_objectives),
-        resolved_kcs=list(prediction.resolved_kcs),
-        step_evidence_plans=evidence_by_objective,
-        core_steps=list(prediction.core_steps),
-        global_steps=prediction.global_steps,
-        assessment_items=list(prediction.assessments),
-        kc_plan=kc_plan,
-        evidence_summaries=evidence_summaries,
-    )
-
-
 def _build_react_tools(request: PreparedGenerationInputs) -> list:
     """Record-lookup tools for the ReAct drafter (grounding, no held-out leakage).
 
@@ -255,7 +184,7 @@ class MonolithicLessonGenerationModule(dspy.Module):
         *,
         request: PreparedGenerationInputs,
         prior_violations: list[str] | None = None,
-    ) -> MonolithicArtifacts:
+    ) -> WholeLessonArtifacts:
         writer = self._writer_for(request)
         prediction = writer(
             scope_context=request.scope_payload(),
@@ -264,4 +193,4 @@ class MonolithicLessonGenerationModule(dspy.Module):
             textbook_records=request.textbook_record_payloads(),
             prior_violations=prior_violations or [],
         )
-        return adapt_prediction(prediction, request)
+        return adapt_whole_plan_prediction(prediction, request)

@@ -85,7 +85,7 @@ research/h1_condition_eval/selection_set.json
 # The frozen inputs come from the alignment-ratings dataset the same way, through the same lock.
 research/h1_condition_eval/eval_set.json
 research/h1_condition_eval/frozen/
-research/p1_prompt_eval/eval_set.json
+research/p1_prompt_eval/eval_set*.json
 
 # The request captures and the rater allocation workbooks come from the same dataset and lock.
 research/h1_condition_eval/wire/
