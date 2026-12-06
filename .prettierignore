@@ -18,6 +18,6 @@ packages/calm-core/src/calm/**/*.json
 packages/calm-core/tests/**/*.json
 packages/calm-dspy/src/**/*.json
 packages/calm-dspy/tests/**/*.json
-integrations/codex/lpcg/skills
+integrations/calm/skills
 **/.import_linter_cache
 apps/frontend/public/mediapipe

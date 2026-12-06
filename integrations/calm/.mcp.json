@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "calm": {
+      "type": "http",
+      "url": "${CALM_MCP_URL:-https://calm-api.getlatentic.com/api/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${CALM_ACCESS_CODE}"
+      }
+    }
+  }
+}

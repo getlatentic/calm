@@ -13,7 +13,7 @@ from calm_materials import SHIPPED_DIR
 ROOT = Path(__file__).resolve().parents[3]
 MARKETPLACE = ROOT / ".claude-plugin/marketplace.json"
 CODEX_MARKETPLACE = ROOT / ".agents/plugins/marketplace.json"
-CONNECTION = "lpcg"
+CONNECTION = "calm"
 
 
 def _json(path: Path) -> Any:
@@ -68,15 +68,15 @@ def test_a_type_plugin_depends_on_the_plugin_that_holds_the_connection(
     assert not (folder / ".mcp.json").exists()
 
 
-def test_the_connection_reaches_the_apps_server_with_the_access_code_from_the_environment() -> None:
+def test_the_connection_reaches_production_by_default_with_the_access_code_from_env() -> None:
     folder = dict(_listed())[CONNECTION]
     servers = _json(folder / ".mcp.json")["mcpServers"]
 
     assert list(servers) == [CONNECTION]
     server = servers[CONNECTION]
     assert server["type"] == "http"
-    assert server["url"].endswith("/api/mcp}")
-    assert server["headers"] == {"Authorization": "Bearer ${LPCG_ACCESS_CODE}"}
+    assert server["url"] == "${CALM_MCP_URL:-https://calm-api.getlatentic.com/api/mcp}"
+    assert server["headers"] == {"Authorization": "Bearer ${CALM_ACCESS_CODE}"}
 
 
 @pytest.mark.parametrize(("name", "folder"), _types())
