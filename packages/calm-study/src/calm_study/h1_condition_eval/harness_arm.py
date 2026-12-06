@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import shutil
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -264,7 +265,7 @@ def write_run(label: str, drawn: list[Draw], variant: str) -> Path:
     return run_dir / "run.json"
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     # Every entry point that resolves an endpoint loads the environment first; this
     # one did not, and failed on a missing key rather than on anything it was doing.
     load_dotenv(override=False)
@@ -274,7 +275,7 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--context-variant", default="v3")
     add_run_arguments(parser, stem_help="what this run is called")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     label, root = open_run(RUNS_DIR, stem=args.label or "harness", resume=args.resume)
 
     cases = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
