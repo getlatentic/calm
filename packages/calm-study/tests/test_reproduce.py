@@ -35,7 +35,7 @@ def _h1_case(lesson: str, condition: str, repeat: int) -> dict[str, object]:
 
 @pytest.fixture
 def study(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A folder holding one H1 and one H2 run, each registered as reported."""
+    """A folder holding one H1 and one H2 run, each registered as its hypothesis's reported run."""
     monkeypatch.chdir(tmp_path)
     h1 = tmp_path / "research/h1_condition_eval/runs" / H1_RUN
     h1.mkdir(parents=True)
@@ -63,8 +63,8 @@ def study(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         reproduce,
         "REPORTED_RUNS",
         {
-            H1_RUN: ReportedRun("h1", ReviewPackPipeline.V2026_08_25),
-            H2_RUN: ReportedRun("h2", ReviewPackPipeline.V2026_09_02),
+            "h1": ReportedRun(H1_RUN, ReviewPackPipeline.V2026_08_25),
+            "h2": ReportedRun(H2_RUN, ReviewPackPipeline.V2026_09_02),
         },
     )
     return tmp_path
@@ -84,7 +84,7 @@ def todays_digests(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
 def test_h1_runs_with_the_recorded_settings_and_its_pipeline(
     study: Path, todays_digests: dict[str, str]
 ) -> None:
-    argv = reproduction_argv("h1", H1_RUN, [])
+    argv = reproduction_argv("h1", [])
 
     assert argv == [
         "--model", "openai/deepseek-v4-flash",
@@ -105,7 +105,7 @@ def test_h1_runs_with_the_recorded_settings_and_its_pipeline(
 def test_selection_options_narrow_the_rerun_and_name_it(
     study: Path, todays_digests: dict[str, str]
 ) -> None:
-    argv = reproduction_argv("h1", H1_RUN, ["--lessons", "t3-w05", "--label", "mine"])
+    argv = reproduction_argv("h1", ["--lessons", "t3-w05", "--label", "mine"])
 
     assert argv[-4:] == ["--lessons", "t3-w05", "--label", "mine"]
     assert f"{H1_RUN}-repro" not in argv
@@ -117,11 +117,11 @@ def test_h1_refuses_to_start_while_a_fingerprinted_input_differs(
     todays_digests["critique.instructions"] = "changed"
 
     with pytest.raises(ValueError, match="different inputs: critique.instructions"):
-        reproduction_argv("h1", H1_RUN, [])
+        reproduction_argv("h1", [])
 
 
 def test_h2_runs_with_the_recorded_model_base_and_its_pipeline(study: Path) -> None:
-    assert reproduction_argv("h2", H2_RUN, ["--concurrency", "2"]) == [
+    assert reproduction_argv("h2", ["--concurrency", "2"]) == [
         "--model", "openai/deepseek-v4-flash",
         "--base-run", H1_RUN,
         "--pipeline", "2026-09-02",
@@ -138,34 +138,32 @@ def test_h2_refuses_a_base_the_runner_cannot_personalise(study: Path) -> None:
     record.write_text(json.dumps(saved))
 
     with pytest.raises(ValueError, match="C3 draw 2"):
-        reproduction_argv("h2", H2_RUN, [])
+        reproduction_argv("h2", [])
 
 
 @pytest.mark.parametrize(
-    ("hypothesis", "label", "options", "message"),
+    ("hypothesis", "options", "message"),
     [
-        ("h1", "not-reported", [], "not a reported run"),
-        ("h1", H2_RUN, [], "is a h2 run"),
-        ("h1", H1_RUN, ["--model", "openai/gpt-4o"], "--model would change"),
-        ("h2", H2_RUN, ["--pipeline=2026-08-25"], "--pipeline would change"),
+        ("h1", ["--model", "openai/gpt-4o"], "--model would change"),
+        ("h2", ["--pipeline=2026-08-25"], "--pipeline would change"),
     ],
 )
-def test_a_reproduction_that_would_not_be_one_is_refused(
-    study: Path, hypothesis: str, label: str, options: list[str], message: str
+def test_a_reproduction_that_would_not_be_one_points_to_an_experiment(
+    study: Path, hypothesis: str, options: list[str], message: str
 ) -> None:
-    with pytest.raises(ValueError, match=message):
-        reproduction_argv(hypothesis, label, options)
+    with pytest.raises(ValueError, match=f"{message}.*--experiment"):
+        reproduction_argv(hypothesis, options)
 
 
 def test_a_run_not_fetched_names_the_fetch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
 
     with pytest.raises(ValueError, match="fetch_datasets.py --experiments"):
-        reproduction_argv("h2", "h2-deepseek-clean", [])
+        reproduction_argv("h2", [])
 
 
 @requires_fetched_inputs
 def test_todays_code_sends_the_reported_h1_run_its_own_inputs() -> None:
-    argv = reproduction_argv("h1", "c0c3-prism-objective", [])
+    argv = reproduction_argv("h1", [])
 
     assert argv[argv.index("--pipeline") + 1] == "2026-08-25"
