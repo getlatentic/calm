@@ -56,7 +56,11 @@ def test_a_deployed_server_is_never_given_a_test_provider() -> None:
     deployed = [path for path in DEPLOY.rglob("*") if path.is_file() and ".vault" not in path.name]
 
     assert deployed, f"no deploy files under {DEPLOY}"
-    assert not [p for p in deployed if "GOOGLE_OIDC_ISSUER" in p.read_text(encoding="utf-8", errors="ignore")]
+    assert not [
+        p
+        for p in deployed
+        if "GOOGLE_OIDC_ISSUER" in p.read_text(encoding="utf-8", errors="ignore")
+    ]
 
 
 @pytest.mark.parametrize(
