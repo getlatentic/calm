@@ -124,5 +124,6 @@ content_plugins: # the folders under packages/calm-materials/src/calm_materials/
   - revision-note
   - slide-deck
 opencode_prefix: /opt/ptt-tools
-# Where OpenCode 2 is unpacked; the API's service puts it first on its PATH.
-opencode_bin: "{{ opencode_prefix }}/bin"
+# One folder per release, so installing a new release never replaces the one another instance
+# on the box still runs. The API's service puts it first on its PATH.
+opencode_bin: "{{ opencode_prefix }}/opencode-{{ opencode_version }}"
