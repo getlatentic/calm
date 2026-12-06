@@ -18,25 +18,27 @@ The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-mat
 
 ```bash
 cd apps/backend
-uv run calm study run h1 --harness dspy --label replication
-uv run calm study run h2 --harness dspy --label replication
+uv run calm study run h1
+uv run calm study run h2
 ```
 
-No command here opens a database. `--harness dspy` is the default and runs the arm the study reported (`compose-v2`). H1 also runs under `langgraph`, `google-adk`, `deepagents` and `deepseek-harness`, which need `calm-study[frameworks]`; H2 runs only under `dspy`. All other options go to the harness's runner, and `calm study run h1 --help` lists them. `--root <folder>` runs from a folder other than the current one.
+With no options, each command runs the study's reported run again: `c0c3-prism-objective` for H1, `h2-deepseek-clean` for H2. It takes the run's recorded settings and the pipeline version that generated it (`apps/backend/docs/pipeline-versions.md`). H1 refuses to start if any input the run fingerprinted differs under today's code. No command here opens a database.
 
-To run a reported run again, use `--as-reported`. It takes the run's recorded settings and the pipeline version that generated it (`apps/backend/docs/pipeline-versions.md`). For H1, it refuses to start if any input the run fingerprinted differs under today's code:
+A reproduction takes only options that choose where it is written and what part it reruns: `--label`, `--lessons`, and for H1 `--conditions` and `--repeats`. The same prompts do not give the same notes: the provider is not deterministic at temperature 0. The study's own outputs are in the published run records.
+
+For anything else, pass `--experiment`. The runner then starts from its own defaults and takes all its options; `calm study run h1 --experiment --help` lists them:
 
 ```bash
-uv run calm study run h1 --as-reported c0c3-prism-objective
-uv run calm study run h2 --as-reported h2-deepseek-clean
+uv run calm study run h1 --experiment --label pre
+uv run calm study run h1 --harness langgraph
 ```
 
-A reproduction takes only options that choose where it is written and what part it reruns, such as `--label` and `--lessons`. The same prompts do not give the same notes: the provider is not deterministic at temperature 0. The study's own outputs are in the published run records.
+The study ran under `dspy` with the `compose-v2` arm, so every other harness is an experiment. H1 also runs under `langgraph`, `google-adk`, `deepagents` and `deepseek-harness`, which need `calm-study[frameworks]`; H2 runs only under `dspy`. `--root <folder>` runs from a folder other than the current one.
 
 Each run writes its own folder under `research/<harness>/runs/`; see `apps/backend/research/README.md`. The models each role runs are in `calm_dspy.models.records`.
 
 `make quality` in this folder runs the package's lint, strict types, import contract and tests. The tests that read fetched data or the thesis folder skip without them; run them from `apps/backend`, where the data is.
 
-`tests/test_replication.py` runs both harnesses as the commands above, from `tests/replication/`: an invented lesson, its cleaned notes and two invented learners' marked classwork. H1 runs C0 to C3; H2 personalises the C3 notes H1 wrote (`--base-run`). The model is a recording of deepseek-v4-flash, so every prompt and parser runs with no provider; a changed prompt has no recorded answer and the test fails. The test's docstring says how to record again.
+`tests/test_replication.py` runs both harnesses' runners from `tests/replication/`: an invented lesson, its cleaned notes and two invented learners' marked classwork. H1 runs C0 to C3; H2 personalises the C3 notes H1 wrote (`--base-run`). The model is a recording of deepseek-v4-flash, so every prompt and parser runs with no provider; a changed prompt has no recorded answer and the test fails. The test's docstring says how to record again.
 
 Design: [docs/core-library.md](../../docs/core-library.md).

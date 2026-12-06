@@ -45,13 +45,16 @@ its material. The records are in `tests/snapshots/prompts/evaluated/`.
 
 ## Running a version
 
-The study harnesses take the version as `--pipeline`. `calm study run --as-reported` reruns a
-reported run on the version that generated it, with the run's own recorded settings:
+The study harnesses take the version as `--pipeline`. With no options, `calm study run`
+reruns the hypothesis's reported run on the version that generated it, with the run's own
+recorded settings:
 
 ```bash
-uv run calm study run h1 --as-reported c0c3-prism-objective
-uv run calm study run h2 --as-reported h2-deepseek-clean
+uv run calm study run h1    # c0c3-prism-objective, pipeline 2026-08-25
+uv run calm study run h2    # h2-deepseek-clean, pipeline 2026-09-02
 ```
+
+`--experiment` runs today's code with the runner's own defaults and options instead.
 
 For H1 it first recomputes every input digest the run fingerprinted and refuses to start if
 any differs. On 2026-12-06, all 68 distinct first-turn requests of the 24 H1 cells and the

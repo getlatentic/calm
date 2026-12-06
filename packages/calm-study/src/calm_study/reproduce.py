@@ -1,7 +1,8 @@
-"""Run a reported study run again from its own record, refusing when today's code differs.
+"""Run the study's reported run again from its own record, refusing when today's code differs.
 
-A reported run's folder says how it was generated: the arm, the lessons, the conditions, the
-draws. The pipeline version is the one fact it predates, so it is named here.
+The study reports one run for each hypothesis. Its folder says how it was generated: the arm,
+the lessons, the conditions, the draws. The pipeline version is the one fact it predates, so
+it is named here.
 
 H1 also recorded a digest of every prompt input. The reproduction recomputes those digests
 under today's code and the run's own settings, and refuses to start while any one differs.
@@ -25,15 +26,15 @@ from calm_study.paths import harness_dir
 
 @dataclass(frozen=True)
 class ReportedRun:
-    """A run the study reports: which hypothesis it answers, and the code that generated it."""
+    """The run the study reports for one hypothesis, and the code that generated it."""
 
-    hypothesis: str
+    label: str
     pipeline: ReviewPackPipeline
 
 
 REPORTED_RUNS: dict[str, ReportedRun] = {
-    "c0c3-prism-objective": ReportedRun("h1", ReviewPackPipeline.V2026_08_25),
-    "h2-deepseek-clean": ReportedRun("h2", ReviewPackPipeline.V2026_09_02),
+    "h1": ReportedRun("c0c3-prism-objective", ReviewPackPipeline.V2026_08_25),
+    "h2": ReportedRun("h2-deepseek-clean", ReviewPackPipeline.V2026_09_02),
 }
 
 #: What a reproduction may still choose: where it is written, and a subset of what it reruns.
@@ -43,27 +44,27 @@ SELECTION_OPTIONS = {
 }
 
 
-def reproduction_argv(hypothesis: str, label: str, options: Sequence[str]) -> list[str]:
-    """The runner's arguments that regenerate ``label``, then the caller's selection options.
+def reproduction_argv(hypothesis: str, options: Sequence[str]) -> list[str]:
+    """The runner's arguments that regenerate the hypothesis's reported run, then ``options``.
 
     The selection options come last, so ``--lessons t3-w05`` narrows the rerun. Any option
     that would change what the model is sent is refused.
     """
-    reported = REPORTED_RUNS.get(label)
-    if reported is None:
-        raise ValueError(f"{label} is not a reported run; reported: {', '.join(REPORTED_RUNS)}")
-    if reported.hypothesis != hypothesis:
-        raise ValueError(f"{label} is a {reported.hypothesis} run, not {hypothesis}")
+    reported = REPORTED_RUNS[hypothesis]
+    label = reported.label
     changed = option_flags(options) - SELECTION_OPTIONS[hypothesis]
     if changed:
         raise ValueError(
             f"{', '.join(sorted(changed))} would change what {label} sent; a reproduction "
-            f"takes only {', '.join(sorted(SELECTION_OPTIONS[hypothesis]))}"
+            f"takes only {', '.join(sorted(SELECTION_OPTIONS[hypothesis]))}. "
+            "Pass --experiment to run today's code with your own options"
         )
     record = _run_record(hypothesis, label)
-    argv = _h1_argv(record, reported) if hypothesis == "h1" else _h2_argv(record, reported)
     if hypothesis == "h1":
+        argv = _h1_argv(record, reported)
         _refuse_changed_inputs(label, record, reported)
+    else:
+        argv = _h2_argv(record, reported)
     named = option_flags(options) & {"--label", "--resume"}
     label_options = [] if named else ["--label", f"{label}-repro"]
     return argv + label_options + list(options)

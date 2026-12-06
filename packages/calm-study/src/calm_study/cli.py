@@ -1,18 +1,19 @@
 """``calm study``: run the study's harnesses from a shell. Nothing here opens a database.
 
-calm study run h1 --harness dspy        the study's own H1 run (the compose-v2 arm)
-calm study run h1 --harness langgraph   the same conditions through another agent framework
-calm study run h2 --harness dspy        H2, which runs only through DSPy
+calm study run h1           the H1 run the study reports (c0c3-prism-objective), again
+calm study run h2           the H2 run the study reports (h2-deepseek-clean), again
 
-calm study run h1 --as-reported c0c3-prism-objective
-calm study run h2 --as-reported h2-deepseek-clean
-                                        a reported run again, from its own record: its
-                                        settings and the pipeline version that wrote it.
-                                        H1 refuses to start while any input it
-                                        fingerprinted differs under today's code.
+A reproduction takes the run's recorded settings and the pipeline version that wrote it.
+H1 refuses to start while any input it fingerprinted differs under today's code. It still
+takes options that choose where it is written and what part it reruns: ``--label``,
+``--lessons``, and for H1 ``--conditions`` and ``--repeats``.
 
-Every other option goes to the harness's runner: ``calm study run h1 --label pre`` names the
-run, and ``calm study run h1 --help`` prints the runner's own options.
+calm study run h1 --experiment --label pre      today's code with the runner's defaults
+calm study run h1 --harness langgraph           the conditions through another framework
+                                                (every harness but dspy is an experiment)
+
+An experiment passes every other option to the harness's runner;
+``calm study run h1 --experiment --help`` prints the runner's own options.
 """
 
 from __future__ import annotations
@@ -67,10 +68,10 @@ def _add_own_options(parser: argparse.ArgumentParser) -> None:
         help="the folder holding research/ and .env (default: the current folder)",
     )
     parser.add_argument(
-        "--as-reported",
-        metavar="RUN",
-        default=None,
-        help="run a reported run again with its recorded settings and pipeline",
+        "--experiment",
+        action="store_true",
+        default=False,
+        help="run today's code with your own options instead of the study's reported run",
     )
 
 
@@ -90,30 +91,29 @@ def add_study_command(commands: argparse._SubParsersAction[argparse.ArgumentPars
 
 
 def run_study(args: argparse.Namespace) -> int:
-    """Run the chosen hypothesis under the chosen harness, from the chosen folder."""
+    """Reproduce the hypothesis's reported run, or run an experiment under the chosen harness."""
     own = argparse.ArgumentParser(add_help=False)
     _add_own_options(own)
-    own.set_defaults(harness=None, root=None, as_reported=None)
+    own.set_defaults(harness=None, root=None, experiment=False)
     placed, options = own.parse_known_args(args.options)
     harness = placed.harness or args.harness
     root = placed.root or args.root
-    reported = placed.as_reported or args.as_reported
+    # The study ran only under dspy, so any other harness is an experiment.
+    reproduce = harness == "dspy" and not (placed.experiment or args.experiment)
     route = ROUTES[args.hypothesis].get(harness)
     if route is None:
         raise ValueError(
             f"{args.hypothesis} runs under {', '.join(ROUTES[args.hypothesis])}, not {harness}"
         )
-    if reported is not None and harness != "dspy":
-        raise ValueError(f"the reported runs ran under dspy, not {harness}")
     if root is not None:
         # Before any harness module is imported: they fix research/ and .env from the
         # current folder when they load.
         os.chdir(root)
     _check_generator(harness, route, options)
-    if reported is not None:
+    if reproduce:
         from calm_study.reproduce import reproduction_argv
 
-        options = reproduction_argv(args.hypothesis, reported, options)
+        options = reproduction_argv(args.hypothesis, options)
     return _runner(route.module)(route.argv(options))
 
 
