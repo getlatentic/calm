@@ -29,13 +29,13 @@ from app.domains.school.application.personal_workspace import (
 from app.domains.school.application.workspaces import Person
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import (
-    GOOGLE_PREFIX,
     ROLE_ADMIN,
     ROLE_TEACHER,
     Account,
     EmailInUseError,
     GoogleIdentity,
     SignInAccounts,
+    may_take_over_by_email,
 )
 from app.shared.authz import grant_role_to_user
 from app.shared.time import utc_now
@@ -50,18 +50,12 @@ class SignedIn:
     session_token: str
 
 
-# Accounts a Google sign-in may take over by email: one an admin added before its first
-# sign-in, and one made through Firebase, whose ``google|`` id is a Firebase uid. An account
-# already bound to a Google account is never found by email, so it is not taken over.
-_RELINKABLE = ("email|", GOOGLE_PREFIX)
-
-
 def _auth_id(identity: GoogleIdentity) -> str:
     return f"google|{identity.uid}"
 
 
 async def _relinked(accounts: SignInAccounts, account: Account, auth_id: str) -> Account:
-    if account.auth_id == auth_id or not account.auth_id.startswith(_RELINKABLE):
+    if account.auth_id == auth_id or not may_take_over_by_email(account.auth_id):
         return account
     await accounts.relink(account.user_id, auth_id)
     return Account(user_id=account.user_id, role=account.role, auth_id=auth_id)

@@ -25,7 +25,7 @@ class FakeOnboardingStore:
         self.fail_commit = False
         self.user = OnboardedUser(
             id=uuid.uuid4(),
-            auth_id="code|new-user",
+            auth_id="key|new@example.test",
             email="new@example.test",
             full_name="New User",
             role="rater",
@@ -201,5 +201,5 @@ async def test_the_server_makes_the_access_code_and_keeps_only_its_hash() -> Non
     code = result.access_code
     assert code is not None and code.startswith("calm_") and len(code) >= 36
     assert staged["access_code_hash"] == hash_access_code(code)
-    assert staged["auth_id"] == "code|new@example.test"
+    assert staged["auth_id"] == "key|new@example.test"
     assert code not in str(staged.values())

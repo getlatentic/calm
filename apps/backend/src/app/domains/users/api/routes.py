@@ -21,6 +21,7 @@ from app.domains.users.application.onboarding import (
     UserOnboardingStore,
     onboard_user,
 )
+from app.domains.users.application.role_rank import may_manage
 from app.domains.users.application.sign_in_method import SignInMethod, sign_in_method
 from app.domains.users.infrastructure.repository import UserRepository
 from app.shared.auth import Actor, get_actor
@@ -199,7 +200,7 @@ async def create_user(
     payload: UserCreateRequest,
     store: UserOnboardingStore = Depends(user_onboarding_store),
     grants: RoleGrants = Depends(role_grants),
-    _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
+    actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
 ) -> UserCreatedResponse:
     """Onboard a user with role-driven side effects.
 
@@ -210,6 +211,8 @@ async def create_user(
     ``researcher`` / ``admin`` / ``teacher`` create no extra rows (a teacher's
     workspace is assigned separately under Setup).
     """
+    if not may_manage(actor.role, payload.role):
+        raise HTTPException(403, f"you cannot create a {payload.role} account")
     try:
         user = await onboard_user(
             UserOnboardingCommand(

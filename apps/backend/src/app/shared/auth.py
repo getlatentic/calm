@@ -52,7 +52,7 @@ class Actor:
     @property
     def display_name(self) -> str:
         """A human label for this actor (for ``approved_by`` etc.)."""
-        return self.full_name or self.email or self.auth_id.removeprefix("code|")
+        return self.full_name or self.email or self.auth_id.partition("|")[2] or self.auth_id
 
 
 def bearer_token(authorization: str | None) -> str | None:

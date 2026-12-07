@@ -18,6 +18,7 @@ from app.domains.learners.domain.student_ids import starting_password, surname_o
 from app.domains.learners.infrastructure.sign_in_store import SqlAlchemyLearnerSignIns
 from app.domains.users.application.session_tokens import hash_token
 from app.shared.auth import Actor, get_actor
+from app.shared.client_address import client_address
 from app.shared.failure_window import FailureWindow
 from app.shared.roles import ROLE_STUDENT
 from app.shared.schema_base import StrictRequest
@@ -113,7 +114,7 @@ async def sign_in_learner(
     failures: FailureWindow = Depends(failures_by_address),
 ) -> LearnerSignedIn:
     """Sign a learner in with their student ID and password; answers a session token."""
-    address = request.client.host if request.client else "unknown"
+    address = client_address(request)
     if failures.blocked(address, time.monotonic()):
         raise HTTPException(429, "Too many wrong tries from here. Try again later.")
     try:

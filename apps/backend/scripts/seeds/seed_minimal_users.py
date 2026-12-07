@@ -47,6 +47,7 @@ from app.domains.evaluation.infrastructure.repository import EvaluationRepositor
 from app.domains.learners.models import LearnerProfile  # noqa: E402
 from app.domains.school.models.structure import Class  # noqa: E402
 from app.domains.users.application.access_codes import (  # noqa: E402
+    login_name,
     new_access_code,
     persona_email,
 )
@@ -155,10 +156,9 @@ async def main() -> None:
 
 
 async def _new_code(service: UserApplicationService, db: AsyncSession, user: User) -> str:
-    code = await service.issue_access_code(db=db, user_id=user.id)
-    if code is None:
-        raise SystemExit(f"{user.email} vanished while it was seeded")
-    return code
+    """A new code for an existing persona; an older seed's persona becomes a code account."""
+    user.auth_id = login_name(user.email or "", has_access_code=True)
+    return await service.issue_access_code(db=db, user_id=user.id, manager_role="research_manager")
 
 
 async def _stage_role_profile(

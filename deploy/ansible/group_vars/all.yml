@@ -64,7 +64,7 @@ acme_webroot: /var/www/letsencrypt
 # Each is an exact origin or a `*` wildcard, e.g.
 #   "https://app.example.com, https://*.example.pages.dev, http://localhost:*"
 # `*` matches one or more non-slash chars; a scheme-less pattern matches http
-# and https. Localhost (any port) is always allowed. Empty default — set the
+# and https. Empty allows only localhost (any port), for local runs. Set the
 # real origins per host, ideally in the (gitignored) vault so they aren't
 # committed.
 cors_allowed_origins: ""

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.users.application.sign_in_accounts import (
     ROLE_TEACHER,
     Account,
-    is_bound_to_a_google_account,
+    may_take_over_by_email,
 )
 from app.domains.users.models import SignInHandoff, SignInSession, User
 
@@ -30,11 +30,7 @@ class SqlAlchemySignInAccounts:
         self._db = db
 
     async def find(self, *, auth_id: str, email: str) -> Account | None:
-        """The account of this Google account, else one with this email not bound to another.
-
-        An email can move between people, so an account bound to a Google account is never
-        found by email.
-        """
+        """The account of this Google account, else one with this email that may be claimed."""
         rows = await self._db.execute(
             select(User.id, User.role, User.auth_id).where(
                 or_(User.auth_id == auth_id, User.email == email)
@@ -44,7 +40,7 @@ class SqlAlchemySignInAccounts:
             (
                 row
                 for row in rows.all()
-                if row.auth_id == auth_id or not is_bound_to_a_google_account(row.auth_id)
+                if row.auth_id == auth_id or may_take_over_by_email(row.auth_id)
             ),
             key=lambda row: row.auth_id != auth_id,
         )
