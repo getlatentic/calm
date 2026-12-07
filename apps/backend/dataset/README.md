@@ -3,7 +3,6 @@
 The backend's data is not in git. [`datasets.lock.json`](datasets.lock.json) pins each dataset to a commit on the Hugging Face Hub. [`scripts/seeds/fetch_datasets.py`](../scripts/seeds/fetch_datasets.py) downloads it and checks every file against the dataset's `PROVENANCE.json`. Run it from `apps/backend`:
 
 ```bash
-export HF_TOKEN=...   # a read token with access to the gated datasets
 PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py                 # the seed corpus
 PYTHONPATH=. uv run python scripts/seeds/fetch_datasets.py --experiments   # and the study's data
 ```

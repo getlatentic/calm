@@ -69,7 +69,7 @@
 
 # The seed corpus (apps/backend/dataset/processed/) is not in the repo: the first step of
 # the seed chain downloads it at the versions apps/backend/dataset/datasets.lock.json pins,
-# with the Hugging Face token below, and checks every file. With seed_experiments it also
+# from the public Hugging Face datasets, and checks every file. With seed_experiments it also
 # downloads the study's experiment data and imports the MSc study from it.
 
 # The seed chain (scripts + order) lives in scripts/seeds/seed_all.py; migrations
@@ -83,7 +83,6 @@
   become_user: "{{ app_user }}"
   environment:
     PYTHONPATH: "."
-    HF_TOKEN: "{{ hf_token }}"
   when: run_seeds | bool
   changed_when: true
 
