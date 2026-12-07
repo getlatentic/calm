@@ -28,6 +28,7 @@ from scripts.seeds.seed_jss1_curriculum import (
     DATASET,
     GRADE,
     SCHOOL_CODE,
+    SEED_TEACHER,
     SUBJECT,
     SUBJECT_CODE,
     load_json_rows,
@@ -77,7 +78,7 @@ async def verify_baseline(*, repair: bool) -> int:
     async with AsyncSessionLocal() as db:
         await ensure_default_school(session=db)
         if repair:
-            await seed_jss1(db)
+            await seed_jss1(db, teacher_auth_id=SEED_TEACHER)
 
         issues: list[str] = []
         topics_data = load_json_rows(DATASET / "curriculum" / "jss1_topics_enriched.json")

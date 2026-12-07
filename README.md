@@ -71,12 +71,14 @@ The app needs the curriculum and the textbook in its database. Both come from th
 on the Hugging Face Hub. Seed:
 
 ```bash
-(cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/seed_all.py)
+(cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/seed_all.py --dev-codes)
 ```
 
 The seed creates the schema, downloads the datasets at the versions
 [`datasets.lock.json`](apps/backend/dataset/datasets.lock.json) pins, checks every file, and loads them.
-It ends with `✓ Database setup complete (migrate + seed).` Add `--experiments` to also load the MSc
+It ends with `✓ Database setup complete (migrate + seed).` `--dev-codes` adds local accounts
+that sign in with the access codes `teacher-1`, `researcher`, `rater-1`, `admin` and `student-1` to
+`student-3`. Never use it on a deployed instance: the codes are public. Add `--experiments` to also load the MSc
 study into the app; without it the app runs and says the study is not loaded.
 [`apps/backend/dataset/README.md`](apps/backend/dataset/README.md) lists what is downloaded and where.
 
