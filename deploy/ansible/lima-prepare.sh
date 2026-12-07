@@ -36,10 +36,9 @@ for host in greencloud greencloud-staging; do
   vault="$OUT/$host.vault.yml"
   [ -f "$vault" ] && continue
   cat > "$vault" <<EOF
-# Test values for the Lima VM only. Set hf_token to a real read token to run the seed chain.
+# Test values for the Lima VM only.
 db_password: "$(openssl rand -hex 16)"
 bedrock_mantle_api_key: "test"
-hf_token: ""
 cors_allowed_origins: "http://localhost:3000"
 EOF
   chmod 600 "$vault"

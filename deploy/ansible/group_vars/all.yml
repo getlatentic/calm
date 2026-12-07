@@ -98,9 +98,6 @@ cloudflare_email_api_token: ""
 # The secret of the Google OAuth client CALM signs in with. Empty turns Google sign-in off. Vault it.
 google_oauth_client_secret: ""
 
-# ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
-# A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.
-hf_token: CHANGE_ME
 
 # ── One-time data ───────────────────────────────────────────────────────────
 # Run the fresh-DB seed chain (scripts/seeds/seed_all.py) after migrations. Leave

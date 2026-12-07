@@ -20,7 +20,7 @@ from app.config import BACKEND_DIR
 # The single definition of the seed chain — the Ansible deploy runs this script
 # (--no-migrate). Order matters: the corpus is fetched first, then the curriculum + textbook
 # corpus before the AO linkage that joins them; users (which bind to the seeded
-# class/curriculum) come last. The fetch needs HF_TOKEN: the datasets are gated.
+# class/curriculum) come last.
 SEED_STEPS = (
     "fetch_datasets",
     "seed_casbin_policies",
