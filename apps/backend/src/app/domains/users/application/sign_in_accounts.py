@@ -25,6 +25,18 @@ def is_bound_to_a_google_account(auth_id: str) -> bool:
     return auth_id.startswith(GOOGLE_PREFIX) and auth_id[len(GOOGLE_PREFIX) :].isdecimal()
 
 
+def may_take_over_by_email(auth_id: str) -> bool:
+    """Whether a Google sign-in may claim this account by its email alone.
+
+    Only an account waiting for its first Google sign-in (``email|``) or one from Firebase,
+    whose ``google|`` id is not a ``sub``, may be. A code or student-ID account keeps its own
+    sign-in, and an email an admin typed for it proves nothing about who owns the address.
+    """
+    return auth_id.startswith(("email|", GOOGLE_PREFIX)) and not is_bound_to_a_google_account(
+        auth_id
+    )
+
+
 class EmailInUseError(Exception):
     """The email belongs to an account of another Google account."""
 

@@ -33,12 +33,17 @@ async def _user(db: AsyncSession, role: str, name: str) -> User:
 async def test_a_teacher_made_research_manager_swaps_one_grant_for_the_other(
     db: AsyncSession,
 ) -> None:
-    admin = await _user(db, "admin", "admin")
+    researcher = await _user(db, "research_manager", "researcher")
     teacher = await _user(db, "teacher", "ada")
     grants = Grants()
 
     changed = await change_role(
-        db, grants, user_id=teacher.id, role="research_manager", changed_by=admin.id
+        db,
+        grants,
+        user_id=teacher.id,
+        role="research_manager",
+        changed_by=researcher.id,
+        manager_role="research_manager",
     )
 
     assert (changed.previous_role, changed.user.role) == ("teacher", "research_manager")
@@ -55,7 +60,9 @@ async def test_the_same_role_again_changes_nothing(db: AsyncSession) -> None:
     teacher = await _user(db, "teacher", "ada")
     grants = Grants()
 
-    await change_role(db, grants, user_id=teacher.id, role="teacher", changed_by=admin.id)
+    await change_role(
+        db, grants, user_id=teacher.id, role="teacher", changed_by=admin.id, manager_role="admin"
+    )
 
     assert grants.calls == []
 
@@ -79,7 +86,14 @@ async def test_a_change_outside_the_staff_roles_or_to_yourself_is_refused(
     grants = Grants()
 
     with pytest.raises(RoleChangeError) as refused:
-        await change_role(db, grants, user_id=target.id, role=new_role, changed_by=admin.id)
+        await change_role(
+            db,
+            grants,
+            user_id=target.id,
+            role=new_role,
+            changed_by=admin.id,
+            manager_role="admin",
+        )
 
     assert refused.value.status_code == status
     assert (await db.get(User, target.id)).role == target_role
@@ -90,7 +104,40 @@ async def test_a_change_outside_the_staff_roles_or_to_yourself_is_refused(
 async def test_an_unknown_user_is_not_found(db: AsyncSession) -> None:
     with pytest.raises(RoleChangeError) as refused:
         await change_role(
-            db, Grants(), user_id=uuid.uuid4(), role="teacher", changed_by=uuid.uuid4()
+            db,
+            Grants(),
+            user_id=uuid.uuid4(),
+            role="teacher",
+            changed_by=uuid.uuid4(),
+            manager_role="admin",
         )
 
     assert refused.value.status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("target_role", "new_role"),
+    [("teacher", "research_manager"), ("research_manager", "teacher")],
+    ids=["promote-to-researcher", "demote-a-researcher"],
+)
+async def test_an_admin_cannot_give_or_take_the_researcher_role(
+    db: AsyncSession, target_role: str, new_role: str
+) -> None:
+    admin = await _user(db, "admin", "admin")
+    target = await _user(db, target_role, "someone")
+    grants = Grants()
+
+    with pytest.raises(RoleChangeError) as refused:
+        await change_role(
+            db,
+            grants,
+            user_id=target.id,
+            role=new_role,
+            changed_by=admin.id,
+            manager_role="admin",
+        )
+
+    assert refused.value.status_code == 403
+    assert (await db.get(User, target.id)).role == target_role
+    assert grants.calls == []

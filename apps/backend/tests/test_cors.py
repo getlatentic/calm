@@ -45,12 +45,19 @@ def test_pattern_to_regex_wildcard_and_scheme() -> None:
     assert origin_pattern_to_regex("localhost:*") == r"https?://localhost:[^/]+"
 
 
-def test_localhost_is_always_allowed_without_config() -> None:
+def test_localhost_is_allowed_without_config() -> None:
     assert _allows("", "http://localhost:5173")
     assert _allows("", "http://localhost:3000")
     assert _allows("", "http://127.0.0.1:8000")
     # Nothing else is allowed when unconfigured.
     assert not _allows("", "https://app.example.com")
+
+
+def test_a_configured_api_does_not_allow_localhost() -> None:
+    raw = "https://calm.example.com"
+    assert _allows(raw, "https://calm.example.com")
+    assert not _allows(raw, "http://localhost:8080")
+    assert not _allows(raw, "http://127.0.0.1:8080")
 
 
 def test_subdomain_wildcard_allows_pages_previews() -> None:

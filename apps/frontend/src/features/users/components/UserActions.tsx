@@ -11,6 +11,7 @@ import {
 import type { UserSummary } from "../types";
 
 import { canChangeRole } from "../services/canChangeRole";
+import { canGetNewAccessCode } from "../services/canGetNewAccessCode";
 import { userName } from "../services/userView";
 
 /** What a row's menu can open: each receives the user of the row. */
@@ -31,6 +32,10 @@ export function UserActions({
 }) {
   const label = `Actions for ${userName(user)}`;
   const showChangeRole = canChangeRole(user, currentUserId);
+  const showNewAccessCode = canGetNewAccessCode(user);
+  if (!showChangeRole && !showNewAccessCode) {
+    return null;
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button aria-label={label} size="icon-sm" variant="ghost" />}>
@@ -38,7 +43,9 @@ export function UserActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
         {showChangeRole && <DropdownMenuItem onClick={() => actions.onChangeRole(user)}>Change role…</DropdownMenuItem>}
-        <DropdownMenuItem onClick={() => actions.onNewAccessCode(user)}>New access code…</DropdownMenuItem>
+        {showNewAccessCode && (
+          <DropdownMenuItem onClick={() => actions.onNewAccessCode(user)}>New access code…</DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

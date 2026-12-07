@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -18,18 +18,10 @@ from app.domains.self_study.infrastructure.tutor import SectionTutor
 from app.domains.tutor.services.tutor_answer_service import TutorAnswerService
 
 GUEST_HEADER = "x-self-study-guest"
-_LOCAL = {"127.0.0.1", "::1"}
 
 
 def self_study_store(db: AsyncSession = Depends(get_db)) -> SqlAlchemySelfStudyStore:
     return SqlAlchemySelfStudyStore(db)
-
-
-def client_address(request: Request) -> str:
-    """The guest's address: nginx's X-Real-IP, trusted only when the request came through it."""
-    direct = request.client.host if request.client else ""
-    forwarded = request.headers.get("x-real-ip", "")
-    return forwarded if direct in _LOCAL and forwarded else direct
 
 
 async def require_guest(

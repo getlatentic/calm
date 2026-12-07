@@ -18,16 +18,17 @@ into a path. A pattern without a scheme matches both http and https.
 Patterns compile to a single regex handed to Starlette's ``CORSMiddleware``,
 which matches the Origin header with ``re.fullmatch`` — so the anchored trailing
 segment defeats suffix attacks (``https://*.example.com`` never matches
-``https://x.example.com.evil.com``). Localhost on any port is always allowed so
-local development needs no configuration.
+``https://x.example.com.evil.com``). With nothing configured, localhost on any port
+is allowed, so local development needs no configuration. A deployed API names its
+origins, and then localhost is not one: Google sign-in returns to an allowed origin,
+and a page on someone's localhost must not receive their sign-in.
 """
 
 from __future__ import annotations
 
 import re
 
-# Always-on so local dev never needs CORS configuration.
-_BUILTIN_DEV_ORIGINS: tuple[str, ...] = (r"http://localhost:\d+", r"http://127\.0\.0\.1:\d+")
+_LOCAL_DEV_ORIGINS: tuple[str, ...] = (r"http://localhost:\d+", r"http://127\.0\.0\.1:\d+")
 
 # An origin can't contain a comma or whitespace, so either safely separates
 # patterns in the env value.
@@ -54,14 +55,14 @@ def origin_pattern_to_regex(pattern: str) -> str:
 def build_cors_origin_regex(raw_origins: str) -> str:
     """Build the ``allow_origin_regex`` from the configured patterns.
 
-    Always includes the localhost dev origins, then one alternative per
-    configured pattern. Each alternative is parenthesised so the ``|`` is
-    unambiguous under ``re.fullmatch`` (how Starlette tests origins).
+    One alternative per configured pattern, or the localhost origins when none is
+    configured. Each alternative is parenthesised so the ``|`` is unambiguous under
+    ``re.fullmatch`` (how Starlette tests origins).
     """
-    alternatives = [
-        *_BUILTIN_DEV_ORIGINS,
-        *(origin_pattern_to_regex(pattern) for pattern in parse_origin_patterns(raw_origins)),
+    configured = [
+        origin_pattern_to_regex(pattern) for pattern in parse_origin_patterns(raw_origins)
     ]
+    alternatives = configured or list(_LOCAL_DEV_ORIGINS)
     return "|".join(f"({alternative})" for alternative in alternatives)
 
 

@@ -24,9 +24,9 @@ beforeEach(() => {
 
 const actions = () => ({ onChangeRole: vi.fn(), onNewAccessCode: vi.fn() });
 
-const user = (role: string, id = "u-1"): UserSummary => ({
-  id,
-  sign_in_method: "google",
+const user = (role: string, sign_in_method: UserSummary["sign_in_method"] = "google"): UserSummary => ({
+  id: "u-1",
+  sign_in_method,
   email: "ada@example.org",
   full_name: "Ada Obi",
   role,
@@ -45,15 +45,25 @@ it("offers Change role from a staff member's row menu", async () => {
   expect(handlers.onChangeRole).toHaveBeenCalledWith(expect.objectContaining({ id: "u-1" }));
 });
 
-it("offers a new access code, but not Change role, for a rater", async () => {
+it("offers a new access code, but not Change role, for a rater who signs in with a code", async () => {
   const handlers = actions();
-  render(<UserActions actions={handlers} currentUserId="me" user={user("rater")} />);
+  render(<UserActions actions={handlers} currentUserId="me" user={user("rater", "access_code")} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "New access code…" }));
 
   expect(screen.queryByRole("menuitem", { name: "Change role…" })).toBeNull();
   expect(handlers.onNewAccessCode).toHaveBeenCalledWith(expect.objectContaining({ id: "u-1" }));
+});
+
+it("offers no new access code to a Google account, and no menu when nothing applies", async () => {
+  const view = render(<UserActions actions={actions()} currentUserId="me" user={user("teacher")} />);
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
+  await screen.findByRole("menuitem", { name: "Change role…" });
+  expect(screen.queryByRole("menuitem", { name: "New access code…" })).toBeNull();
+
+  view.rerender(<UserActions actions={actions()} currentUserId="me" user={user("rater")} />);
+  expect(screen.queryByRole("button", { name: "Actions for Ada Obi" })).toBeNull();
 });
 
 it("makes a code only when asked, then shows it once", () => {

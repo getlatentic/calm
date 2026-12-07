@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from app.domains.users.application.session_tokens import hash_token
 
 PREFIX = "calm_"
+# The name of an account that signs in with a code. Older releases looked a code up as
+# ``code|<code>``, so no account here is named ``code|``: rolled back, they find nothing.
+CODE_ACCOUNT = "key|"
 
 
 @dataclass(frozen=True)
@@ -33,7 +36,13 @@ def hash_access_code(code: str) -> str:
 
 def login_name(email: str, *, has_access_code: bool) -> str:
     """The account's ``auth_id``: a name, never the secret it signs in with."""
-    return f"{'code' if has_access_code else 'email'}|{email.strip().lower()}"
+    prefix = CODE_ACCOUNT if has_access_code else "email|"
+    return prefix + email.strip().lower()
+
+
+def signs_in_with_access_code(auth_id: str) -> bool:
+    """Whether the account is one that signs in with a code, so a new code may replace its own."""
+    return auth_id.startswith(CODE_ACCOUNT)
 
 
 def persona_email(name: str) -> str:

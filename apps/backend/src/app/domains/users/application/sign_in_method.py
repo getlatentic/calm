@@ -9,7 +9,9 @@ SignInMethod = Literal["google", "student_id", "access_code", "none", "other"]
 _BY_PROVIDER: dict[str, SignInMethod] = {
     "google": "google",
     "learner": "student_id",
-    "code": "access_code",
+    "key": "access_code",
+    # Named by its old code, which no longer signs in.
+    "code": "none",
     # The imported study's teacher owns its record and has no way to sign in.
     "study": "none",
 }

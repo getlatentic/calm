@@ -34,7 +34,12 @@ async def change_user_role(
 ) -> UserSummaryResponse:
     try:
         changed = await change_role(
-            db, grants, user_id=user_id, role=payload.role, changed_by=actor.teacher_id
+            db,
+            grants,
+            user_id=user_id,
+            role=payload.role,
+            changed_by=actor.teacher_id,
+            manager_role=actor.role,
         )
     except RoleChangeError as error:
         raise HTTPException(error.status_code, error.detail) from error
