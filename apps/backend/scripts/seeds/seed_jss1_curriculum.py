@@ -6,7 +6,10 @@ knowledge components, and sample students.
 
 Usage:
     cd apps/backend
-    uv run python scripts/seeds/seed_jss1_curriculum.py
+    uv run python scripts/seeds/seed_jss1_curriculum.py [--dev-codes]
+
+The seeded workspaces belong to a teacher who cannot sign in. With ``--dev-codes`` that
+teacher signs in with the access code ``teacher-1`` instead, for a local or test database.
 """
 
 from __future__ import annotations
@@ -277,7 +280,11 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
     await db.execute(delete(TermClassSubject).where(TermClassSubject.id.in_(contaminated_tcs_ids)))
 
 
-async def seed_jss1(db: AsyncSession) -> None:
+SEED_TEACHER = "seed|teacher-1"
+DEV_TEACHER = "code|teacher-1"
+
+
+async def seed_jss1(db: AsyncSession, *, teacher_auth_id: str) -> None:
     """Seed JSS1 Mathematics curriculum and supporting data."""
     from app.domains.curriculum.models.curriculum import (
         ClassSession,
@@ -802,13 +809,11 @@ async def seed_jss1(db: AsyncSession) -> None:
     )
 
     # ── 15. Seed teacher + workspace ──
-    # The canonical teacher persona — scripts/seeds/seed_minimal_users.py grants the
-    # casbin role for this login (idempotent on the existing user).
-    teacher_auth = "code|teacher-1"
-    teacher = await db.scalar(select(User).where(User.auth_id == teacher_auth))
+    # With --dev-codes, scripts/seeds/seed_minimal_users.py grants this login its casbin role.
+    teacher = await db.scalar(select(User).where(User.auth_id == teacher_auth_id))
     if not teacher:
         teacher = User(
-            auth_id=teacher_auth,
+            auth_id=teacher_auth_id,
             email="teacher-1@seed.local",
             full_name="Teacher One",
             role="teacher",
@@ -888,17 +893,17 @@ async def seed_jss1(db: AsyncSession) -> None:
     logger.info("JSS1 Mathematics curriculum seeded.")
 
 
-async def main() -> None:
+async def main(teacher_auth_id: str) -> None:
     from app.db.session import AsyncSessionLocal, engine
 
     try:
         async with AsyncSessionLocal() as db:
             await ensure_default_school(session=db)
-            await seed_jss1(db)
+            await seed_jss1(db, teacher_auth_id=teacher_auth_id)
     finally:
         # Pooled connections closed after asyncio.run ends the loop raise "Event loop is closed".
         await engine.dispose()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(DEV_TEACHER if "--dev-codes" in sys.argv[1:] else SEED_TEACHER))

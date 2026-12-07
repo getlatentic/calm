@@ -27,7 +27,7 @@ npm run e2e    # everyday_path and research_path
 Run `demo_lesson` and `mcp_app_view` with `--spec`.
 
 Start the backend and the app first. For a local backend on port 8000, set `CYPRESS_API_URL=http://localhost:8000`.
-The specs sign in with the seeded codes `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`.
+The specs sign in with the codes `seed_all.py --dev-codes` seeds: `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`. A deployed instance has none of them; set `TEACHER_CODE`, `RESEARCHER_CODE`, `RATER_CODE` and `STUDENT_CODES` to its accounts' codes.
 
 | Variable                | Sets                               | Default                                    |
 | ----------------------- | ---------------------------------- | ------------------------------------------ |
