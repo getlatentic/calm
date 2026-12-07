@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 from app.config import BACKEND_DIR
@@ -25,7 +26,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--packet", dest="packet_id", default=None)
     parser.add_argument(
         "--report-path",
-        default="/tmp/textbook_corpus_verification_report.json",
+        default=str(Path(tempfile.gettempdir()) / "textbook_corpus_verification_report.json"),
         help="Where to write the JSON verification report.",
     )
     return parser.parse_args()

@@ -84,7 +84,7 @@ async def _until(session_factory, done: Callable[[Job], bool]) -> Job:
 
 
 def _runs(trace: Path) -> list[str]:
-    return trace.read_text().splitlines() if trace.exists() else []
+    return trace.read_text(encoding="utf-8").splitlines() if trace.exists() else []
 
 
 def _alive(pid: int) -> bool:

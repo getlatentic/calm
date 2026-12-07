@@ -107,7 +107,7 @@ def test_product_application_names_use_review_pack_vocabulary() -> None:
     for path in (PRODUCT_ROOT / "application").rglob("*.py"):
         if "helper" in path.stem.lower() or "study_pack" in path.stem.lower():
             offenders.append(str(path.relative_to(PRODUCT_ROOT)))
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in tree.body:
             if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and (
                 "Helper" in node.name or "StudyPack" in node.name
@@ -131,7 +131,7 @@ def test_condition_runs_are_records_behind_one_store() -> None:
 def _imports_with_prefix(root: Path, prefix: str) -> list[str]:
     offenders: list[str] = []
     for path in root.rglob("*.py"):
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             modules: list[str] = []
             if isinstance(node, ast.Import):

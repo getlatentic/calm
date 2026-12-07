@@ -53,6 +53,7 @@ def commit_of(source: Source) -> str:
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     ).stdout.strip()
 
 

@@ -22,7 +22,7 @@ from calm_study.paths import h1_runs_dir
 
 def _arm(label: str) -> tuple[str, dict[str, dict[str, float]], dict[str, float]]:
     """Per-condition means over draws, and the judge's own spread between passes."""
-    run = json.loads((h1_runs_dir() / label / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / label / "run.json").read_text(encoding="utf-8"))
     scores = load_scores(h1_runs_dir() / label)
     if scores is None:
         raise SystemExit(f"{label}: no archived judge passes")
@@ -37,12 +37,14 @@ def _arm(label: str) -> tuple[str, dict[str, dict[str, float]], dict[str, float]
     }
     key = {
         r["candidate_id"]: r
-        for r in json.loads((h1_runs_dir() / label / "rating" / "_key.json").read_text())
+        for r in json.loads(
+            (h1_runs_dir() / label / "rating" / "_key.json").read_text(encoding="utf-8")
+        )
     }
     passes = sorted((h1_runs_dir() / label / "rating").glob("judgments_pass_*.json"))
     per_pass = []
     for path in passes:
-        rows = json.loads(path.read_text())["judgments"]
+        rows = json.loads(path.read_text(encoding="utf-8"))["judgments"]
         per_pass.append(
             {j["candidate_id"]: {d: float(j[d]["score"]) for d in DIMENSIONS} for j in rows}
         )

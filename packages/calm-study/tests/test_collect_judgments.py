@@ -46,7 +46,8 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 {"candidate_id": cid, "lesson": "t3-w02", "condition": code, "repeat": 1}
                 for cid, code in zip(CANDIDATES, ("C0", "C1"), strict=True)
             ]
-        )
+        ),
+        encoding="utf-8",
     )
     judged = tmp_path / "judged"
     judged.mkdir()
@@ -54,7 +55,9 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _write(judged: Path, judgment: dict, name: str | None = None) -> None:
-    (judged / f"{name or judgment['candidate_id']}.json").write_text(json.dumps(judgment))
+    (judged / f"{name or judgment['candidate_id']}.json").write_text(
+        json.dumps(judgment), encoding="utf-8"
+    )
 
 
 def test_a_complete_pass_collects_in_key_order(run: Path) -> None:

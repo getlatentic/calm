@@ -109,9 +109,9 @@ def _plugin_without_a_file_tool(tmp_path: Path) -> Path:
     copy = tmp_path / "slide-deck"
     shutil.copytree(PLUGIN, copy)
     artefact = copy / "com.getlatentic.calm/slide-deck.json"
-    record = json.loads(artefact.read_text())
+    record = json.loads(artefact.read_text(encoding="utf-8"))
     del record["files"]
-    artefact.write_text(json.dumps(record))
+    artefact.write_text(json.dumps(record), encoding="utf-8")
     return copy
 
 

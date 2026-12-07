@@ -40,6 +40,8 @@ def test_another_loop_keeps_its_skills_in_the_brief_unless_asked_otherwise() -> 
 
 
 def test_the_playbook_installs_the_release_the_adapter_was_traced_on() -> None:
-    variables = yaml.safe_load((REPO / "deploy/ansible/group_vars/all.yml").read_text())
+    variables = yaml.safe_load(
+        (REPO / "deploy/ansible/group_vars/all.yml").read_text(encoding="utf-8")
+    )
 
     assert variables["opencode_version"] == OPENCODE_VERSION

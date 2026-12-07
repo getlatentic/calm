@@ -26,7 +26,8 @@ def file_tools(root: Path) -> list[Any]:
     def list_notes() -> list[dict[str, Any]]:
         """List the available lesson-note files and their line counts."""
         return [
-            {"file": path.name, "lines": len(path.read_text().splitlines())} for path in available()
+            {"file": path.name, "lines": len(path.read_text(encoding="utf-8").splitlines())}
+            for path in available()
         ]
 
     def read_note(file: str, start_line: int = 1, end_line: int | None = None) -> str:
@@ -34,7 +35,7 @@ def file_tools(root: Path) -> list[Any]:
         path = root / Path(file).name
         if path.suffix != ".md" or not path.exists():
             return f"No file named {file!r}. Available: {[item.name for item in available()]}"
-        return numbered(path.read_text().splitlines(), start_line, end_line)
+        return numbered(path.read_text(encoding="utf-8").splitlines(), start_line, end_line)
 
     return [list_notes, read_note]
 

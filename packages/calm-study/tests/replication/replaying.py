@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import runpy
 import sys
+import warnings
 from pathlib import Path
 
 import dspy
@@ -24,6 +25,11 @@ from calm_dspy.models.replay import Cassette, ReplayLM
 
 #: The exit status of a run that sent a request the cassette has no answer for.
 MISSED = 3
+
+# The harness runs in this process as __main__, out of pytest's reach, so it gets pytest's encoding
+# rule here.
+if sys.flags.warn_default_encoding:
+    warnings.filterwarnings("error", category=EncodingWarning, module="(calm|__main__)")
 
 
 def main() -> int:

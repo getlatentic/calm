@@ -223,7 +223,7 @@ def read_headings() -> dict[str, dict[str, Any]]:
     file says which, the way ``student_work.json`` says which activities set work: a
     reader's verdict, listed, where it can be disagreed with.
     """
-    rows = json.loads(note_headings_path().read_text())["headings"]
+    rows = json.loads(note_headings_path().read_text(encoding="utf-8"))["headings"]
     return {row["heading"]: row for row in rows}
 
 

@@ -31,7 +31,7 @@ EXEMPTION_CEILINGS = {
 
 
 def _contracts() -> list[dict]:
-    config = tomllib.loads(PYPROJECT.read_text())
+    config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
     return config["tool"]["importlinter"]["contracts"]
 
 
@@ -48,7 +48,9 @@ def test_no_contract_carries_more_exemptions_than_declared() -> None:
 
 
 def _exemption_blocks() -> list[str]:
-    return re.findall(r"ignore_imports = \[\n(.*?)\n\]", PYPROJECT.read_text(), re.DOTALL)
+    return re.findall(
+        r"ignore_imports = \[\n(.*?)\n\]", PYPROJECT.read_text(encoding="utf-8"), re.DOTALL
+    )
 
 
 def test_every_exemption_sits_under_a_group_comment() -> None:

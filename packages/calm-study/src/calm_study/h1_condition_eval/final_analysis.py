@@ -62,11 +62,15 @@ def _judged(
     Reporting a difference without it invites reading 0.3 as a result.
     """
     rating = h1_runs_dir() / run / "rating"
-    key = {r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text())}
+    key = {
+        r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text(encoding="utf-8"))
+    }
     scores: dict[Cell, list[float]] = defaultdict(list)
     reasons: dict[Cell, list[str]] = defaultdict(list)
     for suffix in PASSES:
-        for j in json.loads((rating / f"judgments_pass_{suffix}.json").read_text())["judgments"]:
+        for j in json.loads((rating / f"judgments_pass_{suffix}.json").read_text(encoding="utf-8"))[
+            "judgments"
+        ]:
             row = key[j["candidate_id"]]
             if row["condition"] != condition:
                 continue
@@ -97,7 +101,7 @@ def _sign(value: float) -> str:
 
 def _topics() -> dict[str, str]:
     """Her own topic and subtopic for each lesson, so a section names the lesson."""
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return {c["lesson"]: f"{c['plan']['topic']} — {c['plan']['subtopic']}" for c in cases}
 
 

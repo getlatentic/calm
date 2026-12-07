@@ -62,7 +62,7 @@ class Artefacts:
 
 
 def artefacts(run: str = RUN) -> dict[tuple[str, str], Artefacts]:
-    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text(encoding="utf-8"))
     by: dict[tuple[str, str], dict[str, Any]] = {}
     for case in record["cases"]:
         by.setdefault((case["lesson"], case["student"]), {})[case["condition"]] = case
@@ -206,7 +206,7 @@ def learner_rows() -> list[dict[str, Any]]:
 
 def case_rows(run: str = RUN) -> list[dict[str, Any]]:
     """Every planned learner-lesson comparison, with what produced each side."""
-    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text(encoding="utf-8"))
     packs = artefacts(run)
     planned = {(a.lesson, a.student) for a in mapping.load_h2()}
     rated = {(a.lesson, a.student) for a in mapping.load_h2()}
@@ -247,7 +247,11 @@ def case_rows(run: str = RUN) -> list[dict[str, Any]]:
 def _commit() -> str:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
         ).stdout.strip()
     except (subprocess.CalledProcessError, OSError):
         return "unknown"
@@ -307,7 +311,9 @@ def bundle(folder: Path, out: Path) -> Path:
     write_csv(out / "part2" / "ratings_long.csv", ratings)
     write_csv(out / "part2" / "learners.csv", learner_rows())
     write_csv(out / "part2" / "cases.csv", case_rows())
-    (out / "manifest.json").write_text(json.dumps(manifest(out, folder, ratings), indent=2))
+    (out / "manifest.json").write_text(
+        json.dumps(manifest(out, folder, ratings), indent=2), encoding="utf-8"
+    )
     return out
 
 

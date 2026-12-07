@@ -20,7 +20,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
+CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]}
 
 # Every step of every lesson, coded by hand. `()` is a step with nothing to code: t2-w09's and
 # t3-w05's intros are the cleaner's scaffold and carry no activity, and t3-w02's perimeter step

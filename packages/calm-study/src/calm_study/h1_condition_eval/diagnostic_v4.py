@@ -51,8 +51,10 @@ Cell = dict[str, dict[str, list[float]]]  # lesson -> dimension -> draws
 
 def _load(run: str, condition: str, judge_pass: str) -> tuple[Cell, dict[str, dict[str, Any]]]:
     rating = h1_runs_dir() / run / "rating"
-    key = {r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text())}
-    data = json.loads((rating / f"judgments_pass_{judge_pass}.json").read_text())
+    key = {
+        r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text(encoding="utf-8"))
+    }
+    data = json.loads((rating / f"judgments_pass_{judge_pass}.json").read_text(encoding="utf-8"))
     cell: Cell = {}
     overlap: dict[str, dict[str, Any]] = {}
     for j in data["judgments"]:
@@ -346,7 +348,7 @@ def report() -> str:
 
 def main() -> int:
     results_path().write_text(report(), encoding="utf-8")
-    print(results_path().read_text())
+    print(results_path().read_text(encoding="utf-8"))
     return 0
 
 

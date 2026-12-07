@@ -36,7 +36,7 @@ ALREADY_GRASPY = re.compile(r"\b(text-ink|bg-sunken|border-line)\b")
 
 for name in sys.argv[1:]:
     path = Path(name)
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     if ALREADY_GRASPY.search(text):
         sys.exit(f"{name} already uses the graspy tokens; run this once, on a file shadcn just wrote")
-    path.write_text(rewrite(text))
+    path.write_text(rewrite(text), encoding="utf-8")

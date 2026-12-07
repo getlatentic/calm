@@ -299,7 +299,7 @@ def diff(path: Path) -> int:
     frozen = next(
         (
             case["plan"]
-            for case in json.loads(eval_set_path().read_text())["cases"]
+            for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
             if case["lesson"] == lesson.id
         ),
         None,

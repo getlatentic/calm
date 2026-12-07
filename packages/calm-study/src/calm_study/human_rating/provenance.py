@@ -88,7 +88,7 @@ def objective_generation_audit(
     folder: Path, plans: dict[str, Any], run: str = RUN
 ) -> list[dict[str, Any]]:
     """One row per generated case-objective: state, exposure, and what P1 changed in it."""
-    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text(encoding="utf-8"))
     sides: dict[tuple[str, str], dict[str, Any]] = {}
     for case in record["cases"]:
         sides.setdefault((case["lesson"], case["student"]), {})[case["condition"]] = case

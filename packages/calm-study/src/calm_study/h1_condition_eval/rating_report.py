@@ -36,8 +36,10 @@ Cells = dict[tuple[str, str], list[dict[str, Any]]]
 
 def _load(run_label: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     rating = h1_runs_dir() / run_label / "rating"
-    key = {r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text())}
-    data = json.loads((rating / "judgments.json").read_text())
+    key = {
+        r["candidate_id"]: r for r in json.loads((rating / "_key.json").read_text(encoding="utf-8"))
+    }
+    data = json.loads((rating / "judgments.json").read_text(encoding="utf-8"))
     judged = {j["candidate_id"]: j for j in data["judgments"]}
     return key, judged, data
 
@@ -245,7 +247,7 @@ def _notes_line(run_label: str) -> str:
     unreadable on purpose. A rating that does not name its inputs invites the reader to
     assume the good ones.
     """
-    run = json.loads((h1_runs_dir() / run_label / "run.json").read_text())
+    run = json.loads((h1_runs_dir() / run_label / "run.json").read_text(encoding="utf-8"))
     arm = run.get("arm")
     if not arm:
         return (
@@ -311,7 +313,7 @@ def main() -> int:
 
     out = h1_runs_dir() / args.run_label / "rating" / "RATING-RESULTS.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {out} — {len(out.read_text()):,} chars")
+    print(f"wrote {out} — {len(out.read_text(encoding='utf-8')):,} chars")
     return 0
 
 

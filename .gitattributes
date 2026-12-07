@@ -1,0 +1,3 @@
+# Every text file is checked out with LF line endings, on Windows too. The study's prompt
+# snapshots and dataset hashes are byte for byte, and a CRLF checkout would change them.
+* text=auto eol=lf

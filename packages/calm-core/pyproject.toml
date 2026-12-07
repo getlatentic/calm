@@ -36,6 +36,9 @@ build-backend = "hatchling.build"
 packages = ["src/calm"]
 
 [tool.pytest.ini_options]
+# With PYTHONWARNDEFAULTENCODING=1 (as in CI), a file our code opens without naming its encoding
+# fails the test: on Windows it would be read in the locale's code page, not UTF-8.
+filterwarnings = ["error::EncodingWarning:(calm|app\\.|scripts\\.|test|conftest)"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_default_fixture_loop_scope = "function"
@@ -45,7 +48,10 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "B", "BLE", "UP", "ANN", "C901", "PLR0912", "PLR0915", "D"]
+# PLW1514 is a preview rule; only preview rules named in select are on.
+preview = true
+explicit-preview-rules = true
+select = ["E", "F", "I", "N", "W", "B", "BLE", "UP", "ANN", "C901", "PLR0912", "PLR0915", "D", "PLW1514"]
 ignore = [
     "ANN401",
     # Docstring quality, not coverage.

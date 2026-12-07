@@ -36,7 +36,7 @@ class JudgmentError(SystemExit):
 
 def _read(path: Path) -> dict[str, Any]:
     try:
-        loaded = json.loads(path.read_text())
+        loaded = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise JudgmentError(f"{path.name}: not JSON — {error}") from error
     if not isinstance(loaded, dict):
@@ -79,7 +79,7 @@ def _check_coverage(judgments: list[dict[str, Any]], key: list[dict[str, Any]]) 
 def collect(run_label: str, source: Path) -> list[dict[str, Any]]:
     """Every judgment in ``source``, checked against the run it claims to judge."""
     rating = h1_runs_dir() / run_label / "rating"
-    key = json.loads((rating / "_key.json").read_text())
+    key = json.loads((rating / "_key.json").read_text(encoding="utf-8"))
     files = sorted(source.glob("*.json"))
     if not files:
         raise JudgmentError(f"no judgment files in {source}")
@@ -128,7 +128,8 @@ def main() -> int:
             },
             indent=2,
         )
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     if args.rating_pass:
         # Same as judge.py: the collector, the trace tooling and the analysis all still

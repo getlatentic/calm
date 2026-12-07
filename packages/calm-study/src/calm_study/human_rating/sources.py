@@ -27,7 +27,10 @@ Sections = list[dict[str, Any]]
 
 
 def plans() -> dict[str, dict[str, Any]]:
-    return {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
+    return {
+        c["lesson"]: c["plan"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
 
 
 #: Every TeX command that begins with ``n``. A ``\n`` followed by anything else is a JSON
@@ -103,7 +106,9 @@ class H1Run:
 
     def __init__(self, label: str, runs_dir: Path | None = None) -> None:
         self.label = label
-        record = json.loads(((runs_dir or h1_runs_dir()) / label / "run.json").read_text())
+        record = json.loads(
+            ((runs_dir or h1_runs_dir()) / label / "run.json").read_text(encoding="utf-8")
+        )
         self.arm = record["arm"]
         self._packs = {
             (c["lesson"], c["condition"], int(c["repeat"])): c["sections_json"]
@@ -132,7 +137,9 @@ class H2Run:
 
     def __init__(self, label: str, runs_dir: Path | None = None) -> None:
         self.label = label
-        record = json.loads(((runs_dir or h2_runs_dir()) / label / "run.json").read_text())
+        record = json.loads(
+            ((runs_dir or h2_runs_dir()) / label / "run.json").read_text(encoding="utf-8")
+        )
         self.model = record.get("model")
         self.base = record.get("base")
         self._cases: dict[tuple[str, str, str], dict[str, Any]] = {

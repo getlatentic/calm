@@ -33,14 +33,14 @@ def home_of(key: str, root: Path | None = None) -> Path:
 def remembered_session(home: Path) -> str | None:
     """The id of the session kept in ``home``, if one was opened there."""
     try:
-        return (home / _SESSION_FILE).read_text().strip() or None
+        return (home / _SESSION_FILE).read_text(encoding="utf-8").strip() or None
     except FileNotFoundError:
         return None
 
 
 def remember_session(home: Path, session_id: str) -> None:
     """Record ``session_id`` as the session of ``home``; the write also marks the home as used."""
-    (home / _SESSION_FILE).write_text(session_id)
+    (home / _SESSION_FILE).write_text(session_id, encoding="utf-8")
 
 
 def prune(root: Path | None = None, *, keep_seconds: float = KEEP_SECONDS) -> int:

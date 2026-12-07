@@ -114,13 +114,13 @@ def _sections_of(case: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def load_plans() -> dict[str, SessionPlanView]:
-    cases = json.loads(Path(eval_set_path()).read_text())["cases"]
+    cases = json.loads(Path(eval_set_path()).read_text(encoding="utf-8"))["cases"]
     return {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 
 
 def load_outputs(run: Path, repeat: int = 1) -> dict[tuple[str, str], list[dict[str, Any]]]:
     """One draw per lesson/condition — the trace is about layers, not variance."""
-    cases = json.loads(run.read_text())["cases"]
+    cases = json.loads(run.read_text(encoding="utf-8"))["cases"]
     chosen: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for case in cases:
         if case.get("repeat", 1) != repeat:

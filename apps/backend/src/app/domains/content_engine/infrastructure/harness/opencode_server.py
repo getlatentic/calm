@@ -36,6 +36,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
     Session,
 )
 from app.domains.content_engine.infrastructure.harness.opencode_v2_session import SessionV2
+from app.domains.content_engine.infrastructure.harness.programs import resolved
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     WorkspaceSkill,
@@ -239,11 +240,11 @@ def _kept_in_cache() -> dict[str, str]:
 async def check_version() -> Release:
     """The release of the ``opencode`` on the path, if the adapter was traced on it."""
     try:
+        environment = _passed_environment() | _kept_in_cache()
         process = await asyncio.create_subprocess_exec(
-            "opencode",
-            "--version",
+            *resolved(("opencode", "--version"), environment),
             stdout=asyncio.subprocess.PIPE,
-            env=_passed_environment() | _kept_in_cache(),
+            env=environment,
         )
     except FileNotFoundError as error:
         raise OpenCodeUnavailableError(
@@ -315,7 +316,7 @@ async def served(
         asked = {"ENGINE_ANSWER_SCHEMA": json.dumps(answer)} if answer and password else {}
         environment = _environment(home, settings, model, agent, password) | asked | (env or {})
         process = await asyncio.create_subprocess_exec(
-            *("opencode", "serve", "--port", "0", "--hostname", "127.0.0.1"),
+            *resolved(("opencode", "serve", "--port", "0", "--hostname", "127.0.0.1"), environment),
             cwd=workspace,
             env=environment,
             stdout=asyncio.subprocess.PIPE,

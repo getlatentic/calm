@@ -62,7 +62,9 @@ Check (10 min): 3/8 + 2/8.
 #: The plan's parts as a writer sends them: the lesson's own part, then each curriculum
 #: objective's, by unit ID.
 SECTIONS: dict[str, JsonObject] = json.loads(
-    (Path(__file__).parent / "fixtures" / "plan_import" / "fraction_sections.json").read_text()
+    (Path(__file__).parent / "fixtures" / "plan_import" / "fraction_sections.json").read_text(
+        encoding="utf-8"
+    )
 )
 PLAN_TYPE = BuiltIn.LESSON_PLAN.value
 CONTEXT = SessionContext(

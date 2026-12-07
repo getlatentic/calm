@@ -121,8 +121,11 @@ def _rubric() -> list[str]:
 
 
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    run = json.loads((h2_runs_dir() / run_label / "run.json").read_text())
-    plans = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
+    run = json.loads((h2_runs_dir() / run_label / "run.json").read_text(encoding="utf-8"))
+    plans = {
+        c["lesson"]: c["plan"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
     packets, key = [], []
     for case in run["cases"]:
         cid = _candidate_id(run_label, case["lesson"], case["student"], case["condition"])
@@ -184,7 +187,7 @@ def _write(run_label: str, judgments: list[dict[str, Any]], model: str, rating_p
     rating = h2_runs_dir() / run_label / "rating"
     rating.mkdir(parents=True, exist_ok=True)
     key_path = rating / "_key.json"
-    key_path.write_text(json.dumps(key, indent=2) + "\n")
+    key_path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
     out = rating / f"judgments_pass_{rating_pass}.json"
     if out.exists():
         raise JudgeModelError(f"{out.name} exists; a rating pass is never overwritten")
@@ -193,7 +196,8 @@ def _write(run_label: str, judgments: list[dict[str, Any]], model: str, rating_p
             {"judge_model": model, "run": run_label, "judgments": judgments},
             indent=2,
         )
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     return out
 
