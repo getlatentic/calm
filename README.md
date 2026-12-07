@@ -66,13 +66,11 @@ cp apps/backend/.env.example apps/backend/.env   # set DEEPSEEK_API_KEY (the eng
 npm install
 ```
 
-The app needs the curriculum and the textbook in its database. Both come from gated datasets on the
-Hugging Face Hub, so request access to the
+The app needs the curriculum and the textbook in its database. Both come from the public
 [CALM datasets](https://huggingface.co/collections/tosinamuda/calm-datasets-6aa829e086a8430172381585)
-first, then seed:
+on the Hugging Face Hub. Seed:
 
 ```bash
-export HF_TOKEN=...   # a read token for an account with access
 (cd apps/backend && PYTHONPATH=. uv run python scripts/seeds/seed_all.py)
 ```
 
