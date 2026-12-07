@@ -1,7 +1,6 @@
-"""Seed the minimal persona set onto a local or test database.
+"""Seed the minimal persona set onto a freshly-baselined database.
 
-The codes are public, so ``seed_all.py`` runs this only with ``--dev-codes``, never on a
-deployed instance. Creates exactly these logins (auth code == the name), with the same
+Creates exactly these logins (auth code == the name), with the same
 role-driven side effects as admin onboarding (casbin grant; rater profile for
 the rater; learner-profile binding for students):
 

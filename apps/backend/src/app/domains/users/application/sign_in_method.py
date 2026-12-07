@@ -10,10 +10,8 @@ _BY_PROVIDER: dict[str, SignInMethod] = {
     "google": "google",
     "learner": "student_id",
     "code": "access_code",
-    # The imported study's teacher, and the seeded workspaces' teacher on a deployed instance,
-    # own their records and have no way to sign in.
+    # The imported study's teacher owns its record and has no way to sign in.
     "study": "none",
-    "seed": "none",
 }
 
 
