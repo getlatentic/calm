@@ -19,7 +19,7 @@ def test_display_name_prefers_full_name_then_email_then_code() -> None:
         == "Aunty Blessing"
     )
     assert Actor(role="teacher", auth_id="code|ab", email="a@b.com").display_name == "a@b.com"
-    assert Actor(role="teacher", auth_id="code|aunty-blessing").display_name == "aunty-blessing"
+    assert Actor(role="teacher", auth_id="key|aunty-blessing").display_name == "aunty-blessing"
 
 
 @pytest.mark.asyncio
@@ -59,7 +59,7 @@ async def test_pack_gate_teacher_denied_when_not_owner(monkeypatch: pytest.Monke
         return False
 
     monkeypatch.setattr(review_routes, "teacher_owns_plan_version", _deny)
-    teacher = Actor(role="teacher", auth_id="code|aunty-blessing", teacher_id=uuid.uuid4())
+    teacher = Actor(role="teacher", auth_id="key|aunty-blessing", teacher_id=uuid.uuid4())
     with pytest.raises(HTTPException) as exc:
         await review_routes._assert_owns_plan(teacher, db=None, plan_version_id="PV-1")
     assert exc.value.status_code == 403
@@ -71,5 +71,5 @@ async def test_pack_gate_teacher_allowed_when_owner(monkeypatch: pytest.MonkeyPa
         return True
 
     monkeypatch.setattr(review_routes, "teacher_owns_plan_version", _allow)
-    teacher = Actor(role="teacher", auth_id="code|aunty-blessing", teacher_id=uuid.uuid4())
+    teacher = Actor(role="teacher", auth_id="key|aunty-blessing", teacher_id=uuid.uuid4())
     await review_routes._assert_owns_plan(teacher, db=None, plan_version_id="PV-1")  # no raise

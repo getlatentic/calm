@@ -100,22 +100,25 @@ async def test_signing_in_again_reaches_the_same_account_and_keeps_both_sessions
 
 
 @pytest.mark.asyncio
-async def test_a_verified_email_that_already_has_an_account_signs_in_to_it(
+async def test_a_code_account_with_the_same_email_is_not_signed_into_with_google(
     db: AsyncSession,
 ) -> None:
+    """An admin typed that email; it proves nothing about who owns the Google account."""
     researcher = User(
-        auth_id="code|researcher", email="ada@example.org", full_name="Ada", role="research_manager"
+        auth_id="key|ada@example.org",
+        email="ada@example.org",
+        full_name="Ada",
+        role="research_manager",
     )
     db.add(researcher)
     await db.commit()
 
-    signed_in = await _sign_in(db)
+    with pytest.raises(EmailInUseError):
+        await _sign_in(db)
 
-    assert signed_in.user_id == researcher.id
-    assert (await actor_for_session(db, signed_in.session_token)).role == "research_manager"
-    assert list(await db.scalars(select(School))) == []
     await db.refresh(researcher)
-    assert researcher.auth_id == "code|researcher", "a study account keeps its access code"
+    assert researcher.auth_id == "key|ada@example.org", "the code account keeps its own sign-in"
+    assert list(await db.scalars(select(School))) == []
 
 
 @pytest.mark.asyncio

@@ -15,20 +15,17 @@ export function learnerOptions(learners: readonly Learner[]): { label: string; v
 }
 
 export type CreateUserCopy = {
-  codeLabel: string;
-  codePlaceholder: string;
-  codeRequired: boolean;
+  /** A student login always has an access code; anyone else signs in with Google unless given one. */
+  accessCodeRequired: boolean;
   showLearnerPicker: boolean;
   showRaterHelp: boolean;
 };
 
-/** What the add-user form asks for, by the role chosen: a student needs a code and a profile. */
+/** What the add-user form asks for, by the role chosen: a student needs an access code and a profile. */
 export function createUserCopy(role: OnboardableRole): CreateUserCopy {
   const isStudent = role === "student";
   return {
-    codeLabel: isStudent ? "Access code" : "Access code (optional)",
-    codePlaceholder: isStudent ? "e.g. st-ada-obi" : "Leave empty: they sign in with Google",
-    codeRequired: isStudent,
+    accessCodeRequired: isStudent,
     showLearnerPicker: isStudent,
     showRaterHelp: role === "rater",
   };

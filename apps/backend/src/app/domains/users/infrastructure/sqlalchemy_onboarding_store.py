@@ -60,15 +60,20 @@ class SqlAlchemyUserOnboardingStore:
         email: str,
         full_name: str | None,
         role: str,
+        access_code_hash: str | None,
     ) -> OnboardedUser:
-        user = User(auth_id=auth_id, email=email, full_name=full_name, role=role)
+        user = User(
+            auth_id=auth_id,
+            email=email,
+            full_name=full_name,
+            role=role,
+            access_code_hash=access_code_hash,
+        )
         self._session.add(user)
         try:
             await self._session.flush()
         except IntegrityError as exc:
-            raise UserOnboardingError(
-                409, f"login code '{auth_id.removeprefix('code|')}' is taken"
-            ) from exc
+            raise UserOnboardingError(409, f"an account for {email} is taken") from exc
         return OnboardedUser(
             id=user.id,
             auth_id=user.auth_id,
@@ -103,7 +108,6 @@ class SqlAlchemyUserOnboardingStore:
         *,
         student_id: str,
         user_id: uuid.UUID,
-        code: str,
     ) -> None:
         result = await self._session.execute(
             select(LearnerProfile).where(LearnerProfile.student_id == student_id).with_for_update()
@@ -114,7 +118,6 @@ class SqlAlchemyUserOnboardingStore:
         if learner.user_id is not None:
             raise UserOnboardingError(409, "student_profile_already_has_login")
         learner.user_id = user_id
-        learner.code = code
         try:
             await self._session.flush()
         except IntegrityError as exc:

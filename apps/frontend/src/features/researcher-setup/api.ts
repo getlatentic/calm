@@ -51,7 +51,7 @@ export const createSchoolSetupWorkspace = async (payload: CreateSchoolWorkspaceR
   });
 
 /** Onboards a teacher so they can be assigned a workspace. */
-export const createTeacher = async (payload: { code: string; email: string; full_name: string }) =>
+export const createTeacher = async (payload: { email: string; full_name: string }) =>
   apiFetch<TeacherOption>("/school/teachers", {
     method: "POST",
     body: JSON.stringify(payload),

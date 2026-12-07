@@ -4,16 +4,29 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { STAFF_ROLE_LABELS, type UserSummary } from "../types";
 import { ChangeRoleDialog } from "./ChangeRoleDialog";
+import { NewAccessCodeDialog } from "./NewAccessCodeDialog";
 import { UserActions } from "./UserActions";
 
 const change = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }));
-vi.mock("../hooks/useUsers", () => ({ useChangeUserRole: () => change }));
+const issue = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  isPending: false,
+  isError: false,
+  error: null,
+  data: undefined as undefined | { access_code: string },
+}));
+vi.mock("../hooks/useUsers", () => ({ useChangeUserRole: () => change, useIssueAccessCode: () => issue }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  issue.data = undefined;
+});
 
-const user = (role: string, id = "u-1"): UserSummary => ({
-  id,
-  sign_in_method: "google",
+const actions = () => ({ onChangeRole: vi.fn(), onNewAccessCode: vi.fn() });
+
+const user = (role: string, sign_in_method: UserSummary["sign_in_method"] = "google"): UserSummary => ({
+  id: "u-1",
+  sign_in_method,
   email: "ada@example.org",
   full_name: "Ada Obi",
   role,
@@ -23,20 +36,47 @@ const user = (role: string, id = "u-1"): UserSummary => ({
 });
 
 it("offers Change role from a staff member's row menu", async () => {
-  const onChangeRole = vi.fn();
-  render(<UserActions currentUserId="me" user={user("teacher")} onChangeRole={onChangeRole} />);
+  const handlers = actions();
+  render(<UserActions actions={handlers} currentUserId="me" user={user("teacher")} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Change role…" }));
 
-  expect(onChangeRole).toHaveBeenCalledWith(expect.objectContaining({ id: "u-1" }));
+  expect(handlers.onChangeRole).toHaveBeenCalledWith(expect.objectContaining({ id: "u-1" }));
 });
 
-it("offers no actions for a rater or on your own row", () => {
-  render(<UserActions currentUserId="me" user={user("rater")} onChangeRole={vi.fn()} />);
-  render(<UserActions currentUserId="me" user={user("admin", "me")} onChangeRole={vi.fn()} />);
+it("offers a new access code, but not Change role, for a rater who signs in with a code", async () => {
+  const handlers = actions();
+  render(<UserActions actions={handlers} currentUserId="me" user={user("rater", "access_code")} />);
 
-  expect(screen.queryByRole("button")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "New access code…" }));
+
+  expect(screen.queryByRole("menuitem", { name: "Change role…" })).toBeNull();
+  expect(handlers.onNewAccessCode).toHaveBeenCalledWith(expect.objectContaining({ id: "u-1" }));
+});
+
+it("offers no new access code to a Google account, and no menu when nothing applies", async () => {
+  const view = render(<UserActions actions={actions()} currentUserId="me" user={user("teacher")} />);
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
+  await screen.findByRole("menuitem", { name: "Change role…" });
+  expect(screen.queryByRole("menuitem", { name: "New access code…" })).toBeNull();
+
+  view.rerender(<UserActions actions={actions()} currentUserId="me" user={user("rater")} />);
+  expect(screen.queryByRole("button", { name: "Actions for Ada Obi" })).toBeNull();
+});
+
+it("makes a code only when asked, then shows it once", () => {
+  const view = render(<NewAccessCodeDialog user={user("rater")} onClose={vi.fn()} />);
+  expect(screen.queryByRole("status")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Make code" }));
+  expect(issue.mutate).toHaveBeenCalledWith("u-1");
+
+  issue.data = { access_code: "calm_abc" };
+  view.rerender(<NewAccessCodeDialog user={user("rater")} onClose={vi.fn()} />);
+  expect(screen.getByRole("status").textContent).toBe("calm_abc");
+  expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
 });
 
 it("changes the role only when Save is pressed", () => {

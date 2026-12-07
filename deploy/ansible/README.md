@@ -12,7 +12,7 @@ One server can run more than one instance of the API.
 
 ## Instances
 
-The shared host `greencloud` (91.109.118.72) runs two instances.
+The shared host `greencloud` runs two instances.
 Each instance is a host in the inventory, and both hosts point at the same server.
 
 | Instance   | Code                                        | `server_name`                      | Frontend                               |
@@ -142,7 +142,7 @@ On the first run, add `-e run_seeds=true`.
 
    ```bash
    git checkout "$PREV" && (cd apps/backend && uv run alembic heads)   # the revision of PREV
-   ssh root@91.109.118.72 "cd /opt/lpcg/apps/backend && sudo -u www-data /usr/local/bin/uv run alembic downgrade <revision>"
+   ssh root@<host> "cd /opt/lpcg/apps/backend && sudo -u www-data /usr/local/bin/uv run alembic downgrade <revision>"
    ```
 
 3. Deploy the previous tag:
@@ -196,7 +196,7 @@ The frontend calls the API from a different origin.
 - Separate the patterns with commas or spaces.
 - Each pattern is an exact origin or contains `*`. The `*` matches one or more characters other than `/`.
 - A pattern without a scheme matches http and https.
-- The API always allows `http://localhost:<port>` and `http://127.0.0.1:<port>`.
+- With no patterns set, the API allows `http://localhost:<port>` and `http://127.0.0.1:<port>` only. With patterns set, it allows only those.
 - The API matches the whole origin, so `https://*.example.com` does not match `https://x.example.com.evil.com`.
 
 Each instance's vault sets `cors_allowed_origins`. Production allows `https://calm.getlatentic.com`; staging allows `https://calm-staging.getlatentic.com` and the Pages preview origins.

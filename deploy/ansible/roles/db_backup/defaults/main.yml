@@ -11,7 +11,7 @@ db_backup_unit: db-backup # <db_backup_unit>.service and .timer; one pair per in
 # OPTIONAL off-host copy. Set db_backup_git_repo to an SSH URL of a PRIVATE repo
 # (the dump contains real DB rows — it MUST NOT be public) and provide a write
 # deploy key in the vault as `db_backup_deploy_key`. Empty disables the push.
-db_backup_git_repo: "" # e.g. git@github.com:tosinamuda/lpcg-db-backups.git
+db_backup_git_repo: "" # e.g. git@github.com:<owner>/<private-backup-repo>.git
 db_backup_git_branch: "main"
 
 # Derived paths (no need to override).

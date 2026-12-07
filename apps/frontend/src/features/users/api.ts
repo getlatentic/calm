@@ -1,7 +1,7 @@
 import { apiFetch } from "@/shared/api/client";
 import { type Page, PAGE_SIZE } from "@/shared/api/page";
 
-import type { PickableLearner, StaffRole, UserCreateRequest, UserSummary } from "./types";
+import type { PickableLearner, StaffRole, UserCreated, UserCreateRequest, UserSummary } from "./types";
 
 /** One page of users by name; optional ``role`` and ``experimentId`` narrow it server-side. */
 export const listUsers = async (role: null | string, experimentId: null | string, page: number) => {
@@ -17,10 +17,14 @@ export const listUsers = async (role: null | string, experimentId: null | string
 
 /** Onboards a user. For role=rater the server also creates the EvaluationRater. */
 export const createUser = async (payload: UserCreateRequest) =>
-  apiFetch<UserSummary>("/auth/users", {
+  apiFetch<UserCreated>("/auth/users", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+
+/** Makes a new access code for the user; their old one stops working. The code comes back only here. */
+export const issueAccessCode = async (userId: string) =>
+  apiFetch<{ access_code: string }>(`/auth/users/${encodeURIComponent(userId)}/access-code`, { method: "POST" });
 
 /** Changes a staff member's role: teacher, research manager or admin. */
 export const changeUserRole = async (userId: string, role: StaffRole) =>

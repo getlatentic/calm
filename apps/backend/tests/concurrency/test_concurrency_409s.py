@@ -50,13 +50,11 @@ def _is_409(exc: BaseException) -> bool:
 
 
 async def test_concurrent_create_user_one_wins(run_race, count_rows) -> None:
-    async def op(session, i):
-        # Same login code (the contended unique auth_id); distinct emails so the
-        # loss is decided by the code, not the email's own unique index.
+    async def op(session, _i):
+        # The same email: the contended unique column.
         return await UserApplicationService().create_user(
             db=session,
-            code="RACE-USER",
-            email=f"racer{i}@x.test",
+            email="racer@x.test",
             full_name="Racer",
             role="teacher",
         )
@@ -66,7 +64,7 @@ async def test_concurrent_create_user_one_wins(run_race, count_rows) -> None:
     assert out.others == [], f"a lost race surfaced as a non-409 error: {out.others}"
     assert len(out.wins) == 1
     assert len(out.conflicts) == _N - 1
-    assert await count_rows(User, auth_id="code|RACE-USER") == 1
+    assert await count_rows(User, email="racer@x.test") == 1
 
 
 async def test_concurrent_create_learner_one_wins(run_race, count_rows) -> None:

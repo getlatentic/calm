@@ -3,39 +3,53 @@ import { type FormEvent, useState } from "react";
 import { roleLabel } from "../services/roleLabel";
 import { createErrorMessage, createUserCopy, learnerOptions } from "../services/userView";
 import { ONBOARDABLE_ROLES, type OnboardableRole } from "../types";
+import { useCreatedAccessCode } from "./useCreatedAccessCode";
 import { useCreateUser, usePickableLearners } from "./useUsers";
 
 const ROLE_OPTIONS = ONBOARDABLE_ROLES.map((each) => ({ value: each, label: roleLabel(each) }));
 
+/** A select's change handler that passes on only a text value. */
+const whenText =
+  (set: (value: string) => void) =>
+  (next: unknown): void => {
+    if (typeof next === "string") {
+      set(next);
+    }
+  };
+
 /** The add-a-person form: what was typed, the learners a student can be tied to, and the request that creates the person. */
 export function useCreateUserForm(onSuccess: () => void) {
-  const [code, setCode] = useState("");
+  const [wantsAccessCode, setWantsAccessCode] = useState(false);
+  const createdCode = useCreatedAccessCode(onSuccess);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<OnboardableRole>("teacher");
   const [studentId, setStudentId] = useState("");
   const create = useCreateUser();
   const learners = usePickableLearners(role === "student");
+  const copy = createUserCopy(role);
+  const accessCode = copy.accessCodeRequired || wantsAccessCode;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    await create.mutateAsync({
-      code: code.trim() || null,
+    const created = await create.mutateAsync({
+      access_code: accessCode,
       email: email.trim(),
       full_name: fullName.trim() || null,
       role,
       student_id: role === "student" ? studentId : null,
     });
-    setCode("");
+    setWantsAccessCode(false);
     setEmail("");
     setFullName("");
     setStudentId("");
-    onSuccess();
+    createdCode.created(created.access_code);
   };
 
   return {
-    code,
-    setCode,
+    accessCode,
+    setWantsAccessCode,
+    createdCode,
     email,
     setEmail,
     fullName,
@@ -43,15 +57,11 @@ export function useCreateUserForm(onSuccess: () => void) {
     role,
     setRole,
     roleOptions: ROLE_OPTIONS,
-    copy: createUserCopy(role),
+    copy,
     learners,
     learnerChoices: learnerOptions(learners.data ?? []),
     selectedLearner: studentId || null,
-    chooseLearner: (next: unknown) => {
-      if (typeof next === "string") {
-        setStudentId(next);
-      }
-    },
+    chooseLearner: whenText(setStudentId),
     isCreating: create.isPending,
     createError: create.isError ? createErrorMessage(create.error) : null,
     submit,

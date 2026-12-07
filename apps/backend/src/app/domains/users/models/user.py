@@ -30,6 +30,10 @@ class User(Base):
     auth_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     full_name: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    # The SHA-256 of the account's access code; none when it has no code.
+    access_code_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True, index=True
+    )
     role: Mapped[str] = mapped_column(
         String(32), default="teacher", server_default=text("'teacher'")
     )

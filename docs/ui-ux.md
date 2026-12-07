@@ -7,7 +7,7 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 - `/` is the landing page. A teacher signs in at `/sign-in` with Google. The browser goes to Google through the API and comes back to `/sign-in/done`, which trades a one-time code for a session and opens the page the visitor asked for. The first sign-in makes the person a teacher with a workspace of their own. A sign-in that does not finish comes back to `/sign-in` with a message.
 - A learner signs in at `/student` with the student ID and password on the card their teacher gave them. The first sign-in asks for a new password, and nothing else opens until it is set.
 - Researchers, raters and admins sign in with Google too. An admin adds them on the Users page by email and role; Google sign-in opens the account of that email, in its role.
-- An access code is only for a study account, a seeded local account, or a plugin and the MCP server. The browser keeps it as `access_code`.
+- An access code is only for a study account, a seeded account, or a plugin and the MCP server. The server makes each code and shows it once; it keeps only the code's hash. An admin makes a new one with **New access code** on the Users page. The browser keeps it as `access_code`.
 - `/app/setup` sets up a class. A teacher with no class goes there first: they pick a curriculum, name the class and pick the term they teach now. The class then opens on its lessons.
 - `/invites/:token` is an invitation into a workspace: the person signs in with the Google account it names, and joins.
 - A signed-in user goes to `/research`. That page shows the home for the user's role.

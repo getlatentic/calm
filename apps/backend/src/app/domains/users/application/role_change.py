@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.application.onboarding import RoleGrants
+from app.domains.users.application.role_rank import may_manage
 from app.domains.users.models import User
 
 STAFF_ROLES = ("teacher", "research_manager", "admin")
@@ -38,6 +39,7 @@ async def change_role(
     user_id: uuid.UUID,
     role: str,
     changed_by: uuid.UUID | None,
+    manager_role: str,
 ) -> RoleChange:
     if role not in STAFF_ROLES:
         raise RoleChangeError(422, f"role must be one of {', '.join(STAFF_ROLES)}")
@@ -48,6 +50,8 @@ async def change_role(
         raise RoleChangeError(404, "user not found")
     if user.role not in STAFF_ROLES:
         raise RoleChangeError(409, f"a {user.role} account keeps its role")
+    if not (may_manage(manager_role, user.role) and may_manage(manager_role, role)):
+        raise RoleChangeError(403, "you cannot give or take a role above your own")
     previous = user.role
     if previous == role:
         return RoleChange(user=user, previous_role=previous)

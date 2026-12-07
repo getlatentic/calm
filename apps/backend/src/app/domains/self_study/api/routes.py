@@ -11,7 +11,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from app.domains.self_study.api.deps import (
     admit_guest,
     ask_about_note,
-    client_address,
     list_guest_sessions,
     list_topics,
     read_session,
@@ -48,6 +47,7 @@ from app.domains.self_study.application.topics import ListTopics
 from app.domains.self_study.application.types import SessionView
 from app.shared.auth import Actor, reading_scope
 from app.shared.authz import requires
+from app.shared.client_address import client_address
 from app.shared.time import utc_now
 
 router = APIRouter(prefix="/self-study", tags=["self-study"])

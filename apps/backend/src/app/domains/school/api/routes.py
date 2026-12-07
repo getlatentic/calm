@@ -87,7 +87,6 @@ async def create_teacher(
     try:
         teacher = await UserApplicationService().create_user(
             db=db,
-            code=payload.code,
             email=payload.email,
             full_name=payload.full_name,
             role="teacher",

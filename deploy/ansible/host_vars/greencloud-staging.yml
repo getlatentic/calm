@@ -1,5 +1,5 @@
 ---
-# greencloud (91.109.118.72), staging: a second lpcg instance on the same box
+# greencloud, staging: a second lpcg instance on the same box
 # as production (host_vars/greencloud.yml). Every name below differs from
 # production's, so the two never share a unit, directory, port, database,
 # vhost, certificate or backup.

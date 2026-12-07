@@ -44,7 +44,7 @@ async def test_users_come_a_page_at_a_time_by_name_and_narrow_by_role(
         ("Bola", "student"),
         ("Dayo", "teacher"),
     ]:
-        db.add(User(auth_id=f"code|{name}", email=f"{name}@x.test", full_name=name, role=role))
+        db.add(User(auth_id=f"key|{name}", email=f"{name}@x.test", full_name=name, role=role))
     await db.commit()
 
     first = await _users_page(db, monkeypatch, "page=1&page_size=2")
@@ -66,7 +66,7 @@ async def test_only_teachers_and_admins_can_be_given_a_class(db: AsyncSession) -
         ("Dayo", "rater"),
         ("Efe", "research_manager"),
     ]:
-        db.add(User(auth_id=f"code|{name}", email=f"{name}@x.test", full_name=name, role=role))
+        db.add(User(auth_id=f"key|{name}", email=f"{name}@x.test", full_name=name, role=role))
     await db.commit()
 
     staff = await UserRepository().list_teaching_staff(db)

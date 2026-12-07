@@ -5,7 +5,7 @@ import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
 import type { StaffRole, UserCreateRequest } from "../types";
 
-import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
+import { changeUserRole, createUser, issueAccessCode, listPickableLearners, listUsers } from "../api";
 
 /** Every role: a toggle cannot carry an empty value. */
 export const ALL_ROLES = "all";
@@ -52,6 +52,11 @@ export function useChangeUserRole() {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },
   });
+}
+
+/** Makes a new access code for a user. */
+export function useIssueAccessCode() {
+  return useMutation({ mutationFn: (userId: string) => issueAccessCode(userId) });
 }
 
 /** Lists learner profiles for the student-login picker. */
