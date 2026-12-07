@@ -22,7 +22,9 @@ from app.domains.content_engine.files.slide_deck.layout import (
     parse_layout,
 )
 
-LAYOUT_SOURCE = json.loads((Path(layout_module.__file__).parent / LAYOUT_FILE).read_text())
+LAYOUT_SOURCE = json.loads(
+    (Path(layout_module.__file__).parent / LAYOUT_FILE).read_text(encoding="utf-8")
+)
 LAYOUT: SlideLayout = parse_layout(LAYOUT_SOURCE)
 FIGURE = r"\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}"
 

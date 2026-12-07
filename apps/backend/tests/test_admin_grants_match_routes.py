@@ -22,7 +22,7 @@ RESEARCH_SURFACES = {
 def _verbs_the_routes_require() -> set[tuple[str, str]]:
     verbs: set[tuple[str, str]] = set()
     for path in ROUTES.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text())):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "requires"):
                 continue
             named = {kw.arg: kw.value for kw in node.keywords}

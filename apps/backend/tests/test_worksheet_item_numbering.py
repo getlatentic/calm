@@ -324,7 +324,10 @@ def test_the_reference_sheet_shows_a_figure_as_a_reference_not_as_tikz() -> None
     from calm_study.design.lesson_reference import lesson_reference
     from calm_study.h1_condition_eval.rater_packets import _plan_reference
 
-    plans = {c["lesson"]: c["plan"] for c in json.loads(eval_set_path().read_text())["cases"]}
+    plans = {
+        c["lesson"]: c["plan"]
+        for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
+    }
 
     def sheet_for(plan: dict) -> str:
         return "\n".join(_plan_reference(lesson_reference(SessionPlanView.model_validate(plan))))

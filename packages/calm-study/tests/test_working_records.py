@@ -20,6 +20,6 @@ def test_a_missing_input_names_the_dataset_and_the_file_to_copy_back(tmp_path: P
 
 def test_an_input_copied_back_is_returned(tmp_path: Path) -> None:
     present = tmp_path / "eval_set.json"
-    present.write_text("{}")
+    present.write_text("{}", encoding="utf-8")
 
     assert working_input(present, "ratings/reported_results.csv") == present

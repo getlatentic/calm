@@ -18,7 +18,7 @@ from app.domains.artefacts.types.lesson_plan.application.plan_reuse import (
 )
 
 STUDY_PLAN: JsonObject = json.loads(
-    (Path(__file__).parent / "fixtures" / "study_t2_w09_plan.json").read_text()
+    (Path(__file__).parent / "fixtures" / "study_t2_w09_plan.json").read_text(encoding="utf-8")
 )
 STUDY_CURRICULUM_ID = STUDY_PLAN["lesson_plan_objectives"][0]["curriculum_objective_id"]
 

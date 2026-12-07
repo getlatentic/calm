@@ -79,7 +79,7 @@ def audit_step(lesson: str, step: SessionPlanStepView) -> StepAudit:
 
 
 def audit() -> list[StepAudit]:
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return [
         audit_step(case["lesson"], step)
         for case in sorted(cases, key=lambda c: c["lesson"])

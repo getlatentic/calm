@@ -46,7 +46,7 @@ def _frozen() -> list[dict[str, Any]]:
     compare a file with itself — 39 visible additions become 0 and every declaration goes
     quiet. ``note_frozen`` is the transcription, carried forward for exactly this.
     """
-    cases: list[dict[str, Any]] = json.loads(eval_set_path().read_text())["cases"]
+    cases: list[dict[str, Any]] = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     for case in cases:
         for step in case["plan"]["steps"]:
             if step.get("note_frozen"):

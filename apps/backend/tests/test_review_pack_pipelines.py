@@ -51,7 +51,9 @@ def test_2026_08_25_sends_part_1s_first_turn_byte_for_byte(condition: ConditionC
 def test_2026_09_02_sends_the_committed_first_turn(condition: ConditionCode) -> None:
     arm = served_arm(condition, PACK, ReviewPackPipeline.V2026_09_02)
 
-    assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text()
+    assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text(
+        encoding="utf-8"
+    )
 
 
 def test_the_versions_differ_only_where_the_code_changed() -> None:
@@ -75,8 +77,8 @@ def test_2026_08_25_reproduces_every_prompt_input_part_1_fingerprinted() -> None
 
     ``arm.sampling`` is excluded: it is the decoding configuration, not prompt text.
     """
-    arm = json.loads((STUDY_RUN / "run.json").read_text())["arm"]
-    recorded = json.loads((STUDY_RUN / "fingerprint.json").read_text())["inputs"]
+    arm = json.loads((STUDY_RUN / "run.json").read_text(encoding="utf-8"))["arm"]
+    recorded = json.loads((STUDY_RUN / "fingerprint.json").read_text(encoding="utf-8"))["inputs"]
     reproduced = material_digests(
         arm["model"],
         arm["generator"],
@@ -153,7 +155,9 @@ async def test_2026_08_25_with_the_stored_spec_sends_part_1s_first_turn(db) -> N
 def test_2026_08_25_validation_sends_part_1s_critic_and_repair_calls() -> None:
     from scripts.prompt_snapshots.finalise import critic_and_repair_messages
 
-    recorded = json.loads((EVALUATED_DIR / "2026-08-25" / "critic-and-repair.json").read_text())
+    recorded = json.loads(
+        (EVALUATED_DIR / "2026-08-25" / "critic-and-repair.json").read_text(encoding="utf-8")
+    )
 
     assert critic_and_repair_messages(ReviewPackPipeline.V2026_08_25) == recorded
 
@@ -161,7 +165,9 @@ def test_2026_08_25_validation_sends_part_1s_critic_and_repair_calls() -> None:
 def test_2026_09_02_validation_sends_part_2s_critic_and_repair_calls() -> None:
     from scripts.prompt_snapshots.finalise import critic_and_repair_messages
 
-    recorded = json.loads((EVALUATED_DIR / "2026-09-02" / "critic-and-repair.json").read_text())
+    recorded = json.loads(
+        (EVALUATED_DIR / "2026-09-02" / "critic-and-repair.json").read_text(encoding="utf-8")
+    )
 
     assert critic_and_repair_messages(ReviewPackPipeline.V2026_09_02) == recorded
 
@@ -169,7 +175,9 @@ def test_2026_09_02_validation_sends_part_2s_critic_and_repair_calls() -> None:
 def test_p1_sends_part_2s_personalisation_call() -> None:
     from scripts.prompt_snapshots.arms import personalisation_arm
 
-    recorded = json.loads((EVALUATED_DIR / "2026-09-02" / "personalise-messages.json").read_text())
+    recorded = json.loads(
+        (EVALUATED_DIR / "2026-09-02" / "personalise-messages.json").read_text(encoding="utf-8")
+    )
     arm = personalisation_arm(ConditionCode.P1)
 
     assert arm.call is not None

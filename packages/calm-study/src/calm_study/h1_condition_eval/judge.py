@@ -220,7 +220,9 @@ def _write(
     """
     source.mkdir(parents=True, exist_ok=True)
     for judgment in judgments:
-        (source / f"{judgment['candidate_id']}.json").write_text(json.dumps(judgment, indent=2))
+        (source / f"{judgment['candidate_id']}.json").write_text(
+            json.dumps(judgment, indent=2), encoding="utf-8"
+        )
     out = h1_runs_dir() / run_label / "rating" / f"judgments_pass_{rating_pass}.json"
     if out.exists():
         raise JudgeModelError(
@@ -239,7 +241,8 @@ def _write(
             },
             indent=2,
         )
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     # The collector, the trace tooling and the analysis all still look for this name.
     (out.parent / "judgments.json").write_text(out.read_text(encoding="utf-8"), encoding="utf-8")

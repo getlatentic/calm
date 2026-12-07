@@ -21,6 +21,7 @@ import argparse
 import asyncio
 import json
 import statistics
+import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -118,7 +119,7 @@ async def _one(
     section_generator = arm.build(
         profile=profile,
         case={"lesson": lesson, "plan": plan_dict},
-        workspace_root=Path("/tmp/bakeoff-unused"),
+        workspace_root=Path(tempfile.gettempdir()) / "bakeoff-unused",
         signatures="leveled",
         pipeline=CURRENT_PIPELINE,
     )

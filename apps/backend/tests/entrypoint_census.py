@@ -104,7 +104,7 @@ def _http_route(decorator: ast.expr, prefixes: dict[str, str]) -> str | None:
 
 
 def _functions(path: Path) -> tuple[ast.Module, list[ast.FunctionDef | ast.AsyncFunctionDef]]:
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     return tree, [
         node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
     ]

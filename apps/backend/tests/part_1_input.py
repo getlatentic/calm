@@ -29,7 +29,7 @@ skip_module_without_fetched_inputs()
 RELEASE = BACKEND_DIR / MIRROR
 
 PART_1 = Path("research/h1_condition_eval/runs/c0c3-prism-objective")
-RUN = json.loads((PART_1 / "run.json").read_text())["arm"]
+RUN = json.loads((PART_1 / "run.json").read_text(encoding="utf-8"))["arm"]
 CONDITIONS = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
 
 
@@ -44,7 +44,7 @@ def part_1_request(plan: dict[str, Any], condition: ConditionCode) -> Any:
 
 
 def part_1_inputs() -> dict[str, dict[str, Any]]:
-    cases = json.loads(eval_set_path().read_text())["cases"]
+    cases = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
     return {
         case["lesson"]: clean_plan({**case["plan"], "lesson_key": case["lesson"]})[0]
         for case in cases

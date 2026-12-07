@@ -22,7 +22,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text())["cases"]}
+CASES = {c["lesson"]: c for c in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]}
 
 
 def _model_sees(lesson: str) -> str:

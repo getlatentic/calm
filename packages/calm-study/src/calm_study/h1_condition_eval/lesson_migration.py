@@ -260,7 +260,7 @@ def _questions_element(questions: list[dict[str, Any]]) -> etree._Element:
 def draft(lesson: str, *, force: bool = False) -> int:
     plan = next(
         case["plan"]
-        for case in json.loads(eval_set_path().read_text())["cases"]
+        for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
         if case["lesson"] == lesson
     )
     root = etree.Element("lesson")

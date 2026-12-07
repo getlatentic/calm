@@ -54,6 +54,7 @@ jobs:
           --health-retries=30
     env:
       TEST_DATABASE_URL: mysql+aiomysql://root:root@127.0.0.1:3306/calm_test
+      PYTHONWARNDEFAULTENCODING: 1
     defaults:
       run:
         working-directory: apps/backend
@@ -82,3 +83,49 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: uv sync --frozen
       - run: make quality
+
+  windows:
+    name: Framework on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONWARNDEFAULTENCODING: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version-file: apps/backend/.python-version
+          cache-dependency-glob: packages/*/uv.lock
+      - name: pandoc, which the rating-document tests run, at a pinned release
+        run: |
+          version=3.9.0.2
+          sha256=c97542f2800f446e788d9f74237856d995421ad1bb3cc8324286840c5f272d3a
+          curl -fsSL --retry 3 -o pandoc.zip \
+            "https://github.com/jgm/pandoc/releases/download/${version}/pandoc-${version}-windows-x86_64.zip"
+          echo "${sha256}  pandoc.zip" | sha256sum --check
+          unzip -q pandoc.zip -d "$RUNNER_TEMP/pandoc"
+          echo "$RUNNER_TEMP/pandoc/pandoc-${version}" >> "$GITHUB_PATH"
+      - run: pandoc --version
+      - name: The calm command installs and makes a material type
+        run: |
+          uv tool install ./packages/calm-core --with ./packages/calm-dspy --with ./packages/calm-materials --with ./packages/calm-study
+          cd "$RUNNER_TEMP"
+          calm --help
+          calm plugin new exit-tickets
+          calm plugin validate exit-tickets
+      - name: The framework packages' tests
+        run: |
+          for package in calm-core calm-materials calm-dspy calm-study; do
+            (cd "packages/$package" && uv run --frozen pytest -q) || exit 1
+          done
+      - name: The calls a replay did not find, to compare with its recording
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-missed-calls
+          path: packages/*/tests/**/*.missed.json
+          if-no-files-found: ignore

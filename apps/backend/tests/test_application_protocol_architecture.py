@@ -68,7 +68,7 @@ def _application_files() -> list[Path]:
 
 
 def _protocol_classes(path: Path) -> list[ast.ClassDef]:
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     return [
         node
         for node in tree.body
@@ -87,7 +87,7 @@ def _public_members(node: ast.ClassDef) -> list[ast.FunctionDef | ast.AsyncFunct
 
 
 def _class_definition(path: Path, class_name: str) -> ast.ClassDef:
-    tree = ast.parse(path.read_text(), filename=str(path))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             return node
@@ -98,7 +98,7 @@ def _deleted_experiment_port_references() -> list[str]:
     references: list[str] = []
     roots = (Path("src/app"), Path("tests"), Path("scripts"), Path("research"))
     for path in (path for root in roots for path in root.rglob("*.py")):
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module == (
                 "app.domains.experiments.application.ports"
@@ -134,7 +134,9 @@ def test_experiment_dashboard_roles_are_caller_owned() -> None:
 
 
 def test_experiment_dashboard_routes_inject_application_roles() -> None:
-    routes = ast.parse(Path("src/app/domains/experiments/api/routes.py").read_text())
+    routes = ast.parse(
+        Path("src/app/domains/experiments/api/routes.py").read_text(encoding="utf-8")
+    )
     found: set[str] = set()
     for node in routes.body:
         if not isinstance(node, ast.AsyncFunctionDef):
@@ -155,7 +157,7 @@ def test_evaluation_experiment_statistics_role_has_a_responsibility_name() -> No
     path = Path("src/app/domains/evaluation/application/experiment_statistics.py")
     class_names = {
         node.name
-        for node in ast.parse(path.read_text(), filename=str(path)).body
+        for node in ast.parse(path.read_text(encoding="utf-8"), filename=str(path)).body
         if isinstance(node, ast.ClassDef)
     }
     assert "ExperimentStatisticsReader" in class_names
@@ -197,7 +199,7 @@ def test_evaluation_protocols_do_not_inherit_other_protocols() -> None:
             assert len(protocol.bases) == 1, f"{path}:{protocol.name} must be caller-owned"
             base = protocol.bases[0]
             assert isinstance(base, ast.Name) and base.id == "Protocol"
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in tree.body:
             if not isinstance(node, ast.ClassDef):
                 continue
@@ -225,7 +227,7 @@ def test_public_application_vocabulary_uses_store_not_transaction_jargon() -> No
     banned = ("uow", "unitofwork", "transaction")
     violations: list[str] = []
     for path in _application_files():
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
                 if not node.name.startswith("_"):
@@ -260,7 +262,7 @@ def test_application_modules_and_classes_are_not_named_helper() -> None:
     for path in _application_files():
         if "helper" in path.stem.lower():
             violations.append(str(path))
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         violations.extend(
             f"{path}:{node.name}"
             for node in tree.body

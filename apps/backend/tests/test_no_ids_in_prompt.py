@@ -42,7 +42,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
 
-CASES = json.loads(eval_set_path().read_text())["cases"]
+CASES = json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
 RECORD_KEY = re.compile(r"\b(?:lo-|step-|unit:|objective:)[a-z0-9:\-]+", re.IGNORECASE)
 
 

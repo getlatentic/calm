@@ -116,7 +116,7 @@ def _pdf_text(path: Path) -> str:
     if shutil.which("pdftotext") is None:
         raise RuntimeError("pdftotext is required to verify PDFs; install poppler")
     return subprocess.run(
-        ["pdftotext", str(path), "-"], check=True, capture_output=True, text=True
+        ["pdftotext", str(path), "-"], check=True, capture_output=True, text=True, encoding="utf-8"
     ).stdout
 
 

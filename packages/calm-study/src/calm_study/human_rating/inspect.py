@@ -66,7 +66,11 @@ def to_pdfs(documents: list[Path], out: Path) -> list[Path]:
 
 def pages(pdf: Path) -> list[str]:
     text = subprocess.run(
-        ["pdftotext", "-layout", str(pdf), "-"], check=True, capture_output=True, text=True
+        ["pdftotext", "-layout", str(pdf), "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     ).stdout
     return text.split("\f")[:-1]
 

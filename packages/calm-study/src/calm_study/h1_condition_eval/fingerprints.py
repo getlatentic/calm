@@ -148,7 +148,7 @@ def fingerprint_material(
         },
         **{
             f"plan.{case['lesson']}": case["plan_sha256"]
-            for case in json.loads(eval_set_path().read_text())["cases"]
+            for case in json.loads(eval_set_path().read_text(encoding="utf-8"))["cases"]
         },
     }
 
@@ -251,7 +251,7 @@ def diff_fingerprints(left: str, right: str) -> int:
         if not path.exists():
             print(f"{label}: no fingerprint.json (run predates per-input recording)")
             return 1
-        loaded[label] = json.loads(path.read_text())["inputs"]
+        loaded[label] = json.loads(path.read_text(encoding="utf-8"))["inputs"]
     names = sorted(set(loaded[left]) | set(loaded[right]))
     changed = [name for name in names if loaded[left].get(name) != loaded[right].get(name)]
     if not changed:

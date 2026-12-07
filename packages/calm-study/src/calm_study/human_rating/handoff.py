@@ -245,7 +245,7 @@ def _hashes(out: Path) -> dict[str, Any]:
 
 
 def _structural_facts(run: str) -> dict[str, Any]:
-    record = json.loads((h2_runs_dir() / run / "run.json").read_text())
+    record = json.loads((h2_runs_dir() / run / "run.json").read_text(encoding="utf-8"))
     packs = export.artefacts(run)
     outcomes = [v for pack in packs.values() for v in pack.evidence.values()]
     return {
@@ -302,7 +302,7 @@ def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
         exports / "h2_assignment_mapping.xlsx",
     )
 
-    manifest = json.loads((out / "manifest.json").read_text())
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     manifest["structural_facts"] = _structural_facts(run)
     manifest["files"] = _hashes(out)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

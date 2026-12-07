@@ -24,6 +24,7 @@ from pathlib import Path
 
 from calm.json_types import JsonObject
 
+from app.domains.content_engine.infrastructure.harness.programs import resolved
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     WorkspaceSkill,
@@ -183,7 +184,9 @@ class PiAgent:
 async def check_version() -> None:
     try:
         process = await asyncio.create_subprocess_exec(
-            "pi", "--version", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
+            *resolved(("pi", "--version")),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
         )
     except FileNotFoundError as error:
         raise PiUnavailableError(
@@ -291,11 +294,12 @@ async def pi_run(
         write_skills(workspace, skills or ())
         errors = home / "pi.stderr"
         argv = arguments(model, prompt, servers, skills=skills is not None)
+        environment = _environment(home, workspace, model, servers, model_calls)
         with errors.open("wb") as error_output:
             process = await asyncio.create_subprocess_exec(
-                *argv,
+                *resolved(argv, environment),
                 cwd=workspace,
-                env=_environment(home, workspace, model, servers, model_calls),
+                env=environment,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=error_output,

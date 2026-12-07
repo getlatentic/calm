@@ -49,10 +49,10 @@ def _signed_rank(diffs: list[float]) -> tuple[float | None, int, int]:
 
 def _load(run_label: str) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
     rating = h2_runs_dir() / run_label / "rating"
-    key: list[dict[str, Any]] = json.loads((rating / "_key.json").read_text())
+    key: list[dict[str, Any]] = json.loads((rating / "_key.json").read_text(encoding="utf-8"))
     by_candidate: dict[str, list[dict[str, Any]]] = {}
     for path in sorted(rating.glob("judgments_pass_*.json")):
-        for judgment in json.loads(path.read_text())["judgments"]:
+        for judgment in json.loads(path.read_text(encoding="utf-8"))["judgments"]:
             by_candidate.setdefault(judgment["candidate_id"], []).append(judgment)
     return key, by_candidate
 

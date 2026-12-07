@@ -78,7 +78,7 @@ def _rasterise(svg: str, path: Path) -> bool:
     except (ImportError, OSError):
         pass
     scratch = path.with_suffix(".svg")
-    scratch.write_text(svg)
+    scratch.write_text(svg, encoding="utf-8")
     try:
         subprocess.run(
             ["rsvg-convert", "-w", str(WIDTH), "-o", str(path), str(scratch)],

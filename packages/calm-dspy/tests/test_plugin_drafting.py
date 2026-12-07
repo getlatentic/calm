@@ -95,7 +95,9 @@ def test_the_command_drafts_from_a_description_with_the_model_named(
 
     assert main([*argv, "--describe", "A concept map per objective", "--model", "m/x"]) == 0
     assert named == ["m/x"]
-    spec = json.loads((folder / "com.getlatentic.calm" / "concept-maps.json").read_text())
+    spec = json.loads(
+        (folder / "com.getlatentic.calm" / "concept-maps.json").read_text(encoding="utf-8")
+    )
     assert spec["spec"]["unit"] == "lesson_objective"
 
 

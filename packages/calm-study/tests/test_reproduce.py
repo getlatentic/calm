@@ -42,8 +42,12 @@ def study(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         for lesson in ("t2-w09", "t3-w05")
         for condition in ("C1", "C0")
     ]
-    (h1 / "run.json").write_text(json.dumps({"label": H1_RUN, "arm": ARM, "cases": cases}))
-    (h1 / "fingerprint.json").write_text(json.dumps({"label": H1_RUN, "inputs": DIGESTS}))
+    (h1 / "run.json").write_text(
+        json.dumps({"label": H1_RUN, "arm": ARM, "cases": cases}), encoding="utf-8"
+    )
+    (h1 / "fingerprint.json").write_text(
+        json.dumps({"label": H1_RUN, "inputs": DIGESTS}), encoding="utf-8"
+    )
     h2 = tmp_path / "research/h2_personalisation_eval/runs" / H2_RUN
     h2.mkdir(parents=True)
     (h2 / "run.json").write_text(
@@ -54,7 +58,8 @@ def study(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 "base": {"run": H1_RUN, "condition": "C3", "repeat": 1},
                 "cases": [{"lesson": "t3-w02"}, {"lesson": "t3-w02"}, {"lesson": "t3-w05"}],
             }
-        )
+        ),
+        encoding="utf-8",
     )
     monkeypatch.setattr(
         reproduce,
@@ -130,9 +135,9 @@ def test_h2_runs_with_the_recorded_model_base_and_its_pipeline(study: Path) -> N
 
 def test_h2_refuses_a_base_the_runner_cannot_personalise(study: Path) -> None:
     record = study / "research/h2_personalisation_eval/runs" / H2_RUN / "run.json"
-    saved = json.loads(record.read_text())
+    saved = json.loads(record.read_text(encoding="utf-8"))
     saved["base"]["repeat"] = 2
-    record.write_text(json.dumps(saved))
+    record.write_text(json.dumps(saved), encoding="utf-8")
 
     with pytest.raises(ValueError, match="C3 draw 2"):
         reproduction_argv("h2", [])

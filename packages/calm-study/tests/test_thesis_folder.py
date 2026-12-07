@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,7 @@ def test_the_setting_names_the_folder(tmp_path: Path) -> None:
 def test_a_missing_setting_says_where_to_write_it(tmp_path: Path) -> None:
     setting = tmp_path / "thesis-folder"
 
-    with pytest.raises(SystemExit, match=str(setting)):
+    with pytest.raises(SystemExit, match=re.escape(str(setting))):
         thesis_folder(setting)
 
 

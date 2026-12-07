@@ -147,7 +147,7 @@ def _provenance(root: Path) -> None:
         for p in sorted(root.rglob("*"))
         if p.is_file()
     ]
-    (root / "PROVENANCE.json").write_text(json.dumps({"files": files}))
+    (root / "PROVENANCE.json").write_text(json.dumps({"files": files}), encoding="utf-8")
 
 
 def write_release(tmp_path: Path) -> Path:
@@ -169,9 +169,9 @@ def write_release(tmp_path: Path) -> Path:
         (ratings / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(source, ratings / target)
     (ratings / "ratings").mkdir()
-    (ratings / "ratings" / "part1_ratings.csv").write_text(PART_1_RATINGS)
-    (ratings / "ratings" / "part2_judgements.csv").write_text(PART_2_JUDGEMENTS)
-    (ratings / "ratings" / "documents.csv").write_text(DOCUMENTS)
+    (ratings / "ratings" / "part1_ratings.csv").write_text(PART_1_RATINGS, encoding="utf-8")
+    (ratings / "ratings" / "part2_judgements.csv").write_text(PART_2_JUDGEMENTS, encoding="utf-8")
+    (ratings / "ratings" / "documents.csv").write_text(DOCUMENTS, encoding="utf-8")
     _allocation(ratings / "ratings/allocation/h2.xlsx")
     _returned_document(
         ratings / "ratings/delivered/R2-P1-04.docx",

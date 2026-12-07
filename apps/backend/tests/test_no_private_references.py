@@ -24,6 +24,7 @@ def test_no_tracked_file_names_the_private_notes_folder() -> None:
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=60,
         check=False,
     )

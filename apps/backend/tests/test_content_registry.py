@@ -74,7 +74,7 @@ def test_the_plan_spec_asks_its_generator_what_the_study_s_plans_were_asked() ->
 @requires_fetched_inputs
 def test_the_seeded_pack_brief_is_the_one_the_evaluated_study_sent() -> None:
     """The study fingerprinted its brief; the seed must reproduce that digest exactly."""
-    recorded = json.loads(STUDY_FINGERPRINT.read_text())["inputs"]["artefact_spec"]
+    recorded = json.loads(STUDY_FINGERPRINT.read_text(encoding="utf-8"))["inputs"]["artefact_spec"]
     seeded = revision_pack_spec("JSS1").model_dump_json()
 
     assert hashlib.sha256(seeded.encode()).hexdigest()[:12] == recorded
@@ -252,7 +252,9 @@ async def test_the_served_prompt_from_the_stored_specification_is_the_committed_
 
     for condition in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
         arm = await asyncio.to_thread(served_arm, condition, stored)
-        assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text()
+        assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text(
+            encoding="utf-8"
+        )
 
 
 def test_every_seeded_type_fits_its_seeded_spec() -> None:
