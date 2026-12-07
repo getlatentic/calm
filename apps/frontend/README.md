@@ -27,7 +27,7 @@ npm run e2e    # everyday_path and research_path
 Run `demo_lesson` and `mcp_app_view` with `--spec`.
 
 Start the backend and the app first. For a local backend on port 8000, set `CYPRESS_API_URL=http://localhost:8000`.
-The specs sign in with the seeded codes `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`.
+The specs sign in as the seeded personas `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`, with the access codes the backend seed writes to `apps/backend/.seed-codes.json`. For another stack, set `CYPRESS_TEACHER_CODE`, `CYPRESS_RESEARCHER_CODE`, `CYPRESS_RATER_CODE` and `CYPRESS_STUDENT_CODES`.
 
 | Variable                | Sets                               | Default                                    |
 | ----------------------- | ---------------------------------- | ------------------------------------------ |
@@ -48,7 +48,7 @@ npm run visual:update   # replace the baselines: only from a known-good commit, 
 npm run visual:report   # open the HTML report of the last run
 ```
 
-The routes and roles are in `tests/visual/data/routes.ts`. The pages open records of the seeded development database (`tests/visual/data/seed-ids.ts`). Roles sign in with the seeded codes (`teacher-1`, `researcher`, `admin`, `student-1`, `rater-1`).
+The routes and roles are in `tests/visual/data/routes.ts`. The pages open records of the seeded development database (`tests/visual/data/seed-ids.ts`). Roles sign in as the seeded personas (`teacher-1`, `researcher`, `admin`, `student-1`, `rater-1`), with the codes in `apps/backend/.seed-codes.json`.
 
 | Variable                 | Sets                                                                      | Default                 |
 | ------------------------ | ------------------------------------------------------------------------- | ----------------------- |

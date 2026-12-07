@@ -1,12 +1,14 @@
-import { useId } from "react";
+import { type FormEvent, useId } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 
 import type { OnboardableRole } from "../types";
 
+import { AccessCodeReveal } from "../components/AccessCodeReveal";
 import { FieldGrid, FormActions, FormError, FormField, Help, UserFormLayout } from "../components/UserFormParts";
 import { useCreateUserForm } from "../hooks/useCreateUserForm";
 import { createButtonLabel, learnerPlaceholder } from "../services/userView";
@@ -22,17 +24,23 @@ const EMAIL_INPUT = {
   placeholder: "name@school.com",
 } as const;
 
-function CodeField({ form, id }: FieldProps) {
-  const attributes = {
-    id,
-    required: form.copy.codeRequired,
-    className: "h-10",
-    placeholder: form.copy.codePlaceholder,
-  };
+function AccessCodeField({ form, id }: FieldProps) {
   return (
-    <FormField id={id} label={form.copy.codeLabel}>
-      <Input {...attributes} value={form.code} onChange={(event) => form.setCode(event.target.value)} />
-    </FormField>
+    <label className="flex items-start gap-2 text-sm text-foreground" htmlFor={id}>
+      <Checkbox
+        checked={form.accessCode}
+        className="mt-0.5"
+        disabled={form.copy.accessCodeRequired}
+        id={id}
+        onCheckedChange={(checked) => form.setWantsAccessCode(checked)}
+      />
+      <span>
+        <span className="font-medium">Give an access code</span>
+        <span className="block text-xs leading-5 text-muted-foreground">
+          For a study account or a plugin. Without one they sign in with Google.
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -74,7 +82,7 @@ function RoleField({ form, id }: FieldProps) {
 function LearnerField({ form, id }: FieldProps) {
   return (
     <FormField
-      help="The login code above becomes this learner's sign-in AND portal code — one identity, so their submissions are attributed correctly."
+      help="The learner signs in with the access code, and their submissions are theirs."
       id={id}
       label="Student profile"
     >
@@ -94,6 +102,19 @@ function LearnerField({ form, id }: FieldProps) {
   );
 }
 
+function CreatedAccessCode({ code, onDone }: { code: string; onDone: (event: FormEvent) => void }) {
+  return (
+    <UserFormLayout onSubmit={onDone}>
+      <AccessCodeReveal code={code} />
+      <FormActions>
+        <Button className="font-semibold" type="submit">
+          Done
+        </Button>
+      </FormActions>
+    </UserFormLayout>
+  );
+}
+
 /**
  * Add a person: email, name and role. They sign in with the Google account of that email;
  *  an access code is only for a study account or a plugin, and a student login needs one.
@@ -102,6 +123,9 @@ export function CreateUserForm({ onSuccess, onCancel }: { onCancel: () => void; 
   const form = useCreateUserForm(onSuccess);
   const fieldId = useId();
 
+  if (form.createdCode.code) {
+    return <CreatedAccessCode code={form.createdCode.code} onDone={form.createdCode.finish} />;
+  }
   return (
     <UserFormLayout
       onSubmit={(event) => {
@@ -110,11 +134,11 @@ export function CreateUserForm({ onSuccess, onCancel }: { onCancel: () => void; 
       }}
     >
       <FieldGrid>
-        <CodeField form={form} id={`${fieldId}-code`} />
         <EmailField form={form} id={`${fieldId}-email`} />
         <NameField form={form} id={`${fieldId}-name`} />
         <RoleField form={form} id={`${fieldId}-role`} />
       </FieldGrid>
+      <AccessCodeField form={form} id={`${fieldId}-code`} />
       {form.copy.showLearnerPicker && <LearnerField form={form} id={`${fieldId}-student`} />}
       {form.copy.showRaterHelp && (
         <Help>

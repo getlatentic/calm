@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { pickOption } from "@/shared/testing/pickOption";
@@ -31,4 +31,25 @@ it("create user form states", async () => {
   view.rerender(<CreateUserForm onCancel={() => {}} onSuccess={() => {}} />);
   out.push(strip(view.container.innerHTML));
   expect(out).toMatchSnapshot();
+});
+
+it("sends no code, only whether to make one, and shows the code it gets back", async () => {
+  state.create = {
+    ...state.create,
+    isError: false,
+    isPending: false,
+    mutateAsync: vi.fn().mockResolvedValue({ access_code: "calm_new" }),
+  };
+  const onSuccess = vi.fn();
+  render(<CreateUserForm onCancel={() => {}} onSuccess={onSuccess} />);
+
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "r@example.org" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: /Give an access code/ }));
+  fireEvent.submit(screen.getByRole("button", { name: "Create user" }));
+
+  expect(await screen.findByRole("status")).toHaveProperty("textContent", "calm_new");
+  expect(state.create.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ access_code: true }));
+  expect(onSuccess).not.toHaveBeenCalled();
+  fireEvent.submit(screen.getByRole("button", { name: "Done" }));
+  expect(onSuccess).toHaveBeenCalled();
 });

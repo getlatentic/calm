@@ -12,11 +12,11 @@ import { OptionSelect } from "@/shared/components/ui/option-select";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
-import type { UserSummary } from "../types";
-
 import { ChangeRoleDialog } from "../components/ChangeRoleDialog";
+import { NewAccessCodeDialog } from "../components/NewAccessCodeDialog";
 import { userColumns } from "../components/userColumns";
 import { PageTop } from "../components/UserFormParts";
+import { useUserDialogs } from "../hooks/useUserDialogs";
 import { ALL_ROLES, useUserList } from "../hooks/useUsers";
 import {
   experimentFilterValue,
@@ -82,7 +82,7 @@ function ExperimentFilter({ value, onChange }: { onChange: (next: string) => voi
 export function UsersPage() {
   const { data: me } = useAuthMe();
   const [creating, setCreating] = useState(false);
-  const [changingRole, setChangingRole] = useState<null | UserSummary>(null);
+  const dialogs = useUserDialogs();
   const users = useUserList();
   const teacherId = me?.teacher_id ?? null;
   const total = users.query.data?.total ?? 0;
@@ -115,13 +115,14 @@ export function UsersPage() {
       }
     >
       <DataTable
-        columns={userColumns(teacherId, setChangingRole)}
+        columns={userColumns(teacherId, dialogs.actions)}
         getRowId={(user) => user.id}
         label="Users"
         view={view}
       />
       <DataTablePager page={users.page} pageSize={PAGE_SIZE} total={total} onPage={users.setPage} />
-      <ChangeRoleDialog user={changingRole} onClose={() => setChangingRole(null)} />
+      <ChangeRoleDialog user={dialogs.changingRole} onClose={dialogs.close} />
+      <NewAccessCodeDialog user={dialogs.makingAccessCode} onClose={dialogs.close} />
     </ListPage>
   );
 }

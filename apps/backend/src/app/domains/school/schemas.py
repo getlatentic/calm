@@ -67,8 +67,7 @@ class TeacherOptionResponse(BaseModel):
 
 class TeacherCreateRequest(BaseModel):
     full_name: str = Field(..., min_length=1)
-    email: str = Field(..., min_length=3)
-    code: str = Field(..., min_length=2, description="The teacher's short login code.")
+    email: str = Field(..., min_length=3, description="The Google account they sign in with.")
 
 
 class SchoolSetupCatalogResponse(BaseModel):

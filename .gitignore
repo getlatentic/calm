@@ -102,3 +102,6 @@ apps/frontend/playwright-visual-report/
 apps/frontend/playwright-visual-results/
 apps/frontend/tests/visual/.auth/
 deploy/ansible/*.vault.yml.bak-*
+
+# Access codes the backend seed writes for local tools
+apps/backend/.seed-codes.json

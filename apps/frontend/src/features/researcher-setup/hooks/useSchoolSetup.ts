@@ -67,7 +67,7 @@ export const useCreateResearchSchool = () => {
 export const useCreateTeacher = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { code: string; email: string; full_name: string }) => createTeacher(payload),
+    mutationFn: (payload: { email: string; full_name: string }) => createTeacher(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["schoolSetupCatalog"] });
     },

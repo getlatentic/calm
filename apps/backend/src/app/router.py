@@ -42,6 +42,7 @@ from app.domains.school.api import routes as school
 from app.domains.self_study.api import routes as self_study
 from app.domains.teaching.api import routes as teaching
 from app.domains.tutor.api import routes as tutor
+from app.domains.users.api import access_code_routes as user_access_codes
 from app.domains.users.api import role_routes as user_roles
 from app.domains.users.api import routes as users
 from app.domains.users.api import sign_in_routes
@@ -52,6 +53,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     users.router,
     sign_in_routes.router,
     user_roles.router,
+    user_access_codes.router,
     assessments.router,
     attachments.router,
     artefacts.router,
