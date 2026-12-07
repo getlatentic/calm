@@ -30,14 +30,17 @@ export type UserSummary = {
 };
 
 export type UserCreateRequest = {
-  /** An access code for a study account or a plugin; null for a person who signs in with Google. */
-  code: null | string;
+  /** Give the account an access code (a study account or a plugin); without one they sign in with Google. */
+  access_code: boolean;
   email: string;
   full_name: null | string;
   role: OnboardableRole;
   /** Required for role=student: the StudentProfile (public id) to bind. */
   student_id?: null | string;
 };
+
+/** The created account, with its access code: shown this once, since the server keeps only its hash. */
+export type UserCreated = UserSummary & { access_code: null | string };
 
 /** A slim learner row for the student-login picker (from GET /learners). */
 export type PickableLearner = {

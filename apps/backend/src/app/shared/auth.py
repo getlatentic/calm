@@ -2,8 +2,9 @@
 
 A caller is identified one of two ways. Someone who signed in with Google sends
 ``Authorization: Bearer <session token>``, which resolves through ``sign_in_sessions``.
-A study participant sends an access code in ``x-teacher-code``, which resolves to the user
-whose ``auth_id`` is ``code|<code>``. The user's ``role`` column drives authorization.
+A study account, a plugin or the MCP server sends an access code in ``x-teacher-code`` (or as
+the bearer token), which resolves to the user whose ``access_code_hash`` is the code's hash.
+The user's ``role`` column drives authorization.
 """
 
 from __future__ import annotations
@@ -17,9 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.learners.models.sign_in import LearnerSignIn
-from app.domains.users.application.service import UserApplicationService
+from app.domains.users.application.access_codes import hash_access_code
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.infrastructure import sign_in_store
+from app.domains.users.infrastructure.repository import UserRepository
 from app.domains.users.models import User
 from app.shared.roles import (
     ROLE_ADMIN,
@@ -118,10 +120,9 @@ async def actor_for_code(db: AsyncSession, code: str | None) -> Actor:
     if not code:
         return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
 
-    auth_id = f"code|{code}"
-    user = await UserApplicationService().get_user_by_auth_id(db=db, auth_id=auth_id)
+    user = await UserRepository().get_user_by_access_code_hash(db, hash_access_code(code))
     if not user:
-        return Actor(role=ROLE_ANONYMOUS, auth_id=auth_id)
+        return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
     return _actor_for(user)
 
 

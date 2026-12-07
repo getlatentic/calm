@@ -75,14 +75,12 @@ describe("researcher setup forms reset what they show", () => {
   it("clears the new teacher's fields after adding them", async () => {
     inQueryClient(<AddTeacherForm />);
     type("Teacher full name", "Mrs Okoro");
-    type("Email", "okoro@school.ng");
-    type("Login code e.g. mrs-okoro", "mrs-okoro");
+    type("Google account email", "okoro@school.ng");
 
     fireEvent.click(screen.getByRole("button", { name: "Add teacher" }));
 
     await waitFor(() => expect(input("Teacher full name").value).toBe(""));
-    expect(input("Email").value).toBe("");
-    expect(input("Login code e.g. mrs-okoro").value).toBe("");
+    expect(input("Google account email").value).toBe("");
   });
 
   it("shows a school that loads after the form, and submits it", async () => {

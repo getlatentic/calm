@@ -19,6 +19,14 @@ class UserRepository:
         result = await db.execute(select(User).where(User.auth_id == auth_id))
         return result.scalars().first()
 
+    async def get_user_by_email(self, db: AsyncSession, email: str) -> User | None:
+        result = await db.execute(select(User).where(User.email == email))
+        return result.scalars().first()
+
+    async def get_user_by_access_code_hash(self, db: AsyncSession, code_hash: str) -> User | None:
+        result = await db.execute(select(User).where(User.access_code_hash == code_hash))
+        return result.scalars().first()
+
     async def list_teaching_staff(self, db: AsyncSession) -> list[User]:
         """The users who can be given a class to teach, teachers and admins, by name."""
         result = await db.execute(
@@ -53,8 +61,15 @@ class UserRepository:
         email: str,
         full_name: str | None,
         role: str,
+        access_code_hash: str | None = None,
     ) -> User:
-        user = User(auth_id=auth_id, email=email, full_name=full_name, role=role)
+        user = User(
+            auth_id=auth_id,
+            email=email,
+            full_name=full_name,
+            role=role,
+            access_code_hash=access_code_hash,
+        )
         db.add(user)
         await db.commit()
         await db.refresh(user)

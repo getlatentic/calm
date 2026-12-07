@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from app.domains.users.application.access_codes import login_name, new_access_code
 from app.shared.roles import ROLE_RATER, ROLE_STUDENT
 
 
@@ -21,9 +22,9 @@ class UserOnboardingError(Exception):
 
 @dataclass(frozen=True)
 class UserOnboardingCommand:
-    #: An access code, for a study account or a plugin; none for a person who signs in with
-    #: Google, whose account is found by its email.
-    code: str | None
+    #: Give the account an access code, for a study account or a plugin. Without one the person
+    #: signs in with the Google account of ``email``.
+    access_code: bool
     email: str
     full_name: str | None
     role: str
@@ -40,6 +41,8 @@ class OnboardedUser:
     created_at: datetime | None
     rater_id: str | None = None
     student_id: str | None = None
+    #: The new account's access code. It is not stored, so this is the only time it is shown.
+    access_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,7 @@ class UserOnboardingPersistence(Protocol):
         email: str,
         full_name: str | None,
         role: str,
+        access_code_hash: str | None,
     ) -> OnboardedUser: ...
 
     async def stage_rater_profile(
@@ -74,7 +78,6 @@ class UserOnboardingPersistence(Protocol):
         *,
         student_id: str,
         user_id: uuid.UUID,
-        code: str,
     ) -> None: ...
 
 
@@ -100,17 +103,18 @@ async def onboard_user(
     role_grants: RoleGrants,
 ) -> OnboardedUser:
     """Persist a login and its role profile, then make its policy grant durable."""
-    code = (command.code or "").strip()
     email = command.email.strip()
     full_name = (command.full_name or "").strip() or None
-    if command.role == ROLE_STUDENT and not code:
-        raise UserOnboardingError(422, "a student login needs a code; teachers add learners")
-    auth_id = f"code|{code}" if code else f"email|{email.lower()}"
+    if command.role == ROLE_STUDENT and not command.access_code:
+        raise UserOnboardingError(
+            422, "a student login needs an access code; teachers add learners"
+        )
+    issued = new_access_code() if command.access_code else None
+    auth_id = login_name(email, has_access_code=issued is not None)
 
     learner = await _validated_learner_target(command, store.onboarding)
     if await store.onboarding.user_exists(auth_id=auth_id, email=email):
-        taken = f"login code '{code}'" if code else f"an account for {email}"
-        raise UserOnboardingError(409, f"{taken} is taken")
+        raise UserOnboardingError(409, f"an account for {email} is taken")
 
     try:
         user = await store.onboarding.stage_user(
@@ -118,6 +122,7 @@ async def onboard_user(
             email=email,
             full_name=full_name,
             role=command.role,
+            access_code_hash=issued.hash if issued else None,
         )
         rater_id = await _stage_role_profile(
             command,
@@ -151,6 +156,7 @@ async def onboard_user(
         created_at=user.created_at,
         rater_id=rater_id,
         student_id=learner.student_id if learner is not None else None,
+        access_code=issued.code if issued else None,
     )
 
 
@@ -183,9 +189,5 @@ async def _stage_role_profile(
             display_name=user.full_name or user.email,
         )
     if learner is not None:
-        await store.stage_learner_login(
-            student_id=learner.student_id,
-            user_id=user.id,
-            code=user.auth_id.removeprefix("code|"),
-        )
+        await store.stage_learner_login(student_id=learner.student_id, user_id=user.id)
     return None

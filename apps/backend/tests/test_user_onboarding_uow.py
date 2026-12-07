@@ -7,6 +7,7 @@ from datetime import datetime
 
 import pytest
 
+from app.domains.users.application.access_codes import hash_access_code
 from app.domains.users.application.onboarding import (
     LearnerOnboardingTarget,
     OnboardedUser,
@@ -79,7 +80,7 @@ class FakeRoleGrants:
 
 def _rater_command() -> UserOnboardingCommand:
     return UserOnboardingCommand(
-        code=" new-user ",
+        access_code=True,
         email=" new@example.test ",
         full_name=" New User ",
         role="rater",
@@ -131,7 +132,7 @@ async def test_commit_failure_rolls_back_and_revokes_grant() -> None:
 async def test_student_profile_is_validated_before_user_is_staged() -> None:
     store = FakeOnboardingStore()
     command = UserOnboardingCommand(
-        code="student",
+        access_code=True,
         email="student@example.test",
         full_name="Student",
         role="student",
@@ -159,7 +160,7 @@ async def test_staff_without_a_code_are_found_by_their_google_email() -> None:
 
     store.stage_user = stage_user  # type: ignore[method-assign]
     command = UserOnboardingCommand(
-        code=None, email=" Ada@Example.org ", full_name="Ada", role="research_manager"
+        access_code=False, email=" Ada@Example.org ", full_name="Ada", role="research_manager"
     )
 
     await onboard_user(command, store=store, role_grants=FakeRoleGrants(store.events))
@@ -169,10 +170,10 @@ async def test_staff_without_a_code_are_found_by_their_google_email() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_student_login_still_needs_a_code() -> None:
+async def test_a_student_login_still_needs_an_access_code() -> None:
     store = FakeOnboardingStore()
     command = UserOnboardingCommand(
-        code=None, email="s@example.org", full_name="S", role="student", student_id="LRN-1"
+        access_code=False, email="s@example.org", full_name="S", role="student", student_id="LRN-1"
     )
 
     with pytest.raises(UserOnboardingError) as refused:
@@ -180,3 +181,25 @@ async def test_a_student_login_still_needs_a_code() -> None:
 
     assert refused.value.status_code == 422
     assert store.events == []
+
+
+@pytest.mark.asyncio
+async def test_the_server_makes_the_access_code_and_keeps_only_its_hash() -> None:
+    store = FakeOnboardingStore()
+    staged: dict[str, object] = {}
+
+    async def stage_user(**values: object) -> OnboardedUser:
+        staged.update(values)
+        return store.user
+
+    store.stage_user = stage_user  # type: ignore[method-assign]
+
+    result = await onboard_user(
+        _rater_command(), store=store, role_grants=FakeRoleGrants(store.events)
+    )
+
+    code = result.access_code
+    assert code is not None and code.startswith("calm_") and len(code) >= 36
+    assert staged["access_code_hash"] == hash_access_code(code)
+    assert staged["auth_id"] == "code|new@example.test"
+    assert code not in str(staged.values())

@@ -123,17 +123,16 @@ class UserSummaryResponse(BaseModel):
 
 
 class UserCreateRequest(StrictRequest):
-    """Onboard a user. Without ``code`` they sign in with the Google account of ``email``."""
+    """Onboard a user. Without ``access_code`` they sign in with the Google account of ``email``."""
 
-    code: str | None = Field(default=None, min_length=1, max_length=64)
+    # The server makes the code and returns it once; nobody chooses one.
+    access_code: bool = False
     # Plain string by design — matches the User model and avoids the
     # email-validator dependency. UI should validate shape client-side.
     email: str = Field(..., min_length=3, max_length=255)
     full_name: str | None = Field(default=None, max_length=128)
     role: _ONBOARDABLE_ROLES
-    # Required when ``role == "student"``: the StudentProfile (public id) this
-    # login is bound to. The profile's portal code is set to ``code`` too, so
-    # the student has ONE code for both sign-in and the portal.
+    # Required when ``role == "student"``: the StudentProfile (public id) this login is bound to.
     student_id: str | None = Field(default=None, max_length=64)
 
 
@@ -190,27 +189,31 @@ async def list_users(
     return Page.of(items, total, request)
 
 
-@router.post("/users", response_model=UserSummaryResponse)
+class UserCreatedResponse(UserSummaryResponse):
+    #: The new account's access code, shown only in this response.
+    access_code: str | None = None
+
+
+@router.post("/users", response_model=UserCreatedResponse)
 async def create_user(
     payload: UserCreateRequest,
     store: UserOnboardingStore = Depends(user_onboarding_store),
     grants: RoleGrants = Depends(role_grants),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
-) -> UserSummaryResponse:
+) -> UserCreatedResponse:
     """Onboard a user with role-driven side effects.
 
     ``rater`` also creates an ``EvaluationRater`` row linked to the user, so
     the new user immediately has a rater profile for assignments.
     ``student`` requires ``student_id`` and binds the login to that existing
-    StudentProfile (sets ``user_id`` AND the profile's portal ``code``), so the
-    student signs in and submits as one identity.
+    StudentProfile, so the student signs in and submits as one identity.
     ``researcher`` / ``admin`` / ``teacher`` create no extra rows (a teacher's
     workspace is assigned separately under Setup).
     """
     try:
         user = await onboard_user(
             UserOnboardingCommand(
-                code=payload.code,
+                access_code=payload.access_code,
                 email=str(payload.email),
                 full_name=payload.full_name,
                 role=payload.role,
@@ -222,7 +225,7 @@ async def create_user(
     except UserOnboardingError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
-    return user_summary(
+    summary = user_summary(
         user.id,
         user.auth_id,
         user.email,
@@ -232,6 +235,7 @@ async def create_user(
         rater_id=user.rater_id,
         student_id=user.student_id,
     )
+    return UserCreatedResponse(**summary.model_dump(), access_code=user.access_code)
 
 
 # ``ROLE_RESEARCH_MANAGER``, ``ROLE_TEACHER``, ``ROLE_ADMIN`` referenced via

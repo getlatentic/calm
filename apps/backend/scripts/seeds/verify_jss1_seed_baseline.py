@@ -23,6 +23,7 @@ from app.domains.school.models import Class, School, Subject, TermClassSubject
 from app.domains.school.models.structure import Course
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.domains.teaching.models.workspace import TeacherWorkspace
+from app.domains.users.application.access_codes import persona_email
 from app.domains.users.models import User
 from scripts.seeds.seed_jss1_curriculum import (
     DATASET,
@@ -310,7 +311,7 @@ async def verify_baseline(*, repair: bool) -> int:
                 .first()
             )
             teacher = (
-                (await db.execute(select(User).where(User.auth_id == "code|uncle-tosin")))
+                (await db.execute(select(User).where(User.email == persona_email("teacher-1"))))
                 .scalars()
                 .first()
             )
@@ -337,7 +338,7 @@ async def verify_baseline(*, repair: bool) -> int:
                 missing_terms = sorted(expected_terms - actual_terms)
                 for term_name in missing_terms:
                     issues.append(
-                        f"Missing canonical teacher workspace for uncle-tosin in {term_name}."
+                        f"Missing canonical teacher workspace for teacher-1 in {term_name}."
                     )
                 wrong_subject_terms = [
                     term_name
@@ -347,7 +348,7 @@ async def verify_baseline(*, repair: bool) -> int:
                 for term_name in wrong_subject_terms:
                     issues.append(
                         "Wrong subject on canonical teacher workspace for "
-                        f"uncle-tosin in {term_name}."
+                        f"teacher-1 in {term_name}."
                     )
 
         if issues:

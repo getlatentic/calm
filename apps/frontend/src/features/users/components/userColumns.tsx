@@ -4,13 +4,10 @@ import type { UserSummary } from "../types";
 
 import { roleLabel } from "../services/roleLabel";
 import { realEmail, signInLabel } from "../services/signIn";
-import { UserActions } from "./UserActions";
+import { UserActions, type UserRowActions } from "./UserActions";
 
-/** The users table's columns; ``currentUserId`` keeps you from changing your own role, ``onChangeRole`` opens the dialog. */
-export function userColumns(
-  currentUserId: null | string,
-  onChangeRole: (user: UserSummary) => void,
-): ColumnDef<UserSummary>[] {
+/** The users table's columns; ``currentUserId`` keeps you from changing your own role. */
+export function userColumns(currentUserId: null | string, actions: UserRowActions): ColumnDef<UserSummary>[] {
   return [
     {
       id: "name",
@@ -39,7 +36,7 @@ export function userColumns(
     {
       id: "actions",
       meta: { className: "w-12 text-right" },
-      cell: ({ row }) => <UserActions currentUserId={currentUserId} user={row.original} onChangeRole={onChangeRole} />,
+      cell: ({ row }) => <UserActions actions={actions} currentUserId={currentUserId} user={row.original} />,
     },
   ];
 }

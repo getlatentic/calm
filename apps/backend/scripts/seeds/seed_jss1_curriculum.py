@@ -31,6 +31,7 @@ sys.path.append(str(BACKEND_DIR))
 from app.db.default_school import ensure_default_school
 from app.db.metadata import target_metadata  # noqa: F401
 from app.domains.school.application.membership_rows import ensure_member_of_offering
+from app.domains.users.application.access_codes import login_name, persona_email
 from app.infra.datasets import PROCESSED
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -802,14 +803,14 @@ async def seed_jss1(db: AsyncSession) -> None:
     )
 
     # ── 15. Seed teacher + workspace ──
-    # The canonical teacher persona — scripts/seeds/seed_minimal_users.py grants the
-    # casbin role for this login (idempotent on the existing user).
-    teacher_auth = "code|teacher-1"
-    teacher = await db.scalar(select(User).where(User.auth_id == teacher_auth))
+    # The teacher persona: scripts/seeds/seed_minimal_users.py grants its casbin role and
+    # gives it an access code.
+    teacher_email = persona_email("teacher-1")
+    teacher = await db.scalar(select(User).where(User.email == teacher_email))
     if not teacher:
         teacher = User(
-            auth_id=teacher_auth,
-            email="teacher-1@seed.local",
+            auth_id=login_name(teacher_email, has_access_code=True),
+            email=teacher_email,
             full_name="Teacher One",
             role="teacher",
         )

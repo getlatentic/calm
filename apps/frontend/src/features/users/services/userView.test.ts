@@ -33,20 +33,17 @@ describe("learnerOptions", () => {
 });
 
 describe("createUserCopy", () => {
-  it("asks a student for a code and a profile", () => {
+  it("gives a student an access code and asks for a profile", () => {
     expect(createUserCopy("student")).toEqual({
-      codeLabel: "Access code",
-      codePlaceholder: "e.g. st-ada-obi",
-      codeRequired: true,
+      accessCodeRequired: true,
       showLearnerPicker: true,
       showRaterHelp: false,
     });
   });
 
-  it("makes the code optional for others and explains raters", () => {
+  it("makes the access code optional for others and explains raters", () => {
     expect(createUserCopy("rater")).toMatchObject({
-      codeLabel: "Access code (optional)",
-      codeRequired: false,
+      accessCodeRequired: false,
       showRaterHelp: true,
     });
     expect(createUserCopy("teacher").showRaterHelp).toBe(false);

@@ -54,6 +54,7 @@ async def test_onboard_rollback_discards_user_and_rater(session_factory, count_r
             email="orphan@x.test",
             full_name="Orphan Rater",
             role="rater",
+            access_code_hash=None,
         )
         await store.stage_rater_profile(user_id=user.id, display_name="Orphan Rater")
         await store.rollback()
@@ -70,6 +71,7 @@ async def test_onboard_commit_persists_user_and_rater_together(session_factory, 
             email="atomic-rater@x.test",
             full_name="Atomic Rater",
             role="rater",
+            access_code_hash=None,
         )
         await store.stage_rater_profile(user_id=user.id, display_name="Atomic Rater")
         await store.commit()

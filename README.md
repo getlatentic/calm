@@ -76,7 +76,9 @@ on the Hugging Face Hub. Seed:
 
 The seed creates the schema, downloads the datasets at the versions
 [`datasets.lock.json`](apps/backend/dataset/datasets.lock.json) pins, checks every file, and loads them.
-It ends with `✓ Database setup complete (migrate + seed).` Add `--experiments` to also load the MSc
+It ends with `✓ Database setup complete (migrate + seed).` It also makes the accounts `teacher-1`,
+`researcher`, `rater-1`, `admin` and `student-1` to `student-3`. Each gets a new random access code,
+written to `apps/backend/.seed-codes.json` (gitignored); sign in with one. Add `--experiments` to also load the MSc
 study into the app; without it the app runs and says the study is not loaded.
 [`apps/backend/dataset/README.md`](apps/backend/dataset/README.md) lists what is downloaded and where.
 

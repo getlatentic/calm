@@ -24,6 +24,7 @@ from app.domains.content.api import routes as content_routes
 from app.domains.content.infrastructure import wiring as content_wiring
 from app.domains.content_engine.mcp import caller as engine_caller
 from app.domains.content_engine.mcp.server import http_route
+from app.domains.users.application.access_codes import hash_access_code
 from app.domains.users.models.user import User
 from app.main import app
 from app.shared import authz
@@ -44,6 +45,7 @@ from tests.queued_jobs import run_queued_job
 TEACHER = uuid.UUID(int=801)
 RESEARCHER = uuid.UUID(int=802)
 NEW_TYPE = "practice-sheet"
+ACCESS_CODE = "calm_test-code-for-the-teacher"
 
 
 def _actor(user_id: uuid.UUID, role: str) -> Actor:
@@ -175,6 +177,7 @@ async def test_an_outside_client_signs_in_with_an_access_code(http, db) -> None:
             email="teacher-engine@example.org",
             full_name="Teacher Engine",
             role="teacher",
+            access_code_hash=hash_access_code(ACCESS_CODE),
         )
     )
     await db.flush()
@@ -182,10 +185,13 @@ async def test_an_outside_client_signs_in_with_an_access_code(http, db) -> None:
 
     async with _mcp_over_http(db) as mcp:
         header = await mcp.post(
-            "/mcp", json=start, headers={**HEADERS, "x-teacher-code": "teacher-engine"}
+            "/mcp", json=start, headers={**HEADERS, "x-teacher-code": ACCESS_CODE}
         )
         bearer = await mcp.post(
-            "/mcp", json=start, headers={**HEADERS, "authorization": "Bearer teacher-engine"}
+            "/mcp", json=start, headers={**HEADERS, "authorization": f"Bearer {ACCESS_CODE}"}
+        )
+        by_name = await mcp.post(
+            "/mcp", json=start, headers={**HEADERS, "x-teacher-code": "teacher-engine"}
         )
         anonymous = await mcp.post("/mcp", json=start, headers=HEADERS)
 
@@ -193,8 +199,9 @@ async def test_an_outside_client_signs_in_with_an_access_code(http, db) -> None:
         result = signed_in.json()["result"]
         assert not result["isError"], result
         assert json.loads(result["content"][0]["text"])["units"][0]["unit_id"] == "s1"
-    assert anonymous.json()["result"]["isError"]
-    assert "Sign in" in anonymous.json()["result"]["content"][0]["text"]
+    for refused in (by_name, anonymous):
+        assert refused.json()["result"]["isError"]
+        assert "Sign in" in refused.json()["result"]["content"][0]["text"]
 
 
 @pytest.mark.asyncio
@@ -207,6 +214,7 @@ async def test_a_saving_tool_stores_nothing_for_a_signed_in_caller(http, db) -> 
             email="teacher-engine@example.org",
             full_name="Teacher Engine",
             role="teacher",
+            access_code_hash=hash_access_code(ACCESS_CODE),
         )
     )
     await db.flush()
@@ -214,7 +222,7 @@ async def test_a_saving_tool_stores_nothing_for_a_signed_in_caller(http, db) -> 
 
     async with _mcp_over_http(db) as mcp:
         signed_in = await mcp.post(
-            "/mcp", json=save, headers={**HEADERS, "x-teacher-code": "teacher-engine"}
+            "/mcp", json=save, headers={**HEADERS, "x-teacher-code": ACCESS_CODE}
         )
         anonymous = await mcp.post("/mcp", json=save, headers=HEADERS)
 

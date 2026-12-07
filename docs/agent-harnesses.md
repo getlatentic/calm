@@ -16,8 +16,9 @@ Nothing an agent writes reaches a learner: the teacher approves every material i
 
 ## Before you start
 
-You need an access code. An admin gives one on the **Users** page of the app. The agent sends it
-as `Authorization: Bearer <code>`, and reaches only that teacher's own lessons.
+You need an access code. An admin makes one with **New access code** on the **Users** page of the
+app; it is shown once, so copy it then. The agent sends it as `Authorization: Bearer <code>`, and
+reaches only that teacher's own lessons.
 
 The server address is `https://calm-api.getlatentic.com/api/mcp` for production, or
 `https://calm-staging-api.getlatentic.com/api/mcp` for staging. A server on your own machine is

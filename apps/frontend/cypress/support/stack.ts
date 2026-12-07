@@ -12,10 +12,11 @@ export const env = (name: string, fallback?: string): string => {
 };
 
 export const api = (): string => env("API_URL", "http://localhost:8010");
-export const teacher = (): string => env("TEACHER_CODE", "teacher-1");
-export const researcher = (): string => env("RESEARCHER_CODE", "researcher");
-export const rater = (): string => env("RATER_CODE", "rater-1");
-export const students = (): string[] => env("STUDENT_CODES", "student-1,student-2,student-3").split(",");
+// The access codes come from the backend seed (cypress.config.ts) or from CYPRESS_* variables.
+export const teacher = (): string => env("TEACHER_CODE");
+export const researcher = (): string => env("RESEARCHER_CODE");
+export const rater = (): string => env("RATER_CODE");
+export const students = (): string[] => env("STUDENT_CODES").split(",");
 
 /** Signs a page in as `code` before it loads. */
 export const as = (code: string) => ({
