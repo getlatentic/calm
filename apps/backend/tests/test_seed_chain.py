@@ -25,17 +25,8 @@ def test_every_step_of_the_chain_is_a_script() -> None:
 
 
 def test_the_study_is_fetched_and_imported_only_with_experiments() -> None:
-    plain = steps(experiments=False, dev_codes=False)
-    full = steps(experiments=True, dev_codes=False)
+    plain = steps(experiments=False)
+    full = steps(experiments=True)
 
     assert ["fetch_datasets"] in plain and ["seed_msc_study"] not in plain
     assert full[0] == ["fetch_datasets", "--experiments"] and ["seed_msc_study"] in full
-
-
-def test_fixed_access_codes_are_seeded_only_with_dev_codes() -> None:
-    deployed = steps(experiments=True, dev_codes=False)
-    local = steps(experiments=False, dev_codes=True)
-
-    assert ["seed_minimal_users"] not in deployed and ["seed_jss1_curriculum"] in deployed
-    assert ["seed_minimal_users"] in local
-    assert ["seed_jss1_curriculum", "--dev-codes"] in local
