@@ -15,7 +15,7 @@ from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassS
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.structure import Class, School
 from app.domains.teaching.models import TeacherWorkspace
-from app.domains.users.application import google_sign_in
+from app.domains.users.application import google_sign_in, new_teacher
 from app.domains.users.application.google_sign_in import (
     SignedIn,
     hand_off_google_sign_in,
@@ -51,6 +51,7 @@ def grants(monkeypatch: pytest.MonkeyPatch) -> list[tuple[uuid.UUID, str]]:
         granted.append((user_id, user_role))
 
     monkeypatch.setattr(google_sign_in, "grant_role_to_user", grant)
+    monkeypatch.setattr(new_teacher, "grant_role_to_user", grant)
     return granted
 
 

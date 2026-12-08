@@ -62,6 +62,8 @@ class AuthMeResponse(BaseModel):
     student_id: str | None = None
     #: A learner still on their starting password changes it before anything else.
     password_change_required: bool = False
+    #: A guest from the try-it link: no email, and work is not kept past the day.
+    is_guest: bool = False
 
 
 @router.get("/me", response_model=AuthMeResponse)
@@ -92,6 +94,7 @@ async def get_me(
         rater_id=rater_id,
         student_id=student_id,
         password_change_required=actor.password_change_required,
+        is_guest=actor.is_guest,
     )
 
 

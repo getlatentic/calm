@@ -150,6 +150,25 @@ class LearnerSignInConfig(BaseModel):
     scrypt_p: int = 1
 
 
+class GuestTeacherConfig(BaseModel):
+    """The guest link: a teacher account anyone can open, to try the chat without signing up.
+
+    Each guest's model work is paid for by the instance, so it is counted and capped.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    # A guest is signed in this long, and has no way back in after it.
+    session_hours: int = 24
+    # New guests from one address in an hour; a workshop behind one address fits inside it.
+    per_address_per_hour: int = 5
+    # New guests from everyone in a day.
+    per_day: int = 200
+    # Chat messages and generations one guest may ask for in a day, and all guests together.
+    asks_per_day: int = 20
+    asks_per_day_total: int = 300
+
+
 class InviteConfig(BaseModel):
     """Invitations into a workspace, and the email that carries each one."""
 
@@ -184,6 +203,7 @@ class AppConfig(_NoEnvSettings):
     jobs: JobsConfig = Field(default_factory=JobsConfig)
     sign_in: SignInConfig = Field(default_factory=SignInConfig)
     invites: InviteConfig = Field(default_factory=InviteConfig)
+    guest_teachers: GuestTeacherConfig = Field(default_factory=GuestTeacherConfig)
     learner_sign_in: LearnerSignInConfig = Field(default_factory=LearnerSignInConfig)
     # Persist every LLM call, prompt and reply in full, to the generation_events table.
     # Off by default because the table grows with every call and nothing reads it

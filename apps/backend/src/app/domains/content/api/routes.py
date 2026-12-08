@@ -50,6 +50,7 @@ from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.teaching.application.study_results_service import StudyResultsService
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
@@ -267,7 +268,9 @@ async def get_spec(
     return SpecResponse.of(spec)
 
 
-@router.post("", response_model=JobAccepted, status_code=202)
+@router.post(
+    "", response_model=JobAccepted, status_code=202, dependencies=[Depends(counts_as_guest_ask)]
+)
 async def generate_content(
     body: GenerateContentRequest,
     actor: Actor = Depends(requires(obj="content:*", act="create")),
@@ -438,7 +441,12 @@ async def get_content(
     return await _item(db, await build_content_service().get(db, content_id))
 
 
-@router.post("/{content_id}/revisions", response_model=RevisionResponse, status_code=201)
+@router.post(
+    "/{content_id}/revisions",
+    response_model=RevisionResponse,
+    status_code=201,
+    dependencies=[Depends(counts_as_guest_ask)],
+)
 async def revise_content(
     content_id: str,
     body: RevisionRequest,

@@ -9,7 +9,6 @@ session token itself never travels in a URL.
 
 from __future__ import annotations
 
-import logging
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -19,14 +18,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.school.application.class_setup import set_up_first_class
 from app.domains.school.application.class_setup_ports import ClassSetupStore
-from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.personal_workspace import (
     create_personal_workspace,
     owns_a_workspace,
 )
 from app.domains.school.application.workspaces import Person
+from app.domains.users.application.new_teacher import NewTeacher, create_teacher, first_class
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import (
     ROLE_ADMIN,
@@ -39,8 +37,6 @@ from app.domains.users.application.sign_in_accounts import (
 )
 from app.shared.authz import grant_role_to_user
 from app.shared.time import utc_now
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -65,39 +61,17 @@ def _name(identity: GoogleIdentity) -> str:
     return identity.name or identity.email.split("@")[0]
 
 
-async def _first_class(
-    classes: ClassSetupStore, school_id: uuid.UUID, user_id: uuid.UUID, identity: GoogleIdentity
-) -> None:
-    """Set up the teacher's class when nothing needs choosing; else class setup asks them."""
-    teacher = Person(user_id=user_id, name=_name(identity), email=identity.email)
-    try:
-        await set_up_first_class(
-            classes, school_id=school_id, caller=teacher, today=utc_now().date()
-        )
-    except (SchoolApplicationError, LookupError):
-        # Signing in still works: the teacher sets the class up themselves.
-        await classes.rollback()
-        logger.exception("sign-in: no class was set up for %s", user_id)
-
-
-async def _create_teacher(
-    db: AsyncSession, accounts: SignInAccounts, classes: ClassSetupStore, identity: GoogleIdentity
-) -> Account:
-    account = await accounts.add_teacher(
-        auth_id=_auth_id(identity), email=identity.email, full_name=identity.name
+def _new_teacher(identity: GoogleIdentity) -> NewTeacher:
+    return NewTeacher(
+        auth_id=_auth_id(identity),
+        email=identity.email,
+        name=_name(identity),
+        full_name=identity.name,
     )
-    try:
-        school_id = await create_personal_workspace(
-            db, teacher_id=account.user_id, teacher_name=_name(identity)
-        )
-        await db.commit()
-    except Exception:
-        # Nothing of a half-made account stays: no user without a workspace of their own.
-        await db.rollback()
-        raise
-    await grant_role_to_user(user_id=account.user_id, user_role=ROLE_TEACHER)
-    await _first_class(classes, school_id, account.user_id, identity)
-    return account
+
+
+def _person(user_id: uuid.UUID, identity: GoogleIdentity) -> Person:
+    return Person(user_id=user_id, name=_name(identity), email=identity.email)
 
 
 # Roles that teach in a workspace of their own. An admin teaches too.
@@ -123,7 +97,7 @@ async def _with_own_workspace(
         if not await owns_a_workspace(db, account.user_id):
             raise
         return
-    await _first_class(classes, school_id, account.user_id, identity)
+    await first_class(classes, school_id, _person(account.user_id, identity))
 
 
 async def _account(
@@ -138,7 +112,7 @@ async def _account(
         await _with_own_workspace(db, classes, account, identity)
         return account, False
     try:
-        return await _create_teacher(db, accounts, classes, identity), True
+        return await create_teacher(db, accounts, classes, _new_teacher(identity)), True
     except IntegrityError:
         # The same person signing in twice at once: the other request made the account.
         await db.rollback()

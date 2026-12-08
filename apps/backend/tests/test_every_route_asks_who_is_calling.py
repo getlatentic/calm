@@ -33,6 +33,10 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ): "Google sends the visitor back here to finish signing in",
     ("POST", "/auth/oidc/handoff"): "trades a one-time sign-in code for a session",
     ("POST", "/auth/learner"): "a learner signs in with their student ID to get a session",
+    (
+        "POST",
+        "/auth/guest-teacher",
+    ): "the guest link opens a day's class, limited per address and per day",
     ("POST", "/auth/sign-out"): "ends only the session its own bearer token names",
     ("POST", "/events"): "client telemetry",
     ("GET", "/evaluation/meta"): "study title and institution",

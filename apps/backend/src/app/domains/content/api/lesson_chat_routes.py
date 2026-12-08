@@ -42,6 +42,7 @@ from app.domains.content_engine.infrastructure.lesson_snapshot import (
     lesson_snapshot,
     plan_id_of_lesson,
 )
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
 from app.shared.roles import ROLE_TEACHER
@@ -196,7 +197,12 @@ async def _name_after(db: AsyncSession, chat: ChatRecord, text: str) -> None:
         await db.commit()
 
 
-@router.post("/{lesson_id}/chats/{chat_id}/messages", response_model=Accepted, status_code=202)
+@router.post(
+    "/{lesson_id}/chats/{chat_id}/messages",
+    response_model=Accepted,
+    status_code=202,
+    dependencies=[Depends(counts_as_guest_ask)],
+)
 async def send_message(
     lesson_id: str,
     chat_id: str,

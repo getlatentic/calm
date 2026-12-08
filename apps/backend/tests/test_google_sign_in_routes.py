@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.db.deps import get_db
-from app.domains.users.application import google_sign_in
+from app.domains.users.application import google_sign_in, new_teacher
 from app.domains.users.infrastructure import google_oidc
 from app.shared.roles import ROLE_ANONYMOUS
 
@@ -97,6 +97,7 @@ def google(monkeypatch: pytest.MonkeyPatch) -> FakeGoogle:
         return None
 
     monkeypatch.setattr(google_sign_in, "grant_role_to_user", grant)
+    monkeypatch.setattr(new_teacher, "grant_role_to_user", grant)
     return fake
 
 

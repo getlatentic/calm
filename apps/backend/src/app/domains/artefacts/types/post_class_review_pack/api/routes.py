@@ -53,6 +53,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
     build_student_pack_service,
 )
 from app.domains.learners.application.identity import student_id_of
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.roles import ROLE_STUDENT, ROLE_TEACHER
@@ -165,7 +166,11 @@ async def list_students_missing_pack(
     ]
 
 
-@router.post("/regenerate", response_model=RegenerateStudentPackResponse)
+@router.post(
+    "/regenerate",
+    response_model=RegenerateStudentPackResponse,
+    dependencies=[Depends(counts_as_guest_ask)],
+)
 async def regenerate_student_pack(
     payload: RegenerateStudentPackRequest,
     actor: Actor = Depends(requires(obj="pack:*", act="regenerate")),
