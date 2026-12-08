@@ -10,6 +10,7 @@ const media = vi.hoisted(() => ({ wide: true }));
 vi.mock("@/shared/hooks/useMediaQuery", () => ({ LG_UP: "lg", useMediaQuery: () => media.wide }));
 vi.mock("./TeacherSidebar", () => ({ TeacherSidebar: () => <nav>sidebar</nav> }));
 vi.mock("./TeacherCrumbs", () => ({ TeacherCrumbs: () => <span>crumbs</span> }));
+vi.mock("./GuestNotice", () => ({ GuestNotice: () => null }));
 vi.mock("@/shared/router", () => ({
   Link: ({ href, children, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>

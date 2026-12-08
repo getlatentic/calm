@@ -1,5 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
+import { messageRefusal } from "@/shared/components/chat/messageRefusal";
+
 import { type Attached, requestOf } from "../lib/attachments";
 import { useSendLessonMessage } from "./useLessonChats";
 
@@ -19,5 +21,5 @@ export function useSayInChat(lessonId: string, chatId: string, { addQueued, drop
       throw error;
     }
   };
-  return { say, isRefused: send.isError };
+  return { say, refusal: messageRefusal(send.error) };
 }

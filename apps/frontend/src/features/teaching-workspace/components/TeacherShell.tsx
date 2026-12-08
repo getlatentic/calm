@@ -24,6 +24,7 @@ import { Link } from "@/shared/router";
 
 import type { PageFrame } from "../lib/pagesWithPanel";
 
+import { GuestNotice } from "./GuestNotice";
 import { TeacherCrumbs } from "./TeacherCrumbs";
 import {
   ColumnPage,
@@ -234,6 +235,7 @@ export function TeacherShell({
       <SidebarInset className="min-h-0 overflow-hidden">
         <TopBar>
           <TopBarStart session={session} />
+          <GuestNotice />
           {showAgentButton && (
             <Button className="ml-auto" size="sm" variant="outline" onClick={openPanel}>
               <PanelRightIcon />

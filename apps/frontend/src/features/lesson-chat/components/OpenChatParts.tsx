@@ -42,7 +42,7 @@ export function OpenChatComposer({ screen }: { screen: Screen }) {
         busy: chat.busy,
         onStop: chat.halt,
         isStopping: chat.isStopping,
-        refused: chat.isRefused,
+        refusal: chat.refusal,
       }}
     />
   );

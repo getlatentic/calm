@@ -79,7 +79,7 @@ export function ContentConversation({ heldComment = null, ...props }: ContentCon
       {conversation.chatsFailed && <ErrorText size="xs">The chats could not be read.</ErrorText>}
       <ChatTranscript queued={conversation.queued} transcript={conversation.transcript} />
       {highlight && <PointingNote highlight={highlight} onClear={onClearHighlight} />}
-      {conversation.refused && <ErrorText size="xs">The message was refused. Try again.</ErrorText>}
+      {conversation.refusal && <ErrorText size="xs">{conversation.refusal}</ErrorText>}
       {/* The composer sits on the surface it is shown on: the card of a panel, or a page's background. */}
       <ComposerDock>
         <ConversationComposer conversation={conversation} />

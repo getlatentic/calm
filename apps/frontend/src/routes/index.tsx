@@ -7,6 +7,7 @@ import { AppHome } from "@/features/home/pages/AppHome";
 import HomePage from "@/features/home/pages/HomePage";
 import SignInDonePage from "@/features/home/pages/SignInDonePage";
 import SignInPage from "@/features/home/pages/SignInPage";
+import TeachPage from "@/features/home/pages/TeachPage";
 import { SelfStudyHomePage } from "@/features/self-study/pages/SelfStudyHomePage";
 import { SelfStudySessionPage } from "@/features/self-study/pages/SelfStudySessionPage";
 import { LOOK_AWAY_TEST, TRY_HOME } from "@/features/self-study/paths";
@@ -64,6 +65,8 @@ export const routes: RouteObject[] = [
       { path: "/sign-in", element: <SignInPage /> },
       { path: "/sign-in/done", element: <SignInDonePage /> },
       { path: "/student", element: <LearnerSignInPage /> },
+      // Public guest class: anyone with the link tries the teacher's chat for a day.
+      { path: "/teach", element: <TeachPage /> },
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },

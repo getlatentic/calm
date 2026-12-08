@@ -12,7 +12,7 @@ export function LessonComposer({ attachments, sending }: { attachments: Attachme
   return (
     <ComposerLayout>
       {composer.changing && <ChangingChip label={composer.changing} onClear={composer.clearChanging} />}
-      {sending.refused && <ErrorText size="xs">The message was refused. Try again.</ErrorText>}
+      {sending.refusal && <ErrorText size="xs">{sending.refusal}</ErrorText>}
       <ChatComposer
         {...composer.boxProps}
         leading={<AttachMenu attached={attached} materials={materials} onToggle={onToggle} />}

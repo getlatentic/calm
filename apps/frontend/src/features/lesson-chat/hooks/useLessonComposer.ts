@@ -17,7 +17,8 @@ export type Sending = {
   isStopping: boolean;
   onSend: (text: string) => Promise<boolean>;
   onStop: () => void;
-  refused: boolean;
+  /** Why the last message was not taken; null when it was. */
+  refusal: null | string;
 };
 
 /** The message being typed, what it changes, and sending it; a message that is refused comes back to the box. */

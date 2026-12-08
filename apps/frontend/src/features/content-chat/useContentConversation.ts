@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
+import { messageRefusal } from "@/shared/components/chat/messageRefusal";
 
 import { type ChatHighlight, listChats } from "./chatApi";
 import { chosenChatId } from "./chatSelection";
@@ -105,7 +106,7 @@ function useDelivery({ contentId, chosen, setChosen, queue }: Delivery) {
     }
   };
   const startAnother = () => start.mutate(undefined, { onSuccess: (chat) => setChosen(chat.chat_id) });
-  return { deliver, startAnother, starting: start.isPending, refused: send.isError || start.isError };
+  return { deliver, startAnother, starting: start.isPending, refusal: messageRefusal(send.error ?? start.error) };
 }
 
 type Composer = {
@@ -187,7 +188,7 @@ export function useContentConversation({
     select: setChosen,
     startAnother: delivery.startAnother,
     starting: delivery.starting,
-    refused: delivery.refused,
+    refusal: delivery.refusal,
     transcript,
     queued,
     ...composer,

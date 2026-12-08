@@ -16,8 +16,16 @@ import { useRouter } from "@/shared/router";
 
 import { initialsFrom } from "./initials";
 
+/** The line under the name: a guest's made-up address says nothing, so a guest is named as one. */
+function subtitleOf(actor: AuthMe): null | string {
+  if (actor.is_guest) {
+    return "Guest class";
+  }
+  return actor.full_name ? actor.email : actor.role;
+}
+
 function Identity({ actor, name }: { actor: AuthMe; name: string }) {
-  const subtitle = actor.full_name ? actor.email : actor.role;
+  const subtitle = subtitleOf(actor);
   return (
     <>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-white">
