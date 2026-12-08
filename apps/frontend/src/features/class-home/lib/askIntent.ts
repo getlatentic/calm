@@ -107,8 +107,9 @@ const lessonsOf = (week: WeekRow): LessonMatch[] =>
 
 /**
  * Find what the teacher asked for in the class's scheme of work. A week alone picks that week's
- * lessons; topic words pick the lessons whose titles share the most; a clear best is one lesson,
- * a tie is a choice. ``materials`` are the class's material types, so only those can be named.
+ * lessons, and with neither a week nor a topic named, ``currentWeek`` does; topic words pick the
+ * lessons whose titles share the most; a clear best is one lesson, a tie is a choice.
+ * ``materials`` are the class's material types, so only those can be named.
  */
 export function resolveAsk(
   text: string,
@@ -117,9 +118,10 @@ export function resolveAsk(
   materials: { label: string; type: string }[],
 ): AskResult {
   const making = makingNamed(text, materials);
-  const weekNumber = weekNamed(text, currentWeek);
-  const inWeek = weekNumber === null ? weeks : weeks.filter((week) => week.number === weekNumber);
   const topic = words(text).filter((word) => !IGNORED.has(word) && !/^\d+$/.test(word));
+  // With no week and no topic named, the ask is about the week the box shows.
+  const weekNumber = weekNamed(text, currentWeek) ?? (topic.length === 0 ? currentWeek : null);
+  const inWeek = weekNumber === null ? weeks : weeks.filter((week) => week.number === weekNumber);
 
   if (topic.length === 0) {
     const lessons = inWeek.length === weeks.length ? [] : inWeek.flatMap(lessonsOf);

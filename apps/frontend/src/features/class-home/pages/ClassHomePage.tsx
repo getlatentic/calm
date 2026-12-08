@@ -35,7 +35,13 @@ export function ClassHomePage() {
           </>
         )}
       </HomeHeading>
-      <AskBox leave={leave} materials={home.materials} teachingWeek={home.teachingWeek} weeks={home.weeks} />
+      <AskBox
+        leave={leave}
+        materials={home.materials}
+        shownWeek={home.shownWeek}
+        teachingWeek={home.teachingWeek}
+        weeks={home.weeks}
+      />
       <WaitingList items={home.waiting} />
       <IdeaList ideas={home.ideas} leave={leave} />
     </HomeLayout>

@@ -66,9 +66,21 @@ describe("resolveAsk", () => {
     });
   });
 
-  it("says when nothing in the scheme matches, or nothing was asked", () => {
+  it("says when nothing in the scheme matches, or nothing was asked and no week is shown", () => {
     expect(resolveAsk("photosynthesis", WEEKS, 10, MATERIALS)).toEqual({ kind: "none" });
-    expect(resolveAsk("make a lesson", WEEKS, 10, MATERIALS)).toEqual({ kind: "none" });
+    expect(resolveAsk("make a lesson", WEEKS, null, MATERIALS)).toEqual({ kind: "none" });
+  });
+
+  it("reads an ask that names no week or topic as about the week the box shows", () => {
+    expect(resolveAsk("slides", WEEKS, 4, MATERIALS)).toEqual({
+      kind: "lesson",
+      lesson: { id: "w4-0", title: "Equivalent fractions", weekNumber: 4 },
+      making: { kind: "material", type: "slide-deck", label: "Slide deck" },
+    });
+    expect(resolveAsk("make a lesson", WEEKS, 10, MATERIALS)).toMatchObject({
+      kind: "choose",
+      lessons: [{ id: "w10-0" }, { id: "w10-1" }],
+    });
   });
 
   it("does not offer a material the class cannot make", () => {

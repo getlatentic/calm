@@ -31,6 +31,8 @@ export type IdeaInputs = {
   made: Map<string, Set<string>>;
   /** The class's material types, made from a plan, in the order the class shows them. */
   materials: MaterialType[];
+  /** The week the ideas are for: the one the teacher chose, else the week they are in. */
+  week?: null | WeekRow;
   weeks: WeekRow[];
 };
 
@@ -89,17 +91,17 @@ function nextWeekIdeas(weeks: WeekRow[], now: WeekRow, inputs: IdeaInputs): Idea
   }
   return toPlan(after, inputs)
     .slice(0, 1)
-    .map((lesson) => planIdea(lesson, after.number, false));
+    .map((lesson) => planIdea(lesson, after.number, after.current));
 }
 
 /**
- * What a teacher can make now, at most four, this week first: plan this week's next lesson; make
- * a material missing from a lesson this week whose plan is approved; plan its other lessons; plan
- * next week's first. Each is real for this class: its scheme, its plugins, what exists.
+ * What a teacher can make now, at most four, for the week Home is about: plan its next lesson;
+ * make a material missing from one of its lessons whose plan is approved; plan its other lessons;
+ * plan the next week's first. Each is real for this class: its scheme, its plugins, what exists.
  */
 export function homeIdeas(inputs: IdeaInputs): Idea[] {
   const weeks = [...inputs.weeks].sort((a, b) => a.number - b.number);
-  const now = weekNow(weeks, inputs);
+  const now = inputs.week ?? weekNow(weeks, inputs);
   if (!now) {
     return [];
   }

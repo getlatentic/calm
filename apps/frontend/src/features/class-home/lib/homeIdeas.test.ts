@@ -37,6 +37,14 @@ describe("homeIdeas", () => {
     expect([ideas[0].href, ideas[0].lessonId]).toEqual(["/app/lessons/w10-0/chat", "w10-0"]);
   });
 
+  it("follows the week the teacher chose, not the one they are teaching", () => {
+    const ideas = homeIdeas({ weeks: WEEKS, week: WEEKS[0], materials: MATERIALS, ...none });
+    expect(ideas.map((idea) => [idea.title, idea.thisWeek])).toEqual([
+      ["Week 9 · Dividing fractions", false],
+      ["Week 10 · Rounding", true],
+    ]);
+  });
+
   it("offers only the materials a lesson with an approved plan does not have yet", () => {
     const ideas = homeIdeas({
       weeks: WEEKS,

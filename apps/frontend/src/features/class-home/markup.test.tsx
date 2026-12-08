@@ -59,12 +59,21 @@ it("home page and parts", () => {
     settingsHref: "/app/settings",
     weeks: [],
     teachingWeek: week,
+    shownWeek: week,
     materials: [],
     waiting,
     ideas,
   };
   out.push(strip(htmlOf(<ClassHomePage />)));
-  state.home = { ...state.home, settingsHref: null, term: null, waiting: [], ideas: [], teachingWeek: null };
+  state.home = {
+    ...state.home,
+    settingsHref: null,
+    term: null,
+    waiting: [],
+    ideas: [],
+    teachingWeek: null,
+    shownWeek: null,
+  };
   out.push(strip(htmlOf(<ClassHomePage />)));
   out.push(strip(htmlOf(<WaitingList items={waiting} />)));
   out.push(strip(htmlOf(<IdeaList ideas={ideas} leave={() => {}} />)));
@@ -73,7 +82,9 @@ it("home page and parts", () => {
 
 it("ask box outcomes", () => {
   const out: string[] = [];
-  const view = inRouter(<AskBox leave={() => {}} materials={[]} teachingWeek={week as never} weeks={[]} />);
+  const view = inRouter(
+    <AskBox leave={() => {}} materials={[]} shownWeek={week as never} teachingWeek={week as never} weeks={[]} />,
+  );
   out.push(strip(view.container.innerHTML));
   fireEvent.click(screen.getByRole("button", { name: "Make it" }));
   out.push(strip(view.container.innerHTML));

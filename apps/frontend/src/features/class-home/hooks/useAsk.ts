@@ -13,13 +13,13 @@ type AskInputs = {
   /** Goes where the ask leads, with Home's exit. */
   leave: (href: string) => void;
   materials: MaterialType[];
-  /** The week "this week" means. */
-  teachingWeek: null | WeekRow;
+  /** The week the box shows: what "this week", or an ask naming no week or topic, is about. */
+  shownWeek: null | WeekRow;
   weeks: WeekRow[];
 };
 
 /** The ask box: what is typed, and opening the lesson it names, or asking which one. */
-export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
+export function useAsk({ weeks, shownWeek, materials, leave }: AskInputs) {
   const [text, setText] = useState("");
   const [outcome, setOutcome] = useState<AskOutcome>({ kind: "idle" });
 
@@ -39,7 +39,7 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
       setOutcome({ kind: "empty" });
       return;
     }
-    const result = resolveAsk(text, weeks, teachingWeek?.number ?? null, materials);
+    const result = resolveAsk(text, weeks, shownWeek?.number ?? null, materials);
     if (result.kind === "lesson") {
       open(result.lesson, result.making);
     } else {
