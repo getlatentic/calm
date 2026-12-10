@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
-from datetime import timedelta
+from datetime import datetime, timedelta
+from urllib.parse import parse_qsl
 
 import pytest
 import pytest_asyncio
 from fastapi import Depends, FastAPI
 from fastapi.routing import APIRoute
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, MockTransport, Response
+from httpx import Request as HttpRequest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,9 +20,12 @@ from app.config import CONFIG, GuestTeacherConfig
 from app.db.deps import get_db
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.structure import Class
+from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.models.syllabus import SchemeOfWork
 from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.domains.users.application import guest_teachers, new_teacher
 from app.domains.users.application.guest_teachers import GuestLimitError, count_guest_ask
+from app.domains.users.infrastructure import turnstile
 from app.domains.users.infrastructure.guest_store import SqlAlchemyGuestStore
 from app.domains.users.models import GuestAsk, SignInSession
 from app.shared.auth import Actor, get_actor
@@ -50,6 +55,45 @@ def _no_role_grants(monkeypatch: pytest.MonkeyPatch) -> None:
         return None
 
     monkeypatch.setattr(new_teacher, "grant_role_to_user", grant)
+
+
+#: The page a guest class is opened from, and the token its widget gives a person.
+PAGE = "http://localhost:3000"
+PERSON = "solved-on-localhost"
+
+#: What the fake siteverify answers, by token.
+SITEVERIFY = {
+    PERSON: {"success": True, "action": "guest_teacher", "hostname": "localhost"},
+    "solved-elsewhere": {"success": True, "action": "guest_teacher", "hostname": "evil.example"},
+    "solved-for-login": {"success": True, "action": "login", "hostname": "localhost"},
+}
+
+
+@pytest.fixture(autouse=True)
+def siteverify(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
+    """A fake Cloudflare siteverify; returns the forms it was sent."""
+    sent: list[dict[str, str]] = []
+
+    def answer(request: HttpRequest) -> Response:
+        form = dict(parse_qsl(request.content.decode()))
+        sent.append(form)
+        refused = {"success": False, "error-codes": ["invalid-input-response"]}
+        return Response(200, json=SITEVERIFY.get(form["response"], refused))
+
+    monkeypatch.setenv(turnstile.SECRET_VARIABLE, "test-secret")
+    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.setattr(turnstile, "_http", lambda: AsyncClient(transport=MockTransport(answer)))
+    return sent
+
+
+async def _ask_for_guest(
+    client: AsyncClient, address: str = "203.0.113.7", token: str = PERSON, origin: str = PAGE
+) -> Response:
+    return await client.post(
+        "/auth/guest-teacher",
+        headers={"X-Real-IP": address, "Origin": origin},
+        json={"turnstile_token": token},
+    )
 
 
 def _limits(monkeypatch: pytest.MonkeyPatch, **limits: int) -> None:
@@ -94,7 +138,7 @@ async def asks(db: AsyncSession) -> AsyncIterator[AsyncClient]:
 
 
 async def _open_guest(client: AsyncClient, address: str = "203.0.113.7") -> dict[str, str]:
-    opened = await client.post("/auth/guest-teacher", headers={"X-Real-IP": address})
+    opened = await _ask_for_guest(client, address)
     assert opened.status_code == 201, opened.text
     return {"Authorization": f"Bearer {opened.json()['session_token']}"}
 
@@ -129,14 +173,53 @@ async def test_the_guest_link_opens_a_teacher_with_a_class_signed_in_for_a_day(
     assert abs(expires.replace(tzinfo=None) - opened_at - timedelta(hours=24)) < timedelta(
         seconds=5
     )
+    ends_at = datetime.fromisoformat(me["guest_ends_at"]).replace(tzinfo=None)
+    assert abs(ends_at - expires.replace(tzinfo=None)) < timedelta(seconds=5), (
+        "ends with the session"
+    )
+
+
+async def test_the_guest_link_shows_the_class_a_guest_will_be_given_before_it_is_made(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    await add_template_curricula(db, "Mathematics")
+
+    shown = await client.get("/auth/guest-teacher/class")
+    assert shown.status_code == 200, shown.text
+    preview = shown.json()
+    guest = await _open_guest(client)
+    me = (await client.get("/auth/me", headers=guest)).json()
+    school_id = await db.scalar(
+        select(SchoolMember.school_id).where(SchoolMember.user_id == uuid.UUID(me["teacher_id"]))
+    )
+    given = await db.scalars(
+        select(SchemeOfWork.title)
+        .join(TermClassSubject, TermClassSubject.id == SchemeOfWork.term_class_subject_id)
+        .join(Class, Class.id == TermClassSubject.class_id)
+        .where(Class.school_id == school_id, TermClassSubject.term == preview["term"])
+        .order_by(SchemeOfWork.week_number)
+    )
+
+    assert (preview["class_name"], preview["subject_name"]) == ("JSS1", "Mathematics")
+    assert [week["title"] for week in preview["scheme"]["weeks"]] == list(given)
+
+
+async def test_no_guest_class_is_shown_when_a_new_teacher_would_choose_one(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    await add_template_curricula(db, "Mathematics", "Basic Science")
+
+    shown = await client.get("/auth/guest-teacher/class")
+
+    assert shown.status_code == 404
 
 
 async def test_one_address_opens_five_guests_an_hour(client: AsyncClient) -> None:
     for _ in range(5):
         await _open_guest(client, "203.0.113.7")
 
-    sixth = await client.post("/auth/guest-teacher", headers={"X-Real-IP": "203.0.113.7"})
-    elsewhere = await client.post("/auth/guest-teacher", headers={"X-Real-IP": "198.51.100.2"})
+    sixth = await _ask_for_guest(client, "203.0.113.7")
+    elsewhere = await _ask_for_guest(client, "198.51.100.2")
 
     assert sixth.status_code == 429
     assert sixth.json()["detail"] == "Too many guest classes from here. Try again in an hour."
@@ -150,7 +233,7 @@ async def test_guests_are_capped_for_the_day_across_addresses(
     await _open_guest(client, "198.51.100.1")
     await _open_guest(client, "198.51.100.2")
 
-    third = await client.post("/auth/guest-teacher", headers={"X-Real-IP": "198.51.100.3"})
+    third = await _ask_for_guest(client, "198.51.100.3")
 
     assert third.status_code == 429
     assert third.json()["detail"] == "Guest classes are full for today. Try again tomorrow."
@@ -247,3 +330,65 @@ async def test_an_ask_for_a_guest_who_is_no_longer_kept_is_refused(db: AsyncSess
         await count_guest_ask(SqlAlchemyGuestStore(db), user_id=uuid.uuid4(), now=utc_now())
 
     assert (await db.execute(select(func.count()).select_from(GuestAsk))).scalar_one() == 0
+
+
+async def _guests(db: AsyncSession) -> int:
+    return (await db.execute(select(func.count()).select_from(SignInSession))).scalar_one()
+
+
+async def test_cloudflare_is_sent_the_token_secret_and_address(
+    client: AsyncClient, siteverify: list[dict[str, str]]
+) -> None:
+    await _open_guest(client, "203.0.113.9")
+
+    assert siteverify == [{"secret": "test-secret", "response": PERSON, "remoteip": "203.0.113.9"}]
+
+
+@pytest.mark.parametrize(
+    ("token", "origin", "status_code"),
+    [
+        ("never-solved", PAGE, 403),
+        ("solved-elsewhere", PAGE, 403),
+        ("solved-for-login", PAGE, 403),
+        (PERSON, "https://evil.example", 403),
+    ],
+    ids=["unsolved", "another-host", "another-action", "page-not-calm"],
+)
+async def test_no_guest_is_opened_unless_turnstile_passes_on_this_page(
+    client: AsyncClient, db: AsyncSession, token: str, origin: str, status_code: int
+) -> None:
+    refused = await _ask_for_guest(client, token=token, origin=origin)
+
+    assert refused.status_code == status_code
+    assert await _guests(db) == 0
+
+
+async def test_a_request_without_a_token_is_refused(client: AsyncClient) -> None:
+    refused = await client.post("/auth/guest-teacher", headers={"Origin": PAGE}, json={})
+
+    assert refused.status_code == 422
+
+
+async def test_without_a_secret_guest_classes_are_off(
+    client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(turnstile.SECRET_VARIABLE)
+
+    refused = await _ask_for_guest(client)
+
+    assert refused.status_code == 503
+    assert await _guests(db) == 0
+
+
+async def test_when_cloudflare_does_not_answer_no_guest_is_opened(
+    client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(request: HttpRequest) -> Response:
+        return Response(502, text="bad gateway")
+
+    monkeypatch.setattr(turnstile, "_http", lambda: AsyncClient(transport=MockTransport(broken)))
+
+    refused = await _ask_for_guest(client)
+
+    assert refused.status_code == 503
+    assert await _guests(db) == 0

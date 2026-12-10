@@ -26,6 +26,12 @@ class SqlAlchemyGuestStore:
     def add_guest(self, *, user_id: uuid.UUID, address_hash: str, now: datetime) -> None:
         self._db.add(GuestTeacher(user_id=user_id, address_hash=address_hash, created_at=now))
 
+    async def opened_at(self, user_id: uuid.UUID) -> datetime | None:
+        found = await self._db.execute(
+            select(GuestTeacher.created_at).where(GuestTeacher.user_id == user_id)
+        )
+        return found.scalar_one_or_none()
+
     async def lock_guest(self, user_id: uuid.UUID) -> bool:
         found = await self._db.execute(
             select(GuestTeacher.user_id).where(GuestTeacher.user_id == user_id).with_for_update()

@@ -39,6 +39,8 @@ class GuestStore(Protocol):
 
     def add_guest(self, *, user_id: uuid.UUID, address_hash: str, now: datetime) -> None: ...
 
+    async def opened_at(self, user_id: uuid.UUID) -> datetime | None: ...
+
     async def lock_guest(self, user_id: uuid.UUID) -> bool: ...
 
     async def asks_since(self, since: datetime, *, user_id: uuid.UUID | None = None) -> int: ...
@@ -101,6 +103,14 @@ async def open_guest_session(
     )
     await guests.commit()
     return GuestSession(user_id=account.user_id, session_token=token)
+
+
+async def guest_ends_at(guests: GuestStore, user_id: uuid.UUID) -> datetime | None:
+    """When the guest's class ends: their one session lasts ``session_hours`` from opening."""
+    opened = await guests.opened_at(user_id)
+    if opened is None:
+        return None
+    return opened + timedelta(hours=CONFIG.guest_teachers.session_hours)
 
 
 async def count_guest_ask(guests: GuestStore, *, user_id: uuid.UUID, now: datetime) -> None:

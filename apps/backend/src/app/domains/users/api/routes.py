@@ -14,6 +14,7 @@ from app.domains.evaluation.infrastructure.repository import EvaluationRepositor
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.users.api.deps import role_grants, user_onboarding_store
+from app.domains.users.application.guest_teachers import guest_ends_at
 from app.domains.users.application.onboarding import (
     RoleGrants,
     UserOnboardingCommand,
@@ -23,6 +24,7 @@ from app.domains.users.application.onboarding import (
 )
 from app.domains.users.application.role_rank import may_manage
 from app.domains.users.application.sign_in_method import SignInMethod, sign_in_method
+from app.domains.users.infrastructure.guest_store import SqlAlchemyGuestStore
 from app.domains.users.infrastructure.repository import UserRepository
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
@@ -64,6 +66,8 @@ class AuthMeResponse(BaseModel):
     password_change_required: bool = False
     #: A guest from the try-it link: no email, and work is not kept past the day.
     is_guest: bool = False
+    #: When a guest's class ends and their work goes; null for everyone else.
+    guest_ends_at: UtcDatetime | None = None
 
 
 @router.get("/me", response_model=AuthMeResponse)
@@ -81,6 +85,9 @@ async def get_me(
         elif actor.role == ROLE_STUDENT:
             learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
             student_id = learner.student_id if learner is not None else None
+    ends_at = None
+    if actor.is_guest and actor.teacher_id is not None:
+        ends_at = await guest_ends_at(SqlAlchemyGuestStore(db), actor.teacher_id)
     method, sign_in_id = sign_in_method(actor.auth_id)
     return AuthMeResponse(
         role=actor.role,
@@ -95,6 +102,7 @@ async def get_me(
         student_id=student_id,
         password_change_required=actor.password_change_required,
         is_guest=actor.is_guest,
+        guest_ends_at=ends_at,
     )
 
 

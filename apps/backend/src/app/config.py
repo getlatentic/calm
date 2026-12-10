@@ -169,6 +169,18 @@ class GuestTeacherConfig(BaseModel):
     asks_per_day_total: int = 300
 
 
+class TurnstileConfig(BaseModel):
+    """Cloudflare Turnstile, which shows a person, not a script, opened a guest class.
+
+    The widget's sitekey is public and lives in the frontend; its secret is in TURNSTILE_SECRET.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    siteverify_url: str = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+    timeout_seconds: float = 10.0
+
+
 class InviteConfig(BaseModel):
     """Invitations into a workspace, and the email that carries each one."""
 
@@ -204,6 +216,7 @@ class AppConfig(_NoEnvSettings):
     sign_in: SignInConfig = Field(default_factory=SignInConfig)
     invites: InviteConfig = Field(default_factory=InviteConfig)
     guest_teachers: GuestTeacherConfig = Field(default_factory=GuestTeacherConfig)
+    turnstile: TurnstileConfig = Field(default_factory=TurnstileConfig)
     learner_sign_in: LearnerSignInConfig = Field(default_factory=LearnerSignInConfig)
     # Persist every LLM call, prompt and reply in full, to the generation_events table.
     # Off by default because the table grows with every call and nothing reads it

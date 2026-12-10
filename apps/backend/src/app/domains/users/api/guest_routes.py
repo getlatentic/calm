@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import logging
+import os
+from urllib.parse import urlsplit
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.cors import allowed_origin
 from app.db.deps import get_db
+from app.domains.school.application.class_setup import first_class_choice
 from app.domains.school.application.class_setup_ports import ClassSetupStore
+from app.domains.teaching.application.sequence_service import (
+    TeachingSequenceApplicationError,
+    TeachingSequenceApplicationService,
+)
+from app.domains.teaching.schemas import TermClassSubjectResponse
 from app.domains.users.api.sign_in_routes import class_setup, sign_in_accounts
 from app.domains.users.application.guest_teachers import (
     GuestLimitError,
@@ -16,11 +27,27 @@ from app.domains.users.application.guest_teachers import (
 )
 from app.domains.users.application.sign_in_accounts import SignInAccounts
 from app.domains.users.infrastructure.guest_store import SqlAlchemyGuestStore
+from app.domains.users.infrastructure.turnstile import (
+    TurnstileNotSetUpError,
+    TurnstileRefusedError,
+    TurnstileUnavailableError,
+    verify_person,
+)
 from app.shared.auth import Actor, get_actor
 from app.shared.client_address import client_address
 from app.shared.time import utc_now
 
+log = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+#: The Turnstile action the /teach page's widget names, so a token solved elsewhere is refused.
+GUEST_ACTION = "guest_teacher"
+
+
+class GuestTeacherRequest(BaseModel):
+    #: The single-use token the Turnstile widget gave the page.
+    turnstile_token: str = Field(min_length=1, max_length=2048)
 
 
 class GuestSessionResponse(BaseModel):
@@ -28,18 +55,89 @@ class GuestSessionResponse(BaseModel):
     session_token: str
 
 
+class GuestClassResponse(BaseModel):
+    """The class every guest is given, named as its Home names it, with its scheme of work."""
+
+    class_name: str
+    subject_name: str
+    term: str
+    scheme: TermClassSubjectResponse
+
+
 def _too_many(error: GuestLimitError) -> HTTPException:
     return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, error.detail)
 
 
+def _page_host(request: Request) -> str:
+    """The host of the CALM page that asked, which the Turnstile token must be solved on."""
+    allowed = os.environ.get("CORS_ALLOWED_ORIGINS", "")
+    origin = allowed_origin(request.headers.get("origin"), allowed)
+    host = urlsplit(origin).hostname if origin else None
+    if not host:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Open a guest class from the CALM website.")
+    return host
+
+
+async def _confirm_person(request: Request, token: str) -> None:
+    try:
+        await verify_person(
+            token,
+            action=GUEST_ACTION,
+            hostname=_page_host(request),
+            address=client_address(request),
+        )
+    except TurnstileNotSetUpError as error:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Guest classes are off."
+        ) from error
+    except TurnstileUnavailableError as error:
+        log.warning("Turnstile did not answer: %s", error)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "The check did not finish. Try again."
+        ) from error
+    except TurnstileRefusedError as error:
+        log.info("Turnstile refused a guest class: %s", error)
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "The check did not pass. Reload the page and try again."
+        ) from error
+
+
+@router.get("/guest-teacher/class", response_model=GuestClassResponse)
+async def guest_class(
+    db: AsyncSession = Depends(get_db),
+    classes: ClassSetupStore = Depends(class_setup),
+) -> GuestClassResponse:
+    """The class a guest will be given, from the template, so /teach shows it before it is made."""
+    choice = await first_class_choice(classes, utc_now().date())
+    if choice is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no guest class to show.")
+    try:
+        scheme = await TeachingSequenceApplicationService().get_template_term_class_subject(
+            db=db, course_id=choice.curriculum.course_id, term=choice.term
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(error.status_code, "There is no guest class to show.") from error
+    return GuestClassResponse(
+        class_name=choice.curriculum.grade,
+        subject_name=choice.curriculum.subject,
+        term=choice.term,
+        scheme=scheme,
+    )
+
+
 @router.post("/guest-teacher", response_model=GuestSessionResponse, status_code=201)
 async def open_guest_teacher(
+    body: GuestTeacherRequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
     accounts: SignInAccounts = Depends(sign_in_accounts),
     classes: ClassSetupStore = Depends(class_setup),
 ) -> GuestSessionResponse:
-    """A new guest teacher with a class of their own, signed in for a day."""
+    """A new guest teacher with a class of their own, signed in for a day.
+
+    Turnstile must show a person asked, before anything is counted or made.
+    """
+    await _confirm_person(request, body.turnstile_token)
     try:
         opened = await open_guest_session(
             db,

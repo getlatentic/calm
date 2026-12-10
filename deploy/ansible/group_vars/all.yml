@@ -98,6 +98,9 @@ cloudflare_email_api_token: ""
 # The secret of the Google OAuth client CALM signs in with. Empty turns Google sign-in off. Vault it.
 google_oauth_client_secret: ""
 
+# The secret of the Turnstile widget on /teach. Empty turns guest classes off. Vault it.
+turnstile_secret: ""
+
 # ── One-time data ───────────────────────────────────────────────────────────
 # Run the fresh-DB seed chain (scripts/seeds/seed_all.py) after migrations. Leave
 # false after the first successful run; the seeds are idempotent but there is no
