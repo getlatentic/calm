@@ -80,7 +80,7 @@ def siteverify(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
         refused = {"success": False, "error-codes": ["invalid-input-response"]}
         return Response(200, json=SITEVERIFY.get(form["response"], refused))
 
-    monkeypatch.setenv(turnstile.SECRET_VARIABLE, "test-secret")
+    monkeypatch.setenv(turnstile.ENV_VAR, "test-secret")
     monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
     monkeypatch.setattr(turnstile, "_http", lambda: AsyncClient(transport=MockTransport(answer)))
     return sent
@@ -372,7 +372,7 @@ async def test_a_request_without_a_token_is_refused(client: AsyncClient) -> None
 async def test_without_a_secret_guest_classes_are_off(
     client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv(turnstile.SECRET_VARIABLE)
+    monkeypatch.delenv(turnstile.ENV_VAR)
 
     refused = await _ask_for_guest(client)
 

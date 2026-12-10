@@ -14,7 +14,8 @@ import httpx
 
 from app.config import CONFIG
 
-SECRET_VARIABLE = "TURNSTILE_SECRET"
+#: The environment variable the Turnstile secret is read from.
+ENV_VAR = "TURNSTILE_SECRET"
 
 
 class TurnstileNotSetUpError(Exception):
@@ -30,9 +31,9 @@ class TurnstileRefusedError(Exception):
 
 
 def _secret(environ: Mapping[str, str]) -> str:
-    secret = environ.get(SECRET_VARIABLE, "").strip()
+    secret = environ.get(ENV_VAR, "").strip()
     if not secret:
-        raise TurnstileNotSetUpError(f"{SECRET_VARIABLE} is not set")
+        raise TurnstileNotSetUpError(f"{ENV_VAR} is not set")
     return secret
 
 
