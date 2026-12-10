@@ -54,11 +54,21 @@ class LessonNoteDestination:
     async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         if draft.plan_version_id is None or spec.parts is None:
             raise DraftError("a lesson note is made from a plan version")
-        if draft.saved_as is not None:
-            raise DraftError("a lesson note is revised in its chat, not drafted again")
         note = LessonNote(
             plan_version_id=draft.plan_version_id, sections=_sections(draft, spec.parts)
         )
+        if draft.saved_as is not None:
+            await self._notes.revise(
+                self._db,
+                draft.saved_as,
+                note.model_dump(mode="json"),
+                summary=None,
+                based_on=draft.based_on,
+                chat_id=draft.made_in,
+                parts=dict(draft.parts),
+            )
+            await self._db.commit()
+            return draft.saved_as
         stored = await self._notes.add(
             self._db,
             note,
@@ -69,6 +79,8 @@ class LessonNoteDestination:
                 "engine": {"draft_id": draft.draft_id},
                 "review": held_checks_record(HELD_CHECKS),
             },
+            chat_id=draft.made_in,
+            parts=dict(draft.parts),
         )
         await self._db.commit()
         return stored.artefact_id

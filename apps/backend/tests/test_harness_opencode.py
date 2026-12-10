@@ -63,6 +63,12 @@ def _system(body: dict[str, Any]) -> str:
     return "\n".join(m["content"] for m in body["messages"] if m["role"] == "system")
 
 
+def _forced(body: dict[str, Any]) -> object:
+    """The tool a request makes the model call, if it names one."""
+    choice = body.get("tool_choice")
+    return choice.get("function", {}).get("name") if isinstance(choice, dict) else None
+
+
 @pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
 async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
     await seed_lesson(db)
@@ -83,6 +89,8 @@ async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSe
     writes = [body for body in stub.requests if _system(body) == OPENCODE_WRITER_PROMPT]
     checks = [body for body in stub.requests if _system(body) == CHECKER_PROMPT]
     assert (len(writes), len(checks), len(stub.requests)) == (4, 2, 6)
+    assert all("tool_choice" not in body for body in writes)
+    assert all(_forced(body) == "StructuredOutput" for body in checks)
     assert sorted(t["function"]["name"] for t in writes[0]["tools"]) == [
         "engine_add_part",
         "engine_read_draft",
@@ -188,6 +196,7 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}
+    assert {event["context"]["role"] for event in captured.events} == {"writer", "checker"}
 
 
 @pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")

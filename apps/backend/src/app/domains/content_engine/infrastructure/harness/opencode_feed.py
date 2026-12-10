@@ -18,7 +18,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_observation impo
 
 #: The tools of the engine's own server arrive named ``engine_<tool>``.
 TOOL_PREFIX = "engine_"
-#: The tool whose page the chat shows to the teacher, so she can answer it.
+#: The tools whose page the chat shows to the teacher, so she can answer it.
 CHOOSE_VERSION = "choose_version"
 #: What of a tool's input a chat shows: where in the content it worked, not the part it wrote.
 _SHOWN = ("unit_id", "draft_id", "content_id")
@@ -52,8 +52,18 @@ def _called(part: JsonObject) -> tuple[str, JsonObject, JsonObject]:
     return name, state, shown | _detail(name, given)
 
 
-def _viewed(data: JsonObject) -> JsonObject:
-    return {"content_id": data["content_id"]} if "content_id" in data else {}
+def page_of(part: JsonObject) -> JsonObject | None:
+    """The page a finished call shows the teacher, with what it reads; none for other calls.
+
+    The version picker reads the content it was called on.
+    """
+    name, state, shown = _called(part)
+    if state.get("status") != "completed":
+        return None
+    if name == CHOOSE_VERSION:
+        content_id = shown.get("content_id")
+        return {"tool": name, "input": {"content_id": content_id} if content_id else {}}
+    return None
 
 
 def working_on(part: JsonObject) -> JsonObject:
@@ -156,9 +166,9 @@ class Feed:
         if data is not None and part_id not in self._tools:
             self._tools.add(part_id)
             await self._send("tool", data)
-            if data["tool"] == CHOOSE_VERSION and data["status"] == "completed":
-                # The picker is a page the chat draws; the tool's own result is only its data.
-                await self._send("view", {"tool": CHOOSE_VERSION, "input": _viewed(data)})
+            page = page_of(part)
+            if page is not None:
+                await self._send("view", page)
 
     async def _say(self, part_id: str) -> None:
         text = self._texts.get(part_id, "").strip()

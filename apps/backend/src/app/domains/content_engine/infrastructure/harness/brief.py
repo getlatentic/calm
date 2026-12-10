@@ -58,8 +58,18 @@ def _message(values: dict[str, object]) -> str:
 #: a malformed answer. Past that it stops rather than asking forever.
 CHECKER_STEPS = 3
 
-#: The writer's system prompt: fill the draft with the tools, one part per unit.
-WRITER_PROMPT = _described(WriteContent)
+
+def _with_last_message(prompt: str, signature: type[dspy.Signature]) -> str:
+    """``prompt`` ending with what the agent's last message must be: its answer, as text."""
+    answers = "\n".join(
+        f"- {name}: {_desc(field)}" for name, field in signature.output_fields.items()
+    )
+    return f"{prompt}\n\nWhen you finish, your last message is your answer:\n{answers}"
+
+
+#: The writer's system prompt: fill the draft with the tools, one part per unit, then say what
+#: was done in words the teacher reads.
+WRITER_PROMPT = _with_last_message(_described(WriteContent), WriteContent)
 
 _BRIEF_SKILLS = "follow every\nskill the brief gives, each where its use_when says it applies."
 _OWN_SKILLS = (

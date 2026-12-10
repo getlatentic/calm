@@ -26,7 +26,7 @@ from app.domains.content_engine.infrastructure.harness.lesson_brief import (
 )
 from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_lesson import OpenCodeLessonAgent
-from app.domains.content_engine.infrastructure.harness.opencode_server import Model
+from app.domains.content_engine.infrastructure.harness.opencode_session import Model
 from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
 from tests.chat_support import feed_over
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson

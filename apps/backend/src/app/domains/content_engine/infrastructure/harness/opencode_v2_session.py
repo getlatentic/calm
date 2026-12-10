@@ -67,16 +67,13 @@ class SessionV2:
         if kept is not None and (earlier := remembered_session(kept)) is not None:
             found = await http.get(f"/api/session/{earlier}")
             if found.status_code == httpx.codes.OK:
+                await _on_model(http, earlier, found.json(), model)
                 remember_session(kept, earlier)
                 return cls(http, earlier, model, resumed=True)
         # A session opened with a title of its own is not given one by another model call.
         opened = await http.post(
             "/api/session",
-            json={
-                "title": "engine run",
-                "agent": "engine",
-                "model": {"id": model.id, "providerID": "engine"},
-            },
+            json={"title": "engine run", "agent": "engine", "model": _named(model)},
         )
         opened.raise_for_status()
         session_id = str(opened.json()["data"]["id"])
@@ -125,6 +122,24 @@ class SessionV2:
     async def _prompt(self, text: str) -> None:
         queued = await self.http.post(f"/api/session/{self.id}/prompt", json={"text": text})
         queued.raise_for_status()
+
+
+def _named(model: Model) -> JsonObject:
+    return {"id": model.id, "providerID": "engine"}
+
+
+async def _on_model(http: httpx.AsyncClient, session_id: str, found: object, model: Model) -> None:
+    """Move a kept session onto ``model``: a session keeps the model it was opened with.
+
+    A chat opened before the engine's model changed would otherwise ask for a model the server
+    no longer has, and every message would fail with "Model unavailable".
+    """
+    data = found.get("data") if isinstance(found, dict) else None
+    held = data.get("model") if isinstance(data, dict) else None
+    if isinstance(held, dict) and held.get("id") == model.id:
+        return
+    moved = await http.post(f"/api/session/{session_id}/model", json={"model": _named(model)})
+    moved.raise_for_status()
 
 
 def _given(part: JsonObject) -> JsonObject | None:

@@ -7,6 +7,7 @@ from typing import Any
 import dspy
 import pytest
 from calm.engine.loop import Request
+from calm.generation_log import Generation
 from calm.generation_log.spend import billed, metered
 from calm_dspy.engine.checker import PartChecker
 from calm_dspy.engine.writer import EngineWriter
@@ -16,6 +17,7 @@ from dspy.utils.usage_tracker import track_usage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.infrastructure.app_engine import app_engine
+from app.domains.generation_log.infrastructure.event_sink import event_fields, usage_only
 from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson, server_over
 
@@ -116,7 +118,20 @@ def test_a_call_is_billed_the_same_however_its_usage_is_reported(usage: dict[str
     assert billed(usage) == (120, 30)
 
 
-def test_model_calls_are_not_logged_unless_asked():
+def test_prompts_and_replies_are_not_logged_unless_asked():
     from app.config import AppConfig
 
     assert AppConfig().log_model_calls is False
+
+
+def test_a_usage_row_keeps_what_a_call_cost_and_not_what_it_said() -> None:
+    call = Generation(
+        "openai/m", {"kind": "lesson_chat", "role": "checker"}, {"q": 1}, {"a": 2}, 9.0, SPENT
+    )
+
+    row = usage_only(event_fields(call))
+
+    assert (row["request"], row["response"]) == ({}, {})
+    assert row["token_usage"] == SPENT
+    assert row["context"] == {"role": "checker"}
+    assert row["kind"] == "lesson_chat"

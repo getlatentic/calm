@@ -1,7 +1,7 @@
 ---
 name: Write a lesson plan
 description: Use when writing the plan for one lesson of a Nigerian secondary school class such as JSS1, whether from the curriculum and the textbook or from a teacher's own document. It covers the lesson objectives, the introduction, one core step for each objective, teacher and student activities, minutes, check questions, entry behaviour, instructional materials, misconceptions and references.
-revision: 3
+revision: 4
 ---
 Write the plan in parts. First the lesson's own part: the introduction, the evaluation and the
 lesson-wide lists. Then one part for each of the lesson's curriculum objectives: the lesson
@@ -111,8 +111,13 @@ on in the order the parts give them. A block is named `<step id>-b<n>`, the nth 
 step. A lesson objective is named `lo1`, `lo2` and so on in the same order. Find the part the
 teacher pointed at, change it, and leave the parts they did not point at as they are.
 
-`revise_part` replaces a part whole. Read the draft, and send the part as it stands with your
-change made, every field of it. The lesson's own part is the unit `lesson`: its introduction and
-evaluation are inside it, and it holds no lesson objectives.
+`revise_part` takes only what changes. An object you send is merged into the part stored, so
+`{"intro": {"content": "..."}}` changes the introduction's content and keeps the rest of it. To
+change one item of a list, key it by its place, counted from 0:
+`{"lesson_objectives": {"1": {"core_step": {"estimated_minutes": 10}}}}` changes the second lesson
+objective's step minutes and keeps everything else. A list you send whole takes the
+place of the old one, so send a whole list only to reorder it. The lesson's own
+part is the unit `lesson`: its introduction and evaluation are inside it, and it holds no lesson
+objectives.
 
 Where the teacher only asks a question, answer it and change nothing.

@@ -6,6 +6,7 @@ processes alike.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from calm.generation_log import Generation, GenerationLog
@@ -36,13 +37,27 @@ def event_fields(generation: Generation) -> dict[str, Any]:
     }
 
 
+def usage_only(fields: dict[str, Any]) -> dict[str, Any]:
+    """A row without the call's prompt and reply: what it cost, not what it said."""
+    return {**fields, "request": {}, "response": {}}
+
+
 class GenerationEventSink:
+    def __init__(self, *, full: bool = True) -> None:
+        self._full = full
+
     def write(self, generation: Generation) -> None:
+        self.write_all([generation])
+
+    def write_all(self, generations: Sequence[Generation]) -> None:
+        rows = [event_fields(generation) for generation in generations]
         with SessionLocal() as session:
-            session.add(GenerationEvent(**event_fields(generation)))
+            session.add_all(
+                GenerationEvent(**(row if self._full else usage_only(row))) for row in rows
+            )
             session.commit()
 
 
-def database_generation_log() -> GenerationLog:
-    """The log the app records model calls in."""
-    return GenerationLog(GenerationEventSink())
+def database_generation_log(*, full: bool = True) -> GenerationLog:
+    """The log the app records model calls in; ``full`` keeps each call's prompt and reply too."""
+    return GenerationLog(GenerationEventSink(full=full))

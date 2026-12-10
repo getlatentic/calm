@@ -38,6 +38,10 @@ async def _allowed(_: object) -> None:
     return None
 
 
+async def _allowed_now() -> None:
+    return None
+
+
 async def _nothing_more(_: str) -> Payload:
     return {}
 
@@ -69,6 +73,8 @@ class Desk:
     chat_lesson: str | None = None
     #: Refuses, with ``AccessRefusedError``, a submit the caller is not yet to make.
     before_submit: Callable[[DraftView], Awaitable[None]] = _allowed
+    #: Refuses, with ``AccessRefusedError``, a draft the caller is not yet to start.
+    before_start: Callable[[], Awaitable[None]] = _allowed_now
 
     def base_of(self, content_id: str | None, asked: int | None) -> int | None:
         """The version a draft is based on: the one asked for, unless it was not the teacher's."""
@@ -142,7 +148,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         Give plan_version_id for a type made from a plan version, or session_id for a lesson
         plan, which is made from its lesson period. In a chat about one lesson, leave both out:
         a lesson plan is made for the lesson, and any other type is made from the lesson's
-        approved plan. Pass source to write from a document, and
+        current plan, approved or a draft. Pass source to write from a document, and
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
         names learner_uri, the resource to read the learner from. Pass generator to write with a
@@ -159,6 +165,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
                 session_id = desk.chat_lesson
             lesson = LessonRef(plan_version_id, session_id, student_id)
             await refusing(desk.may_make(lesson))
+            await refusing(desk.before_start())
             view = await refusing(
                 desk.drafting.start(
                     type=type,
@@ -199,11 +206,15 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
     async def revise_part(
         draft_id: str, unit_id: str, part: Payload | str, ctx: Context
     ) -> Payload:
-        """Replace the part already written for one unit, as add_part writes one.
+        """Change the part already written for one unit: send only the fields that change.
 
-        The new part replaces the old one whole, so send every field of it: read the draft, and
-        send the part as it stands with your change made. A part that holds only what you
-        changed is refused for what it leaves out.
+        Each object you send is merged into the one stored, so {"intro": {"content": "..."}}
+        changes the intro's content and keeps the rest of the intro. To change items of a list,
+        send an object keyed by each item's place, counted from 0: {"slides": {"2": {"title":
+        "..."}}} changes the third slide's title and keeps every other slide; null at a place
+        removes that item. A list or text you send takes the place of the old one whole. A
+        field set to null is removed. The part that results must still match its unit's part
+        schema.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 

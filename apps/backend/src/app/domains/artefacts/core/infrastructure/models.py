@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from calm.specification.types import ArtefactPlanStatus, ArtefactReviewStatus
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
@@ -64,7 +64,7 @@ class ArtefactPlan(Base):
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -153,7 +153,7 @@ class Artefact(Base):
     #: Why the teacher rejected a pending version or withdrew an approved one.
     review_reason: Mapped[str | None] = mapped_column(String(512), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -184,7 +184,7 @@ class ContentSpecificationRecord(Base):
     generator: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -204,7 +204,7 @@ class ContentApproval(Base):
     approved_version: Mapped[int] = mapped_column(Integer)
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     approved_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -235,7 +235,9 @@ class ContentVersion(Base):
     summary: Mapped[str | None] = mapped_column(String(512), nullable=True)
     #: The checks it passed, recorded when it was written.
     review: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    #: The parts a draft wrote it in, by unit ID, so a later draft can reopen it.
+    parts: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )

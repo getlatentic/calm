@@ -10,9 +10,10 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from calm.drafts.lesson import LessonUnit
+from calm.drafts.merge_patch import merged_value
 from calm.json_types import JsonObject, JsonValue
 from calm.specification.part_fields import PartInvalidError
-from calm.specification.parts import Unit
+from calm.specification.parts import PartSchema, Unit
 from calm.specification.specification import ContentSpecification
 
 
@@ -64,7 +65,12 @@ class Draft:
         replace: bool,
         formulas: bool = True,
     ) -> JsonObject:
-        """Store the unit's part, checked against its schema. Returns the part as stored."""
+        """Store the unit's part, checked against its schema. Returns the part as stored.
+
+        To ``replace`` a part, ``part`` holds only what changes: it is merged into the part
+        stored, and the result is checked whole. When that result is refused, a list as long as
+        the one stored is tried as changes to its items, place by place.
+        """
         self._refuse_if_submitted()
         unit = self._unit(unit_id)
         if replace and unit_id not in self.parts:
@@ -76,16 +82,32 @@ class Draft:
         except ValueError as error:
             raise DraftError(str(error)) from error
         try:
-            stored = schema.validate(part, formulas=formulas)
+            stored = self._checked(schema, unit_id, part, replace=replace, formulas=formulas)
         except PartInvalidError as error:
             what_next = (
-                "The part is unchanged."
+                "The part is unchanged. To change items of a list, send an object keyed by"
+                " their places, counted from 0; to add an item, send the whole list complete."
                 if replace
                 else "Nothing was stored: correct it and call add_part again."
             )
             raise DraftError(f"the part does not match its schema: {error}. {what_next}") from error
         self.parts[unit_id] = stored
         return stored
+
+    def _checked(
+        self, schema: PartSchema, unit_id: str, part: object, *, replace: bool, formulas: bool
+    ) -> JsonObject:
+        """The part to store, valid for ``schema``; a revision is merged into the part stored."""
+        if not replace:
+            return schema.validate(part, formulas=formulas)
+        stored = self.parts[unit_id]
+        try:
+            return schema.validate(merged_value(stored, part), formulas=formulas)
+        except PartInvalidError as error:
+            try:
+                return schema.validate(merged_value(stored, part, by_place=True), formulas=formulas)
+            except PartInvalidError:
+                raise error from None
 
     def _unit(self, unit_id: str) -> LessonUnit:
         for unit in self.units:

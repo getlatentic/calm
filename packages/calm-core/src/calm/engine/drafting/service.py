@@ -32,6 +32,7 @@ from calm.engine.drafting.ports import (
     Drawings,
     Learners,
     Lessons,
+    StoredContent,
 )
 from calm.engine.drafting.view import DraftView
 from calm.json_types import JsonObject
@@ -154,7 +155,7 @@ class DraftingService:
         newer drafts is refused so the teacher chooses. ``made_in`` is the chat it is opened in.
         """
         definition = await self._draftable(type)
-        lesson = await self._with_approved_plan(definition, lesson)
+        lesson = await self._with_current_plan(definition, lesson)
         self._refuse_wrong_lesson(definition, lesson)
         self._refuse_wrong_learner(definition, lesson, content_id)
         frame = await self._open_frame(lesson)
@@ -281,7 +282,7 @@ class DraftingService:
         plan = await self._lessons.plan(plan_version_id)
         if plan is None:
             raise DraftError(f"there is no plan version {plan_version_id!r}")
-        note = await self._lessons.approved_note_sections(plan_version_id)
+        note = await self._lessons.note_sections(plan_version_id)
         return lesson_material(plan, note)
 
     async def lesson_period(self, session_id: str) -> JsonObject:
@@ -376,22 +377,23 @@ class DraftingService:
         spec = await self._draft_spec(draft)
         return await self._destination(definition, spec, _level_of(_ref(draft)))
 
-    async def _with_approved_plan(
+    async def _with_current_plan(
         self, definition: ContentTypeDefinition, lesson: LessonRef
     ) -> LessonRef:
-        """A lesson named by its period gets its approved plan for a type made from a plan."""
+        """A lesson named by its period gets its current plan, approved or a draft."""
         if (
             not definition.made_from_a_plan_version
             or lesson.plan_version_id is not None
             or lesson.session_id is None
         ):
             return lesson
-        approved = await self._lessons.approved_plan_version(lesson.session_id)
-        if approved is None:
+        current = await self._lessons.current_plan_version(lesson.session_id)
+        if current is None:
             raise DraftError(
-                f"{definition.slug} is made from the lesson's approved plan: this lesson has none"
+                f"{definition.slug} is made from the lesson's plan and this lesson has no plan "
+                "yet: write the lesson plan first, then this from it"
             )
-        return replace(lesson, plan_version_id=approved, session_id=None)
+        return replace(lesson, plan_version_id=current, session_id=None)
 
     @staticmethod
     def _refuse_wrong_lesson(definition: ContentTypeDefinition, lesson: LessonRef) -> None:
@@ -465,10 +467,13 @@ class DraftingService:
             else await self._content.at_version(content_id, base)
         )
         if stored is None or stored.kind != definition.kind:
-            raise DraftError(f"there is no {definition.slug} {content_id!r} to revise")
+            raise DraftError(
+                f"there is no {definition.slug} {content_id!r} to revise: content_id names a"
+                f" {definition.slug} already made. To make a new one, leave content_id out."
+            )
         if stored.plan_version_id != lesson.plan_version_id:
             raise DraftError(f"{content_id} belongs to plan version {stored.plan_version_id}")
-        return Revising(stored.spec_revision, parts_of(stored.manifest), base)
+        return Revising(stored.spec_revision, _reopened(stored), base)
 
     async def _revising_plan(
         self,
@@ -524,6 +529,13 @@ class DraftingService:
         if draft is None or draft.created_by != by:
             raise DraftError(f"there is no draft {draft_id!r} of yours")
         return draft
+
+
+def _reopened(stored: StoredContent) -> dict[str, JsonObject]:
+    """The parts to reopen stored content in: those a draft wrote it in, else its sections'."""
+    if stored.parts is None:
+        return parts_of(stored.manifest)
+    return {unit_id: part for unit_id, part in stored.parts.items() if isinstance(part, dict)}
 
 
 def _bare(session_id: str | None) -> str:

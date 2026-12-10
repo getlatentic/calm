@@ -62,8 +62,15 @@ class ClassTestMaterialRecord(Protocol):
 class ClassTestMaterialRecords(Protocol):
     """Keeps the class test's material record in step with its questions."""
 
-    async def ensure(
-        self, db: AsyncSession, *, plan_version_id: str, source: str
+    async def ensure(  # noqa: PLR0913  (the version, and where it was made from)
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        source: str,
+        based_on: int | None = None,
+        chat_id: str | None = None,
+        parts: JsonObject | None = None,
     ) -> ClassTestMaterialRecord: ...
 
 

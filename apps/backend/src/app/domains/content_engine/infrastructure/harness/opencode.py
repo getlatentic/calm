@@ -11,6 +11,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import ClassVar
 
 from calm.engine.loop import CheckerStoppedError, WriterStoppedError
 from calm.generation_log import Generation, GenerationLog, current_tags
@@ -97,6 +98,9 @@ def _step(
 
 
 class Recorded:
+    #: What the model does in this harness, so a run's cost can be split by it.
+    role: ClassVar[str]
+
     def __init__(self, model: Model, log: GenerationLog | None) -> None:
         self._model = model
         self._log = log
@@ -105,9 +109,8 @@ class Recorded:
         """Log every model call of the session: OpenCode makes one assistant message each."""
         if self._log is None:
             return
-        tags = current_tags()
-        for step in steps.each():
-            self._log.record(_step(self._model, step, tags, workspace))
+        tags = {**current_tags(), "role": self.role}
+        self._log.record_all([_step(self._model, step, tags, workspace) for step in steps.each()])
 
 
 def _answer(reply: JsonObject) -> object:
@@ -135,6 +138,8 @@ class _Prepared:
 
 
 class OpenCodeWriter(Recorded):
+    role = "writer"
+
     def __init__(
         self,
         model: Model,
@@ -242,6 +247,8 @@ class _KeptWriter:
 
 
 class OpenCodeChecker(Recorded):
+    role = "checker"
+
     def __init__(
         self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
     ) -> None:

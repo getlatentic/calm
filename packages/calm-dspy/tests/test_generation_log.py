@@ -36,6 +36,9 @@ class _Failing:
     def write(self, generation: object) -> None:
         raise OSError("disk full")
 
+    def write_all(self, generations: object) -> None:
+        raise OSError("disk full")
+
 
 def test_a_sink_that_fails_does_not_stop_generation() -> None:
     recorder = GenerationLogRecorder(GenerationLog(_Failing()))

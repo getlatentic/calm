@@ -34,8 +34,16 @@ class LessonNotes(Protocol):
     async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None: ...
 
     async def add(
-        self, db: AsyncSession, note: LessonNote, artefact_refs: JsonObject
-    ) -> StoredLessonNote: ...
+        self,
+        db: AsyncSession,
+        note: LessonNote,
+        artefact_refs: JsonObject,
+        *,
+        chat_id: str | None = None,
+        parts: JsonObject | None = None,
+    ) -> StoredLessonNote:
+        """Store a new note, made in ``chat_id`` from a draft's ``parts``; the caller commits."""
+        ...
 
     async def latest(self, db: AsyncSession, plan_version_id: str) -> StoredLessonNote | None: ...
 
@@ -58,8 +66,9 @@ class LessonNotes(Protocol):
         summary: str | None,
         based_on: int | None = None,
         chat_id: str | None = None,
+        parts: JsonObject | None = None,
     ) -> int:
-        """Add a version of the note made from ``based_on``; answers its number.
+        """Add a version of the note made from ``based_on``, from a draft's ``parts``; its number.
 
         The caller commits.
         """

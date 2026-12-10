@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.versions import (
+    record_first_version,
     record_version,
     version_body,
     versions_of,
@@ -39,7 +40,15 @@ class SqlAlchemyLessonNotes:
             return None
         return SessionPlanView.model_validate(session_plan)
 
-    async def add(self, db: AsyncSession, note: LessonNote, artefact_refs: JsonObject) -> Artefact:
+    async def add(
+        self,
+        db: AsyncSession,
+        note: LessonNote,
+        artefact_refs: JsonObject,
+        *,
+        chat_id: str | None = None,
+        parts: JsonObject | None = None,
+    ) -> Artefact:
         artefact = Artefact(
             artefact_id=new_public_id(PublicIdPrefix.ARTEFACT),
             artefact_type=_KIND,
@@ -51,6 +60,8 @@ class SqlAlchemyLessonNotes:
         )
         db.add(artefact)
         await db.flush()
+        if chat_id is not None or parts is not None:
+            await record_first_version(db, artefact, chat_id, parts=parts)
         return artefact
 
     async def latest(self, db: AsyncSession, plan_version_id: str) -> Artefact | None:
@@ -95,6 +106,7 @@ class SqlAlchemyLessonNotes:
         summary: str | None,
         based_on: int | None = None,
         chat_id: str | None = None,
+        parts: JsonObject | None = None,
     ) -> int:
         # Locked so the new version serializes against a teacher approving the note.
         note = (
@@ -109,5 +121,5 @@ class SqlAlchemyLessonNotes:
         if note is None:
             raise LookupError(f"lesson_note_not_found:{artefact_id}")
         return await record_version(
-            db, note, manifest, summary=summary, based_on=based_on, chat_id=chat_id
+            db, note, manifest, summary=summary, based_on=based_on, chat_id=chat_id, parts=parts
         )

@@ -274,6 +274,18 @@ MODELS: dict[str, Model] = {
         ids=frozenset({"openai/google.gemma-4-31b"}),
         opencode_options={"reasoningEffort": "low"},
     ),
+    # Amazon's own model, billed by AWS rather than through Marketplace. Bedrock serves it on
+    # bedrock-runtime only, through cross-Region inference (``global.``), and not on mantle.
+    # The Bedrock API key is a bearer token there too. Verified 2026-12-10: a native tool
+    # call, a forced named tool call, and a lesson's slides written end to end through
+    # OpenCode 2.4.4.
+    "ergo-1.0": Model(
+        call_as="openai/global.amazon.ergo-1.0",
+        host="bedrock-runtime.us-east-1.amazonaws.com/openai",
+        ids=frozenset({"openai/global.amazon.ergo-1.0", "openai/us.amazon.ergo-1.0"}),
+        supports_native_tools=True,
+        opencode_options={"reasoningEffort": "low"},
+    ),
 }
 
 
@@ -330,6 +342,11 @@ HOSTS: dict[str, Host] = {
     # The same mantle host and key, under the ``/openai`` root that Gemma 4 is served from.
     "api.aws/openai": Host(
         "https://bedrock-mantle.us-east-1.api.aws/openai",
+        ("BEDROCK_MANTLE_API_KEY", "GENERATOR_API_KEY", "LLM_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"),
+    ),
+    # Bedrock's OpenAI-compatible routes on runtime, for models mantle does not serve.
+    "bedrock-runtime.us-east-1.amazonaws.com/openai": Host(
+        "https://bedrock-runtime.us-east-1.amazonaws.com/openai",
         ("BEDROCK_MANTLE_API_KEY", "GENERATOR_API_KEY", "LLM_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"),
     ),
 }

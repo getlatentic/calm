@@ -18,6 +18,7 @@ from app.domains.artefacts.core.infrastructure.versions import (
     record_first_version,
     record_version,
     version_body,
+    version_parts,
     versions_of,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -32,16 +33,27 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.versions import (
 from app.shared.ids import PublicIdPrefix, new_public_id
 
 
-def _stored(artefact: Artefact, manifest: JsonObject | None, version: int) -> StoredContent:
-    recorded = (artefact.artefact_refs or {}).get("specification")
-    revision = recorded.get("revision") if isinstance(recorded, dict) else None
+def _revision(ref: object) -> int | None:
+    """The spec revision a generator or specification ref records."""
+    if not isinstance(ref, dict):
+        return None
+    revision = ref.get("spec_revision", ref.get("revision"))
+    return revision if isinstance(revision, int) else None
+
+
+def _stored(
+    artefact: Artefact, manifest: JsonObject | None, version: int, parts: JsonObject | None
+) -> StoredContent:
+    refs = artefact.artefact_refs or {}
+    revision = _revision(refs.get("generator")) or _revision(refs.get("specification"))
     return StoredContent(
         content_id=artefact.artefact_id,
         kind=artefact.artefact_type,
         plan_version_id=artefact.plan_version_id,
         manifest=manifest or {},
-        spec_revision=revision if isinstance(revision, int) else None,
+        spec_revision=revision,
         version=version,
+        parts=parts,
     )
 
 
@@ -51,14 +63,19 @@ class SqlAlchemyEngineContent:
 
     async def get(self, content_id: str) -> StoredContent | None:
         artefact = await self._artefact(content_id)
-        return None if artefact is None else _stored(artefact, artefact.manifest, artefact.version)
+        if artefact is None:
+            return None
+        parts = await version_parts(self._db, content_id, artefact.version)
+        return _stored(artefact, artefact.manifest, artefact.version, parts)
 
     async def at_version(self, content_id: str, number: int) -> StoredContent | None:
         artefact = await self._artefact(content_id)
         if artefact is None:
             return None
         body = await version_body(self._db, artefact, number)
-        return None if body is None else _stored(artefact, body, number)
+        if body is None:
+            return None
+        return _stored(artefact, body, number, await version_parts(self._db, content_id, number))
 
     async def history(self, content_id: str) -> VersionHistory | None:
         artefact = await self._artefact(content_id)

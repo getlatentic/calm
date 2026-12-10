@@ -45,13 +45,21 @@ class Model:
     base_url: str
     key: str
 
-    def provider(self) -> JsonObject:
+    def provider(self, forced_tool: str | None = None) -> JsonObject:
+        """The provider OpenCode calls; with ``forced_tool``, every call must call that tool.
+
+        OpenCode 2 sends no ``tool_choice`` of its own, and a model left to choose may write its
+        answer as prose, which costs a second run to ask for it again.
+        """
         options: JsonObject = {"baseURL": self.base_url, "apiKey": "{env:ENGINE_MODEL_KEY}"}
         known = recorded(f"openai/{self.id}")
         # OpenCode sends an agent's temperature only to a model that declares it takes one.
         model: JsonObject = {"name": self.id, "tool_call": True, "temperature": True}
-        if known and known.opencode_options:
-            model["options"] = known.opencode_options
+        sent: JsonObject = dict(known.opencode_options) if known else {}
+        if forced_tool is not None:
+            sent["tool_choice"] = {"type": "function", "function": {"name": forced_tool}}
+        if sent:
+            model["options"] = sent
         return {
             "npm": "@ai-sdk/openai-compatible",
             "name": "Engine generator",

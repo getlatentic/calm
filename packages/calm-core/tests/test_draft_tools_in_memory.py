@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -92,13 +93,13 @@ class _Lessons:
     async def plan(self, plan_version_id: str) -> SessionPlanView | None:
         return PLAN if plan_version_id == PLAN_ID else None
 
-    async def approved_note_sections(self, plan_version_id: str) -> dict[str, str]:
+    async def note_sections(self, plan_version_id: str) -> dict[str, str]:
         return {}
 
     async def concluded(self, plan_version_id: str) -> bool:
         return False
 
-    async def approved_plan_version(self, session_id: str) -> str | None:
+    async def current_plan_version(self, session_id: str) -> str | None:
         return PLAN_ID if session_id == SESSION_ID else None
 
 
@@ -180,19 +181,20 @@ async def test_a_draft_is_written_one_part_per_objective_and_saved_as_content() 
 
 
 @pytest.mark.asyncio
-async def test_a_type_made_from_a_plan_version_opens_on_the_lessons_approved_plan() -> None:
+async def test_a_type_made_from_a_plan_version_opens_on_the_lessons_draft_plan() -> None:
+    """The lesson's only plan is a draft nobody approved: the material is made from it."""
     async with Client(_server(InMemoryContentStore())) as client:
         draft = await _json(client, "start_draft", {"type": TYPE.slug, "session_id": SESSION_ID})
     assert draft["lesson_uri"] == f"lesson://{PLAN_ID}"
 
 
 @pytest.mark.asyncio
-async def test_a_lesson_with_no_approved_plan_is_refused_for_a_type_made_from_one() -> None:
+async def test_a_lesson_with_no_plan_is_refused_for_a_type_made_from_one() -> None:
     async with Client(_server(InMemoryContentStore())) as client:
         refused = await client.call_tool(
             "start_draft", {"type": TYPE.slug, "session_id": "lesson-without-a-plan"}
         )
-    assert refused.is_error and "approved plan" in text_of(refused)
+    assert refused.is_error and "write the lesson plan first" in text_of(refused)
 
 
 @pytest.mark.asyncio
@@ -299,3 +301,26 @@ async def test_a_version_never_made_is_refused_before_a_draft_opens() -> None:
         }
         refused = await client.call_tool("start_draft", opening)
     assert refused.is_error and "has no version 7" in text_of(refused)
+
+
+@pytest.mark.asyncio
+async def test_content_stored_without_its_parts_reopens_in_the_parts_its_version_keeps() -> None:
+    content = InMemoryContentStore()
+    item = await _made(content)
+    kept: JsonObject = {
+        "lo-fx01-01": {"question": "Kept Q1", "answer": "A"},
+        "lo-fx01-02": {"question": "Kept Q2", "answer": "A"},
+    }
+    first = replace(content.saved[item], manifest={"steps": []}, parts=kept)
+    content.saved[item] = first
+    content.versions[item] = [(content.versions[item][0][0], first)]
+
+    draft = await _changed(content, item, "chat-a", "B")
+
+    assert draft["based_on"] == 1
+    sections = content.saved[item].manifest["sections"]
+    assert isinstance(sections, list)
+    assert [s["part"] for s in sections if isinstance(s, dict)] == [
+        {"question": "Q lo-fx01-01", "answer": "B"},
+        {"question": "Kept Q2", "answer": "A"},
+    ]
