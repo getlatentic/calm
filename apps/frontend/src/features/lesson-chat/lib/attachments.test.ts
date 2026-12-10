@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  changingLine,
-  effectiveAttached,
-  isAttached,
-  type Material,
-  requestOf,
-  toggled,
-} from "./attachments";
+import { changingLine, effectiveAttached, isAttached, type Material, requestOf, toggled } from "./attachments";
 
 const deck: Material = {
   contentId: "AT-1",

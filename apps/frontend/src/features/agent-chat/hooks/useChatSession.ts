@@ -11,7 +11,6 @@ export function useSawWriting(writing: boolean): boolean {
   return saw;
 }
 
-
 /** What she typed while the agent was writing, kept to send into the chat once there is one. */
 export function useHeldMessages(lessonPeriodId: string, type?: string) {
   const [held, setHeld] = useState(() => readHeld(lessonPeriodId, type));

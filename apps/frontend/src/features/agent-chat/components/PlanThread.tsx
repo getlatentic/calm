@@ -144,13 +144,7 @@ export function PlanComposer({ chat }: { chat: PlanChat }): null | ReactElement 
   const view = composerView(chat.phase, chat.plan?.plan_id);
   switch (view.kind) {
     case "conversation":
-      return (
-        <MadeConversation
-          contentId={view.contentId}
-          held={chat.held}
-          onHeldSent={chat.heldSent}
-        />
-      );
+      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} />;
     case "holding":
       return <HoldingComposer isStopping={chat.isStopping} making={PLAN} onHold={chat.hold} onStop={chat.stopDraft} />;
     case "none":

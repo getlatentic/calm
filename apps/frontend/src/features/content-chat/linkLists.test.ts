@@ -18,7 +18,9 @@ const view = (id: string, contentId: string): ViewLine => ({
 const saved = (id: string): Line => ({ id, from: "note", text: "Saved.", saved: true });
 
 const kinds = (lines: Line[], canOpenBeside = true) =>
-  withLinkLists(blocksOf(lines), canOpenBeside).map((item) => (item.kind === "links" ? item.lines.map((l) => l.id) : item.kind));
+  withLinkLists(blocksOf(lines), canOpenBeside).map((item) =>
+    item.kind === "links" ? item.lines.map((l) => l.id) : item.kind,
+  );
 
 describe("withLinkLists", () => {
   it("lists a turn's materials together where the first came, and drops its Saved note", () => {
@@ -52,7 +54,11 @@ describe("withLinkLists", () => {
 });
 
 describe("linkRows", () => {
-  const list: LinkList = { kind: "links", id: "a", lines: [view("a", "note"), { ...view("b", "deck"), version: null }] };
+  const list: LinkList = {
+    kind: "links",
+    id: "a",
+    lines: [view("a", "note"), { ...view("b", "deck"), version: null }],
+  };
   it("names each row and gives its size, or its version where the size is not known", () => {
     const nameOf = (id: string) => (id === "note" ? "Lesson note" : undefined);
     const sizeOf = (id: string) => (id === "note" ? "4 steps" : null);

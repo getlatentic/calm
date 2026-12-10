@@ -71,15 +71,7 @@ function useStopWriting(versionId: null | string, type: string) {
 }
 
 /** The agent making the material: its progress, how it stands, and the ways to start and stop it. */
-function useMaterialWriter({
-  type,
-  versionId,
-  hasMade,
-}: {
-  hasMade: boolean;
-  type: string;
-  versionId: null | string;
-}) {
+function useMaterialWriter({ type, versionId, hasMade }: { hasMade: boolean; type: string; versionId: null | string }) {
   const generate = useGenerateContent(versionId, type);
   const writing = generate.isPending;
   const lines = useGenerationProgress(versionId, type, writing);

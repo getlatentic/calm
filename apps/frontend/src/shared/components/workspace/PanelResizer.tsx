@@ -16,7 +16,13 @@ type Resizer = {
 };
 
 /** The edge of a column: drag it to change the column's width, or focus it and use the arrows. */
-export function PanelResizer({ width, onChange, bounds = RIGHT_PANEL, edge = "left", label = "Resize the panel" }: Resizer) {
+export function PanelResizer({
+  width,
+  onChange,
+  bounds = RIGHT_PANEL,
+  edge = "left",
+  label = "Resize the panel",
+}: Resizer) {
   const resize = usePanelResize(width, onChange, edge);
   /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- a focusable separator with aria-valuenow is the WAI-ARIA window splitter, an interactive widget */
   const splitter = (

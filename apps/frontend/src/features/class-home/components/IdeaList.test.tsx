@@ -11,7 +11,10 @@ const idea = (making: string) => ({
   key: making,
   title: "Week 10 · Rounding",
   detail: making === "plan" ? "Write the lesson plan" : "Make the slides",
-  href: lessonChatAsking("L-1", making === "plan" ? "Write the lesson plan for Rounding" : "Make the slides for Rounding"),
+  href: lessonChatAsking(
+    "L-1",
+    making === "plan" ? "Write the lesson plan for Rounding" : "Make the slides for Rounding",
+  ),
   making,
   lessonId: "L-1",
   thisWeek: true,

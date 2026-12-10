@@ -105,7 +105,14 @@ const GUEST_CLASS = {
         objectives: null,
         term_class_subject_id: "t",
         lesson_periods: [
-          { id: "p1", period_number: 1, scheme_of_work_id: "w1", subtopic_id: null, subtopic_title: null, title: "Millions" },
+          {
+            id: "p1",
+            period_number: 1,
+            scheme_of_work_id: "w1",
+            subtopic_id: null,
+            subtopic_title: null,
+            title: "Millions",
+          },
         ],
       },
     ],

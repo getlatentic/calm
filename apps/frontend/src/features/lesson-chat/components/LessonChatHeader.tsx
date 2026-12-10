@@ -37,10 +37,12 @@ type LessonAside = { closed: boolean; onReopen: () => void; status: null | PlanS
 
 /** On a phone, where the plan stands; a wide screen has it on the board. */
 function PhoneStatus({ status }: { status: null | PlanStatus }) {
-  return status && (
-    <span className="shrink-0 lg:hidden">
-      <StatusPill status={status} />
-    </span>
+  return (
+    status && (
+      <span className="shrink-0 lg:hidden">
+        <StatusPill status={status} />
+      </span>
+    )
   );
 }
 
@@ -56,7 +58,15 @@ function ReopenBoardButton({ closed, onReopen }: { closed: boolean; onReopen: ()
 }
 
 /** Above a lesson's chat: the lesson it is about, and its chats to move between. */
-export function LessonChatHeader({ heading, chats, lesson }: { chats: ReactNode; heading: LessonHeading; lesson: LessonAside }) {
+export function LessonChatHeader({
+  heading,
+  chats,
+  lesson,
+}: {
+  chats: ReactNode;
+  heading: LessonHeading;
+  lesson: LessonAside;
+}) {
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sm:px-5" data-testid="lesson-chat-header">
       <MenuButton />

@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
 import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 
 import type { PlanReading } from "../lib/boardPages";
@@ -33,7 +40,9 @@ function PlanSteps({ reading }: { reading: PlanReading }) {
     <ol className="flex flex-col gap-4">
       {reading.steps.map((step) => (
         <li key={step.id} className="border-l-2 border-foreground/60 pl-3">
-          <span className="block font-mono text-[0.7rem] tracking-wide text-muted-foreground uppercase">{step.heading}</span>
+          <span className="block font-mono text-[0.7rem] tracking-wide text-muted-foreground uppercase">
+            {step.heading}
+          </span>
           <span className="block text-sm font-semibold">{step.title}</span>
           {step.detail && <MutedText size="xs">{step.detail}</MutedText>}
         </li>
@@ -57,7 +66,15 @@ function ApproveAction({ approved, approval }: { approval: Approval; approved: b
  * The whole plan, read before it is approved: approving is a teaching decision, so it sits under
  * the steps it approves rather than beside a summary.
  */
-export function PlanReview({ reading, sheet, approval }: { approval: Approval; reading: PlanReading; sheet: ReviewSheet }) {
+export function PlanReview({
+  reading,
+  sheet,
+  approval,
+}: {
+  approval: Approval;
+  reading: PlanReading;
+  sheet: ReviewSheet;
+}) {
   return (
     <Sheet open={sheet.open} onOpenChange={sheet.onOpenChange}>
       <SheetContent className={SHEET_SIZE[sheet.side]} side={sheet.side}>

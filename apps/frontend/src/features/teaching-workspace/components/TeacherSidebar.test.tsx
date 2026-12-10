@@ -96,7 +96,13 @@ const period = (id: string, number: number, title: string) => ({
 const SCHEME = {
   current_week_number: 1,
   weeks: [
-    { id: "w1", week_number: 1, title: "Fractions", starts_on: null, lesson_periods: [period("P1", 1, "Fractions"), period("P2", 2, "Ordering fractions")] },
+    {
+      id: "w1",
+      week_number: 1,
+      title: "Fractions",
+      starts_on: null,
+      lesson_periods: [period("P1", 1, "Fractions"), period("P2", 2, "Ordering fractions")],
+    },
     { id: "w2", week_number: 2, title: "Decimals", starts_on: null, lesson_periods: [period("P3", 1, "Decimals")] },
   ],
 };

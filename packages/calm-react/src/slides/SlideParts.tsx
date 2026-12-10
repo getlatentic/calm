@@ -5,10 +5,7 @@ import { CANVAS } from "./slideStage";
 /** The space a slide is shown in: 16:9 across the full width, shorter only where the pane runs out of height. */
 export function SlideStage({ stage, children }: { children: ReactNode; stage: RefObject<HTMLDivElement | null> }) {
   return (
-    <div
-      ref={stage}
-      className="relative flex aspect-video min-h-0 w-full items-center justify-center"
-    >
+    <div ref={stage} className="relative flex aspect-video min-h-0 w-full items-center justify-center">
       {children}
     </div>
   );
@@ -32,7 +29,10 @@ const fitted = (fit: number) => ({ "--fit": fit }) as CSSProperties;
 
 export function CoverCanvas({ children, fit }: { children: ReactNode; fit: number }) {
   return (
-    <article className="flex h-full flex-col justify-center gap-10 bg-primary px-24 py-20 text-white" style={fitted(fit)}>
+    <article
+      className="flex h-full flex-col justify-center gap-10 bg-primary px-24 py-20 text-white"
+      style={fitted(fit)}
+    >
       {children}
     </article>
   );

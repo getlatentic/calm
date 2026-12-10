@@ -42,11 +42,7 @@ export function adminGroup(pathname: string): NavGroup {
 export const adminOnlyGroups = (pathname: string): NavGroup[] => [{ ...adminGroup(pathname), folded: false }];
 
 /** This class's pages. In a chat the chat is the row open, not the page its address sits under. */
-export function pageGroup(
-  pathname: string,
-  inChat: boolean,
-  learnerCount: number | undefined,
-): NavGroup {
+export function pageGroup(pathname: string, inChat: boolean, learnerCount: number | undefined): NavGroup {
   return {
     items: PAGES.map((page) => ({
       label: page.label,

@@ -3,7 +3,16 @@ import { createContext, type ReactNode, useContext } from "react";
 import type { PaneStatus } from "../hooks/usePaneNews";
 
 import { useChatLayout } from "../hooks/useChatLayout";
-import { ChatAlone, ChatFoot, ChatScroll, ChatSection, PaneSection, PhoneFrame, SideBySide, TwoTabs } from "./ChatLayoutParts";
+import {
+  ChatAlone,
+  ChatFoot,
+  ChatScroll,
+  ChatSection,
+  PaneSection,
+  PhoneFrame,
+  SideBySide,
+  TwoTabs,
+} from "./ChatLayoutParts";
 
 /** On a phone, a way for the chat to bring what it made into view; null when both are in view. */
 const ShowPaneContext = createContext<(() => void) | null>(null);
@@ -56,7 +65,14 @@ export function ChatLayout({
     return <SideBySide chat={chatUnder(header)} pane={made} resize={resize} scope={scope} />;
   }
   // On a phone the header names the lesson over both tabs.
-  const tabs = { scope, value: view, onChange: setView, pane: made, chat: chatUnder(null), label: { name: paneLabel, news: paneNews } };
+  const tabs = {
+    scope,
+    value: view,
+    onChange: setView,
+    pane: made,
+    chat: chatUnder(null),
+    label: { name: paneLabel, news: paneNews },
+  };
   return (
     <ShowPaneContext.Provider value={showPane}>
       <PhoneFrame>

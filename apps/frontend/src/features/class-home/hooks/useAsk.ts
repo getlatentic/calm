@@ -31,7 +31,12 @@ export function useAsk({ focus, materials, leave }: AskInputs) {
       setOutcome({ kind: "empty" });
       return;
     }
-    const result = resolveAsk(text, focus.weeks, { week: focus.shownWeek?.number ?? null, lessonId: focus.shownLesson?.id }, materials);
+    const result = resolveAsk(
+      text,
+      focus.weeks,
+      { week: focus.shownWeek?.number ?? null, lessonId: focus.shownLesson?.id },
+      materials,
+    );
     if (result.kind === "lesson") {
       open(result.lesson, result.making);
     } else {

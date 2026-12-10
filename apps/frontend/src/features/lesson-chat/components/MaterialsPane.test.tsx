@@ -39,8 +39,7 @@ const deck: Material = {
   status: "pending",
 };
 
-type PaneInputs = ComponentProps<typeof MaterialsPane>["navigate"] &
-  ComponentProps<typeof MaterialsPane>["shown"];
+type PaneInputs = ComponentProps<typeof MaterialsPane>["navigate"] & ComponentProps<typeof MaterialsPane>["shown"];
 
 const pane = (open: null | { contentId: string; version: number }, over: Partial<PaneInputs> = {}) => {
   const inputs: PaneInputs = {

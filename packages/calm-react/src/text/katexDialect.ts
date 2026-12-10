@@ -172,8 +172,5 @@ function withThousandsSeparators(tex: string): string {
  */
 export function asKatex(tex: string): string {
   const spelled = withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex)));
-  return withThousandsSeparators(withRowBreaks(withColumnSpecs(spelled))).replace(
-    /\\require\{[^}]*\}/g,
-    "",
-  );
+  return withThousandsSeparators(withRowBreaks(withColumnSpecs(spelled))).replace(/\\require\{[^}]*\}/g, "");
 }

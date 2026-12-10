@@ -100,7 +100,17 @@ function StepJumps({ jumps, onGo }: { jumps: StepJump[]; onGo: (step: number) =>
 }
 
 /** Previous or next, big enough to tap: 44px. */
-function PagerButton({ label, disabled, onClick, children }: { children: ReactNode; disabled: boolean; label: string; onClick: () => void }) {
+function PagerButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  children: ReactNode;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <Button aria-label={label} className="size-11 bg-card" disabled={disabled} variant="outline" onClick={onClick}>
       {children}

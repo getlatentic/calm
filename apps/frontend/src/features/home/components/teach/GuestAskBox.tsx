@@ -48,7 +48,15 @@ function WeekChip({ week }: { week: WeekRow }) {
  * Home's ask box before the visitor's class exists: they can start typing, and the class's Home
  * keeps their words; sending waits for that Home.
  */
-export function GuestAskBox({ onType, text, week }: { onType: (text: string) => void; text: string; week: null | WeekRow }) {
+export function GuestAskBox({
+  onType,
+  text,
+  week,
+}: {
+  onType: (text: string) => void;
+  text: string;
+  week: null | WeekRow;
+}) {
   return (
     <AskFrame>
       <form data-home="ask" onSubmit={holdUntilOpen}>

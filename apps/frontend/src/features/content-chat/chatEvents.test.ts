@@ -7,7 +7,8 @@ import { reactToEvent } from "./chatEvents";
 
 const WORK = ["lessonBoard", "L-1"] as const;
 
-const after = (ms: number) => new Promise((done) => {
+const after = (ms: number) =>
+  new Promise((done) => {
     setTimeout(done, ms);
   });
 

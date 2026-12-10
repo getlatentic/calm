@@ -28,6 +28,7 @@ export function useSideScroll() {
     };
   }, [box]);
 
-  const move = (direction: -1 | 1) => box?.scrollBy({ left: direction * scrollStep(box.clientWidth), behavior: "smooth" });
+  const move = (direction: -1 | 1) =>
+    box?.scrollBy({ left: direction * scrollStep(box.clientWidth), behavior: "smooth" });
   return { watch: setBox, room, back: () => move(-1), forward: () => move(1) };
 }

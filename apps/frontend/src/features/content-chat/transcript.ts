@@ -228,8 +228,7 @@ function finished(state: Transcript, id: string, data: Record<string, unknown>):
 }
 
 /** The page has the chat's past; a later catch-up, after a lost connection, keeps the first. */
-const onCaughtUp: Handler = (state) =>
-  state.pastLines === null ? { ...state, pastLines: state.lines.length } : state;
+const onCaughtUp: Handler = (state) => (state.pastLines === null ? { ...state, pastLines: state.lines.length } : state);
 
 /** How each kind of event changes the transcript; a kind not here changes nothing. */
 const HANDLERS = new Map<string, Handler>([

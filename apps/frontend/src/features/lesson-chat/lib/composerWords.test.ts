@@ -11,7 +11,9 @@ describe("composerWords", () => {
   });
 
   it("asks what to change when something is attached", () => {
-    expect(composerWords({ ...idle, started: true, changing: "Changing Quiz v2" }).placeholder).toBe("Say what to change");
+    expect(composerWords({ ...idle, started: true, changing: "Changing Quiz v2" }).placeholder).toBe(
+      "Say what to change",
+    );
   });
 
   it("says the message waits only while the agent is working", () => {

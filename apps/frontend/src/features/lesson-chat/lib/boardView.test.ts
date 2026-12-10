@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { BoardRow, BoardStep, LessonBoard } from "../api/board";
 
-import { boardHasLesson, boardMinWidth, boardViewOf, lessonLength, sizeOnBoard, stepLabels, stillToAdd } from "./boardView";
+import {
+  boardHasLesson,
+  boardMinWidth,
+  boardViewOf,
+  lessonLength,
+  sizeOnBoard,
+  stepLabels,
+  stillToAdd,
+} from "./boardView";
 
 const step = (step_id: string, kind: string, minutes: null | number = 5): BoardStep => ({
   step_id,
@@ -78,7 +86,9 @@ describe("boardViewOf", () => {
         ],
       }),
     );
-    if (view.kind !== "board") {throw new Error(view.kind);}
+    if (view.kind !== "board") {
+      throw new Error(view.kind);
+    }
     expect(view.rows[0]?.cells.map((part) => part.cell.kind)).toEqual(["done", "writing", "none"]);
     expect(view.duration).toBe("40 min · 3 steps");
     expect(view.status).toEqual({ label: "Draft plan", tone: "neutral" });
@@ -88,7 +98,9 @@ describe("boardViewOf", () => {
     const view = boardViewOf(
       board({ rows: [row({ cells: { lesson: { state: "done", title: "Test", lines: [], count: 10 } } })] }),
     );
-    if (view.kind !== "board") {throw new Error(view.kind);}
+    if (view.kind !== "board") {
+      throw new Error(view.kind);
+    }
     expect(view.rows[0]?.lessonWide?.kind).toBe("done");
     expect(view.rows[0]?.cells.every((part) => part.cell.kind === "none")).toBe(true);
   });
@@ -100,7 +112,9 @@ describe("boardViewOf", () => {
         rows: [row({ cells: { intro: { state: "done", title: null, lines: [], count: null } } })],
       }),
     );
-    if (view.kind !== "board") {throw new Error(view.kind);}
+    if (view.kind !== "board") {
+      throw new Error(view.kind);
+    }
     expect(view.columns.map((column) => column.changed)).toEqual([true, false, false]);
     expect(view.rows[0]?.cells[0]?.cell).toMatchObject({ kind: "done", changed: true });
     expect(view.status).toEqual({ label: "Plan changed", tone: "amber" });

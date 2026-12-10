@@ -23,8 +23,22 @@ const GUEST_CLASS: GuestClass = {
     term: "First Term",
     year: "2026",
     weeks: [
-      { id: "w2", week_number: 2, title: "Reasoning", objectives: null, term_class_subject_id: "t", lesson_periods: [period("p3", "Quantitative reasoning", 1)] },
-      { id: "w1", week_number: 1, title: "Whole Numbers - 1", objectives: null, term_class_subject_id: "t", lesson_periods: [period("p1", "Millions and billions", 1), period("p2", "Trillions", 2)] },
+      {
+        id: "w2",
+        week_number: 2,
+        title: "Reasoning",
+        objectives: null,
+        term_class_subject_id: "t",
+        lesson_periods: [period("p3", "Quantitative reasoning", 1)],
+      },
+      {
+        id: "w1",
+        week_number: 1,
+        title: "Whole Numbers - 1",
+        objectives: null,
+        term_class_subject_id: "t",
+        lesson_periods: [period("p1", "Millions and billions", 1), period("p2", "Trillions", 2)],
+      },
     ],
   },
 };

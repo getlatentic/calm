@@ -41,7 +41,12 @@ export function ClassHomePage({ loading = LOADING }: { loading?: ReactNode }) {
         )}
       </HomeHeading>
       <AskBox
-        focus={{ shownLesson: home.shownLesson, shownWeek: home.shownWeek, teachingWeek: home.teachingWeek, weeks: home.weeks }}
+        focus={{
+          shownLesson: home.shownLesson,
+          shownWeek: home.shownWeek,
+          teachingWeek: home.teachingWeek,
+          weeks: home.weeks,
+        }}
         leave={leave}
         materials={home.materials}
       />

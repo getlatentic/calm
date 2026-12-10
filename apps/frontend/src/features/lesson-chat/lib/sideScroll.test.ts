@@ -8,7 +8,10 @@ it("has room forward while content runs past the right edge, and back once scrol
 });
 
 it("treats a pixel of rounding as no room", () => {
-  expect(scrollRoom({ clientWidth: 600, scrollLeft: 0.5, scrollWidth: 600.5 })).toEqual({ back: false, forward: false });
+  expect(scrollRoom({ clientWidth: 600, scrollLeft: 0.5, scrollWidth: 600.5 })).toEqual({
+    back: false,
+    forward: false,
+  });
 });
 
 it("moves most of a screen at a time", () => {

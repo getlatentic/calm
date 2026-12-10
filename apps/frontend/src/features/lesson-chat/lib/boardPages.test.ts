@@ -13,7 +13,14 @@ const plan: BoardPlan = {
   objective: "Read and write numbers to a billion.",
   minutes: 40,
   steps: [
-    { step_id: "intro", kind: "introduction", title: "Recall place value", summary: null, minutes: 5, detail: "Ask..." },
+    {
+      step_id: "intro",
+      kind: "introduction",
+      title: "Recall place value",
+      summary: null,
+      minutes: 5,
+      detail: "Ask...",
+    },
     { step_id: "core1", kind: "development", title: null, summary: null, minutes: null, detail: null },
   ],
 };

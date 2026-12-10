@@ -26,7 +26,10 @@ export function useLessonBoard(lessonId: string) {
     void queryClient.invalidateQueries({ queryKey: ["content"] });
   };
   const approve = useMutation({ mutationFn: approveLessonPlan, onSuccess: refresh });
-  const undo = useMutation({ mutationFn: (versionId: string) => closeLessonPlan(versionId, UNDONE), onSuccess: refresh });
+  const undo = useMutation({
+    mutationFn: (versionId: string) => closeLessonPlan(versionId, UNDONE),
+    onSuccess: refresh,
+  });
   const failed = approve.error ?? undo.error;
   return {
     board: board.data,

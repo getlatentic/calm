@@ -48,7 +48,9 @@ const board: Board = {
     title: "Millions and billions",
     objective: "Read numbers to a billion.",
     minutes: 40,
-    steps: [{ step_id: "intro", kind: "introduction", title: "Recall place value", summary: null, minutes: 5, detail: null }],
+    steps: [
+      { step_id: "intro", kind: "introduction", title: "Recall place value", summary: null, minutes: 5, detail: null },
+    ],
   },
   changed_steps: [],
   rows: [
@@ -65,7 +67,13 @@ const board: Board = {
   ],
 };
 
-const making = () => ({ onAsk: vi.fn(), onClose: vi.fn(), onMake: vi.fn(), onOpen: vi.fn(), toMake: [{ type: "class-test", label: "Class test" }] });
+const making = () => ({
+  onAsk: vi.fn(),
+  onClose: vi.fn(),
+  onMake: vi.fn(),
+  onOpen: vi.fn(),
+  toMake: [{ type: "class-test", label: "Class test" }],
+});
 
 it("lays the plan's steps across and each material under them, and opens a material whole", () => {
   lesson.board = board;

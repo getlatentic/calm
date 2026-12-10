@@ -80,7 +80,12 @@ export function planReading(plan: BoardPlan): PlanReading {
     stepsHeading: withTime("Teaching steps", plan.minutes),
     steps: plan.steps.map((step, index) => {
       const label = labels[index] ?? "Step";
-      return { id: step.step_id, heading: withTime(label, step.minutes), title: step.title ?? label, detail: step.detail };
+      return {
+        id: step.step_id,
+        heading: withTime(label, step.minutes),
+        title: step.title ?? label,
+        detail: step.detail,
+      };
     }),
   };
 }

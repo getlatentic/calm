@@ -146,13 +146,7 @@ export function MaterialComposer({ chat }: { chat: MaterialChat }): null | React
   const view = composerView(chat.hasPlan ? chat.phase : "idle", chat.made?.id);
   switch (view.kind) {
     case "conversation":
-      return (
-        <MadeConversation
-          contentId={view.contentId}
-          held={chat.held}
-          onHeldSent={chat.heldSent}
-        />
-      );
+      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} />;
     case "holding":
       return (
         <HoldingComposer isStopping={chat.isStopping} making={makingOf(chat)} onHold={chat.hold} onStop={chat.stop} />

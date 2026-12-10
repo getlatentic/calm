@@ -24,7 +24,8 @@ export const lessonChatAsking = (lessonPeriodId: string, request: string, chatId
   `${lessonChatsPath(lessonPeriodId, chatId)}?${ASK}=${encodeURIComponent(request)}`;
 
 /** Whether the page is one of the chats about a whole lesson, which carry their own header. */
-export const isLessonChatsPath = (pathname: string): boolean => /^\/app\/lessons\/[^/]+\/chats(\/[^/]+)?\/?$/.test(pathname);
+export const isLessonChatsPath = (pathname: string): boolean =>
+  /^\/app\/lessons\/[^/]+\/chats(\/[^/]+)?\/?$/.test(pathname);
 
 /** Whether the page is a lesson's chat, which keeps the class around it rather than the lesson. */
 export const isChatPath = (pathname: string): boolean =>

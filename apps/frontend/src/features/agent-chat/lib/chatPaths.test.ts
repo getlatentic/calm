@@ -1,12 +1,6 @@
 import { expect, it } from "vitest";
 
-import {
-  chatStoreKey,
-  isChatPath,
-  lessonChatAsking,
-  lessonChatPath,
-  lessonChatsPath,
-} from "./chatPaths";
+import { chatStoreKey, isChatPath, lessonChatAsking, lessonChatPath, lessonChatsPath } from "./chatPaths";
 
 it("a plan's chat is the lesson's chat; a material's sits under it by its type", () => {
   expect(lessonChatPath("L-1")).toBe("/app/lessons/L-1/chat");

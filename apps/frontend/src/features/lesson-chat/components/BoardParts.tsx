@@ -33,7 +33,13 @@ export function BoardHeader({ title, length, children }: { children: ReactNode; 
 /** Closes the board, giving the chat the room. */
 export function CloseBoardButton({ onClose }: { onClose: () => void }) {
   return (
-    <Button aria-label="Close the lesson" className="text-muted-foreground" size="icon-sm" variant="ghost" onClick={onClose}>
+    <Button
+      aria-label="Close the lesson"
+      className="text-muted-foreground"
+      size="icon-sm"
+      variant="ghost"
+      onClick={onClose}
+    >
       <XIcon />
     </Button>
   );
@@ -49,13 +55,17 @@ export function PhoneFoot({ children }: { children: ReactNode }) {
 }
 
 export function StatusPill({ status }: { status: PlanStatus }) {
-  return <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", PILL_TONE[status.tone])}>{status.label}</span>;
+  return (
+    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", PILL_TONE[status.tone])}>{status.label}</span>
+  );
 }
 
 /** A plan change not yet carried into the materials, and the ways to settle it. */
 export function ChangedPlanNotice({ children }: { children: ReactNode }) {
   return (
-    <aside className={cn("mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm text-amber-900", AMBER)}>
+    <aside
+      className={cn("mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm text-amber-900", AMBER)}
+    >
       <span className="flex-1">The plan changed. The parts marked below follow the old plan.</span>
       {children}
     </aside>
@@ -126,7 +136,15 @@ export function StepCard({ column }: { column: StepColumn }) {
 }
 
 /** A material's name at the start of its row, and a way to open the whole of it. */
-export function RowHeading({ label, count, onOpen }: { count: null | string; label: string; onOpen: (() => void) | null }) {
+export function RowHeading({
+  label,
+  count,
+  onOpen,
+}: {
+  count: null | string;
+  label: string;
+  onOpen: (() => void) | null;
+}) {
   return (
     <span className="flex flex-col gap-0.5 pt-2 text-left">
       <span className="text-sm font-semibold">{label}</span>
@@ -242,7 +260,11 @@ export function AddToLesson({ children }: { children: ReactNode }) {
 
 export function AddChip({ label, onAdd }: { label: string; onAdd: () => void }) {
   return (
-    <button className="rounded-full border border-border bg-card px-3 py-1 text-xs hover:bg-muted" type="button" onClick={onAdd}>
+    <button
+      className="rounded-full border border-border bg-card px-3 py-1 text-xs hover:bg-muted"
+      type="button"
+      onClick={onAdd}
+    >
       + {label}
     </button>
   );

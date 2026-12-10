@@ -9,7 +9,11 @@ export function GuestSignIn() {
   if (!me?.is_guest) {
     return null;
   }
-  const look = { className: "justify-start px-2 text-primary group-data-[collapsible=icon]:hidden", size: "sm", variant: "link" } as const;
+  const look = {
+    className: "justify-start px-2 text-primary group-data-[collapsible=icon]:hidden",
+    size: "sm",
+    variant: "link",
+  } as const;
   return (
     <Button {...look} data-testid="guest-sign-in" disabled={google.busy} onClick={google.signIn}>
       Sign in to keep your work

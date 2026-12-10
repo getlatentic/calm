@@ -11,10 +11,7 @@ export function LessonComposer({ attachments, sending }: { attachments: Attachme
     <ComposerLayout>
       {composer.changing && <ChangingChip label={composer.changing} onClear={composer.clearChanging} />}
       {sending.refusal && <ErrorText size="xs">{sending.refusal}</ErrorText>}
-      <ChatComposer
-        {...composer.boxProps}
-        testId="lesson-message"
-      />
+      <ChatComposer {...composer.boxProps} testId="lesson-message" />
     </ComposerLayout>
   );
 }

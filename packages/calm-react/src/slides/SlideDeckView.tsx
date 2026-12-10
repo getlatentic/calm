@@ -144,7 +144,12 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
     return <EmptyNote>This deck has no slides yet.</EmptyNote>;
   }
   return (
-    <Pager count={slides.length} heading={(index) => slideHeading(slides, index)} index={shown} onIndexChange={setShown}>
+    <Pager
+      count={slides.length}
+      heading={(index) => slideHeading(slides, index)}
+      index={shown}
+      onIndexChange={setShown}
+    >
       {(index) => <DeckPage index={index} slides={slides} onSelect={setShown} />}
     </Pager>
   );

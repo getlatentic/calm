@@ -6,7 +6,10 @@ import type { Attached } from "./attachments";
  * The content the chat last showed while the page watched, at the version it showed: what to open
  * beside the chat. What it showed in its past stays shut, so an old chat opens on the board.
  */
-export function latestShown({ lines, pastLines }: Pick<Transcript, "lines" | "pastLines">): (Attached & { lineId: string }) | null {
+export function latestShown({
+  lines,
+  pastLines,
+}: Pick<Transcript, "lines" | "pastLines">): (Attached & { lineId: string }) | null {
   if (pastLines === null) {
     return null;
   }
