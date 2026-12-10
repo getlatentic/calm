@@ -2,17 +2,20 @@ import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
 
-import { focusWeek, weekHref } from "../lib/focusWeek";
+import { lessonHref } from "../lib/focusWeek";
 
-/** Choosing the week Home is about: it goes in the address, so a reload or a shared link keeps it. */
-export function useWeekChoice(weeks: WeekRow[], teachingWeek: null | WeekRow) {
+/**
+ * Choosing the lesson the ask box is about, and with it the week Home is about: both go in the
+ * address, so a reload or a shared link keeps them.
+ */
+export function useLessonChoice(weeks: WeekRow[], teachingWeek: null | WeekRow) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  return (weekNumber: string) => {
-    const week = focusWeek(weeks, weekNumber, null);
+  return (lessonId: string) => {
+    const week = weeks.find((row) => row.lessons.some((lesson) => lesson.id === lessonId));
     if (week) {
-      router.replace(weekHref(pathname, params, week, teachingWeek));
+      router.replace(lessonHref(pathname, params, { week, lessonId }, teachingWeek));
     }
   };
 }

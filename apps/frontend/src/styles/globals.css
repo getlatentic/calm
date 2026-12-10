@@ -121,6 +121,12 @@
   ::file-selector-button {
     border-color: var(--border);
   }
+
+  /* A thin scrollbar in the border colour: macOS otherwise widens its own to a thick bar on hover. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
 }
 
 body {

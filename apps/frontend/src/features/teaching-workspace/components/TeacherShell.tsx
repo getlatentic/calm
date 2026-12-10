@@ -1,4 +1,4 @@
-import { MenuIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react";
+import { ChevronsRightIcon, MenuIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useState } from "react";
 
 import { Wordmark } from "@/shared/brand/Wordmark";
@@ -16,7 +16,7 @@ import {
   useSidebar,
 } from "@/shared/components/ui/sidebar";
 import { PanelResizer } from "@/shared/components/workspace/PanelResizer";
-import { usePanelWidth } from "@/shared/components/workspace/panelWidth";
+import { RIGHT_PANEL, useStoredWidth } from "@/shared/components/workspace/panelWidth";
 import { PANEL_COLUMN_CLASS, PanelSlotContext } from "@/shared/components/workspace/WorkspacePage";
 import { LG_UP, useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { assertNever } from "@/shared/lib/assertNever";
@@ -24,7 +24,7 @@ import { Link } from "@/shared/router";
 
 import type { PageFrame } from "../lib/pagesWithPanel";
 
-import { GuestNotice } from "./GuestNotice";
+import { GuestSignIn } from "./GuestSignIn";
 import { TeacherCrumbs } from "./TeacherCrumbs";
 import {
   ColumnPage,
@@ -48,6 +48,26 @@ const home = (
   </Link>
 );
 
+/** CALM as one letter, for the folded sidebar. */
+const homeMark = (
+  <Link
+    aria-label="CALM home"
+    className="flex size-8 items-center justify-center rounded-md bg-[#00477A] text-sm font-extrabold text-white outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+    href="/app"
+  >
+    C
+  </Link>
+);
+
+/** What CALM is: a research prototype, said once beside its name. */
+function ResearchPreview() {
+  return (
+    <span className="rounded-full border border-sidebar-border px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-muted-foreground">
+      Research preview
+    </span>
+  );
+}
+
 /** Whether the person is known yet: while their sign-in loads, the frame shows its shape. */
 export type ShellSession = "loading" | "signed-in" | "signed-out";
 
@@ -60,42 +80,76 @@ function SidebarBody({ session }: { session: ShellSession }) {
 
 function SidebarFooterBody({ session, userMenu }: { session: ShellSession; userMenu: ReactNode }) {
   if (session === "signed-in") {
-    return <>{userMenu}</>;
+    return (
+      <>
+        <GuestSignIn />
+        {userMenu}
+      </>
+    );
   }
   return <FooterSkeleton />;
 }
 
 /**
- * On a phone the sidebar is the menu, opened by a hamburger, and the bar keeps its width for the
- * page's title; CALM shows in the menu. On a wider screen the panel icon collapses the sidebar.
+ * On a phone the sidebar is the menu, opened by a hamburger in the bar above the page; on a wider
+ * screen a closed sidebar is a rail that opens itself.
  */
-function NavigationTrigger() {
+function OpenMenuButton() {
   const { isMobile, toggleSidebar } = useSidebar();
-  const label = isMobile ? "Open menu" : "Toggle sidebar";
-  const Icon = isMobile ? MenuIcon : PanelLeftIcon;
+  if (!isMobile) {
+    return null;
+  }
   return (
-    <Button aria-label={label} className="-ml-1" size="icon-sm" variant="ghost" onClick={toggleSidebar}>
-      <Icon />
-    </Button>
+    <>
+      <Button aria-label="Open menu" className="-ml-1" size="icon-sm" variant="ghost" onClick={toggleSidebar}>
+        <MenuIcon />
+      </Button>
+      <Separator className="mr-2 data-[orientation=vertical]:h-4" orientation="vertical" />
+    </>
   );
 }
 
-/** The left of the bar above the page: CALM when signed out, else the menu trigger and where the teacher is. */
+/** The top of the sidebar: CALM and what it is, with the close button; folded, the letter and the way to open it. */
+function SidebarTop() {
+  const { isMobile, state, toggleSidebar } = useSidebar();
+  if (!isMobile && state === "collapsed") {
+    return (
+      <SidebarHeader className="items-center gap-3">
+        {homeMark}
+        <Button aria-label="Open sidebar" size="icon-sm" variant="outline" onClick={toggleSidebar}>
+          <ChevronsRightIcon />
+        </Button>
+      </SidebarHeader>
+    );
+  }
+  const canClose = !isMobile;
+  return (
+    <SidebarHeader className="flex-row items-center gap-1">
+      {home}
+      <ResearchPreview />
+      {canClose && (
+        <Button aria-label="Close sidebar" className="ml-auto" size="icon-sm" variant="ghost" onClick={toggleSidebar}>
+          <PanelLeftIcon />
+        </Button>
+      )}
+    </SidebarHeader>
+  );
+}
+
+/** The left of the bar above the page: CALM when signed out, else where the teacher is. */
 function TopBarStart({ session }: { session: ShellSession }): ReactElement {
   switch (session) {
     case "loading":
       return (
         <>
-          <NavigationTrigger />
-          <Separator className="mr-2 data-[orientation=vertical]:h-4" orientation="vertical" />
+          <OpenMenuButton />
           <CrumbsSkeleton />
         </>
       );
     case "signed-in":
       return (
         <>
-          <NavigationTrigger />
-          <Separator className="mr-2 data-[orientation=vertical]:h-4" orientation="vertical" />
+          <OpenMenuButton />
           <TeacherCrumbs />
         </>
       );
@@ -150,7 +204,7 @@ function FramedPage({
   panelOpen: boolean;
 }) {
   const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
-  const [width, onChange] = usePanelWidth();
+  const [width, onChange] = useStoredWidth(RIGHT_PANEL);
   return (
     <PanelSlotContext.Provider value={panelColumn}>
       <SplitPage>
@@ -182,6 +236,7 @@ function PageBody({
 }): ReactElement {
   switch (frame) {
     case "full":
+    case "own-header":
       return <FullPage>{children}</FullPage>;
     case "padded":
       return <ColumnPage>{children}</ColumnPage>;
@@ -197,9 +252,10 @@ function PageBody({
 }
 
 /**
- * The teacher's frame on shadcn's sidebar: CALM, the class's pages and the person in the sidebar;
- * the sidebar's trigger and where the teacher is in the bar above the page. On a phone the sidebar
- * opens as a sheet; below a wide screen the agent panel does too, so the page keeps its width.
+ * The teacher's frame on shadcn's sidebar: CALM, the class's pages and the person in the sidebar,
+ * which folds to a rail; where the teacher is in the bar above the page, except on a page that names
+ * itself. On a phone the sidebar opens as a sheet; below a wide screen the agent panel does too, so
+ * the page keeps its width.
  */
 export function TeacherShell({
   session,
@@ -208,7 +264,7 @@ export function TeacherShell({
   children,
 }: {
   children: ReactNode;
-  /** "panel": the page beside the agent panel; "full": the page fills the frame; "padded": a column. */
+  /** "panel": beside the agent panel; "full": fills the frame; "own-header": fills it with no bar above; "padded": a column. */
   frame: PageFrame;
   session: ShellSession;
   userMenu: ReactNode;
@@ -217,12 +273,13 @@ export function TeacherShell({
   const [panelOpen, setPanelOpen] = useState(false);
   const showSidebar = session !== "signed-out";
   const showAgentButton = frame === "panel" && !besidePage;
+  const showTopBar = frame !== "own-header" || session === "signed-out";
   const openPanel = () => setPanelOpen(true);
   return (
     <SidebarProvider className="h-svh min-h-0 overflow-hidden">
       {showSidebar && (
-        <Sidebar>
-          <SidebarHeader>{home}</SidebarHeader>
+        <Sidebar collapsible="icon">
+          <SidebarTop />
           <SidebarContent>
             <SidebarBody session={session} />
           </SidebarContent>
@@ -233,16 +290,17 @@ export function TeacherShell({
         </Sidebar>
       )}
       <SidebarInset className="min-h-0 overflow-hidden">
-        <TopBar>
-          <TopBarStart session={session} />
-          <GuestNotice />
-          {showAgentButton && (
-            <Button className="ml-auto" size="sm" variant="outline" onClick={openPanel}>
-              <PanelRightIcon />
-              Agent
-            </Button>
-          )}
-        </TopBar>
+        {showTopBar && (
+          <TopBar>
+            <TopBarStart session={session} />
+            {showAgentButton && (
+              <Button className="ml-auto" size="sm" variant="outline" onClick={openPanel}>
+                <PanelRightIcon />
+                Agent
+              </Button>
+            )}
+          </TopBar>
+        )}
         <PageBody besidePage={besidePage} frame={frame} panelOpen={panelOpen} onPanelOpen={setPanelOpen}>
           {children}
         </PageBody>

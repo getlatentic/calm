@@ -2,31 +2,31 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
-import { clampPanelWidth, DEFAULT_PANEL_WIDTH, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, usePanelWidth } from "./panelWidth";
+import { clampWidth, RIGHT_PANEL, useStoredWidth } from "./panelWidth";
 
 beforeEach(() => window.localStorage.clear());
 
 it("keeps the width between the narrowest and widest a panel can be", () => {
-  expect(clampPanelWidth(10)).toBe(MIN_PANEL_WIDTH);
-  expect(clampPanelWidth(5000)).toBe(MAX_PANEL_WIDTH);
-  expect(clampPanelWidth(400.4)).toBe(400);
+  expect(clampWidth(RIGHT_PANEL, 10)).toBe(RIGHT_PANEL.min);
+  expect(clampWidth(RIGHT_PANEL, 5000)).toBe(RIGHT_PANEL.max);
+  expect(clampWidth(RIGHT_PANEL, 400.4)).toBe(400);
 });
 
 it("starts at the default and remembers a change", () => {
-  const first = renderHook(() => usePanelWidth());
-  expect(first.result.current[0]).toBe(DEFAULT_PANEL_WIDTH);
+  const first = renderHook(() => useStoredWidth(RIGHT_PANEL));
+  expect(first.result.current[0]).toBe(RIGHT_PANEL.initial);
 
   act(() => first.result.current[1](480));
   expect(first.result.current[0]).toBe(480);
 
-  const later = renderHook(() => usePanelWidth());
+  const later = renderHook(() => useStoredWidth(RIGHT_PANEL));
   expect(later.result.current[0]).toBe(480);
 });
 
 it("ignores a remembered width that is not a number", () => {
   window.localStorage.setItem("right-panel-width", "wide");
 
-  const { result } = renderHook(() => usePanelWidth());
+  const { result } = renderHook(() => useStoredWidth(RIGHT_PANEL));
 
-  expect(result.current[0]).toBe(DEFAULT_PANEL_WIDTH);
+  expect(result.current[0]).toBe(RIGHT_PANEL.initial);
 });

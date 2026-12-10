@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 import { ChevronRightIcon } from "lucide-react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
@@ -24,6 +26,8 @@ export type NavItem = {
   disabled?: boolean;
   /** Present for a page link. Absent for an item that acts (switching class). */
   href?: string;
+  /** Shown before the label, and alone on the folded sidebar's rail. */
+  icon?: LucideIcon;
   label: string;
   onSelect?: () => void;
   /** Marks that something waits for the teacher behind this row. */
@@ -34,6 +38,11 @@ export type NavItem = {
 
 /** A group of rows under a heading; a `folded` group shows only its heading until opened, or while a page in it is. */
 export type NavGroup = { folded?: boolean; heading?: string; items: NavItem[] };
+
+/** Hidden while the sidebar is folded to a rail of icons. */
+const OFF_THE_RAIL = "group-data-[collapsible=icon]:hidden";
+
+const railClass = (onRail: boolean): string | undefined => (onRail ? undefined : OFF_THE_RAIL);
 
 function RowButton({ item }: { item: NavItem }) {
   const row = rowKind(item);
@@ -50,7 +59,8 @@ function RowButton({ item }: { item: NavItem }) {
     case "link":
       return (
         <SidebarMenuButton aria-current={ariaCurrent} isActive={item.active} render={<Link href={row.href} />}>
-          {item.label}
+          {item.icon && <item.icon aria-hidden="true" />}
+          <span>{item.label}</span>
         </SidebarMenuButton>
       );
     default:
@@ -78,12 +88,15 @@ function Item({ item }: { item: NavItem }) {
   );
 }
 
+/** Rows can share a label, such as two chats named alike; a link is told apart by where it goes. */
+const itemKey = (item: NavItem): string => item.href ?? item.label;
+
 function Rows({ items }: { items: NavItem[] }) {
   return (
     <SidebarGroupContent>
       <SidebarMenu>
         {items.map((item) => (
-          <Item key={item.label} item={item} />
+          <Item key={itemKey(item)} item={item} />
         ))}
       </SidebarMenu>
     </SidebarGroupContent>
@@ -94,7 +107,7 @@ function Rows({ items }: { items: NavItem[] }) {
 function FoldedGroup({ group }: { group: NavGroup }) {
   const openByDefault = group.items.some((item) => item.active);
   return (
-    <Collapsible defaultOpen={openByDefault} render={<SidebarGroup />}>
+    <Collapsible defaultOpen={openByDefault} render={<SidebarGroup className={OFF_THE_RAIL} />}>
       <SidebarGroupLabel
         className="group/fold w-full cursor-pointer justify-between hover:text-sidebar-foreground"
         render={<CollapsibleTrigger />}
@@ -115,7 +128,7 @@ function GroupSection({ view }: { view: GroupView }) {
       return <FoldedGroup group={view.group} />;
     case "open":
       return (
-        <SidebarGroup>
+        <SidebarGroup className={railClass(view.onRail)}>
           {view.hasHeading && <SidebarGroupLabel>{view.group.heading}</SidebarGroupLabel>}
           <Rows items={view.group.items} />
         </SidebarGroup>

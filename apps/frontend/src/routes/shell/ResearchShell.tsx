@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
 
-import type { AuthMe } from "@/shared/api/auth";
-
 import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
 import ChangePasswordPage from "@/features/student/pages/ChangePasswordPage";
 import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
 import { frameOf } from "@/features/teaching-workspace/lib/pagesWithPanel";
-import { NavUser } from "@/shared/components/layouts/NavUser";
 import { ResearchHeader } from "@/shared/components/layouts/ResearchHeader";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { assertNever } from "@/shared/lib/assertNever";
 
+import { teacherUserMenu } from "./teacherUserMenu";
 import { useResearchShell } from "./useResearchShell";
 
 /** The page, behind the gate for any signed-in role, then checked against the role for its area. */
@@ -25,14 +23,6 @@ function Guarded({ children }: { children: ReactNode }) {
 
 function ImmersiveLayout({ children }: { children: ReactNode }) {
   return <div className="min-h-screen bg-background">{children}</div>;
-}
-
-/** The signed-in person's menu at the foot of the teacher sidebar; none when nobody is signed in. */
-function teacherUserMenu(actor: AuthMe | null, onSignOut: () => void) {
-  if (!actor) {
-    return null;
-  }
-  return <NavUser actor={actor} settingsHref="/app/settings" onSignOut={onSignOut} />;
 }
 
 /** The page, inside the class-setup prompt while the teacher has no class yet. */

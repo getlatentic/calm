@@ -26,7 +26,7 @@ const state = vi.hoisted(() => ({
   setWorkspace: vi.fn(),
   role: "teacher",
   scope: { lessonPeriodId: null as unknown, resolving: false },
-  chats: [] as unknown[],
+  scheme: undefined as unknown,
   waiting: {},
 }));
 
@@ -48,8 +48,8 @@ vi.mock("../context/TeachingWorkspaceContext", () => ({
 }));
 vi.mock("../hooks/useLessonScope", () => ({ useLessonScope: () => state.scope }));
 vi.mock("../hooks/useWaitingByClass", () => ({ useWaitingByClass: () => state.waiting }));
-vi.mock("@/features/agent-chat/hooks/useClassChats", () => ({
-  useClassChats: () => ({ data: state.chats }),
+vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
+  useSchemeOfWork: () => ({ data: state.scheme }),
 }));
 vi.mock("@/shared/hooks/useAuthMe", () => ({
   useAuthMe: () => ({ data: state.role ? { role: state.role } : undefined }),
@@ -81,12 +81,25 @@ beforeEach(() => {
   state.currentWorkspace = WORKSPACE;
   state.role = "teacher";
   state.scope = { lessonPeriodId: null, resolving: false };
-  state.chats = [];
+  state.scheme = undefined;
   state.waiting = {};
   state.setWorkspace.mockClear();
 });
 
-const CHAT = { title: "Fractions chat", lesson_period_id: "P1", about: [{ type: "lesson-plan" }] };
+const period = (id: string, number: number, title: string) => ({
+  id,
+  period_number: number,
+  title,
+  subtopic_title: null,
+});
+/** Week 1 is being taught; week 2 is next. */
+const SCHEME = {
+  current_week_number: 1,
+  weeks: [
+    { id: "w1", week_number: 1, title: "Fractions", starts_on: null, lesson_periods: [period("P1", 1, "Fractions"), period("P2", 2, "Ordering fractions")] },
+    { id: "w2", week_number: 2, title: "Decimals", starts_on: null, lesson_periods: [period("P3", 1, "Decimals")] },
+  ],
+};
 
 function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
@@ -165,34 +178,58 @@ it("shows the class's pages, with the learners counted and the open page marked"
   markup("class pages", container);
   expect(screen.getByRole("link", { name: "Lessons" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("link", { name: /Learners/ }).parentElement?.textContent).toContain("3");
-  expect(screen.queryByText("Chats")).toBeNull();
+  expect(screen.queryByText("This week")).toBeNull();
+  expect(screen.queryByText(/Mathematics/)).toBeNull();
   expect(screen.queryByText("Other classes")).toBeNull();
   expect(screen.queryByText("Administration")).toBeNull();
 });
 
-it("lists the class's chats, other classes and, for an admin, the admin pages", () => {
+it("lists this week's lessons, other classes and, for an admin, the admin pages", () => {
   state.role = "admin";
   state.workspaces = [WORKSPACE, ENGLISH, SECOND_TERM];
   state.waiting = { W2: 2 };
-  state.chats = [CHAT];
+  state.scheme = SCHEME;
   const { container } = render(tree("/app/home"));
   markup("class full", container);
-  expect(screen.getByText("Chats")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Fractions chat" }).getAttribute("href")).toBe("/app/lessons/P1/chat");
+  expect(screen.getByText("This week")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Ordering fractions" }).getAttribute("href")).toBe("/app/lessons/P2/chats");
   expect(screen.getByText("Other classes")).toBeTruthy();
   expect(screen.getByRole("button", { name: /JSS1 · English/ }).parentElement?.textContent).toContain("2");
   expect(screen.queryByRole("button", { name: /Second Term/ })).toBeNull();
   expect(screen.getByText("Administration")).toBeTruthy();
 });
 
-it("keeps the class around a lesson's chat, with the chat as the open row", () => {
+it("keeps the class around a lesson's chat, with the lesson as the open row", () => {
   state.scope = { lessonPeriodId: "P1", resolving: false };
-  state.chats = [CHAT];
-  const { container } = render(tree("/app/lessons/P1/chat"));
+  state.scheme = SCHEME;
+  const { container } = render(tree("/app/lessons/P1/chats/c1"));
   markup("in chat", container);
   expect(screen.queryByTestId("lesson-sidebar")).toBeNull();
-  expect(screen.getByRole("link", { name: "Fractions chat" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Fractions" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Ordering fractions" }).getAttribute("aria-current")).toBeNull();
   expect(screen.getByRole("link", { name: "Lessons" }).getAttribute("aria-current")).toBeNull();
+});
+
+it("lists the open lesson's week by its number when it is not the week being taught", () => {
+  state.scope = { lessonPeriodId: "P3", resolving: false };
+  state.scheme = SCHEME;
+  render(tree("/app/lessons/P3/chats/c2"));
+  expect(screen.getByText("Week 2")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Decimals" }).getAttribute("aria-current")).toBe("page");
+});
+
+it("lists the week chosen on Home", () => {
+  state.scheme = SCHEME;
+  render(tree("/app/home?week=2"));
+  expect(screen.getByText("Week 2")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Decimals" })).toBeTruthy();
+});
+
+it("lists the first week when the term has no week being taught", () => {
+  state.scheme = { ...SCHEME, current_week_number: null };
+  render(tree("/app/home"));
+  expect(screen.getByText("Week 1")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Fractions" })).toBeTruthy();
 });
 
 it("keeps the class around a chat while its lesson is found", () => {
@@ -200,13 +237,6 @@ it("keeps the class around a chat while its lesson is found", () => {
   const { container } = render(tree("/app/lessons/P1/chats/c9"));
   markup("in chat, resolving", container);
   expect(screen.getByRole("link", { name: "Lessons" })).toBeTruthy();
-});
-
-it("lists at most ten chats", () => {
-  state.chats = Array.from({ length: 12 }, (_, at) => ({ ...CHAT, title: `Chat ${at}`, lesson_period_id: `P${at}` }));
-  render(tree("/app/home"));
-  expect(screen.getByText("Chat 9")).toBeTruthy();
-  expect(screen.queryByText("Chat 10")).toBeNull();
 });
 
 it("switches to another class and stays on the list page being read", () => {

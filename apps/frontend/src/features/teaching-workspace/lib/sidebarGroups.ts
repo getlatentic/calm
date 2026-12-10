@@ -1,22 +1,22 @@
-import type { ClassChat } from "@/features/agent-chat/api/classChats";
+import { BookOpenIcon, HouseIcon, UsersIcon } from "lucide-react";
+
+import type { WeekRow } from "@/features/class-landing/lib/weeks";
 import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 
 import { ADMIN_HOME, ADMIN_PAGES } from "@/features/admin/adminPages";
-import { classChatPath, isRowOpen } from "@/features/agent-chat/lib/chatPaths";
+import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
+import { bareLessonId } from "@/features/lesson-plan/lib/planSourceFile";
 
 import type { TeachingWorkspace } from "../types";
 
 import { formatClassLabel } from "./labels";
 
 const PAGES = [
-  { href: "/app/home", label: "Home", under: [] as string[] },
+  { href: "/app/home", label: "Home", icon: HouseIcon, under: [] as string[] },
   // The lesson-plan page is where a lesson is planned, so it belongs under Lessons.
-  { href: "/app/lessons", label: "Lessons", under: ["/app/lesson-plan"] },
-  { href: "/app/learners", label: "Learners", under: [] as string[] },
+  { href: "/app/lessons", label: "Lessons", icon: BookOpenIcon, under: ["/app/lesson-plan"] },
+  { href: "/app/learners", label: "Learners", icon: UsersIcon, under: [] as string[] },
 ];
-
-/** How many of the class's chats the sidebar lists. */
-const CHATS_SHOWN = 10;
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
 const LISTS_THAT_FOLLOW_THE_CLASS = ["/app/home", "/app/lessons", "/app/lesson-plan", "/app/lesson-preview"];
@@ -43,34 +43,47 @@ export const adminOnlyGroups = (pathname: string): NavGroup[] => [{ ...adminGrou
 
 /** This class's pages. In a chat the chat is the row open, not the page its address sits under. */
 export function pageGroup(
-  workspace: TeachingWorkspace,
   pathname: string,
   inChat: boolean,
   learnerCount: number | undefined,
 ): NavGroup {
   return {
-    heading: classHeading(workspace),
     items: PAGES.map((page) => ({
       label: page.label,
       href: page.href,
+      icon: page.icon,
       count: page.href.endsWith("/learners") ? learnerCount : undefined,
       active: !inChat && [page.href, ...page.under].some((path) => isUnder(pathname, path)),
     })),
   };
 }
 
-/** The class's latest chats; a lesson's row opens the chat about what was talked of last. */
-export function chatGroup(chats: ClassChat[], pathname: string): NavGroup | null {
-  const recent = chats.slice(0, CHATS_SHOWN);
-  if (recent.length === 0) {
+const sameLesson = (a: string, b: null | string): boolean => b !== null && bareLessonId(a) === bareLessonId(b);
+
+/** Which week the sidebar lists: the open lesson's, the one chosen on Home, or the current one. */
+export type WeekFocus = { chosenWeek: null | string; inChat: boolean; lessonPeriodId: null | string };
+
+/** The open lesson's week, else the week chosen on Home, else the current week, else the first. */
+const weekShown = (weeks: WeekRow[], focus: WeekFocus): undefined | WeekRow =>
+  weeks.find((week) => week.lessons.some((lesson) => sameLesson(lesson.id, focus.lessonPeriodId))) ??
+  weeks.find((week) => String(week.number) === focus.chosenWeek) ??
+  weeks.find((week) => week.current) ??
+  weeks.at(0);
+
+/** The lessons of one week, each opening its chat; in a lesson's chat that lesson is the row open. */
+export function weekGroup(weeks: WeekRow[], focus: WeekFocus): NavGroup | null {
+  const { lessonPeriodId, inChat } = focus;
+  const week = weekShown(weeks, focus);
+  if (!week || week.lessons.length === 0) {
     return null;
   }
   return {
-    heading: "Chats",
-    items: recent.map((chat) => {
-      const href = classChatPath(chat.lesson_period_id, chat.about[0]?.type);
-      return { label: chat.title, href, active: isRowOpen(pathname, href) };
-    }),
+    heading: week.current ? "This week" : `Week ${week.number}`,
+    items: week.lessons.map((lesson) => ({
+      label: lesson.title,
+      href: lessonChatsPath(lesson.id),
+      active: inChat && sameLesson(lesson.id, lessonPeriodId),
+    })),
   };
 }
 

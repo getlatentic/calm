@@ -6,45 +6,62 @@ import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
-import { useWeekChoice } from "../hooks/useWeekChoice";
-import { isTeachingWeek, weekLabel } from "../lib/focusWeek";
+import { useLessonChoice } from "../hooks/useLessonChoice";
+import { isTeachingWeek, type ShownLesson, weekLabel, weeksWithLessons } from "../lib/focusWeek";
 
-type WeekPickerProps = {
-  shownWeek: WeekRow;
+type LessonPickerProps = {
+  shownLesson: ShownLesson;
   teachingWeek: null | WeekRow;
   weeks: WeekRow[];
 };
 
-function WeekOption({ week, teaching }: { teaching: boolean; week: WeekRow }) {
+function WeekLessons({ week, teachingWeek }: { teachingWeek: null | WeekRow; week: WeekRow }) {
+  const teaching = isTeachingWeek(week, teachingWeek);
   return (
-    <DropdownMenuRadioItem value={String(week.number)}>
-      <span className="truncate">{weekLabel(week)}</span>
-      {teaching && <span className="ml-auto pl-3 text-xs text-muted-foreground">This week</span>}
-    </DropdownMenuRadioItem>
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className="flex text-xs text-muted-foreground">
+        <span className="truncate">{weekLabel(week)}</span>
+        {teaching && <span className="ml-auto pl-3">This week</span>}
+      </DropdownMenuLabel>
+      {week.lessons.map((lesson) => (
+        <DropdownMenuRadioItem key={lesson.id} value={lesson.id}>
+          <span className="truncate">{lesson.title}</span>
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuGroup>
   );
 }
 
-/** The week the ask box and the ideas are about, and the term's other weeks to switch to. */
-export function WeekPicker({ shownWeek, teachingWeek, weeks }: WeekPickerProps) {
-  const choose = useWeekChoice(weeks, teachingWeek);
+/** The lesson the ask box is about, chosen from the term's lessons grouped by week. */
+export function LessonPicker({ shownLesson, teachingWeek, weeks }: LessonPickerProps) {
+  const choose = useLessonChoice(weeks, teachingWeek);
+  const label = `Week ${shownLesson.weekNumber} · ${shownLesson.title}`;
+  const listed = weeksWithLessons(weeks);
   const trigger = (
-    <Button aria-label={`Week shown: ${weekLabel(shownWeek)}. Change week`} size="xs" variant="secondary" />
+    <Button
+      aria-label={`Lesson: ${label}. Change lesson`}
+      className="bg-accent text-accent-foreground hover:bg-accent/70"
+      size="xs"
+      variant="secondary"
+    />
   );
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger data-testid="home-week" render={trigger}>
-        Week {shownWeek.number} · {shownWeek.title}
+      <DropdownMenuTrigger data-testid="home-lesson" render={trigger}>
+        {label}
         <ChevronDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 min-w-64">
-        <DropdownMenuRadioGroup value={String(shownWeek.number)} onValueChange={choose}>
-          {weeks.map((week) => (
-            <WeekOption key={week.id} teaching={isTeachingWeek(week, teachingWeek)} week={week} />
+        <DropdownMenuRadioGroup value={shownLesson.id} onValueChange={choose}>
+          {listed.map((week) => (
+            <WeekLessons key={week.id} teachingWeek={teachingWeek} week={week} />
           ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>

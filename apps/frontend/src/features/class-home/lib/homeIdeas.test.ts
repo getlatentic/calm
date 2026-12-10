@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
+import { lessonChatAsking } from "@/features/agent-chat/lib/chatPaths";
+
 import { homeIdeas } from "./homeIdeas";
 
 const week = (number: number, lessons: string[], current = false): WeekRow => ({
@@ -33,8 +35,10 @@ describe("homeIdeas", () => {
       ["Week 10 · Estimating sums", "Write the lesson plan", true],
       ["Week 11 · Revision", "Write the lesson plan", false],
     ]);
-    expect(ideas[0].said).toBe("Write the lesson plan for Rounding");
-    expect([ideas[0].href, ideas[0].lessonId]).toEqual(["/app/lessons/w10-0/chat", "w10-0"]);
+    expect([ideas[0].href, ideas[0].lessonId]).toEqual([
+      lessonChatAsking("w10-0", "Write the lesson plan for Rounding"),
+      "w10-0",
+    ]);
   });
 
   it("follows the week the teacher chose, not the one they are teaching", () => {
@@ -58,7 +62,7 @@ describe("homeIdeas", () => {
       ["Week 10 · Rounding", "Make the slide deck"],
       ["Week 11 · Revision", "Write the lesson plan"],
     ]);
-    expect(ideas[1].said).toBe("Make the slide deck for Rounding");
+    expect(ideas[1].href).toBe(lessonChatAsking("w10-0", "Make the slide deck for Rounding"));
   });
 
   it("leaves a drafted plan to the review list, and keeps to four ideas", () => {

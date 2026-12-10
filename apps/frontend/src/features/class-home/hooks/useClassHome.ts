@@ -12,7 +12,7 @@ import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWork
 import { useSearchParams } from "@/shared/router";
 
 import { approvedLessonsOf, approvedVersionsOf, draftedLessonsOf, workspaceFacts } from "../lib/classHomeFacts";
-import { focusWeek, WEEK_PARAM } from "../lib/focusWeek";
+import { focusLesson, focusWeek, LESSON_PARAM, type ShownLesson, WEEK_PARAM } from "../lib/focusWeek";
 import { homeIdeas, type Idea, type MaterialType, weekNow } from "../lib/homeIdeas";
 import { type WaitingItem, waitingItems } from "../lib/waitingItems";
 
@@ -23,6 +23,8 @@ export type ClassHome = {
   materials: MaterialType[];
   /** Where the class's name, grade, subject and term are changed. */
   settingsHref: null | string;
+  /** The lesson the ask box is about: the one in the address, else the shown week's first. */
+  shownLesson: null | ShownLesson;
   /** The week Home is about: the one in the address, else the teaching week. */
   shownWeek: null | WeekRow;
   /** The week the teacher is teaching: the current one by date, or else the one they are up to. */
@@ -76,6 +78,7 @@ export function useClassHome(): ClassHome {
     weeks,
     teachingWeek,
     shownWeek,
+    shownLesson: focusLesson(shownWeek, params.get(LESSON_PARAM)),
     materials,
     ideas: homeIdeas({ weeks, week: shownWeek, approved, drafted, made: thisWeek.made, materials }),
     waiting: waitingItems(weeks, packs.packs.length),
