@@ -7,6 +7,13 @@ const renders = (tex: string) => () =>
   katex.renderToString(tex, { displayMode: true, throwOnError: true, strict: "ignore" });
 
 describe("asKatex", () => {
+  it("sets a thousands separator with no space after it, and leaves other commas alone", () => {
+    expect(asKatex("1,000,000 + 25,400")).toBe("1{,}000{,}000 + 25{,}400");
+    expect(asKatex("(2,3) \\text{ and } 1,5 \\text{ and } 1,2345")).toBe(
+      "(2,3) \\text{ and } 1,5 \\text{ and } 1,2345",
+    );
+  });
+
   it("draws MathJax's long division with the bar and bracket KaTeX has", () => {
     const tex =
       "\\require{enclose}\\begin{array}{r} 4\\newline 7 \\enclose{longdiv}{30}\\newline \\underline{-28} \\newline 2 \\end{array}";

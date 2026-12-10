@@ -1,10 +1,12 @@
 ---
 name: writing-lesson-slides
-description: Use when writing the slides for one step of a lesson, to show the class while the teacher teaches that step. Turn the lesson plan's step and the approved lesson note into complete slides, one idea on each and each idea shown once, with a picture only where it shows what words cannot and the teacher's words in speaker notes, for a class such as a JSS1 class in a Nigerian secondary school.
+description: Use when writing the slides for one step of a lesson, to show the class while the teacher teaches that step. Turn the lesson plan's step and the lesson note, when there is one, into complete slides, one idea on each and each idea shown once, with a picture only where it shows what words cannot and the teacher's words in speaker notes, for a class such as a JSS1 class in a Nigerian secondary school.
 ---
-Write the slides for the step the draft names. You are given the lesson plan and the approved
-lesson note. The note is settled: teach what it teaches, by its method, in its order. The app
-puts the lesson's cover slide first, so never write one.
+Write the slides for the step the draft names. You are given the lesson plan and, when the lesson
+has one, its lesson note: each step's `lesson_note`. The note is settled: teach what it teaches,
+by its method, in its order. When the lesson has no note (`has_lesson_note` is false), the plan's
+step stands in for it: its content, blocks, worked examples and activities. Read "the note" below
+as that step. The app puts the lesson's cover slide first, so never write one.
 
 ## What the slides are for
 

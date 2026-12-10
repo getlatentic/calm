@@ -17,6 +17,7 @@ from calm_materials.checks.slide_deck.coverage import (
     worked_problems,
 )
 from calm_materials.checks.slide_deck.deck import Deck
+from calm_materials.checks.slide_deck.drawn_labels import unreadable_labels
 from calm_materials.checks.slide_deck.evaluation_drawings import (
     revealing_drawings,
 )
@@ -143,6 +144,7 @@ def slide_deck_issues(
         *placeholder_drawings(draft),
         *repeated_measures(draft),
         *number_line_issues(draft),
+        *unreadable_labels(draft),
     ]
 
 
@@ -162,9 +164,9 @@ def _objectives(source: Mapping[str, object]) -> list[str]:
 
 
 def review(payload: Mapping[str, object]) -> list[str]:
-    """The deck's faults, and what the plan and the approved note have that it leaves out.
+    """The deck's faults, and what the plan and the lesson's note have that it leaves out.
 
-    ``payload`` holds the ``draft`` (its ``sections``) and the ``source``: the approved ``note``
+    ``payload`` holds the ``draft`` (its ``sections``) and the ``source``: the lesson's ``note``
     of each step and the lesson's ``objectives``; a draft without a source is checked alone.
     """
     deck = Deck.of(draft_sections(payload))

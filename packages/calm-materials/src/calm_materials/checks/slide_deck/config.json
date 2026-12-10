@@ -12,7 +12,21 @@
     "max_title_words": 10,
     "max_points_with_drawing": 2,
     "min_notes_chars": 20,
-    "aim_share_percent": 90
+    "aim_share_percent": 90,
+    "max_drawing_labels": 7
   },
-  "measure_units": ["mm", "cm", "m", "km", "mg", "g", "kg", "ml", "l", "s", "min", "h"]
+  "measure_units": [
+    "mm",
+    "cm",
+    "m",
+    "km",
+    "mg",
+    "g",
+    "kg",
+    "ml",
+    "l",
+    "s",
+    "min",
+    "h"
+  ]
 }
