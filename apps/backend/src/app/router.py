@@ -12,6 +12,7 @@ from app.domains.attachments.api import routes as attachments
 from app.domains.content.api import chat_routes as content_chats
 from app.domains.content.api import file_routes as content_files
 from app.domains.content.api import generator_routes as content_generators
+from app.domains.content.api import lesson_board_routes as lesson_board
 from app.domains.content.api import lesson_chat_routes as lesson_chats
 from app.domains.content.api import plugin_routes as content_plugins
 from app.domains.content.api import preference_routes as content_preferences
@@ -67,6 +68,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     content_preferences.router,
     content_chats.router,
     lesson_chats.router,
+    lesson_board.router,
     content_versions.router,
     content_files.router,
     content.router,

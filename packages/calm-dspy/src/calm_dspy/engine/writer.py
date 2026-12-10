@@ -24,6 +24,12 @@ from calm_dspy.agent_loop import COMPLETED, run_agent_loop, termination_of
 #: revisions; the rest is for reading the lesson and submitting.
 _ITERATIONS_PER_UNIT, _ITERATIONS_BESIDES = 4, 8
 
+#: How every agent that writes materials speaks to the teacher in the chat.
+TEACHER_VOICE = (
+    "Speak in her words: no tool names, ids, JSON, or the names of fields, schemas, units, "
+    "parts or checks. Tell her what changed in the material, not how a check was satisfied."
+)
+
 
 class WriteContent(dspy.Signature):
     """Write every part of the draft with the tools: one part for each unit.
@@ -58,7 +64,10 @@ class WriteContent(dspy.Signature):
         desc="The teacher's document to write from; empty when writing from the lesson."
     )
     feedback: str = dspy.InputField(desc="The teacher's feedback to apply; empty for a new draft.")
-    summary: str = dspy.OutputField(desc="One or two sentences on what you wrote or changed.")
+    summary: str = dspy.OutputField(
+        desc="For the teacher, who reads it in the chat: one or two plain sentences on what you "
+        f"wrote or changed. {TEACHER_VOICE}"
+    )
 
 
 def _bridged(client: Client, tool: Tool, loop: asyncio.AbstractEventLoop) -> dspy.Tool:

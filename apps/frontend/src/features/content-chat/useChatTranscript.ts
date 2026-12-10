@@ -40,7 +40,12 @@ export function useChatTranscript(scopeId: string, chatId: null | string, source
       return undefined;
     }
     const controller = new AbortController();
-    const reaction = { queryClient, chatsKey: source.chatsKey(scopeId), setQueued };
+    const reaction = {
+      queryClient,
+      chatsKey: source.chatsKey(scopeId),
+      setQueued,
+      workKey: source.workKey?.(scopeId) ?? null,
+    };
     followWithReconnect({
       follow: (after, onEvent) => source.follow(scopeId, chatId, after, controller.signal, onEvent),
       signal: controller.signal,

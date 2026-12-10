@@ -218,20 +218,17 @@ export function HoldingComposer({
 export function MadeConversation({
   contentId,
   held,
-  onSent,
   onHeldSent,
 }: {
   contentId: string;
   held: string[];
   onHeldSent: () => void;
-  onSent: () => void;
 }) {
   const comment = held.length > 0 ? { contentId, text: heldAsOne(held), highlight: null } : null;
   const conversation = {
     contentId,
     open: true,
     highlight: null,
-    onSent,
     heldComment: comment,
     onHeldCommentTaken: onHeldSent,
   };

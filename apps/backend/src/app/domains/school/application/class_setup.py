@@ -8,6 +8,7 @@ it up teaches it; the owner assigns any other member to it (``class_teaching``).
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from datetime import date
 
 from app.domains.school.application.class_setup_ports import (
@@ -45,28 +46,42 @@ async def add_class(
     return await _open(store, school_id, class_id, curriculum, current_term, caller)
 
 
-async def set_up_first_class(
-    store: ClassSetupStore, *, school_id: uuid.UUID, caller: Person, today: date
-) -> uuid.UUID | None:
-    """A new teacher's class, when one curriculum is all a class can be set up from.
+@dataclass(frozen=True)
+class FirstClass:
+    """The class a new teacher is given: one curriculum, opened on the term ``today`` falls in."""
 
-    Then no question has more than one answer: the class takes that curriculum, is named for its
-    grade and opens on the term ``today`` falls in. Answers the class workspace, or None when
-    there is a choice for the teacher to make.
-    """
+    curriculum: Curriculum
+    term: str
+
+
+async def first_class_choice(store: ClassSetupStore, today: date) -> FirstClass | None:
+    """The first class, when one curriculum is all a class can be set up from; else None."""
     curricula = await store.curricula()
     if len(curricula) != 1:
         return None
     curriculum = curricula[0]
     term = term_of_year(today, await store.terms())
-    current_term = term if term in curriculum.terms else curriculum.terms[0]
+    return FirstClass(curriculum, term if term in curriculum.terms else curriculum.terms[0])
+
+
+async def set_up_first_class(
+    store: ClassSetupStore, *, school_id: uuid.UUID, caller: Person, today: date
+) -> uuid.UUID | None:
+    """A new teacher's class, when no question has more than one answer (``first_class_choice``).
+
+    The class is named for the curriculum's grade. Answers the class workspace, or None when there
+    is a choice for the teacher to make.
+    """
+    choice = await first_class_choice(store, today)
+    if choice is None:
+        return None
     return await add_class(
         store,
         school_id=school_id,
         caller=caller,
-        course_id=curriculum.course_id,
-        name=curriculum.grade,
-        current_term=current_term,
+        course_id=choice.curriculum.course_id,
+        name=choice.curriculum.grade,
+        current_term=choice.term,
     )
 
 

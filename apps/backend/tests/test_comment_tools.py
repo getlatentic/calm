@@ -7,7 +7,7 @@ import json
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -79,9 +79,7 @@ class _Reviser:
             if self.fail is not None:
                 raise self.fail
             self.asked.append((feedback, highlight))
-            return RevisionRecord(
-                len(self.asked), feedback, "Done.", None, datetime.now(timezone.utc)
-            )
+            return RevisionRecord(len(self.asked), feedback, "Done.", None, datetime.now(UTC))
         finally:
             self._running -= 1
 

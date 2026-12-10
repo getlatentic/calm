@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LessonChat } from "../api/lessonChats";
 
-import { ago, byRecent, chatSubtitle, lessonChatName } from "./chatList";
+import { ago, byRecent, chatCountText, chatSubtitle, lessonChatName } from "./chatList";
 
 const NOW = Date.parse("2026-11-21T12:00:00Z");
 const chat = (over: Partial<LessonChat>): LessonChat => ({
@@ -55,4 +55,9 @@ describe("chatSubtitle", () => {
     expect(chatSubtitle(chat({}), labelOf, NOW)).toBe("1 h ago");
     expect(chatSubtitle(chat({ materials: ["AT-9"] }), labelOf, NOW)).toBe("1 h ago");
   });
+});
+
+it("counts the lesson's chats beside the open one only when there is more than one", () => {
+  expect(chatCountText(1)).toBeNull();
+  expect(chatCountText(3)).toBe("· 3");
 });

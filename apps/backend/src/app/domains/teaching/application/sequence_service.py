@@ -124,6 +124,20 @@ class TeachingSequenceApplicationService:
         )
         return _term_class_subject_response(term_class_subject, dates, date.today())
 
+    async def get_template_term_class_subject(
+        self, *, db: AsyncSession, course_id: uuid.UUID, term: str
+    ) -> TermClassSubjectResponse:
+        """The template scheme of work a new class copies, open to anyone: it is the catalogue's."""
+        term_class_subject = await self.repository.get_template_term_class_subject(
+            db, course_id, term
+        )
+        if term_class_subject is None:
+            raise TeachingSequenceApplicationError(404, "term_class_subject_not_found")
+        dates = await self.repository.term_dates(
+            db, term_class_subject.term, term_class_subject.year
+        )
+        return _term_class_subject_response(term_class_subject, dates, date.today())
+
     async def get_scheme_of_work_week(
         self,
         *,

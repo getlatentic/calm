@@ -6,7 +6,8 @@ export const COMMENT_EVENT = "content-chat:comment";
 export type ViewComment = {
   /** The version of the content the comment is about, when the view chose one. */
   baseVersion?: null | number;
-  contentId: string;
+  /** The content the view shows; none for a page about no one item, such as the plan step. */
+  contentId: null | string;
   highlight: ChatHighlight | null;
   /** Set by the chat of this content that takes the comment. */
   taken?: boolean;
@@ -40,8 +41,7 @@ function baseVersionOf(meta: unknown): null | number {
 /**
  * The comment a view sent as a message (`ui/message`): its text, and where in the content the
  * teacher pointed or the version it chose, which the view puts in the `_meta` of its text block.
- * None when the view sent
- * no text or does not show content with an id.
+ * None when the view sent no text.
  */
 export function commentFromMessage(params: unknown, contentId: unknown): null | ViewComment {
   const { content } = record(params);
@@ -50,10 +50,10 @@ export function commentFromMessage(params: unknown, contentId: unknown): null | 
     .map((block) => text(block.text))
     .filter(Boolean)
     .join("\n\n");
-  const id = text(contentId);
-  if (!said || !id) {
+  if (!said) {
     return null;
   }
+  const id = text(contentId) || null;
   const pointed = blocks.map(({ _meta: meta }) => highlightOf(meta)).find(Boolean);
   const chosen = blocks.map(({ _meta: meta }) => baseVersionOf(meta)).find(Boolean);
   return { contentId: id, text: said, highlight: pointed ?? null, baseVersion: chosen ?? null };

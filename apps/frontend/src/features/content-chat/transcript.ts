@@ -27,7 +27,13 @@ export type Line =
     }
   | { from: "agent"; id: string; minor?: boolean; text: string }
   | { from: "error"; id: string; text: string }
-  | { from: "note"; id: string; text: string }
+  | {
+      from: "note";
+      id: string;
+      /** The turn saved its work. */
+      saved?: boolean;
+      text: string;
+    }
   | { from: "thinking"; id: string; text: string }
   | {
       from: "view";
@@ -44,6 +50,8 @@ export type Transcript = {
   lines: Line[];
   /** The agent's text so far, before it is a line. */
   partial: null | { partId: string; text: string };
+  /** How many lines are the chat's past, sent before the page was caught up; null until then. */
+  pastLines: null | number;
   /** The version the content last reached in this chat. */
   version: null | number;
   /** The agent is busy with a message. */
@@ -56,6 +64,7 @@ export type Transcript = {
 
 export const empty: Transcript = {
   lines: [],
+  pastLines: null,
   lastSeq: 0,
   partial: null,
   working: false,
@@ -197,16 +206,30 @@ function savedNote(changed: boolean, version: null | number): string {
   return version === null ? "Saved." : `Saved as version ${version}.`;
 }
 
+/** A turn that changed nothing and showed a page, such as the version picker: the page is its answer. */
+function answeredByPage(state: Transcript, data: Record<string, unknown>): boolean {
+  const turn = state.lines.map((line) => line.from).lastIndexOf("teacher") + 1;
+  return data.changed === false && state.lines.slice(turn).some((line) => line.from === "view");
+}
+
 function finished(state: Transcript, id: string, data: Record<string, unknown>): Transcript {
+  if (answeredByPage(state, data)) {
+    return { ...state, lines: mutedBeforeTheLast(state.lines), wrote: false, ...idle };
+  }
   const spoken = [...state.lines];
   if (!state.wrote && text(data.summary)) {
     spoken.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
   }
   const lines = mutedBeforeTheLast(spoken);
   const version = typeof data.version === "number" ? data.version : state.version;
-  lines.push({ id, from: "note", text: savedNote(data.changed !== false, version) });
+  const saved = data.changed !== false;
+  lines.push({ id, from: "note", text: savedNote(saved, version), saved });
   return { ...state, lines, version, wrote: false, ...idle };
 }
+
+/** The page has the chat's past; a later catch-up, after a lost connection, keeps the first. */
+const onCaughtUp: Handler = (state) =>
+  state.pastLines === null ? { ...state, pastLines: state.lines.length } : state;
 
 /** How each kind of event changes the transcript; a kind not here changes nothing. */
 const HANDLERS = new Map<string, Handler>([
@@ -221,6 +244,7 @@ const HANDLERS = new Map<string, Handler>([
   ["turn_stopped", onTurnStopped],
   ["turn_failed", onTurnFailed],
   ["view", onView],
+  ["caught_up", onCaughtUp],
 ]);
 
 const isHiddenCall = (event: ServerEvent): boolean =>

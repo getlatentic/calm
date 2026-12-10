@@ -54,6 +54,26 @@ def chosen_in(chat_id: str, chosen: frozenset[tuple[str, int]]) -> Generator[Non
         _CHOSEN.pop(chat_id, None)
 
 
+#: The drafts each chat had open when the message it is answering came, by chat. They were left
+#: by an earlier turn, so they do not stop this turn starting a draft.
+_LEFT_OPEN: dict[str, frozenset[str]] = {}
+
+
+@contextmanager
+def left_open_in(chat_id: str, left_open: frozenset[str]) -> Generator[None]:
+    """For the message a chat is answering, the drafts an earlier turn left open."""
+    _LEFT_OPEN[chat_id] = left_open
+    try:
+        yield
+    finally:
+        _LEFT_OPEN.pop(chat_id, None)
+
+
+def left_open(chat_id: str) -> frozenset[str]:
+    """The drafts the chat had open when the message it is answering came."""
+    return _LEFT_OPEN.get(chat_id, frozenset())
+
+
 class PermissionRefusedError(AccessRefusedError):
     """The caller's role or classes do not allow the call."""
 

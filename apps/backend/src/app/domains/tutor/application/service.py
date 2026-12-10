@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,7 +67,7 @@ class TutorApplicationService:
                 artefact_id=artefact_id,
                 event_type="tutor_query",
                 payload={"question": question, "response": response.model_dump()},
-                event_timestamp=datetime.now(timezone.utc),
+                event_timestamp=datetime.now(UTC),
             ),
         )
         return response

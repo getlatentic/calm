@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -29,7 +29,7 @@ from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from migrations.data.content_registry_seed import seed_content_types
 
 PLAN = "LPV-LCP"
-_START = datetime(2026, 9, 1, tzinfo=timezone.utc)
+_START = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 def _pack(

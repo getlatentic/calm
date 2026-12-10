@@ -43,13 +43,6 @@ export const isAttached = (attached: readonly Attached[], item: Attached): boole
 export const requestOf = (attached: readonly Attached[]): Attachment[] =>
   attached.map((a) => ({ content_id: a.contentId, version: a.version }));
 
-/** The versions of a material worth attaching: the one learners see, and the newest. */
-export function attachable(material: Material): { approved: boolean; version: number }[] {
-  const { approvedVersion: approved, newestVersion: newest } = material;
-  const versions = approved === null || approved === newest ? [newest] : [newest, approved];
-  return versions.map((version) => ({ version, approved: version === approved }));
-}
-
 const named = (materials: readonly Material[], contentId: string): string =>
   materials.find((m) => m.contentId === contentId)?.label ?? "a material";
 

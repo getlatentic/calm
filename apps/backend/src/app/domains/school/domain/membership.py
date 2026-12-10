@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class WorkspaceRole(str, Enum):
+class WorkspaceRole(StrEnum):
     """The owner manages members, invitations and plugins; a teacher teaches its classes."""
 
     OWNER = "owner"

@@ -232,10 +232,10 @@ export function learnerRows(
   return [evidence, personalisedRow(lessonPeriodId, notes, study.importedLearners)];
 }
 
-/** The lesson's title and week, found in the class's scheme of work. */
 /** A lesson id as an address spells it or as the API does: the two differ only in hyphens. */
 const bare = (id: string): string => id.replaceAll("-", "");
 
+/** The lesson's title and week, found in the class's scheme of work. */
 export function lessonOf(
   scheme: TermClassSubject | undefined,
   lessonPeriodId: string,

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class AuditItemStatus(str, Enum):
+class AuditItemStatus(StrEnum):
     """An ``EvaluationAuditItem`` is ``READY`` once paired with a rated source excerpt."""
 
     READY = "ready"

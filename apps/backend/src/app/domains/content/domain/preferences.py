@@ -11,13 +11,5 @@ CORE_TYPES = frozenset(CORE_ORDER)
 
 
 def is_optional(definition: ContentTypeDefinition, *, retired: bool) -> bool:
-    """Whether a teacher can switch the type off: a class material that is not a core one.
-
-    An `-engine` type is a variant kept to compare how a material is made, not a material.
-    """
-    return (
-        definition.made_from_a_plan_version
-        and not retired
-        and definition.slug not in CORE_TYPES
-        and not definition.slug.endswith("-engine")
-    )
+    """Whether a teacher can switch the type off: a class material that is not a core one."""
+    return definition.made_from_a_plan_version and not retired and definition.slug not in CORE_TYPES

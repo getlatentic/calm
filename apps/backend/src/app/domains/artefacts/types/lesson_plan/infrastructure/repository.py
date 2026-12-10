@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import cast as typing_cast
 
 import sqlalchemy as sa
@@ -705,7 +705,7 @@ async def approve_plan_version(
         return None
 
     plan_version.status = PlanVersionStatus.APPROVED
-    plan_version.approved_at = datetime.now(timezone.utc)
+    plan_version.approved_at = datetime.now(UTC)
     plan_version.approved_by = approved_by
     await db.commit()
     await db.refresh(plan_version)
@@ -729,7 +729,7 @@ async def close_plan_version(
     if plan_version is None:
         return None
     plan_version.status = status
-    plan_version.closed_at = datetime.now(timezone.utc)
+    plan_version.closed_at = datetime.now(UTC)
     plan_version.closed_by = closed_by
     plan_version.closed_reason = reason[:512]
     await db.commit()
@@ -888,19 +888,6 @@ async def latest_compiled_artefact_ids(
         if artefact.plan_version_id not in artefact_map:
             artefact_map[artefact.plan_version_id] = artefact.artefact_id
     return artefact_map
-
-
-async def latest_approved_version_id(db: AsyncSession, lesson_period_id: uuid.UUID) -> str | None:
-    """The newest approved plan version of a lesson; none until a plan of it is approved."""
-    version: str | None = await db.scalar(
-        select(PlanVersion.version_id)
-        .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
-        .where(LessonPlan.lesson_period_id == lesson_period_id)
-        .where(PlanVersion.status == PlanVersionStatus.APPROVED)
-        .order_by(PlanVersion.approved_at.desc(), PlanVersion.id.desc())
-        .limit(1)
-    )
-    return version
 
 
 async def get_plan_row(

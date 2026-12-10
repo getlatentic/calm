@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from enum import Enum
+from enum import StrEnum
 from typing import Literal, Protocol, TypeVar
 
 from calm.learners.state import ObjectiveBand
@@ -17,7 +17,7 @@ Standing = Literal["remediate", "reinforce", "extend", "untested"]
 STANDINGS: tuple[Standing, ...] = ("remediate", "reinforce", "extend", "untested")
 
 
-class LearnerOrder(str, Enum):
+class LearnerOrder(StrEnum):
     ATTENTION = "attention"
     NAME = "name"
 

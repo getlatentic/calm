@@ -15,6 +15,11 @@ export function ChatMenuTitle({ children }: { children: ReactNode }) {
   return <span className="flex items-center gap-2 text-sm font-medium">{children}</span>;
 }
 
+/** How many chats the lesson has, beside the open one's name. */
+export function ChatCount({ children }: { children: string }) {
+  return <span className="font-normal text-muted-foreground">{children}</span>;
+}
+
 export function ChatMenuHint({ children }: { children: ReactNode }) {
   return <span className="truncate text-xs text-muted-foreground">{children}</span>;
 }

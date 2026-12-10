@@ -104,7 +104,7 @@ markers = [
 [tool.ruff]
 line-length = 100
 src = ["src", "."]
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 # PLW1514 is a preview rule; only preview rules named in select are on.

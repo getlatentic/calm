@@ -8,7 +8,7 @@ penalised under objective preservation.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import cast
 
 import pytest
@@ -35,7 +35,7 @@ def _pack(steps: list[ReviewPackStep]) -> PostClassReviewPack:
         artefact_id="AT-test",
         scope=ArtefactScope.LEARNER_LEVEL,
         plan_version_id="LPV-test",
-        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
         steps=steps,
     )
 

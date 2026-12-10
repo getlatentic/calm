@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { Material } from "./attachments";
 
-import { materialsPaneViewOf, nothingMadeText } from "./materialsPaneView";
+import { materialsPaneViewOf } from "./materialsPaneView";
 
 const deck: Material = {
   contentId: "AT-1",
@@ -13,7 +13,7 @@ const deck: Material = {
   status: "pending",
 };
 
-it("waits while loading, even with a material open", () => {
+it("waits while loading the material opened", () => {
   expect(materialsPaneViewOf([deck], true, { contentId: "AT-1", version: 1 })).toEqual({ kind: "loading" });
 });
 
@@ -25,12 +25,7 @@ it("opens the material and version asked for", () => {
   });
 });
 
-it("lists when nothing is open or the open material is gone", () => {
-  expect(materialsPaneViewOf([deck], false, null)).toEqual({ kind: "list" });
-  expect(materialsPaneViewOf([deck], false, { contentId: "AT-9", version: 1 })).toEqual({ kind: "list" });
-});
-
-it("explains an empty list by whether more can be made", () => {
-  expect(nothingMadeText(true)).toBe("Nothing is made for this lesson yet.");
-  expect(nothingMadeText(false)).toContain("once its plan is approved");
+it("shows the board when nothing is open or the open material is gone", () => {
+  expect(materialsPaneViewOf([deck], true, null)).toEqual({ kind: "board" });
+  expect(materialsPaneViewOf([deck], false, { contentId: "AT-9", version: 1 })).toEqual({ kind: "board" });
 });

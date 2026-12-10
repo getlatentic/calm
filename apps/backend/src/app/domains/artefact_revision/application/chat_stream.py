@@ -3,6 +3,8 @@
 The stream starts after the sequence number the page last saw, so a page that lost its
 connection asks again from there and misses nothing that was kept. Each event is a frame
 ``id`` (when kept), ``event`` and ``data``; a page that sends no ``after`` gets the whole chat.
+A ``caught_up`` frame follows what was kept, so the page can tell the chat's past from what
+happens while it watches.
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ from app.domains.artefact_revision.application.chat_feed import ChatFeed, Stored
 POLL_SECONDS = 1.0
 #: How long a quiet stream goes before it sends a line that keeps the connection open.
 BEAT_SECONDS = 15.0
+#: Sent once, after the events kept before the page asked.
+CAUGHT_UP = StoredEvent(None, "caught_up", {})
 
 
 def frame(event: StoredEvent) -> str:
@@ -46,6 +50,10 @@ async def stream(
     for event in earlier:
         yield frame(event)
     async with feed.watching(chat_id) as watchers:
+        for kept in await feed.since(chat_id, last):
+            last = kept.seq if kept.seq is not None else last
+            yield frame(kept)
+        yield frame(CAUGHT_UP)
         while not await disconnected():
             for kept in await feed.since(chat_id, last):
                 last = kept.seq if kept.seq is not None else last

@@ -27,20 +27,21 @@ const transcript: Transcript = {
 };
 const nameOf = (id: string) => (id === "AT-1" ? "Slides" : undefined);
 
-it("draws content as a card that opens it, and keeps the picker as a page", () => {
+it("draws content as a link that opens it, and keeps the picker as a page", () => {
   const onOpen = vi.fn();
-  render(<ChatTranscript nameOf={nameOf} queued={[]} transcript={transcript} onOpen={onOpen} />);
+  const sizeOf = () => "12 slides";
+  render(<ChatTranscript content={{ nameOf, onOpen, sizeOf }} queued={[]} transcript={transcript} />);
 
   fireEvent.click(screen.getByTestId("open-material"));
 
   expect(onOpen).toHaveBeenCalledWith("AT-1", 3);
-  expect(screen.getByTestId("open-material").textContent).toBe("Slidesversion 3Open");
+  expect(screen.getByTestId("open-material").textContent).toBe("Slides12 slides ›");
   expect(screen.getByTestId("frame").textContent).toBe("choose_version");
   expect(screen.getByText("Slides v2")).toBeTruthy();
 });
 
 it("draws the content itself when the page has nowhere to open it", () => {
-  render(<ChatTranscript nameOf={nameOf} queued={[]} transcript={transcript} />);
+  render(<ChatTranscript content={{ nameOf }} queued={[]} transcript={transcript} />);
 
   expect(screen.queryByTestId("open-material")).toBeNull();
   expect(screen.getAllByTestId("frame").map((f) => f.textContent)).toEqual(["choose_version"]);

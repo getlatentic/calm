@@ -1,6 +1,8 @@
 import { type ChatSource, followEvents } from "@/features/content-chat/chatApi";
 import { apiFetch } from "@/shared/api/client";
 
+import { lessonBoardKey } from "./board";
+
 /** One chat about a lesson. It is not tied to one material: its agent makes and changes any. */
 export type LessonChat = {
   chat_id: string;
@@ -49,4 +51,5 @@ export const stopLessonChat = (lessonId: string, chatId: string): Promise<{ drop
 export const lessonChatSource: ChatSource = {
   follow: (lessonId, chatId, ...position) => followEvents(`${chat(lessonId, chatId)}/events`, ...position),
   chatsKey: lessonChatsKey,
+  workKey: lessonBoardKey,
 };

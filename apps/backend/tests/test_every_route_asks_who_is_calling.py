@@ -37,6 +37,10 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
         "POST",
         "/auth/guest-teacher",
     ): "the guest link opens a day's class, limited per address and per day",
+    (
+        "GET",
+        "/auth/guest-teacher/class",
+    ): "the template class every guest is given: catalogue data, no one's work",
     ("POST", "/auth/sign-out"): "ends only the session its own bearer token names",
     ("POST", "/events"): "client telemetry",
     ("GET", "/evaluation/meta"): "study title and institution",

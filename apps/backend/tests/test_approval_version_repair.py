@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
@@ -63,7 +63,7 @@ async def test_only_an_approval_s_extra_version_is_taken_off(db: AsyncSession) -
                 version_id="LPV-CONCLUDED",
                 plan_id="P-CONCLUDED",
                 source_type="study_import",
-                concluded_at=datetime.now(timezone.utc),
+                concluded_at=datetime.now(UTC),
             ),
             _note(
                 "AT-concluded",

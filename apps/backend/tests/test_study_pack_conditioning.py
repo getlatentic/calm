@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 from dataclasses import replace
+from datetime import UTC
 from typing import get_args
 
 import pytest
@@ -412,7 +413,7 @@ def test_h1_registry_is_consistent_and_includes_c4() -> None:
 
 
 def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from calm.revision_note.manifest_adapter import (
         sections_to_review_pack_manifest,
@@ -434,7 +435,7 @@ def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
             topic="Area",
             lesson_objectives=["lop01", "lop02"],
         ),
-        created_at=datetime(2026, 6, 1, tzinfo=timezone.utc),
+        created_at=datetime(2026, 6, 1, tzinfo=UTC),
         lesson_plan_objectives=[{"lesson_objective_id": "lop01", "objective_text": "..."}],
     )
     # The manifest must validate as a PostClassReviewPack so the rater UI renders it.

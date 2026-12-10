@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Line } from "./transcript";
 
-import { viewMode } from "./viewMode";
+import { isCardView, viewMode } from "./viewMode";
 
 type ViewLine = Extract<Line, { from: "view" }>;
 const line = (extra: Partial<ViewLine> = {}): ViewLine => ({
@@ -13,22 +13,17 @@ const line = (extra: Partial<ViewLine> = {}): ViewLine => ({
   version: 3,
   ...extra,
 });
-const base = { open: true, shown: false, name: "Slides", canOpenBeside: false };
+const base = { open: true, shown: false, name: "Slides" };
 
 describe("viewMode", () => {
-  it("is a card that opens the content when the page shows content beside the chat", () => {
-    expect(viewMode({ ...base, line: line(), canOpenBeside: true })).toEqual({
-      kind: "card",
-      contentId: "A",
-      version: 3,
-      name: "Slides",
-    });
-    expect(viewMode({ ...base, line: line(), canOpenBeside: true, name: undefined })).toMatchObject({
-      name: "Material",
-    });
+  it("is a link beside the chat for content, but not for the version picker", () => {
+    expect(isCardView(line(), true)).toBe(true);
+    expect(isCardView(line(), false)).toBe(false);
+    expect(isCardView(line({ tool: "choose_version" }), true)).toBe(false);
+    expect(isCardView(line({ input: {} }), true)).toBe(false);
   });
-  it("keeps the version picker a page even beside the chat", () => {
-    expect(viewMode({ ...base, line: line({ tool: "choose_version" }), canOpenBeside: true })).toEqual({
+  it("draws the version picker as a page", () => {
+    expect(viewMode({ ...base, line: line({ tool: "choose_version" }) })).toEqual({
       kind: "picker",
       heading: "Choose a version",
     });

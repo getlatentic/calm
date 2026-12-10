@@ -70,17 +70,15 @@ describe("makeRequest", () => {
 describe("toMake", () => {
   const types = [info("slide-deck", "Slides"), info("lesson-note", "Lesson note")];
 
-  it("offers the plan, with its other ways, when there is none", () => {
-    expect(toMake("none", types, [], "/plan/new")).toEqual([
-      { type: "lesson-plan", label: "Lesson plan", ways: "/plan/new" },
-    ]);
+  it("offers the plan when there is none", () => {
+    expect(toMake("none", types, [])).toEqual([{ type: "lesson-plan", label: "Lesson plan" }]);
   });
 
-  it("offers nothing while the plan waits for review", () => {
-    expect(toMake("draft", types, [], "/plan/new")).toEqual([]);
+  it("offers the materials while the plan is still a draft", () => {
+    expect(toMake("draft", types, [made("slide-deck")]).map((t) => t.type)).toEqual(["lesson-note"]);
   });
 
   it("offers the materials not made once the plan is approved", () => {
-    expect(toMake("approved", types, [made("slide-deck")], "/plan/new").map((t) => t.type)).toEqual(["lesson-note"]);
+    expect(toMake("approved", types, [made("slide-deck")]).map((t) => t.type)).toEqual(["lesson-note"]);
   });
 });

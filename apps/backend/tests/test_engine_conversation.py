@@ -193,6 +193,27 @@ async def test_a_conversation_opened_again_continues_the_session_the_last_one_le
     assert "Clearer s1." in users[1]
 
 
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+async def test_a_conversation_opened_again_on_another_model_continues_on_that_model(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    content_id = await _first_version(db)
+    script = _plan(
+        [[("s2", "B, simpler")], [("s1", "A, clearer")]], ["Simplified s2.", "Clarified s1."]
+    )
+    with stub_model(script) as (stub, base_url):
+        request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
+        for model_id, said in (("first-model", "Simpler s2."), ("second-model", "Clearer s1.")):
+            writer = OpenCodeWriter(Model(model_id, base_url, "k"))
+            engine = app_engine(lambda: server_over(db), lambda w=writer: w)
+            async with engine.converse(request, key="T-1") as chat:
+                last = await chat.say(Said(said, "1. asked: shorter"))
+
+    assert last.summary == "Clarified s1."
+    assert stub.requests[-1]["model"] == "second-model"
+
+
 async def test_content_made_with_instructions_is_saved_with_the_first_message_as_feedback(
     db: AsyncSession,
 ) -> None:

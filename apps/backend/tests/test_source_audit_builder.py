@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from calm.revision_note.schemas import PostClassReviewPack
 from calm.specification.types import ArtefactScope
@@ -18,7 +18,7 @@ def _pack(*, steps: list[dict]) -> PostClassReviewPack:
             "artefact_id": "AT-test",
             "plan_version_id": "LPV-test",
             "scope": ArtefactScope.CLASS_LEVEL,
-            "created_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
+            "created_at": datetime(2026, 1, 1, tzinfo=UTC),
             "steps": steps,
         }
     )

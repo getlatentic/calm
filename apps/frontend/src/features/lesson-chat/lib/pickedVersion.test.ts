@@ -24,6 +24,13 @@ const comment = (over: Partial<ViewComment>): ViewComment => ({
 });
 
 describe("commentAsMessage", () => {
+  it("sends a page's text alone when the page is about no one material, such as the plan step", () => {
+    expect(commentAsMessage(comment({ contentId: null, text: "Write the lesson plan." }), [deck])).toEqual({
+      text: "Write the lesson plan.",
+      attached: [],
+    });
+  });
+
   it("attaches the version a page chose", () => {
     expect(commentAsMessage(comment({ baseVersion: 2 }), [deck])).toEqual({
       text: "Change v2.",

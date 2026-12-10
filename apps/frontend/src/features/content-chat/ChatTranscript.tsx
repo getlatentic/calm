@@ -7,6 +7,7 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import type { Block } from "./steps";
 import type { Line, Transcript } from "./transcript";
+import type { ViewLine } from "./viewMode";
 
 import { bubbleParts } from "./bubbleParts";
 import {
@@ -16,12 +17,10 @@ import {
   BubbleLine,
   BubbleText,
   LineList,
-  MaterialCardButton,
-  MaterialName,
-  MaterialVersion,
+  LinkButton,
+  LinkListBox,
   MinorAgentLine,
   NoteLine,
-  OpenLabel,
   PartialLine,
   PointedQuote,
   QueuedMark,
@@ -32,20 +31,38 @@ import {
   ViewItem,
   ViewLabel,
 } from "./ChatLines";
+import { type ChatItem, type ContentLinks, type LinkList, linkRows } from "./linkLists";
 import { StepsCard } from "./StepsCard";
 import { runningLine } from "./toolLine";
 import { transcriptLayout } from "./transcriptLayout";
 import { useScrollToEnd } from "./useScrollToEnd";
 import { contentIdOf, viewMode } from "./viewMode";
 
-function MaterialCard({ name, version, onOpen }: { name: string; onOpen: () => void; version: null | number }) {
-  const hasVersion = version !== null;
+function ContentPage({ heading, contentId, version }: { contentId: string; heading: string; version: null | number }) {
   return (
-    <MaterialCardButton onOpen={onOpen}>
-      <MaterialName>{name}</MaterialName>
-      {hasVersion && <MaterialVersion>version {version}</MaterialVersion>}
-      <OpenLabel />
-    </MaterialCardButton>
+    <ViewItem>
+      <ViewLabel>{heading}</ViewLabel>
+      <ViewBox padded>
+        <ContentAtVersion contentId={contentId} version={version} />
+      </ViewBox>
+    </ViewItem>
+  );
+}
+
+/** A page the server draws in the chat, such as the version picker. */
+function ServerPage({ heading, line }: { heading: string; line: Extract<Line, { from: "view" }> }) {
+  return (
+    <ViewItem>
+      <ViewLabel>{heading}</ViewLabel>
+      <ViewBox padded={false}>
+        <McpAppView
+          fallback={<ViewFallback>This content has no page to show.</ViewFallback>}
+          input={line.input}
+          revision={String(line.version)}
+          tool={line.tool}
+        />
+      </ViewBox>
+    </ViewItem>
   );
 }
 
@@ -53,54 +70,35 @@ function MaterialCard({ name, version, onOpen }: { name: string; onOpen: () => v
  * The content the agent saved, drawn by the server's own page inside the chat. Only the latest
  * is open; an earlier one is a button, so a long chat does not hold a frame for every turn.
  */
-function View({
-  line,
-  open,
-  name,
-  onOpen,
-}: {
-  line: Extract<Line, { from: "view" }>;
-  /** What the content is called, when the chat knows. */
-  name?: string;
-  /** Where the content opens, when the page shows it beside the chat: the chat then holds a card. */
-  onOpen?: (contentId: string, version: null | number) => void;
-  open: boolean;
-}): ReactElement {
+function View({ line, open, name }: { line: ViewLine; name?: string; open: boolean }): ReactElement {
   const [shown, setShown] = useState(false);
-  const mode = viewMode({ line, open, shown, name, canOpenBeside: onOpen !== undefined });
+  const mode = viewMode({ line, open, shown, name });
   switch (mode.kind) {
-    case "card":
-      return (
-        <MaterialCard name={mode.name} version={mode.version} onOpen={() => onOpen?.(mode.contentId, mode.version)} />
-      );
     case "collapsed":
       return <ShowButton onShow={() => setShown(true)}>{mode.label}</ShowButton>;
     case "content":
-      return (
-        <ViewItem>
-          <ViewLabel>{mode.heading}</ViewLabel>
-          <ViewBox padded>
-            <ContentAtVersion contentId={mode.contentId} version={mode.version} />
-          </ViewBox>
-        </ViewItem>
-      );
+      return <ContentPage contentId={mode.contentId} heading={mode.heading} version={mode.version} />;
     case "picker":
-      return (
-        <ViewItem>
-          <ViewLabel>{mode.heading}</ViewLabel>
-          <ViewBox padded={false}>
-            <McpAppView
-              fallback={<ViewFallback>This content has no page to show.</ViewFallback>}
-              input={line.input}
-              revision={String(line.version)}
-              tool={line.tool}
-            />
-          </ViewBox>
-        </ViewItem>
-      );
+      return <ServerPage heading={mode.heading} line={line} />;
     default:
       return assertNever(mode);
   }
+}
+
+/** A turn's materials as links that open each beside the chat. */
+function LinksView({ list, links }: { links: ContentLinks; list: LinkList }) {
+  return (
+    <LinkListBox>
+      {linkRows(list, links).map((row) => (
+        <LinkButton
+          key={row.id}
+          detail={row.detail}
+          name={row.name}
+          onOpen={() => links.onOpen?.(row.contentId, row.version)}
+        />
+      ))}
+    </LinkListBox>
+  );
 }
 
 function Bubble({
@@ -126,18 +124,14 @@ function Bubble({
   );
 }
 
-/** What a line needs to know about the chat around it: which view is the latest, what content is called, where it opens. */
-type LineContext = {
-  latestView: null | string;
-  nameOf?: (contentId: string) => string | undefined;
-  onOpen?: (contentId: string, version: null | number) => void;
-};
+/** What a line needs to know about the chat around it: which view is the latest, and how content is treated. */
+type LineContext = ContentLinks & { latestView: null | string };
 
-function LatestAwareView({ line, context }: { context: LineContext; line: Extract<Line, { from: "view" }> }) {
-  const { latestView, nameOf, onOpen } = context;
+function LatestAwareView({ line, context }: { context: LineContext; line: ViewLine }) {
+  const { latestView, nameOf } = context;
   const isLatest = line.id === latestView;
   const name = nameOf?.(contentIdOf(line.input));
-  return <View line={line} name={name} open={isLatest} onOpen={onOpen} />;
+  return <View line={line} name={name} open={isLatest} />;
 }
 
 function LineView({
@@ -170,60 +164,61 @@ function LineView({
   }
 }
 
-const blockKey = (block: Block): string => (block.kind === "steps" ? block.id : block.line.id);
+const itemKey = (item: ChatItem): string => (item.kind === "line" ? item.line.id : item.id);
 
-function BlockView({
-  block,
-  isActive,
-  workingOn,
-  context,
-}: {
-  block: Block;
-  context: LineContext;
-  isActive: boolean;
-  workingOn: Transcript["workingOn"];
-}) {
-  switch (block.kind) {
+/** Where the agent's work stands for one block: whether it is the one being worked on, and how work shows. */
+type BlockWork = { activity: Activity; isActive: boolean; workingOn: Transcript["workingOn"] };
+
+function ItemView({ item, context, work }: { context: LineContext; item: ChatItem; work: BlockWork }) {
+  switch (item.kind) {
     case "line":
-      return <LineView context={context} line={block.line} />;
+      return <LineView context={context} line={item.line} />;
+    case "links":
+      return <LinksView links={context} list={item} />;
     case "steps":
-      return <StepsCard active={isActive} steps={block.steps} workingOn={workingOn} />;
+      return work.activity === "steps" ? (
+        <StepsCard active={work.isActive} steps={item.steps} workingOn={work.workingOn} />
+      ) : null;
     default:
-      return assertNever(block);
+      return assertNever(item);
   }
 }
+
+/**
+ * How the agent's work shows: each step it took, or one line saying what it is doing now, for a
+ * chat whose page beside it already shows the work as it goes.
+ */
+type Activity = "status" | "steps";
 
 /** A chat drawn from its events: messages, the agent's text as it is written, tools, and views. */
 export function ChatTranscript({
   transcript,
   queued,
-  nameOf,
-  onOpen,
+  content,
+  activity = "steps",
 }: {
-  /** What a piece of content is called, for a chat about several. */
-  nameOf?: (contentId: string) => string | undefined;
-  /** Opens content beside the chat; given, each piece of content is a card, not a page. */
-  onOpen?: (contentId: string, version: null | number) => void;
+  activity?: Activity;
+  /** How the chat treats the content it saved, for a chat about several pieces of it. */
+  content?: ContentLinks;
   queued: readonly string[];
   transcript: Transcript;
 }) {
-  const { blocks, latestView, lastCard, inSteps } = transcriptLayout(transcript);
+  const { items, latestView, lastCard, inSteps } = transcriptLayout(transcript, content);
   const { partial, workingOn } = transcript;
   const end = useScrollToEnd(transcript.lines.length, partial?.text.length ?? 0, queued.length);
   const isActiveCard = (index: number) => transcript.working && index === lastCard;
-  const showWorkingNote = transcript.working && !partial && !inSteps;
-  const context = { latestView, nameOf, onOpen };
+  const showWorkingNote = transcript.working && !partial && (activity === "status" || !inSteps);
+  const context = { latestView, ...content };
   const workingNote = workingOn ? `${runningLine(workingOn)}…` : "The agent is working…";
 
   return (
     <LineList>
-      {blocks.map((block, index) => (
-        <BlockView
-          key={blockKey(block)}
-          block={block}
+      {items.map((item, index) => (
+        <ItemView
+          key={itemKey(item)}
           context={context}
-          isActive={isActiveCard(index)}
-          workingOn={workingOn}
+          item={item}
+          work={{ activity, isActive: isActiveCard(index), workingOn }}
         />
       ))}
       {queued.map((text, index) => (

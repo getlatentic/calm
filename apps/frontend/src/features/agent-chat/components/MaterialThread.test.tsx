@@ -21,7 +21,6 @@ const base = {
   lessonPeriodId: "L-1",
   lesson: { title: "Adding fractions", week: 3 },
   label: "Slides",
-  askedText: null,
   hasPlan: true,
   phase: "idle",
   failure: null,
@@ -40,7 +39,6 @@ const base = {
   hold: vi.fn(),
   unhold: vi.fn(),
   heldSent: vi.fn(),
-  chatted: vi.fn(),
   isLoading: false,
 } as unknown as Chat;
 

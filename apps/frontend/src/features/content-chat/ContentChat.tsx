@@ -29,7 +29,7 @@ type ContentConversationInput = {
   onClearHighlight?: () => void;
   onHeldCommentTaken?: () => void;
   /** Called after a message is sent, with what it pointed at. */
-  onSent: (pointed: ChatHighlight | null) => void;
+  onSent?: (pointed: ChatHighlight | null) => void;
   /** Called when the agent starts or stops work on a message. */
   onWorkingChange?: (working: boolean) => void;
   open: boolean;
@@ -63,10 +63,12 @@ function ConversationComposer({ conversation }: { conversation: Conversation }) 
   return <ChatComposer {...composer} />;
 }
 
+const noop = () => undefined;
+
 /** The chat with the agent that wrote a piece of content, for a page to hold in its own panel. */
-export function ContentConversation({ heldComment = null, ...props }: ContentConversationInput) {
+export function ContentConversation({ heldComment = null, onSent = noop, ...props }: ContentConversationInput) {
   const { highlight, onClearHighlight } = props;
-  const conversation = useContentConversation({ ...props, heldComment });
+  const conversation = useContentConversation({ ...props, heldComment, onSent });
   return (
     <ConversationLayout>
       <ChatPicker
@@ -128,7 +130,7 @@ function useOpenOnComment({
 export function ContentChat({
   contentId,
   highlight = null,
-  onSent = () => undefined,
+  onSent = noop,
 }: {
   contentId: string;
   highlight?: ChatHighlight | null;

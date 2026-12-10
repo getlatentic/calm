@@ -500,12 +500,16 @@ class _Scripted:
         return await writer.write(client, draft, lesson, feedback=feedback)
 
 
-async def test_the_checker_is_told_which_fields_a_part_holds() -> None:
+async def test_the_checker_is_given_the_part_schema_and_what_the_other_parts_hold() -> None:
+    schema = {"type": "object", "properties": {"theme": {"type": "string"}}}
+    others = [{"unit_id": "lo1", "label": "Objective 1", "holds": ["lesson_objectives"]}]
 
-    held = unit_context({}, {"unit_id": "lesson"}, ["theme", "intro", "evaluation"])
+    context = unit_context({}, {"unit_id": "lesson"}, schema, others)
 
-    assert held["fields_this_part_holds"] == ["theme", "intro", "evaluation"]
-    assert "fields_this_part_holds" not in unit_context({}, {"unit_id": "lesson"})
+    assert context["part_schema"] == schema
+    assert context["other_parts"] == others
+    bare = unit_context({}, {"unit_id": "lesson"})
+    assert "part_schema" not in bare and "other_parts" not in bare
 
 
 async def test_a_part_sent_as_json_text_is_read_as_the_object_it_writes_out(db) -> None:  # type: ignore[no-untyped-def]

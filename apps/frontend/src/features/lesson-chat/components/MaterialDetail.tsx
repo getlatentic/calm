@@ -54,7 +54,7 @@ export function MaterialDetail({
   return (
     <DetailLayout materialId={material.contentId}>
       <Button className="-ml-2 self-start text-muted-foreground" size="sm" variant="ghost" onClick={onBack}>
-        <ArrowLeftIcon aria-hidden="true" /> Materials
+        <ArrowLeftIcon aria-hidden="true" /> Lesson
       </Button>
       <DetailHeader position={`Version ${version} of ${count}`} title={material.label}>
         <ApprovalBadge approved={isApproved} />

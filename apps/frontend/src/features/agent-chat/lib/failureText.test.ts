@@ -13,6 +13,12 @@ it("drops the exception's class and the tool-call wrapper, keeping what went wro
   expect(failureText("The model stopped answering.")).toBe("The model stopped answering.");
 });
 
+it("says a known failure code in plain words", () => {
+  expect(failureText("writer_unavailable")).toBe(
+    "The writer isn't running on this server, so nothing was written. Try again later.",
+  );
+});
+
 it("names the job to quote, with when it ended", () => {
   expect(failureReference(null)).toBeNull();
   expect(failureReference({ job_id: "JOB-1", finished_at: null, created_at: null })).toBe("Ref JOB-1");

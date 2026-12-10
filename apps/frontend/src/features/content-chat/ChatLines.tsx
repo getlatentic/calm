@@ -75,31 +75,30 @@ export function PartialLine({ children }: { children: ReactNode }) {
   );
 }
 
-export function MaterialCardButton({ onOpen, children }: { children: ReactNode; onOpen: () => void }) {
+/** The materials a turn saved, one row each, in a box with lines between. */
+export function LinkListBox({ children }: { children: ReactNode }) {
   return (
     <li>
-      <Button
-        className={`h-auto w-full justify-start gap-3 px-3 py-2.5 text-left text-sm font-normal ${CARD}`}
-        data-testid="open-material"
-        variant="ghost"
-        onClick={onOpen}
-      >
-        {children}
-      </Button>
+      <ul className="divide-y overflow-hidden rounded-xl border border-border bg-card">{children}</ul>
     </li>
   );
 }
 
-export function MaterialName({ children }: { children: ReactNode }) {
-  return <span className="font-medium text-foreground">{children}</span>;
-}
-
-export function MaterialVersion({ children }: { children: ReactNode }) {
-  return <span className="text-xs text-muted-foreground">{children}</span>;
-}
-
-export function OpenLabel() {
-  return <span className="ml-auto text-xs font-medium text-primary">Open</span>;
+/** One material: its name, then how much there is of it and a mark that it opens. */
+export function LinkButton({ name, detail, onOpen }: { detail: string; name: string; onOpen: () => void }) {
+  return (
+    <li>
+      <button
+        className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+        data-testid="open-material"
+        type="button"
+        onClick={onOpen}
+      >
+        <span className="font-medium">{name}</span>
+        <span className="text-muted-foreground">{detail} ›</span>
+      </button>
+    </li>
+  );
 }
 
 export function ShowButton({ onShow, children }: { children: ReactNode; onShow: () => void }) {

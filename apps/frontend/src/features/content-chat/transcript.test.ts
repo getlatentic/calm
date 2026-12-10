@@ -187,6 +187,36 @@ describe("transcript", () => {
     expect(old.lines[2]).toMatchObject({ text: "Saved." });
   });
 
+  it("ends a turn that answered with a page and changed nothing on the page itself", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", { text: "Change the slides" }),
+      kept(2, "view", { tool: "choose_version", input: { content_id: "CNT-1" } }),
+      kept(3, "turn_done", {
+        summary: "This has an approved version and newer drafts. Choose the one to change.",
+        changed: false,
+      }),
+    ]);
+
+    expect(state.lines.map((l) => l.from)).toEqual(["teacher", "view"]);
+    expect(state.working).toBe(false);
+  });
+
+  it("ends on the page when the agent worked and spoke before showing it", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", { text: "Change the slides" }),
+      kept(2, "tool", { tool: "choose_version", status: "completed" }),
+      kept(3, "agent_text", { part_id: "a", text: "There are two versions." }),
+      kept(4, "view", { tool: "choose_version", input: { content_id: "CNT-1" } }),
+      kept(5, "turn_done", {
+        summary: "This has an approved version and newer drafts. Choose the one to change.",
+        changed: false,
+      }),
+    ]);
+
+    expect(state.lines.map((l) => l.from)).toEqual(["teacher", "tool", "agent", "view"]);
+    expect(state.lines.some((l) => l.from === "note")).toBe(false);
+  });
+
   it("says when nothing changed, and carries the version to the view that follows", () => {
     const state = transcriptOf([
       kept(1, "turn_done", { summary: "", changed: false }),
@@ -264,5 +294,16 @@ describe("transcript", () => {
     ]);
 
     expect(state.lines.flatMap((line) => (line.from === "view" ? [line.version] : []))).toEqual([2, 4]);
+  });
+
+  it("marks where the chat's past ends, and keeps that mark when a lost connection catches up again", () => {
+    const before = transcriptOf([kept(1, "user_message", { text: "Make slides." })]);
+    expect(before.pastLines).toBeNull();
+
+    const caughtUp = reduce(before, live("caught_up", {}));
+    const later = reduce(reduce(caughtUp, kept(2, "agent_text", { text: "On it." })), live("caught_up", {}));
+
+    expect(caughtUp.pastLines).toBe(1);
+    expect(later.pastLines).toBe(1);
   });
 });

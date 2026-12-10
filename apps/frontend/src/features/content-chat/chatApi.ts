@@ -58,6 +58,17 @@ export const stopChat = (contentId: string, chatId: string): Promise<{ dropped: 
     method: "POST",
   });
 
+/** The server will not let this chat be followed: asking again gives the same answer. */
+export class FollowRefused extends Error {
+  constructor(readonly status: number) {
+    super(`The chat cannot be followed: ${status}`);
+    this.name = "FollowRefused";
+  }
+}
+
+/** A 4xx other than a timeout or a busy server: not allowed, not found, or gone. */
+export const isRefusal = (status: number): boolean => status >= 400 && status < 500 && status !== 408 && status !== 429;
+
 /**
  * Follows the stream of events at `path` (a chat's `/events` address) from the event after
  * `after`, calling `onEvent` for each, until the server ends it, the connection drops, or
@@ -74,6 +85,9 @@ export async function followEvents(
     headers: authHeaders(),
     signal,
   });
+  if (isRefusal(response.status)) {
+    throw new FollowRefused(response.status);
+  }
   if (!response.ok || !response.body) {
     throw new Error(`The chat could not be followed: ${response.status}`);
   }
@@ -96,6 +110,8 @@ const followChat: ChatSource["follow"] = (contentId, chatId, ...position) =>
 export type ChatSource = {
   chatsKey: (scopeId: string) => readonly unknown[];
   follow: (scopeId: string, chatId: string, ...position: FollowPosition) => Promise<void>;
+  /** What each finished tool refreshes, for a page that shows the agent's work as it goes. */
+  workKey?: (scopeId: string) => readonly unknown[];
 };
 
 /** The chats on a piece of content. */

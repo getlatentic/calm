@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -31,7 +31,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_no
 )
 
 PLAN = "LPV-GRD"
-_AT = datetime(2026, 9, 1, tzinfo=timezone.utc)
+_AT = datetime(2026, 9, 1, tzinfo=UTC)
 SESSION_PLAN: dict[str, Any] = {
     "subject": "Mathematics",
     "grade": "JSS1",

@@ -1,5 +1,8 @@
 import type { useOpenChatScreen } from "../hooks/useOpenChatScreen";
+import type { LessonHeading } from "../lib/lessonHeading";
 
+import { LessonBoard } from "./LessonBoard";
+import { LessonChatHeader } from "./LessonChatHeader";
 import { LessonChatPicker } from "./LessonChatPicker";
 import { LessonComposer } from "./LessonComposer";
 import { LessonThread } from "./LessonThread";
@@ -7,22 +10,33 @@ import { MaterialsPane } from "./MaterialsPane";
 
 type Screen = ReturnType<typeof useOpenChatScreen>;
 
-/** The chat picker above what is said in the chat. */
+/** Above the chat: the lesson it is about, and the lesson's chats. */
+export function OpenChatHeader({ screen, heading }: { heading: LessonHeading; screen: Screen }) {
+  const picker = (
+    <LessonChatPicker
+      choices={{
+        chats: screen.chatList,
+        selected: screen.chatId,
+        labelOf: screen.labelOf,
+        onSelect: screen.selectChat,
+      }}
+      starting={screen.starting}
+      onStart={screen.startChat}
+    />
+  );
+  const { pane } = screen;
+  const lesson = { status: pane.planStatus, closed: pane.closed, onReopen: pane.reopen };
+  return <LessonChatHeader chats={picker} heading={heading} lesson={lesson} />;
+}
+
+/** What is said in the chat. */
 export function OpenChatThread({ screen }: { screen: Screen }) {
   return (
-    <>
-      <LessonChatPicker
-        choices={{
-          chats: screen.chatList,
-          selected: screen.chatId,
-          labelOf: screen.labelOf,
-          onSelect: screen.selectChat,
-        }}
-        starting={screen.starting}
-        onStart={screen.startChat}
-      />
-      <LessonThread chat={screen.chat} materials={screen.materials} onOpen={screen.openMaterial} />
-    </>
+    <LessonThread
+      actions={{ onOpen: screen.openMaterial, sizeOf: screen.pane.sizeOf }}
+      chat={screen.chat}
+      materials={screen.materials}
+    />
   );
 }
 
@@ -34,7 +48,6 @@ export function OpenChatComposer({ screen }: { screen: Screen }) {
       attachments={{
         materials: screen.materials,
         attached: chat.attached,
-        onToggle: chat.toggleAttached,
         onClear: chat.clearAttached,
       }}
       sending={{
@@ -43,16 +56,29 @@ export function OpenChatComposer({ screen }: { screen: Screen }) {
         onStop: chat.halt,
         isStopping: chat.isStopping,
         refusal: chat.refusal,
+        started: screen.started,
       }}
     />
   );
 }
 
-/** The lesson's materials beside the chat, and the one open. */
+/** The lesson board beside the chat, or the material opened from it. */
 export function OpenChatPane({ screen }: { screen: Screen }) {
+  const board = (
+    <LessonBoard
+      lessonId={screen.lessonId}
+      making={{
+        toMake: screen.toMake,
+        onMake: screen.make,
+        onOpen: screen.openMaterial,
+        onAsk: screen.askAgent,
+        onClose: screen.pane.close,
+      }}
+    />
+  );
   return (
     <MaterialsPane
-      making={{ toMake: screen.toMake, onMake: screen.make, planState: screen.planState }}
+      board={board}
       navigate={{
         chatNameOf: screen.chatNameOf,
         onOpen: screen.openMaterial,

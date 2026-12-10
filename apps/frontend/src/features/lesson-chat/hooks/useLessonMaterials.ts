@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { approvedVersionOf } from "@/features/agent-chat/lib/materialSource";
 import { useClassContentTypes, useLessonContent } from "@/features/content/hooks/useContent";
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
-import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
 
 import { getVersions, versionsKey } from "../api/versions";
 import { materialsOf, typeLabeller } from "../lib/materials";
@@ -17,7 +16,6 @@ function useLivePlan(lessonId: string) {
   // A plan waiting for review is shown too, so it can be read and approved here.
   const live = (plans.data ?? []).find((plan) => plan.status === "draft" || plan.status === "approved");
   return {
-    planVersionId,
     planState: planStateOf(planVersionId, live !== undefined),
     madeFrom: planVersionId ?? live?.version_id ?? null,
     isLoading: plans.isLoading,
@@ -25,7 +23,7 @@ function useLivePlan(lessonId: string) {
   };
 }
 
-/** The materials a lesson has now, made from its approved plan. */
+/** The materials a lesson has now, made from its current plan: the approved one, else the draft. */
 export function useLessonMaterials(lessonId: string) {
   const plan = useLivePlan(lessonId);
   const made = useLessonContent(plan.madeFrom);
@@ -33,10 +31,8 @@ export function useLessonMaterials(lessonId: string) {
   const materials = materialsOf(made.data ?? [], typeLabeller(types.data));
   return {
     materials,
-    planState: plan.planState,
     /** What the lesson can have and has not. */
-    toMake: toMake(plan.planState, types.data ?? [], materials, makePlanPath(lessonId)),
-    planVersionId: plan.planVersionId,
+    toMake: toMake(plan.planState, types.data ?? [], materials),
     isLoading: plan.isLoading || (plan.hasLive && made.isLoading),
   };
 }

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content_engine.infrastructure.lesson_chat import NUDGES
+from app.domains.content_engine.application.turn_follow_up import LIMITS, Reason
 from app.domains.content_engine.infrastructure.lesson_chat_activity import chat_activity
 from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
 from app.shared.time import utc_now
@@ -26,6 +26,8 @@ from tests.lesson_chat_support import (
     start_chat,
 )
 from tests.test_lesson_chat import Step, _Agent, _make_without_saving
+
+NUDGES = LIMITS[Reason.OPEN_DRAFT]
 
 pytestmark = pytest.mark.asyncio
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -17,7 +17,7 @@ from app.domains.experiments.application.h2_base_pack import (
     first_draw_c3_artefact,
 )
 
-_START = datetime(2026, 8, 25, tzinfo=timezone.utc)
+_START = datetime(2026, 8, 25, tzinfo=UTC)
 _MANIFEST = {
     "artefact_id": "AT-x",
     "scope": "class_level",

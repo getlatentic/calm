@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  attachable,
   changingLine,
   effectiveAttached,
   isAttached,
@@ -60,20 +59,6 @@ describe("effectiveAttached", () => {
   it("is what she picked, even nothing, whatever is open", () => {
     expect(effectiveAttached([], open)).toEqual([]);
     expect(effectiveAttached([{ contentId: "AT-2", version: 1 }], open)).toEqual([{ contentId: "AT-2", version: 1 }]);
-  });
-});
-
-describe("attachable", () => {
-  it("offers the newest and, when it differs, the approved version", () => {
-    expect(attachable(deck)).toEqual([
-      { version: 3, approved: false },
-      { version: 1, approved: true },
-    ]);
-  });
-
-  it("offers one version when the approved one is the newest or none is approved", () => {
-    expect(attachable({ ...deck, newestVersion: 1 })).toEqual([{ version: 1, approved: true }]);
-    expect(attachable(note)).toEqual([{ version: 1, approved: false }]);
   });
 });
 

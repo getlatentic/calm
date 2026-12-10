@@ -39,8 +39,7 @@ const deck: Material = {
   status: "pending",
 };
 
-type PaneInputs = ComponentProps<typeof MaterialsPane>["making"] &
-  ComponentProps<typeof MaterialsPane>["navigate"] &
+type PaneInputs = ComponentProps<typeof MaterialsPane>["navigate"] &
   ComponentProps<typeof MaterialsPane>["shown"];
 
 const pane = (open: null | { contentId: string; version: number }, over: Partial<PaneInputs> = {}) => {
@@ -52,15 +51,12 @@ const pane = (open: null | { contentId: string; version: number }, over: Partial
     onOpen: vi.fn(),
     onClose: vi.fn(),
     onChange: vi.fn(),
-    toMake: [],
-    onMake: vi.fn(),
-    planState: "approved",
     ...over,
   };
   return render(
     <MemoryRouter>
       <MaterialsPane
-        making={{ toMake: inputs.toMake, onMake: inputs.onMake, planState: inputs.planState }}
+        board={<p>The board</p>}
         navigate={{
           chatNameOf: inputs.chatNameOf,
           onOpen: inputs.onOpen,
@@ -73,13 +69,10 @@ const pane = (open: null | { contentId: string; version: number }, over: Partial
   );
 };
 
-it("opens a material at its newest version from the list", () => {
-  const onOpen = vi.fn();
-  pane(null, { onOpen });
+it("shows the lesson board while no material is open", () => {
+  pane(null);
 
-  fireEvent.click(screen.getByTestId("open-AT-1"));
-
-  expect(onOpen).toHaveBeenCalledWith("AT-1", 2);
+  expect(screen.getByText("The board")).toBeTruthy();
 });
 
 it("shows the open version's page, approves exactly that version, and names the chat that made each", () => {
@@ -92,44 +85,14 @@ it("shows the open version's page, approves exactly that version, and names the 
   expect(screen.getByText(/Second chat/)).toBeTruthy();
 });
 
-it("goes back to the list, and opens another version from its row", () => {
+it("goes back to the board, and opens another version from its row", () => {
   const onClose = vi.fn();
   const onOpen = vi.fn();
   pane({ contentId: "AT-1", version: 2 }, { onClose, onOpen });
 
-  fireEvent.click(screen.getByText("Materials"));
+  fireEvent.click(screen.getByText("Lesson"));
   fireEvent.click(screen.getAllByText("Open")[0]);
 
   expect(onClose).toHaveBeenCalled();
   expect(onOpen).toHaveBeenCalledWith("AT-1", 1);
-});
-
-it("offers what the lesson has not made, and asks for it", () => {
-  const onMake = vi.fn();
-  pane(null, { toMake: [{ type: "class-test", label: "Class test" }], onMake });
-
-  expect(screen.getByText("Not made")).toBeTruthy();
-  fireEvent.click(screen.getByTestId("make-class-test"));
-
-  expect(onMake).toHaveBeenCalledWith({ type: "class-test", label: "Class test" });
-});
-
-it("says so when nothing can be made until the plan is approved", () => {
-  pane(null, { materials: [], toMake: [] });
-
-  expect(screen.getByText(/open once its plan is approved/)).toBeTruthy();
-  expect(screen.queryByText("Not made")).toBeNull();
-});
-
-it("asks for the plan's approval before other materials can be made, and offers the plan's other ways", () => {
-  const view = pane(null, { planState: "draft" });
-  expect(screen.getByText(/approve it, and the other materials can be made/)).toBeTruthy();
-  view.unmount();
-
-  pane(null, {
-    materials: [],
-    planState: "none",
-    toMake: [{ type: "lesson-plan", label: "Lesson plan", ways: "/app/lessons/L-1/plan/new" }],
-  });
-  expect(screen.getByText("Import, write or reuse").getAttribute("href")).toBe("/app/lessons/L-1/plan/new");
 });

@@ -14,7 +14,7 @@ import json
 import logging
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import NamedTuple
 
 from sqlalchemy import func, select
@@ -97,7 +97,7 @@ async def finalize_seed_run(
         run.inserted_packet_count = inserted_packet_count
         run.inserted_record_count = inserted_record_count
         run.inserted_link_count = inserted_link_count
-        run.completed_at = datetime.now(timezone.utc)
+        run.completed_at = datetime.now(UTC)
         run.notes = notes
         await db.commit()
 

@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, expect, it, vi } from "vitest";
+
+import type { LessonBoard as Board } from "../api/board";
+
+import { boardViewOf } from "../lib/boardView";
+import { LessonBoard } from "./LessonBoard";
+
+const noop = () => undefined;
+
+// The jsdom test page has no ResizeObserver; the board measures whether its steps run past the edge.
+beforeAll(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      disconnect = noop;
+      observe = noop;
+      unobserve = noop;
+    },
+  );
+});
+
+const approvePlan = vi.hoisted(() => vi.fn());
+const lesson = vi.hoisted(() => ({ board: undefined as Board | undefined }));
+
+vi.mock("@/shared/hooks/useMediaQuery", () => ({ LG_UP: "lg", useMediaQuery: () => true }));
+vi.mock("../hooks/useLessonHeading", () => ({
+  useLessonHeading: () => ({ title: "Millions and billions", place: "JSS1 Mathematics · Week 1" }),
+}));
+vi.mock("../hooks/useLessonBoard", () => ({
+  useLessonBoard: () => ({
+    board: lesson.board,
+    view: boardViewOf(lesson.board),
+    failedToRead: false,
+    approvePlan,
+    approving: false,
+    undoChange: vi.fn(),
+    undoing: false,
+    problem: null,
+  }),
+}));
+
+const board: Board = {
+  plan: {
+    version_id: "LPV-1",
+    status: "draft",
+    title: "Millions and billions",
+    objective: "Read numbers to a billion.",
+    minutes: 40,
+    steps: [{ step_id: "intro", kind: "introduction", title: "Recall place value", summary: null, minutes: 5, detail: null }],
+  },
+  changed_steps: [],
+  rows: [
+    {
+      type: "slide-deck",
+      label: "Slides",
+      content_id: "AT-2",
+      version: 3,
+      writing: false,
+      made_from: "LPV-1",
+      count: "6 slides",
+      cells: { intro: { state: "done", title: "Place value", lines: [], count: 2 } },
+    },
+  ],
+};
+
+const making = () => ({ onAsk: vi.fn(), onClose: vi.fn(), onMake: vi.fn(), onOpen: vi.fn(), toMake: [{ type: "class-test", label: "Class test" }] });
+
+it("lays the plan's steps across and each material under them, and opens a material whole", () => {
+  lesson.board = board;
+  const make = making();
+  render(<LessonBoard lessonId="L-1" making={make} />);
+
+  expect(screen.getByText("Recall place value")).toBeTruthy();
+  expect(screen.getByText("2 slides")).toBeTruthy();
+  fireEvent.click(screen.getByText("Open ›"));
+  expect(make.onOpen).toHaveBeenCalledWith("AT-2", 3);
+
+  fireEvent.click(screen.getByText("+ Class test"));
+  expect(make.onMake).toHaveBeenCalledWith({ type: "class-test", label: "Class test" });
+});
+
+it("approves the plan from its full reading", () => {
+  lesson.board = board;
+  render(<LessonBoard lessonId="L-1" making={making()} />);
+
+  fireEvent.click(screen.getByText("Review plan"));
+  expect(screen.getByText("Read numbers to a billion.")).toBeTruthy();
+  fireEvent.click(screen.getByText("Approve plan"));
+
+  expect(approvePlan).toHaveBeenCalledWith("LPV-1");
+});
+
+it("marks what a plan change touches and asks the agent to update it", () => {
+  lesson.board = { ...board, changed_steps: ["intro"] };
+  const make = making();
+  render(<LessonBoard lessonId="L-1" making={make} />);
+
+  expect(screen.getByText("Plan changed")).toBeTruthy();
+  expect(screen.getByText("Will be rewritten")).toBeTruthy();
+  fireEvent.click(screen.getByText("Update them"));
+
+  expect(make.onAsk).toHaveBeenCalledWith("Update the materials to the changed plan.");
+});

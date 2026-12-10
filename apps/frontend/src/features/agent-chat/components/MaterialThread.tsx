@@ -13,7 +13,7 @@ import { lessonChatPath } from "../lib/chatPaths";
 import { composerView, madeCardStatus } from "../lib/chatViews";
 import { failureText } from "../lib/failureText";
 import { threadFacts } from "../lib/threadFacts";
-import { askedFallback, materialIntroLead, needsPlanNote } from "../lib/threadText";
+import { materialIntroLead, needsPlanNote } from "../lib/threadText";
 import {
   DoneNote,
   MadeCard,
@@ -105,7 +105,7 @@ function MaterialReady({ chat }: { chat: MaterialChat }) {
 export function MaterialThread({ chat }: { chat: MaterialChat }) {
   const making = makingOf(chat);
   const facts = threadFacts(chat.phase, chat.hasPlan && !chat.isLoading);
-  const asked = askedFallback(chat.askedText, `Make the ${making.noun}`);
+  const asked = `Make the ${making.noun}`;
   const needsPlan = !chat.hasPlan;
   const workingTitle = `Making the ${making.noun}`;
   const failedDetail = failureText(parseGenerateError(chat.failure));
@@ -151,7 +151,6 @@ export function MaterialComposer({ chat }: { chat: MaterialChat }): null | React
           contentId={view.contentId}
           held={chat.held}
           onHeldSent={chat.heldSent}
-          onSent={chat.chatted}
         />
       );
     case "holding":

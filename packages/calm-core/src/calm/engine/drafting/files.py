@@ -109,13 +109,13 @@ class PlanLessons:
     async def plan(self, plan_version_id: str) -> SessionPlanView | None:
         return self._plan if plan_version_id == self.plan_version_id else None
 
-    async def approved_note_sections(self, plan_version_id: str) -> dict[str, str]:
+    async def note_sections(self, plan_version_id: str) -> dict[str, str]:
         return dict(self._note) if plan_version_id == self.plan_version_id else {}
 
     async def concluded(self, plan_version_id: str) -> bool:
         return False
 
-    async def approved_plan_version(self, session_id: str) -> str | None:
+    async def current_plan_version(self, session_id: str) -> str | None:
         return None
 
 

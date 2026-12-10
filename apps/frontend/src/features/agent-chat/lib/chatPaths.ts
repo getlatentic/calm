@@ -19,20 +19,12 @@ export const lessonChatsPath = (lessonPeriodId: string, chatId?: string): string
   return chatId ? `${chats}/${encodeURIComponent(chatId)}` : chats;
 };
 
-/** The lesson's chats, started with `request` said to the agent in a new chat. */
-export const lessonChatAsking = (lessonPeriodId: string, request: string): string =>
-  `${lessonChatsPath(lessonPeriodId)}?${ASK}=${encodeURIComponent(request)}`;
+/** A lesson's chat, `chatId` or its latest, opened with `request` said to the agent. */
+export const lessonChatAsking = (lessonPeriodId: string, request: string, chatId?: string): string =>
+  `${lessonChatsPath(lessonPeriodId, chatId)}?${ASK}=${encodeURIComponent(request)}`;
 
-/** What a lesson's chat is about when it is about the whole lesson, not one thing to make. */
-const LESSON_ABOUT = "lesson";
-
-/** Where a lesson's row in the list of chats opens: the chat about what was talked of last. */
-export const classChatPath = (lessonPeriodId: string, about?: string): string =>
-  about === LESSON_ABOUT ? lessonChatsPath(lessonPeriodId) : lessonChatPath(lessonPeriodId, about);
-
-/** Whether `pathname` is the row's chat: the page itself, or, for the lesson's chats, one of them. */
-export const isRowOpen = (pathname: string, href: string): boolean =>
-  pathname === href || (href.endsWith("/chats") && pathname.startsWith(`${href}/`));
+/** Whether the page is one of the chats about a whole lesson, which carry their own header. */
+export const isLessonChatsPath = (pathname: string): boolean => /^\/app\/lessons\/[^/]+\/chats(\/[^/]+)?\/?$/.test(pathname);
 
 /** Whether the page is a lesson's chat, which keeps the class around it rather than the lesson. */
 export const isChatPath = (pathname: string): boolean =>

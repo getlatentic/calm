@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 from calm.json_types import JsonObject
 
 
-class PlanVersionStatus(str, Enum):
+class PlanVersionStatus(StrEnum):
     """Lifecycle of a ``PlanVersion`` row: draft until a teacher approves it.
 
     A draft the teacher discards is ``rejected``; an approved version taken back is

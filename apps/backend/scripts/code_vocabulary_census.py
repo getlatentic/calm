@@ -17,12 +17,11 @@ from __future__ import annotations
 
 import ast
 import re
+import tomllib
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-
-import tomllib
 
 from scripts.layer_paths import BACKEND_DIR, DOMAINS, application_files
 

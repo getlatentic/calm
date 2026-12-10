@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from calm.plugins.content_types import BuiltIn, Level
@@ -45,7 +45,7 @@ def _version(version_id: str, plan_id: str, *, concluded: bool = False) -> PlanV
         source_type="study_record",
         session_plan={"lesson_plan_objectives": []},
         status=PlanVersionStatus.APPROVED,
-        concluded_at=datetime(2026, 9, 1, tzinfo=timezone.utc) if concluded else None,
+        concluded_at=datetime(2026, 9, 1, tzinfo=UTC) if concluded else None,
     )
 
 
@@ -110,7 +110,7 @@ async def test_an_open_lesson_is_untouched_and_a_lesson_can_be_concluded(db) -> 
     open_version = (
         await db.execute(select(PlanVersion).where(PlanVersion.version_id == OPEN))
     ).scalar_one()
-    open_version.concluded_at = datetime(2026, 9, 2, tzinfo=timezone.utc)
+    open_version.concluded_at = datetime(2026, 9, 2, tzinfo=UTC)
     await db.flush()
 
     assert await is_concluded(db, OPEN)

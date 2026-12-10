@@ -1,12 +1,9 @@
-import { useState } from "react";
-
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { ChatLayout } from "../components/ChatLayout";
 import { PlanPane } from "../components/PlanPane";
 import { PlanComposer, PlanThread } from "../components/PlanThread";
 import { usePlanChat } from "../hooks/usePlanChat";
-import { readAsk } from "../lib/chatRequest";
 import { paneStatus } from "../lib/chatViews";
 
 /**
@@ -15,8 +12,6 @@ import { paneStatus } from "../lib/chatViews";
  */
 export function PlanChatPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const chat = usePlanChat(lessonPeriodId);
-  // Read once: she has just asked on Home, so the chat arrives with motion.
-  const [arriving] = useState(() => readAsk(lessonPeriodId)?.start === true);
 
   const layout = {
     thread: <PlanThread chat={chat} />,
@@ -24,7 +19,7 @@ export function PlanChatPage({ lessonPeriodId }: { lessonPeriodId: string }) {
     pane: <PlanPane chat={chat} />,
     paneLabel: "Plan",
     paneStatus: paneStatus(chat.phase, chat.approved, "Writing"),
-    arriving,
+    arriving: false,
   };
 
   if (chat.isLoading) {

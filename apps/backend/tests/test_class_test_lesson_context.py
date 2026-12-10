@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
@@ -31,7 +31,7 @@ def _note(artefact_id: str, body: str, status: ArtefactReviewStatus) -> Artefact
         plan_version_id=PLAN,
         manifest={"plan_version_id": PLAN, "sections": [{"step_id": "s1", "body": body}]},
         review_status=status,
-        reviewed_at=datetime.now(timezone.utc),
+        reviewed_at=datetime.now(UTC),
     )
 
 

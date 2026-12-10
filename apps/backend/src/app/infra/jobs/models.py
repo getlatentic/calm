@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 from sqlalchemy import DateTime, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -19,7 +19,7 @@ from app.db.coltypes import JSON, MICROSECOND_DATETIME, UUID
 from app.shared.time import utc_now
 
 
-class JobState(str, Enum):
+class JobState(StrEnum):
     """QUEUED until a runner claims it, RUNNING while one holds it, then one of the ends."""
 
     QUEUED = "queued"
