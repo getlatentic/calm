@@ -19,34 +19,31 @@ const ShowPaneContext = createContext<(() => void) | null>(null);
 
 export const useShowPane = () => useContext(ShowPaneContext);
 
-/**
- * A lesson's chat beside what it makes: side by side on a wide screen, the chat a column she can
- * resize. On a phone they are two tabs, the chat first; `paneStatus` says how what it makes
- * stands, such as Writing or Draft. Without a `pane`, while nothing is made, the chat is shown on
- * its own.
- */
-export function ChatLayout({
-  header,
-  thread,
-  composer,
-  pane,
-  paneLabel,
-  paneStatus,
-  arriving,
-  intro,
-}: {
-  arriving: boolean;
+/** The chat's own parts. */
+export type ChatParts = {
   composer: ReactNode;
   /** Above the chat, staying put while it scrolls: what the chat is about, and its chats. */
   header?: ReactNode;
   /** Before anything is said: shown with the composer in the middle, then both move to the foot. */
   intro?: ReactNode;
-  pane?: ReactNode;
-  paneLabel: string;
-  paneStatus: PaneStatus;
   thread: ReactNode;
-}) {
-  const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(arriving, paneStatus);
+};
+
+/** What the chat makes, shown beside it; no `content` while nothing is made. */
+export type PaneParts = {
+  content?: ReactNode;
+  label: string;
+  status: PaneStatus;
+};
+
+/**
+ * A lesson's chat beside what it makes: side by side on a wide screen, the chat a column she can
+ * resize. On a phone they are two tabs, the chat first; the pane's `status` says how what it makes
+ * stands, such as Writing or Draft. Without pane `content`, the chat is shown on its own.
+ */
+export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: ChatParts; pane: PaneParts }) {
+  const { header, thread, composer, intro } = chat;
+  const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(arriving, pane.status);
 
   const chatUnder = (top: ReactNode) => (
     <ChatSection header={top}>
@@ -56,10 +53,10 @@ export function ChatLayout({
       </ChatScroll>
     </ChatSection>
   );
-  if (pane === undefined) {
+  if (pane.content === undefined) {
     return <ChatAlone scope={scope}>{chatUnder(header)}</ChatAlone>;
   }
-  const made = <PaneSection label={paneLabel}>{pane}</PaneSection>;
+  const made = <PaneSection label={pane.label}>{pane.content}</PaneSection>;
 
   if (wide) {
     return <SideBySide chat={chatUnder(header)} pane={made} resize={resize} scope={scope} />;
@@ -71,7 +68,7 @@ export function ChatLayout({
     onChange: setView,
     pane: made,
     chat: chatUnder(null),
-    label: { name: paneLabel, news: paneNews },
+    label: { name: pane.label, news: paneNews },
   };
   return (
     <ShowPaneContext.Provider value={showPane}>

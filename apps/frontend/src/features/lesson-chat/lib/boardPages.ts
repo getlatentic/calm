@@ -4,7 +4,7 @@ import type { Board, CellView, RowView, StepColumn } from "./boardView";
 import { minutesText, stepLabels } from "./boardView";
 
 /** One material's part on the step a phone shows, headed by its name and, for slides, how many: `Slides · 4`. */
-export type StepPart = { cell: CellView; heading: string; row: RowView };
+type StepPart = { cell: CellView; heading: string; row: RowView };
 
 function partHeading(row: RowView, cell: CellView): string {
   return cell.kind === "done" && cell.count !== null ? `${row.label} · ${cell.count}` : row.label;
@@ -55,7 +55,7 @@ export function stepPage(board: Board, at: number): null | StepPage {
   };
 }
 
-export type ReviewStep = { detail: null | string; heading: string; id: string; title: string };
+type ReviewStep = { detail: null | string; heading: string; id: string; title: string };
 
 /** The plan as read before approving it: each step with its place, its time and what it does. */
 export type PlanReading = {

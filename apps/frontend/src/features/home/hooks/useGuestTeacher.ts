@@ -13,7 +13,7 @@ import { openingStage, type OpeningStage, SLOW_CHECK_MS } from "../lib/openingSt
 import { useWaitedLong } from "./useWaitedLong";
 
 /** The Turnstile action the API expects for a guest class. */
-export const GUEST_ACTION = "guest_teacher";
+const GUEST_ACTION = "guest_teacher";
 
 type GuestSession = { session_token: string };
 

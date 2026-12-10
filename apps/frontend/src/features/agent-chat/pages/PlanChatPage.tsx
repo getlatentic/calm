@@ -14,11 +14,12 @@ export function PlanChatPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const chat = usePlanChat(lessonPeriodId);
 
   const layout = {
-    thread: <PlanThread chat={chat} />,
-    composer: <PlanComposer chat={chat} />,
-    pane: <PlanPane chat={chat} />,
-    paneLabel: "Plan",
-    paneStatus: paneStatus(chat.phase, chat.approved, "Writing"),
+    chat: { thread: <PlanThread chat={chat} />, composer: <PlanComposer chat={chat} /> },
+    pane: {
+      content: <PlanPane chat={chat} />,
+      label: "Plan",
+      status: paneStatus(chat.phase, chat.approved, "Writing"),
+    },
     arriving: false,
   };
 

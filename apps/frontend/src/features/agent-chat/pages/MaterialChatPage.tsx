@@ -14,11 +14,12 @@ export function MaterialChatPage({ lessonPeriodId, type }: { lessonPeriodId: str
   const chat = useMaterialChat(lessonPeriodId, type);
 
   const layout = {
-    thread: <MaterialThread chat={chat} />,
-    composer: <MaterialComposer chat={chat} />,
-    pane: <MaterialPane chat={chat} />,
-    paneLabel: chat.label,
-    paneStatus: paneStatus(chat.phase, chat.approved, "Making"),
+    chat: { thread: <MaterialThread chat={chat} />, composer: <MaterialComposer chat={chat} /> },
+    pane: {
+      content: <MaterialPane chat={chat} />,
+      label: chat.label,
+      status: paneStatus(chat.phase, chat.approved, "Making"),
+    },
     arriving: false,
   };
 

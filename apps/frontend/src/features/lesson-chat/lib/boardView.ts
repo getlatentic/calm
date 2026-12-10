@@ -126,7 +126,7 @@ function columnOf(step: BoardStep, label: string, changed: ReadonlySet<string>):
 
 const slidesText = (count: null | number): null | string => (count === null ? null : `${count} slides`);
 
-export function cellView(cell: BoardCell | undefined, changed: boolean): CellView {
+function cellView(cell: BoardCell | undefined, changed: boolean): CellView {
   if (cell === undefined) {
     return { kind: "none" };
   }
@@ -201,7 +201,7 @@ export function stillToAdd<T extends { type: string }>(offered: readonly T[], ro
 }
 
 /** Each step's column is at least this wide; past that, the board scrolls sideways. */
-export const STEP_MIN_WIDTH = 200;
+const STEP_MIN_WIDTH = 200;
 
 /** The narrowest the board's table may be: the materials' names, then every step at its least. */
 export const boardMinWidth = (steps: number): string => `calc(7rem + ${steps * STEP_MIN_WIDTH}px)`;

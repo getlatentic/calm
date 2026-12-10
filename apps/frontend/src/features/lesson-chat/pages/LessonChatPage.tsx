@@ -20,13 +20,17 @@ function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string }) {
   const asked = useSearchParams().get(ASK) !== null;
   const [arriving] = useState(asked);
   const layout = {
-    header: <OpenChatHeader heading={heading} screen={screen} />,
-    thread: <OpenChatThread screen={screen} />,
-    composer: <OpenChatComposer screen={screen} />,
-    pane: screen.pane.shown ? <OpenChatPane screen={screen} /> : undefined,
-    intro: screen.isEmpty && <LessonIntro toMake={screen.toMake} onMake={screen.make} />,
-    paneLabel: "Lesson",
-    paneStatus: screen.paneStatus,
+    chat: {
+      header: <OpenChatHeader heading={heading} screen={screen} />,
+      thread: <OpenChatThread screen={screen} />,
+      composer: <OpenChatComposer screen={screen} />,
+      intro: screen.isEmpty && <LessonIntro toMake={screen.toMake} onMake={screen.make} />,
+    },
+    pane: {
+      content: screen.pane.shown ? <OpenChatPane screen={screen} /> : undefined,
+      label: "Lesson",
+      status: screen.paneStatus,
+    },
     arriving,
   };
   return <ChatLayout {...layout} />;
