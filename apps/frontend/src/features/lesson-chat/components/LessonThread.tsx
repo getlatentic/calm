@@ -1,10 +1,11 @@
 import { useShowPane } from "@/features/agent-chat/components/ChatLayout";
 import { ChatTranscript } from "@/features/content-chat/ChatTranscript";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import type { useLessonChat } from "../hooks/useLessonChat";
 import type { Material } from "../lib/attachments";
 
-import { isEmptyChat } from "../lib/chatEmpty";
+import { chatState } from "../lib/chatState";
 
 type LessonChat = ReturnType<typeof useLessonChat>;
 
@@ -31,7 +32,11 @@ export function LessonThread({
     actions.onOpen(contentId, version);
     showPane?.();
   };
-  if (isEmptyChat(chat)) {
+  const state = chatState(chat);
+  if (state === "reading") {
+    return <ContentSkeleton className="p-4" label="Reading the chat" lines={4} />;
+  }
+  if (state === "empty") {
     return null;
   }
   return (

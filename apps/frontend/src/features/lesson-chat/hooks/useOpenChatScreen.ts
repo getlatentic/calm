@@ -5,7 +5,7 @@ import { useRouter } from "@/shared/router";
 
 import type { Attached } from "../lib/attachments";
 
-import { isEmptyChat } from "../lib/chatEmpty";
+import { chatState } from "../lib/chatState";
 import { makeRequest, type ToMake } from "../lib/notMade";
 import { chatNameLookup, materialLabel, openedAt, paneStatusOf, waitingToRead } from "../lib/openChatView";
 import { useLessonChat } from "./useLessonChat";
@@ -31,6 +31,7 @@ export function useOpenChatScreen(lessonId: string, chatId: string) {
     setOpenedByHer(false);
   });
   useSendAskedOnce(lessonId, chatId, chat.ask);
+  const state = chatState(chat);
 
   return {
     lessonId,
@@ -42,8 +43,8 @@ export function useOpenChatScreen(lessonId: string, chatId: string) {
     open,
     chatList: chats.data ?? [],
     starting: start.isPending,
-    isEmpty: isEmptyChat(chat),
-    started: !isEmptyChat(chat),
+    isEmpty: state === "empty",
+    started: state === "started",
     pane,
     /** Unknown until the materials are read, so their arrival is not news. */
     paneStatus: isLoading ? undefined : paneStatusOf(waitingToRead(materials)),
