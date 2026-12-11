@@ -26,11 +26,6 @@ def number_count(text: str) -> int:
     return len(_written(text))
 
 
-def extra_numbers(held: str, problem: str) -> int:
-    """How many numbers ``held`` writes that ``problem`` does not."""
-    return len(_written(held) - _written(problem))
-
-
 def holds(held: str, problem: str) -> bool:
     """Whether ``held`` writes every number of ``problem``.
 

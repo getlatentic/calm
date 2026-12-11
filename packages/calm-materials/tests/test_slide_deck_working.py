@@ -229,3 +229,61 @@ def test_lines_paired_in_order_or_one_to_a_point_pass() -> None:
 
     assert packed_points(deck(core=[paired]), {"core": ORDERING}) == []
     assert packed_points(deck(core=[single]), {"core": ORDERING}) == []
+
+
+EQUATION = """#### Worked examples
+
+**1.**
+
+**Problem.**
+
+Solve 2x + 3 = 13.
+
+**Solution.**
+
+- $2x + 3 = 13$ — The equation.
+- $2x = 13 - 3$ — Take 3 from both sides.
+- $2x = 10$ — Subtract.
+- $x = 10 \\div 2$ — Divide both sides by 2.
+- $x = 5$ — Divide.
+
+**Answer.**
+
+x = 5
+"""
+EQUATION_PROBLEM = "Solve 2x + 3 = 13."
+
+
+def test_lines_that_share_their_numbers_are_told_apart_by_their_text() -> None:
+    paired = slide(EQUATION_PROBLEM, "2x + 3 = 13", "2x = 13 - 3; 2x = 10", "x = 10 ÷ 2; x = 5")
+    packed = slide(EQUATION_PROBLEM, "2x + 3 = 13", "2x = 13 - 3; 2x = 10; x = 10 ÷ 2", "x = 5")
+
+    issues = packed_points(deck(core=[packed]), {"core": EQUATION})
+
+    assert packed_points(deck(core=[paired]), {"core": EQUATION}) == []
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1: the point '2x = 13 - 3; 2x = 10; x = 10 ÷ 2'")
+    assert "writes 3 lines" in issues[0]
+
+
+def test_working_longer_than_the_slide_holds_at_two_a_point_may_take_three() -> None:
+    lines = [f"$y = {n + 10}$ — Step {n}." for n in range(1, 10)]
+    note = EQUATION.replace(
+        EQUATION.split("**Solution.**")[1].split("**Answer.**")[0],
+        "\n\n" + "\n".join(f"- {line}" for line in lines) + "\n\n",
+    )
+    written = [f"y = {n + 10}" for n in range(1, 10)]
+    fitted = slide(
+        EQUATION_PROBLEM,
+        "; ".join(written[:3]),
+        "; ".join(written[3:6]),
+        "; ".join(written[6:8]),
+        written[8],
+    )
+    crammed = slide(EQUATION_PROBLEM, "; ".join(written[:4]), "; ".join(written[4:]))
+
+    issues = packed_points(deck(core=[crammed]), {"core": note})
+
+    assert packed_points(deck(core=[fitted]), {"core": note}) == []
+    assert [issue.split(": the point")[0] for issue in issues] == ["core: slide 1"] * 2
+    assert all("a point holds at most 3" in issue for issue in issues)

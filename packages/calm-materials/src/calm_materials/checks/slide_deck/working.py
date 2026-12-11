@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator, Mapping
+from math import ceil
 
 from calm.text.latex_plain import plain_maths
 
@@ -11,7 +12,7 @@ from calm_materials.checks.slide_deck.config import EVALUATION_STEP, LIMITS
 from calm_materials.checks.slide_deck.coverage import words_of
 from calm_materials.checks.slide_deck.deck import Deck
 from calm_materials.checks.slide_deck.note_examples import worked_examples
-from calm_materials.checks.slide_deck.problem_numbers import extra_numbers, holds, number_count
+from calm_materials.checks.slide_deck.problem_numbers import holds, number_count
 from calm_materials.checks.slide_deck.questions import slides_of
 
 _SHOWN = 70
@@ -22,6 +23,8 @@ _MIN_REASON_WORDS = 2
 #: A slide that is not a worked example holds this many points at most.
 _TEACHING_POINTS = LIMITS["teaching_points"]
 _LINES_PER_POINT = LIMITS["max_lines_per_point"]
+#: A worked slide's first point is the problem; the rest hold its working.
+_MAX_POINTS = LIMITS["max_points"]
 
 
 def _line_of(line: str) -> str:
@@ -109,14 +112,33 @@ def crowded_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
     ]
 
 
-def _point_of(line: str, points: list[str]) -> int | None:
-    """The working point that writes a line: of those holding all its numbers, the closest fit.
+def _written_form(text: str) -> str:
+    return "".join(plain_maths(text).split()).replace("\u2212", "-")
 
-    A point that packs several lines also writes the numbers of the lines around it, so the
-    line goes to the point with the fewest numbers the line does not have.
+
+def _points_of(lines: list[str], points: list[str]) -> list[int]:
+    """The working point that writes each line, read in order through the points.
+
+    A line is written where its text stands, so lines that share their numbers, as
+    ``2x = 13 - 3`` and ``2x = 10`` do, are still told apart. A line no point writes from
+    the current one on is left out: ``missing_working`` reports it.
     """
-    held = [i for i, point in enumerate(points) if holds(point, line)]
-    return min(held, key=lambda i: extra_numbers(points[i], line)) if held else None
+    forms = [_written_form(point) for point in points]
+    placed: list[int] = []
+    point, start = 0, 0
+    for line in map(_written_form, lines):
+        for index in range(point, len(forms)):
+            found = forms[index].find(line, start if index == point else 0)
+            if found >= 0:
+                placed.append(index)
+                point, start = index, found + len(line)
+                break
+    return placed
+
+
+def _lines_allowed(line_count: int) -> int:
+    """Two lines to a point, or as many as the slide's working points need to hold them all."""
+    return max(_LINES_PER_POINT, ceil(line_count / (_MAX_POINTS - 1)))
 
 
 def packed_points(draft: Deck, note: Mapping[str, str]) -> list[str]:
@@ -125,13 +147,11 @@ def packed_points(draft: Deck, note: Mapping[str, str]) -> list[str]:
     for step, _, number, points, lines in worked_slides(draft, note):
         working = points[1:]
         numbered = [_line_of(line) for line in lines if number_count(_line_of(line))]
-        placed = (_point_of(line, working) for line in numbered)
-        counts = Counter(index for index in placed if index is not None)
+        allowed = _lines_allowed(len(numbered))
         faults += [
             f"{step}: slide {number}: the point {working[index][:_SHOWN]!r} writes {count} lines "
-            f"of the note's working; a point holds at most {_LINES_PER_POINT}: pair the lines "
-            "in order, two to a point"
-            for index, count in sorted(counts.items())
-            if count > _LINES_PER_POINT
+            f"of the note's working; a point holds at most {allowed}: pair the lines in order"
+            for index, count in sorted(Counter(_points_of(numbered, working)).items())
+            if count > allowed
         ]
     return faults
