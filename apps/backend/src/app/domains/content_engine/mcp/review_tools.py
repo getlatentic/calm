@@ -31,15 +31,20 @@ def add_review_tools(
 ) -> None:
     @server.tool()
     async def check_parts(draft_id: str, ctx: Context) -> Payload:
-        """A second reader checks each written part against the brief; it lists the errors.
+        """Checks the draft against the brief and lists the errors.
 
-        It works every calculation and example again and reads each part against the brief's
-        requirements. An empty list means it found none. Correct each error with revise_part,
-        then call this again. submit_draft is refused until this has read the draft as it stands.
+        First come the faults the material's own checks find, the ones submit_draft refuses; while
+        any stand, they are all that comes back. Once there are none, a second reader works every
+        calculation and example again and reads each part against the brief's requirements. An
+        empty list means neither found any. Correct each error with revise_part, then call this
+        again. submit_draft is refused until this has read the draft as it stands.
         """
         async with sessions() as db:
             signed_in = await caller(db, ctx.headers)
             view, lesson = await lesson_of_draft(db, drafting, signed_in, draft_id)
+        # Each of these faults changes a part again, so a model reading of it now is wasted.
+        if view.issues:
+            return {"errors": [*view.issues]}
         parts = view.draft.parts
         # A part read before and not changed since keeps its verdict: each reading is a model run.
         kept = readings.unchanged(draft_id, parts)
