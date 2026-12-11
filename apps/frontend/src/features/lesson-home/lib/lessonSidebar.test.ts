@@ -69,7 +69,7 @@ it("marks the materials the agent is writing", () => {
 
 it("gives every line its own ID, though materials not made yet all lead to the lesson", () => {
   const notMade = [row("Revision note", { status: "notStarted" }), row("Class test", { status: "notStarted" })];
-  const {items} = lessonSidebarGroups(HOME, { ...rows, materials: notMade }, HOME)[1];
+  const { items } = lessonSidebarGroups(HOME, { ...rows, materials: notMade }, HOME)[1];
 
   expect(items.map((item) => item.href)).toEqual([HOME, HOME]);
   expect(new Set(items.map((item) => item.id)).size).toBe(2);
