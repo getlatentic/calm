@@ -432,8 +432,8 @@ async def test_selected_text_is_found_in_the_draft_by_unit_and_field(db) -> None
     result = json.loads(found.content[0].text)  # type: ignore[union-attr]
     assert result["count"] == 2
     assert {(m["unit_id"], m["path"]) for m in result["matches"]} == {
-        ("s1", "examples.0.problem"),
-        ("s2", "examples.0.problem"),
+        ("s1", "examples.#1.problem"),
+        ("s2", "examples.#1.problem"),
     }
     assert json.loads(none.content[0].text) == {"count": 0, "matches": []}  # type: ignore[union-attr]
 

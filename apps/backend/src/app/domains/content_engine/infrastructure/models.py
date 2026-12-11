@@ -32,6 +32,8 @@ class ContentDraftRecord(Base):
     units: Mapped[list] = mapped_column(JSON)
     #: The checked part of each filled unit, by unit ID.
     parts: Mapped[dict] = mapped_column(JSON)
+    #: The IDs a writer names each part's list items by, by unit ID; none before any is given.
+    item_ids: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(16))
     #: The content it revises, or what it was saved as once submitted.
     saved_as: Mapped[str | None] = mapped_column(String(64), nullable=True)

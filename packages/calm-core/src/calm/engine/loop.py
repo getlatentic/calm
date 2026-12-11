@@ -19,6 +19,7 @@ from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
+from calm.drafts.item_ids import as_stored
 from calm.engine.tools import (
     WRITER_TOOLS,
     Acting,
@@ -438,7 +439,11 @@ async def second_reading(
     """
     parts = state["parts"]
     unchanged = (
-        {unit_id for unit_id, part in parts.items() if part == before.get(unit_id)}
+        {
+            unit_id
+            for unit_id, part in parts.items()
+            if as_stored(part) == as_stored(before.get(unit_id))
+        }
         if isinstance(parts, dict) and before is not None
         else set()
     )

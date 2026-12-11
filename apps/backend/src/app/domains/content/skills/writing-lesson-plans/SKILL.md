@@ -112,9 +112,9 @@ step. A lesson objective is named `lo1`, `lo2` and so on in the same order. Find
 teacher pointed at, change it, and leave the parts they did not point at as they are.
 
 `revise_part` takes only what changes. An object you send is merged into the part stored, so
-`{"intro": {"content": "..."}}` changes the introduction's content and keeps the rest of it. To
-change one item of a list, key it by its place, counted from 0:
-`{"lesson_objectives": {"1": {"core_step": {"estimated_minutes": 10}}}}` changes the second lesson
+`{"intro": {"content": "..."}}` changes the introduction's content and keeps the rest of it. The
+draft shows each list as its items keyed by ID. To change one item, name it by its ID:
+`{"lesson_objectives": {"#2": {"core_step": {"estimated_minutes": 10}}}}` changes that lesson
 objective's step minutes and keeps everything else. A list you send whole takes the
 place of the old one, so send a whole list only to reorder it. The lesson's own
 part is the unit `lesson`: its introduction and evaluation are inside it, and it holds no lesson

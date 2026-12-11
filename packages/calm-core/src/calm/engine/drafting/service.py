@@ -230,7 +230,10 @@ class DraftingService:
     async def locate(self, *, draft_id: str, text: str, by: str) -> list[Place]:
         """Where text the teacher selected is in the draft: the unit and field of each place."""
         draft = await self._own_draft(draft_id, by, for_update=False)
-        return locate(draft.parts, text)
+        return [
+            replace(place, path=draft.shown_path(place.unit_id, place.path))
+            for place in locate(draft.parts, text)
+        ]
 
     async def preview(self, *, draft_id: str, by: str) -> DraftPreview:
         """What the draft would save as from the parts written so far, and what stops it."""
@@ -313,7 +316,8 @@ class DraftingService:
         for unit, part in draft.written():
             for path, source in spec.schema_for(unit.unit).drawings(part):
                 if problem := await self._drawings.problem(source):
-                    found.append(f"the {unit.unit_id} part, at {path}: it does not draw: {problem}")
+                    at = draft.shown_path(unit.unit_id, path)
+                    found.append(f"the {unit.unit_id} part, at {at}: it does not draw: {problem}")
         return found
 
     async def _view(

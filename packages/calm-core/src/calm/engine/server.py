@@ -197,8 +197,9 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
     async def add_part(draft_id: str, unit_id: str, part: Payload | str, ctx: Context) -> Payload:
         """Write the part for one unit of the draft. It must match its unit's part schema.
 
-        Returns the part as stored, the units still missing, and, once none is, the issues
-        that stop the draft being saved.
+        Write each list as a list. Returns the part as stored, with each list shown as its items
+        keyed by ID, {"slides": {"#1": {...}, "#2": {...}}}; the units still missing; and, once
+        none is, the issues that stop the draft being saved.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=False)
 
@@ -209,12 +210,13 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         """Change the part already written for one unit: send only the fields that change.
 
         Each object you send is merged into the one stored, so {"intro": {"content": "..."}}
-        changes the intro's content and keeps the rest of the intro. To change items of a list,
-        send an object keyed by each item's place, counted from 0: {"slides": {"2": {"title":
-        "..."}}} changes the third slide's title and keeps every other slide; null at a place
-        removes that item. A list or text you send takes the place of the old one whole. A
-        field set to null is removed. The part that results must still match its unit's part
-        schema.
+        changes the intro's content and keeps the rest of the intro. A list's items are named by
+        the IDs the draft shows them with, which stay the same while the draft is open, whatever
+        is added or removed: {"slides": {"#3": {"title": "..."}}} changes that slide's title and
+        keeps every other slide. Null at an ID removes the item. Items under "+1", "+2" are added,
+        whole, after the others. A list or text you send takes the place of the old one whole,
+        so send a list only to reorder. A field set to null is removed. The part that results
+        must still match its unit's part schema.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 
@@ -242,6 +244,8 @@ def _add_reading(server: MCPServer, desks: Desks) -> None:
     async def read_draft(draft_id: str, ctx: Context, fields: list[str] | None = None) -> Payload:
         """The draft: its brief, units, parts so far, what is missing, and its issues.
 
+        Each list in the parts is shown as its items keyed by ID, the IDs revise_part names.
+
         It is long. Name the ``fields`` you need, such as ["parts", "missing", "issues"], to
         get only those; the draft_id is always there. The fields are brief, units, missing,
         issues, parts, part_schemas and pinned_skills.
@@ -259,11 +263,11 @@ def _add_reading(server: MCPServer, desks: Desks) -> None:
     async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
         """Find where text the teacher selected is in the draft.
 
-        Returns the unit and the path of each field of a part that holds the text, the line of
-        the field it is on when the field has several, and the text around it. Use it when the
-        teacher pointed at text without saying where it is, then revise that unit's part.
-        No match means the text is not in any part: it may be drawn by the page, such as a
-        heading made from the lesson's own details.
+        Returns the unit and the path of each field of a part that holds the text, naming list
+        items by their IDs as revise_part does, the line of the field it is on when the field
+        has several, and the text around it. Use it when the teacher pointed at text without
+        saying where it is, then revise that unit's part. No match means the text is not in any
+        part: it may be drawn by the page, such as a heading made from the lesson's own details.
         """
         async with desks(ctx) as desk:
             found = await refusing(desk.drafting.locate(draft_id=draft_id, text=text, by=desk.by))

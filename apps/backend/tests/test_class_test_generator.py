@@ -418,7 +418,8 @@ async def test_a_revision_reopens_the_class_test_and_saves_its_next_version(
     made = await engine_over(db, ScriptedWriter({"lop01": [first]})).build(
         Request(type=TEST, plan_version_id=PLAN)
     )
-    second = {"questions": {"1": {"stem": "What is 3/8 + 2/8?"}}}
+    # IDs count through the part: question one is #1 and its three distractors #2 to #4.
+    second = {"questions": {"#5": {"stem": "What is 3/8 + 2/8?"}}}
 
     revised = await engine_over(db, _RewritingWriter(second)).build(
         Request(type=TEST, plan_version_id=PLAN, content_id=made.saved_as, feedback="Harder.")
@@ -457,7 +458,8 @@ async def test_a_class_test_learners_have_answered_keeps_its_questions(
         )
     )
     await db.commit()
-    second = {"questions": {"1": {"stem": "What is 3/8 + 2/8?"}}}
+    # IDs count through the part: question one is #1 and its three distractors #2 to #4.
+    second = {"questions": {"#5": {"stem": "What is 3/8 + 2/8?"}}}
 
     with pytest.raises(Exception, match="learners have answered this class test"):
         await engine_over(db, _RewritingWriter(second)).build(

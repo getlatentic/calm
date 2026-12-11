@@ -1,63 +1,101 @@
-"""A change to a stored part, written as only what changes (a JSON merge patch, RFC 7386).
+"""A change to a part, written as only what changes (a JSON merge patch, RFC 7386).
 
-An object in the change is merged into the object it names, key by key. Any other value, a list
-included, takes the place of what was there. A null removes the key.
+The change is merged into the part as a writer is shown it, where each list is an object of its
+items keyed by ID (``calm.drafts.item_ids``). An object in the change is merged into the object it
+names, key by key, and a null removes the key. Any other value, a list included, takes the place
+of what was there.
 
-An object sent where a list is stored changes items of that list by their place, counted from
-0: ``{"slides": {"2": {"title": "..."}}}`` changes the third slide's title and keeps every other
-slide. A null there removes the item. A writer then sends one item's change, not the whole list.
+An object sent where a list is changes the items it names: ``{"slides": {"#3": {"title": "..."}}}``
+changes that slide's title and keeps every other slide, and a null at an ID removes the item.
+Items sent under ``+1``, ``+2`` are added after the others, in that order. A key that names no
+item of the list is refused.
 
-Read ``by_place``, a list as long as the one stored is instead read as changes to its items, each
-merged into the item at the same place. A draft reads a change that way only when the plain
-reading leaves the part invalid, as when a writer sends one item's changed fields.
+Read ``by_place``, a list sent where a list of no more items is held is instead read as changes
+to its items in order, each merged into the item at the same place, with any further items added.
+A draft reads a change that way only when the plain reading leaves the part invalid, as when a
+writer sends each item's changed fields as a list.
 """
 
 from __future__ import annotations
 
+import re
+
+from calm.drafts.item_ids import NEW_MARK, is_items
 from calm.json_types import JsonObject, JsonValue
 
+_NEW_KEY = re.compile(r"\+[0-9]+")
 
-def merged(stored: JsonObject, change: JsonObject, *, by_place: bool = False) -> JsonObject:
-    """``stored`` with ``change`` applied; neither is modified."""
-    result = dict(stored)
+
+class ItemKeyError(ValueError):
+    """A change names an item its list does not have; the message lists the items it has."""
+
+
+def merged(
+    before: JsonObject, change: JsonObject, *, by_place: bool = False, where: str = ""
+) -> JsonObject:
+    """``before`` with ``change`` applied; neither is modified."""
+    result = dict(before)
     for key, value in change.items():
         if value is None:
             result.pop(key, None)
         else:
-            result[key] = _merged_value(result.get(key), value, by_place=by_place)
+            path = f"{where}.{key}" if where else key
+            result[key] = _merged_value(result.get(key), value, by_place=by_place, where=path)
     return result
 
 
-def _merged_value(before: JsonValue, value: JsonValue, *, by_place: bool) -> JsonValue:
-    if isinstance(value, dict) and isinstance(before, dict):
-        return merged(before, value, by_place=by_place)
-    if isinstance(value, dict) and isinstance(before, list) and _places(value, len(before)):
-        return _items_changed(before, value, by_place=by_place)
-    if (
-        by_place
-        and isinstance(value, list)
-        and isinstance(before, list)
-        and len(value) == len(before)
-    ):
-        return [
-            _merged_value(old, new, by_place=True) for old, new in zip(before, value, strict=True)
-        ]
+def _merged_value(before: JsonValue, value: JsonValue, *, by_place: bool, where: str) -> JsonValue:
+    if isinstance(value, dict):
+        if isinstance(before, dict) and is_items(before):
+            return _items_changed(before, value, by_place=by_place, where=where)
+        if before == [] and value and all(_NEW_KEY.fullmatch(key) for key in value):
+            return _items_changed({}, value, by_place=by_place, where=where)
+        if isinstance(before, dict):
+            return merged(before, value, by_place=by_place, where=where)
+    if by_place and isinstance(value, list) and isinstance(before, dict) and is_items(before):
+        if len(value) >= len(before):
+            return _changed_in_order(before, value, where=where)
     return value
 
 
-def _places(change: JsonObject, length: int) -> bool:
-    """Whether every key of ``change`` is the place of an item in a list of ``length``."""
-    return bool(change) and all(key.isdigit() and int(key) < length for key in change)
+def _items_changed(
+    before: JsonObject, change: JsonObject, *, by_place: bool, where: str
+) -> JsonObject:
+    """``before`` with the items ``change`` names by ID merged or removed, then its new items."""
+    unknown = [key for key in change if key not in before and not _NEW_KEY.fullmatch(key)]
+    if unknown:
+        raise ItemKeyError(_no_such_item(where, unknown[0], list(before)))
+    result: JsonObject = {}
+    for key, item in before.items():
+        if key not in change:
+            result[key] = item
+        elif change[key] is not None:
+            result[key] = _merged_value(
+                item, change[key], by_place=by_place, where=f"{where}.{key}"
+            )
+    for key, item in change.items():
+        if _NEW_KEY.fullmatch(key) and item is not None:
+            result[key] = item
+    return result
 
 
-def _items_changed(before: list[JsonValue], change: JsonObject, *, by_place: bool) -> JsonValue:
-    """``before`` with each item named by its place in ``change`` merged, or removed by a null."""
-    items = list(before)
-    for key, value in change.items():
-        if value is not None:
-            items[int(key)] = _merged_value(before[int(key)], value, by_place=by_place)
-    removed = {int(key) for key, value in change.items() if value is None}
-    return [item for place, item in enumerate(items) if place not in removed]
+def _changed_in_order(before: JsonObject, items: list[JsonValue], *, where: str) -> JsonObject:
+    """Each item of ``items`` merged into the held item at its place; the rest added."""
+    result: JsonObject = {}
+    for (key, held), item in zip(before.items(), items, strict=False):
+        result[key] = _merged_value(held, item, by_place=True, where=f"{where}.{key}")
+    for number, item in enumerate(items[len(before) :], start=1):
+        result[f"{NEW_MARK}{number}"] = item
+    return result
+
+
+def _no_such_item(where: str, key: str, held: list[str]) -> str:
+    if not held:
+        return f"{where} has no items yet: add them under +1, +2"
+    return (
+        f"{where} has no item {key}: its items are {', '.join(held)}. Change those by their IDs,"
+        " or add items under +1, +2"
+    )
 
 
 def merged_value(stored: JsonObject, change: object, *, by_place: bool = False) -> object:

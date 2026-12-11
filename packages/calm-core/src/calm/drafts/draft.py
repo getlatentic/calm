@@ -9,11 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
+from calm.drafts.item_ids import ItemIds, fits, ids_for, shown, shown_path
 from calm.drafts.lesson import LessonUnit
-from calm.drafts.merge_patch import merged_value
+from calm.drafts.part_writing import PartRefusedError, revised, written
 from calm.json_types import JsonObject, JsonValue
-from calm.specification.part_fields import PartInvalidError
-from calm.specification.parts import PartSchema, Unit
+from calm.specification.parts import Unit
 from calm.specification.specification import ContentSpecification
 
 
@@ -55,6 +55,8 @@ class Draft:
     based_on: int | None = None
     #: The chat whose message opened it, recorded on the version it saves.
     made_in: str | None = None
+    #: The IDs a writer names each part's list items by, by unit ID (``ItemIds`` records).
+    item_ids: dict[str, JsonObject] = field(default_factory=dict)
 
     def put(
         self,
@@ -65,11 +67,10 @@ class Draft:
         replace: bool,
         formulas: bool = True,
     ) -> JsonObject:
-        """Store the unit's part, checked against its schema. Returns the part as stored.
+        """Store the unit's part, checked against its schema. Returns it as the writer sees it.
 
-        To ``replace`` a part, ``part`` holds only what changes: it is merged into the part
-        stored, and the result is checked whole. When that result is refused, a list as long as
-        the one stored is tried as changes to its items, place by place.
+        To ``replace`` a part, ``part`` holds only what changes, naming list items by their IDs:
+        it is merged into the part stored, and the result is checked whole (``part_writing``).
         """
         self._refuse_if_submitted()
         unit = self._unit(unit_id)
@@ -79,35 +80,38 @@ class Draft:
             raise DraftError(f"unit {unit_id!r} already has a part; change it with revise_part")
         try:
             schema = spec.schema_for(unit.unit)
-        except ValueError as error:
+            if replace:
+                ids = self.ids_of(unit_id)
+                stored, ids = revised(schema, self.parts[unit_id], ids, part, formulas=formulas)
+            else:
+                stored, ids = written(schema, part, formulas=formulas)
+        except (ValueError, PartRefusedError) as error:
             raise DraftError(str(error)) from error
-        try:
-            stored = self._checked(schema, unit_id, part, replace=replace, formulas=formulas)
-        except PartInvalidError as error:
-            what_next = (
-                "The part is unchanged. To change items of a list, send an object keyed by"
-                " their places, counted from 0; to add an item, send the whole list complete."
-                if replace
-                else "Nothing was stored: correct it and call add_part again."
-            )
-            raise DraftError(f"the part does not match its schema: {error}. {what_next}") from error
         self.parts[unit_id] = stored
-        return stored
+        self.item_ids[unit_id] = ids.to_record()
+        return self.shown_part(unit_id)
 
-    def _checked(
-        self, schema: PartSchema, unit_id: str, part: object, *, replace: bool, formulas: bool
-    ) -> JsonObject:
-        """The part to store, valid for ``schema``; a revision is merged into the part stored."""
-        if not replace:
-            return schema.validate(part, formulas=formulas)
-        stored = self.parts[unit_id]
-        try:
-            return schema.validate(merged_value(stored, part), formulas=formulas)
-        except PartInvalidError as error:
-            try:
-                return schema.validate(merged_value(stored, part, by_place=True), formulas=formulas)
-            except PartInvalidError:
-                raise error from None
+    def ids_of(self, unit_id: str) -> ItemIds:
+        """The IDs of the unit's list items: as kept, or given now to a part that has none."""
+        part = self.parts[unit_id]
+        record = self.item_ids.get(unit_id)
+        kept = ItemIds.from_record(record) if record is not None else None
+        if kept is not None and fits(part, kept.tree):
+            return kept
+        fresh = ids_for(part)
+        return ItemIds(fresh.tree, max(fresh.next, kept.next if kept else 1))
+
+    def shown_part(self, unit_id: str) -> JsonObject:
+        """The unit's part as a writer sees it, each list keyed by its items' IDs."""
+        part = shown(self.parts[unit_id], self.ids_of(unit_id).tree)
+        return part if isinstance(part, dict) else {}
+
+    def shown_parts(self) -> dict[str, JsonObject]:
+        return {unit_id: self.shown_part(unit_id) for unit_id in self.parts}
+
+    def shown_path(self, unit_id: str, path: str) -> str:
+        """A path into the unit's stored part, named as a writer names it."""
+        return shown_path(path, self.ids_of(unit_id).tree)
 
     def _unit(self, unit_id: str) -> LessonUnit:
         for unit in self.units:
