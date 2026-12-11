@@ -12,7 +12,7 @@ from .config import ASKED, EVALUATION_STEP
 Steps = list[tuple[str, dict[str, object]]]
 
 
-def _same_problem(asked: str) -> str:
+def same_problem(asked: str) -> str:
     """A problem's numbers when it has two or more, as a rewording keeps them, else its words."""
     numbers = sorted(set(numbers_in(asked)))
     return " ".join(numbers) if len(numbers) >= 2 else question_stem(asked)
@@ -39,7 +39,7 @@ def repeated_questions(steps: Steps) -> list[str]:
     shown: dict[str, str] = {}
     for step, part in steps:
         for asked in _asked(part):
-            stem = _same_problem(asked)
+            stem = same_problem(asked)
             where = homes.setdefault(stem, [])
             if step not in where:
                 where.append(step)
