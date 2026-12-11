@@ -5,7 +5,6 @@ import { Pager } from "../controls/Pager";
 import { TikzFigure } from "../figures/TikzFigure";
 import { EmptyNote } from "../layout/NoteParts";
 import { assertNever } from "../lib/assertNever";
-import { RichText } from "../text/RichText";
 import { Slide, slideHeading, slidesOf } from "./slideDeck";
 import {
   ContentCanvas,
@@ -25,6 +24,7 @@ import {
   SpeakerNotes,
 } from "./SlideParts";
 import { slideLayout } from "./slideStage";
+import { SlideText } from "./SlideText";
 import { SlideThumbnails } from "./SlideThumbnails";
 import { useCanvasScale, useTextFit } from "./useSlideFit";
 
@@ -33,7 +33,7 @@ function Points({ points }: { points: readonly string[] }) {
     <PointList>
       {points.map((point, at) => (
         <PointItem key={at}>
-          <RichText text={point} />
+          <SlideText text={point} />
         </PointItem>
       ))}
     </PointList>
@@ -81,7 +81,7 @@ function CoverSlide({ slide }: { slide: Slide }) {
   return (
     <CoverCanvas fit={1}>
       <CoverTitle>
-        <RichText breaks={false} text={slide.title} />
+        <SlideText breaks={false} text={slide.title} />
       </CoverTitle>
       {slide.points.map((point, at) => (
         <CoverPoint key={at}>{point}</CoverPoint>
@@ -98,7 +98,7 @@ function ContentSlide({ slide }: { slide: Slide }) {
   return (
     <ContentCanvas fit={fit}>
       <SlideTitle>
-        <RichText breaks={false} text={slide.title} />
+        <SlideText breaks={false} text={slide.title} />
       </SlideTitle>
       <SlideBody body={body}>
         <SlideContent slide={slide} />
@@ -129,7 +129,7 @@ function DeckPage({ slides, index, onSelect }: { index: number; onSelect: (index
       <SlideScreen index={index} slide={slide} />
       {hasNotes && (
         <SpeakerNotes>
-          <RichText text={slide.notes} />
+          <SlideText text={slide.notes} />
         </SpeakerNotes>
       )}
     </DeckColumn>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { EngineManifest } from "../content-types";
@@ -133,4 +133,20 @@ it("shows a window of thumbnails that keeps the slide being read in view", async
   expect(windowOf(20, 11)).toEqual({ from: 8, to: 15 });
   expect(windowOf(20, 19)).toEqual({ from: 13, to: 20 });
   expect(windowOf(3, 1)).toEqual({ from: 0, to: 3 });
+});
+
+it("sets a fraction written as plain text as maths, as it sets one written in LaTeX", () => {
+  const fractions = manifest([
+    {
+      unit_id: "s1",
+      label: "Core teaching",
+      part: { slides: [{ title: "Order 2/5 and 3/7", points: [{ point: "Arrange 2/5, $\\frac{3}{7}$" }] }] },
+    },
+  ]);
+
+  render(<SlideDeckView manifest={fractions} />);
+
+  const slide = within(screen.getByRole("article"));
+  expect(slide.getAllByText(/^\\frac\{\d+\}\{\d+\}$/)).toHaveLength(4);
+  expect(slide.queryByText(/2\/5/)).toBeNull();
 });
