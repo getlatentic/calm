@@ -7,8 +7,8 @@ of what was there.
 
 An object sent where a list is changes the items it names: ``{"slides": {"#3": {"title": "..."}}}``
 changes that slide's title and keeps every other slide, and a null at an ID removes the item.
-Items sent under ``+1``, ``+2`` are added after the others, in that order. A key that names no
-item of the list is refused.
+Items sent under ``+1``, ``+2`` are added after the others, in that order, and under ``#3+1``,
+``#3+2`` right after item #3. A key that names no item of the list is refused.
 
 Read ``by_place``, a list sent where a list of no more items is held is instead read as changes
 to its items in order, each merged into the item at the same place, with any further items added.
@@ -18,12 +18,8 @@ writer sends each item's changed fields as a list.
 
 from __future__ import annotations
 
-import re
-
-from calm.drafts.item_ids import NEW_MARK, is_items
+from calm.drafts.item_ids import NEW_MARK, anchor_of, is_items, is_new
 from calm.json_types import JsonObject, JsonValue
-
-_NEW_KEY = re.compile(r"\+[0-9]+")
 
 
 class ItemKeyError(ValueError):
@@ -48,7 +44,7 @@ def _merged_value(before: JsonValue, value: JsonValue, *, by_place: bool, where:
     if isinstance(value, dict):
         if isinstance(before, dict) and is_items(before):
             return _items_changed(before, value, by_place=by_place, where=where)
-        if before == [] and value and all(_NEW_KEY.fullmatch(key) for key in value):
+        if before == [] and value and all(is_new(key) and not anchor_of(key) for key in value):
             return _items_changed({}, value, by_place=by_place, where=where)
         if isinstance(before, dict):
             return merged(before, value, by_place=by_place, where=where)
@@ -61,10 +57,14 @@ def _merged_value(before: JsonValue, value: JsonValue, *, by_place: bool, where:
 def _items_changed(
     before: JsonObject, change: JsonObject, *, by_place: bool, where: str
 ) -> JsonObject:
-    """``before`` with the items ``change`` names by ID merged or removed, then its new items."""
-    unknown = [key for key in change if key not in before and not _NEW_KEY.fullmatch(key)]
+    """``before`` with the items ``change`` names by ID merged or removed, and its new items."""
+    unknown = [key for key in change if _names_no_item(key, before)]
     if unknown:
         raise ItemKeyError(_no_such_item(where, unknown[0], list(before)))
+    added: dict[str | None, list[tuple[str, JsonValue]]] = {}
+    for key, item in change.items():
+        if is_new(key) and item is not None:
+            added.setdefault(anchor_of(key), []).append((key, item))
     result: JsonObject = {}
     for key, item in before.items():
         if key not in change:
@@ -73,10 +73,17 @@ def _items_changed(
             result[key] = _merged_value(
                 item, change[key], by_place=by_place, where=f"{where}.{key}"
             )
-    for key, item in change.items():
-        if _NEW_KEY.fullmatch(key) and item is not None:
-            result[key] = item
+        result.update(added.get(key, []))
+    result.update(added.get(None, []))
     return result
+
+
+def _names_no_item(key: str, before: JsonObject) -> bool:
+    """Whether ``key`` is neither an item of the list nor a new item placed by one."""
+    if is_new(key):
+        anchor = anchor_of(key)
+        return anchor is not None and anchor not in before
+    return key not in before
 
 
 def _changed_in_order(before: JsonObject, items: list[JsonValue], *, where: str) -> JsonObject:
@@ -94,7 +101,7 @@ def _no_such_item(where: str, key: str, held: list[str]) -> str:
         return f"{where} has no items yet: add them under +1, +2"
     return (
         f"{where} has no item {key}: its items are {', '.join(held)}. Change those by their IDs,"
-        " or add items under +1, +2"
+        " add items at the end under +1, +2, or after an item under its ID and +1, as #3+1"
     )
 
 

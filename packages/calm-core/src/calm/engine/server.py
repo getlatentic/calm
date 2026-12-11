@@ -215,9 +215,10 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         is added or removed: {"slides": {"#3": {"title": "..."}}} changes that slide's title and
         keeps every other slide. An ID is unique in the part, so {"#8": {"point": "..."}} also
         names item #8 wherever it is. Null at an ID removes the item. Items under "+1", "+2" are
-        added, whole, after the others. A list or text you send takes the place of the old one
-        whole, so send a list only to reorder. A field set to null is removed. The part that results
-        must still match its unit's part schema.
+        added, whole, after the others, and under "#3+1", "#3+2" right after item #3. A list or
+        text you send takes the place of the old one whole, so send a list only to reorder. A
+        field set to null is removed. The part that results must still match its unit's part
+        schema.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 

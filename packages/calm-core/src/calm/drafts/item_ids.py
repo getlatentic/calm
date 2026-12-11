@@ -4,7 +4,8 @@ A part is stored with plain lists. A writer is shown each list as an object of i
 ID, ``{"slides": {"#1": {...}, "#2": {...}}}``, in the list's order. Removing an item leaves the
 other items' IDs as they were, so an edit names the item it means whatever was added or removed
 before it. IDs count up through the whole part and are never given twice. A writer adds items
-under ``"+1"``, ``"+2"``, which take the next IDs when the part is stored.
+under ``"+1"``, ``"+2"`` after the others, or under ``"#3+1"`` right after item #3; each takes
+the next ID when the part is stored.
 
 The IDs of a part are kept as a tree beside it: for an object, its fields that hold lists; for a
 list, each item's ID with the tree of that item.
@@ -19,17 +20,29 @@ from calm.json_types import JsonObject, JsonValue
 
 ID_MARK = "#"
 NEW_MARK = "+"
-_ITEM_KEY = re.compile(r"[#+][0-9]+")
+_ID_KEY = re.compile(r"#[0-9]+")
+#: A new item: ``+1`` goes after the list's items, ``#3+1`` right after item #3.
+_NEW_KEY = re.compile(r"(#[0-9]+)?\+[0-9]+")
 _POSITION = re.compile(r"[0-9]+")
 
 
 def is_items(value: JsonValue) -> bool:
     """Whether ``value`` is a list as a writer is shown it: an object keyed by item IDs."""
-    return isinstance(value, dict) and bool(value) and all(_ITEM_KEY.fullmatch(k) for k in value)
+    return isinstance(value, dict) and bool(value) and all(is_id(k) or is_new(k) for k in value)
+
+
+def is_id(key: str) -> bool:
+    return _ID_KEY.fullmatch(key) is not None
 
 
 def is_new(key: str) -> bool:
-    return key.startswith(NEW_MARK)
+    return _NEW_KEY.fullmatch(key) is not None
+
+
+def anchor_of(key: str) -> str | None:
+    """The item a new item's key puts it after, such as ``#3`` for ``#3+1``; None at the end."""
+    found = _NEW_KEY.fullmatch(key)
+    return found.group(1) if found else None
 
 
 @dataclass(frozen=True)

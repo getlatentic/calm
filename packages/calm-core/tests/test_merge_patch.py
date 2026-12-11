@@ -74,7 +74,7 @@ def test_a_key_that_names_no_item_is_refused_with_the_items_there_are(key: str) 
 
     assert str(refused.value) == (
         f"slides.#1.points has no item {key}: its items are #2, #5. Change those by their IDs,"
-        " or add items under +1, +2"
+        " add items at the end under +1, +2, or after an item under its ID and +1, as #3+1"
     )
 
 
@@ -223,4 +223,33 @@ def test_a_points_id_sent_under_the_slides_changes_that_point() -> None:
 
     assert shown == {
         "slides": {"#1": {"title": "A", "points": {"#2": {"point": "a"}, "#3": {"point": "B"}}}}
+    }
+
+
+def test_a_new_item_under_an_items_id_and_plus_goes_right_after_that_item() -> None:
+    shown: JsonObject = {"slides": {"#1": {"t": "A"}, "#2": {"t": "B"}}}
+
+    changed = merged(
+        shown, {"slides": {"+1": {"t": "end"}, "#1+2": {"t": "A2"}, "#1+1": {"t": "A1"}}}
+    )
+
+    assert list(changed["slides"]) == ["#1", "#1+2", "#1+1", "#2", "+1"]  # type: ignore[arg-type]
+
+
+def test_a_new_item_after_an_item_the_list_lacks_is_refused() -> None:
+    with pytest.raises(ItemKeyError, match="slides has no item #9\\+1"):
+        merged({"slides": {"#1": {"t": "A"}}}, {"slides": {"#9+1": {"t": "B"}}})
+
+
+def test_a_slide_inserted_after_another_takes_the_next_id_in_place() -> None:
+    draft = _draft({"steps": [{"title": "A", "body": "a"}, {"title": "C", "body": "c"}]})
+
+    shown = draft.put("u1", {"#1+1": {"title": "B", "body": "b"}}, _ListSpec(), replace=True)  # type: ignore[arg-type]
+
+    assert shown == {
+        "steps": {
+            "#1": {"title": "A", "body": "a"},
+            "#3": {"title": "B", "body": "b"},
+            "#2": {"title": "C", "body": "c"},
+        }
     }

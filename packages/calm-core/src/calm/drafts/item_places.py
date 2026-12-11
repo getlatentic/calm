@@ -4,17 +4,14 @@ An ID is unique across a part (``calm.drafts.item_ids``), so it names one item w
 sends it. Writers send an item's ID at the top of a change, or under the list that holds the
 item's list, as often as under its own list: ``{"#8": {"point": "..."}}`` and
 ``{"slides": {"#8": {"point": "..."}}}`` both name point #8 of a slide. Each such ID is moved to
-its item's place, so the change is merged as if it had been sent there.
+its item's place, so the change is merged as if it had been sent there. A new item placed after
+an item, under ``#8+1``, is moved to that item's list the same way.
 """
 
 from __future__ import annotations
 
-import re
-
-from calm.drafts.item_ids import is_items
+from calm.drafts.item_ids import anchor_of, is_id, is_items, is_new
 from calm.json_types import JsonObject, JsonValue
-
-_ID_KEY = re.compile(r"#[0-9]+")
 
 Path = tuple[str, ...]
 
@@ -31,12 +28,12 @@ def placed(shown: JsonObject, change: JsonObject) -> JsonObject:
     """
     places = _item_places(shown, ())
     kept, misplaced = _split(shown, change, places)
-    for key, value in misplaced:
-        if key not in places:
+    for key, named, value in misplaced:
+        if named not in places:
             raise MisplacedItemError(
                 f"{key} names no item of this part: name an item by an ID the draft shows"
             )
-        _put(kept, places[key], value)
+        _put(kept, (*places[named][:-1], key), value)
     return kept
 
 
@@ -54,14 +51,18 @@ def _item_places(value: JsonValue, path: Path) -> dict[str, Path]:
 
 def _split(
     held: JsonValue, change: JsonObject, places: dict[str, Path]
-) -> tuple[JsonObject, list[tuple[str, JsonValue]]]:
-    """``change`` without the IDs sent away from their items' lists, and those IDs."""
+) -> tuple[JsonObject, list[tuple[str, str, JsonValue]]]:
+    """``change`` without the keys sent away from their items' lists, and those keys.
+
+    Each comes with the ID of the item it names: its own, or the item a new one goes after.
+    """
     kept: JsonObject = {}
-    misplaced: list[tuple[str, JsonValue]] = []
+    misplaced: list[tuple[str, str, JsonValue]] = []
     for key, value in change.items():
         held_here = held.get(key) if isinstance(held, dict) else None
-        if _ID_KEY.fullmatch(key) and _away(held, key, places):
-            misplaced.append((key, value))
+        named = key if is_id(key) else anchor_of(key) if is_new(key) else None
+        if named is not None and _away(held, named, places):
+            misplaced.append((key, named, value))
         elif isinstance(value, dict) and isinstance(held_here, dict):
             kept[key], inner = _split(held_here, value, places)
             misplaced += inner

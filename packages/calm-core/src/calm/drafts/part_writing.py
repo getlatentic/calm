@@ -15,7 +15,8 @@ from calm.specification.parts import PartSchema
 
 REVISE_HINT = (
     "To change items of a list, name them by their IDs under the list's name, as"
-    ' {"slides": {"#2": {"title": "..."}}}; add items under +1, +2, and remove one with null.'
+    ' {"slides": {"#2": {"title": "..."}}}; add items at the end under +1, +2, or right after'
+    " an item under its ID and +1, as #2+1; remove one with null."
 )
 
 
