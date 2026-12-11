@@ -47,8 +47,9 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    point is the note's question, written in full as the note words it, so the class reads what is
    being solved. Every line of the note's working follows
    as a point, in order, ending on the answer with its unit; do not leave out a line, such as
-   the one that converts the step length. A point holds one line of working or two, never three: when the working has more lines
-   than the slide has points, pair the lines in order. A working point is the line alone: no dash and no
+   the one that converts the step length. A point holds one line of working or two: when the working has more lines
+   than the slide has points, pair the lines in order. Working of more than eight lines does not
+   fit four points at two to a point: spread it evenly over the four. A working point is the line alone: no dash and no
    reason after it. The reason for each line goes in the speaker notes, and the deck is sent back
    for a reason written on the slide.
 4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
