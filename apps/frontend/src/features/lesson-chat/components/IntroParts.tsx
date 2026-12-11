@@ -1,18 +1,11 @@
 import type { ReactNode } from "react";
 
-import { MutedText } from "@/shared/components/ui/Text";
-
 export function IntroLayout({ children }: { children: ReactNode }) {
   return <div className="flex flex-col items-center gap-4 text-center">{children}</div>;
 }
 
-export function IntroHeading({ title, hint }: { hint: string; title: string }) {
-  return (
-    <header className="flex flex-col gap-1">
-      <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
-      <MutedText>{hint}</MutedText>
-    </header>
-  );
+export function IntroHeading({ children }: { children: string }) {
+  return <h2 className="text-2xl font-semibold text-foreground">{children}</h2>;
 }
 
 /** The materials offered as a first step, one chip each. */

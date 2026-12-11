@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 import dspy
 from calm.engine.loop import Checker, Writer
+from calm.generation_log import GenerationLog
 from calm_dspy.engine.checker import PartChecker
 from calm_dspy.engine.writer import EngineWriter
 from calm_dspy.models.lm import build_dspy_lm, sampling_settings
@@ -39,7 +40,7 @@ from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 
 
-class EngineLoop(str, Enum):
+class EngineLoop(StrEnum):
     """The loop the engine runs a plugin with, not a generator's ``GeneratorKind``.
 
     A run records the loop as ``harness``, the name its stored runs already carry.
@@ -52,7 +53,7 @@ class EngineLoop(str, Enum):
     PI = "pi"
 
 
-class SkillsMode(str, Enum):
+class SkillsMode(StrEnum):
     """Where the writer gets the skills its type pins."""
 
     #: In the brief, as text, on every call.
@@ -75,6 +76,11 @@ class Loop:
     checker: Callable[[], Checker]
 
 
+def _engine_log() -> GenerationLog:
+    """Every engine call is recorded with its tokens; its prompt and reply only for research."""
+    return database_generation_log(full=CONFIG.log_model_calls)
+
+
 def _dspy(lm: dspy.BaseLM | None) -> Loop:
     return Loop(
         lambda: EngineWriter(lm or build_dspy_lm()), lambda: PartChecker(lm or build_dspy_lm())
@@ -83,12 +89,7 @@ def _dspy(lm: dspy.BaseLM | None) -> Loop:
 
 def _deep_agents() -> Loop:
     def log() -> list[ChatModelLog]:
-        model = generator_chat_model().model_name
-        return (
-            [ChatModelLog(f"openai/{model}", database_generation_log())]
-            if CONFIG.log_model_calls
-            else []
-        )
+        return [ChatModelLog(f"openai/{generator_chat_model().model_name}", _engine_log())]
 
     return Loop(
         lambda: DeepAgentsWriter(generator_chat_model(), log()),
@@ -100,7 +101,7 @@ def _opencode(skills: SkillsMode) -> Loop:
     def model() -> Model:
         return Model(*generator_route())
 
-    log = database_generation_log() if CONFIG.log_model_calls else None
+    log = _engine_log()
     temperature = sampling_settings().get("temperature")
     heat = float(temperature) if isinstance(temperature, (int, float)) else None
     native = skills is SkillsMode.NATIVE
@@ -112,7 +113,7 @@ def _opencode(skills: SkillsMode) -> Loop:
 
 def lesson_agent() -> OpenCodeLessonAgent:
     """The agent of a lesson chat. It runs on OpenCode, whichever loop writes a draft."""
-    log = database_generation_log() if CONFIG.log_model_calls else None
+    log = _engine_log()
     temperature = sampling_settings().get("temperature")
     heat = float(temperature) if isinstance(temperature, (int, float)) else None
     return OpenCodeLessonAgent(Model(*generator_route()), log, temperature=heat)
@@ -122,7 +123,7 @@ def _dsh(skills: SkillsMode) -> Loop:
     def model() -> DshModel:
         return DshModel(*generator_route())
 
-    log = database_generation_log() if CONFIG.log_model_calls else None
+    log = _engine_log()
     native = skills is SkillsMode.NATIVE
     return Loop(
         lambda: DshWriter(model(), log, native_skills=native), lambda: DshChecker(model(), log)
@@ -133,7 +134,7 @@ def _pi(skills: SkillsMode) -> Loop:
     def model() -> PiModel:
         return PiModel(*generator_route())
 
-    log = database_generation_log() if CONFIG.log_model_calls else None
+    log = _engine_log()
     native = skills is SkillsMode.NATIVE
     return Loop(
         lambda: PiWriter(model(), log, native_skills=native), lambda: PiChecker(model(), log)

@@ -20,9 +20,7 @@ from app.db.session import AsyncSessionLocal
 from app.domains.artefact_revision.application.chat_stream import stream
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.service import ArtefactRevisionService, ChatRecord
-from app.domains.artefacts.types.lesson_plan.application.ownership import (
-    teacher_owns_lesson_period,
-)
+from app.domains.content.api.lesson_access import owned_lesson
 from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import (
@@ -33,7 +31,7 @@ from app.domains.content.infrastructure.wiring import (
 )
 from app.domains.content_engine.application.chat_title import auto_title
 from app.domains.content_engine.application.comments import Comment
-from app.domains.content_engine.infrastructure.lesson_chat import ATTACHED, LESSON_CHAT, lesson_key
+from app.domains.content_engine.infrastructure.lesson_chat import ATTACHED, LESSON_CHAT
 from app.domains.content_engine.infrastructure.lesson_chat_activity import (
     ChatActivity,
     chat_activity,
@@ -42,9 +40,9 @@ from app.domains.content_engine.infrastructure.lesson_snapshot import (
     lesson_snapshot,
     plan_id_of_lesson,
 )
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
-from app.shared.roles import ROLE_TEACHER
 from app.shared.schema_base import UtcDatetime
 
 router = APIRouter(prefix="/lessons", tags=["lesson-chats"])
@@ -111,19 +109,6 @@ def _raise(error: ArtefactRevisionError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
-async def _owned(actor: Actor, db: AsyncSession, lesson_id: str) -> str:
-    """The lesson as its chats name it; refused if there is none or it is not the teacher's."""
-    key = lesson_key(lesson_id)
-    if key is None:
-        raise HTTPException(status_code=404, detail="lesson_not_found")
-    if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
-        if not await teacher_owns_lesson_period(
-            db, teacher_id=actor.teacher_id, lesson_period_id=uuid.UUID(key)
-        ):
-            raise HTTPException(status_code=403, detail="not_your_class")
-    return key
-
-
 async def _chat(
     service: ArtefactRevisionService, db: AsyncSession, lesson_id: str, chat_id: str
 ) -> ChatRecord:
@@ -142,7 +127,7 @@ async def list_chats(
     db: AsyncSession = Depends(get_db),
 ) -> list[LessonChatResponse]:
     """Every chat about the lesson, the oldest first."""
-    lesson = await _owned(actor, db, lesson_id)
+    lesson = await owned_lesson(actor, db, lesson_id)
     chats = await build_lesson_chat_service().chats(
         db=db, artefact_type=LESSON_CHAT, subject_id=lesson
     )
@@ -159,7 +144,7 @@ async def start_chat(
     db: AsyncSession = Depends(get_db),
 ) -> LessonChatResponse:
     """Start another chat about the lesson, with an agent of its own."""
-    lesson = await _owned(actor, db, lesson_id)
+    lesson = await owned_lesson(actor, db, lesson_id)
     try:
         chat = await build_lesson_chat_service().create_chat(
             db=db,
@@ -196,7 +181,12 @@ async def _name_after(db: AsyncSession, chat: ChatRecord, text: str) -> None:
         await db.commit()
 
 
-@router.post("/{lesson_id}/chats/{chat_id}/messages", response_model=Accepted, status_code=202)
+@router.post(
+    "/{lesson_id}/chats/{chat_id}/messages",
+    response_model=Accepted,
+    status_code=202,
+    dependencies=[Depends(counts_as_guest_ask)],
+)
 async def send_message(
     lesson_id: str,
     chat_id: str,
@@ -205,7 +195,7 @@ async def send_message(
     db: AsyncSession = Depends(get_db),
 ) -> Accepted:
     """Send a message to the chat's agent. It is taken at once and answered in the background."""
-    lesson = await _owned(actor, db, lesson_id)
+    lesson = await owned_lesson(actor, db, lesson_id)
     chat = await _chat(build_lesson_chat_service(), db, lesson, chat_id)
     attached = await _attached(db, lesson, body.attached)
     await _name_after(db, chat, body.text)
@@ -228,7 +218,7 @@ async def stop_chat(
 
     What the agent already saved stays; the next message goes on from there.
     """
-    lesson = await _owned(actor, db, lesson_id)
+    lesson = await owned_lesson(actor, db, lesson_id)
     await _chat(build_lesson_chat_service(), db, lesson, chat_id)
     dropped = LESSON_DESK.drop_waiting(lesson, chat_id)
     return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat_id), dropped=dropped)
@@ -251,7 +241,7 @@ async def follow_chat(
     async with AsyncSessionLocal() as db:
         actor = await actor_for_credentials(db, code=x_teacher_code, authorization=authorization)
         await enforce(actor, obj="content:*", act="read", db=db)
-        lesson = await _owned(actor, db, lesson_id)
+        lesson = await owned_lesson(actor, db, lesson_id)
         await _chat(build_lesson_chat_service(), db, lesson, chat_id)
     frames = stream(CHAT_FEED, chat_id, after, request.is_disconnected)
     return StreamingResponse(

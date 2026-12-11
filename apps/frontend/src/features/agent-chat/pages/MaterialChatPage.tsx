@@ -1,12 +1,9 @@
-import { useState } from "react";
-
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 import { ChatLayout } from "../components/ChatLayout";
 import { MaterialPane } from "../components/MaterialPane";
 import { MaterialComposer, MaterialThread } from "../components/MaterialThread";
 import { useMaterialChat } from "../hooks/useMaterialChat";
-import { readAsk } from "../lib/chatRequest";
 import { paneStatus } from "../lib/chatViews";
 
 /**
@@ -15,15 +12,15 @@ import { paneStatus } from "../lib/chatViews";
  */
 export function MaterialChatPage({ lessonPeriodId, type }: { lessonPeriodId: string; type: string }) {
   const chat = useMaterialChat(lessonPeriodId, type);
-  const [arriving] = useState(() => readAsk(lessonPeriodId, type)?.start === true);
 
   const layout = {
-    thread: <MaterialThread chat={chat} />,
-    composer: <MaterialComposer chat={chat} />,
-    pane: <MaterialPane chat={chat} />,
-    paneLabel: chat.label,
-    paneStatus: paneStatus(chat.phase, chat.approved, "Making"),
-    arriving,
+    chat: { thread: <MaterialThread chat={chat} />, composer: <MaterialComposer chat={chat} /> },
+    pane: {
+      content: <MaterialPane chat={chat} />,
+      label: chat.label,
+      status: paneStatus(chat.phase, chat.approved, "Making"),
+    },
+    arriving: false,
   };
 
   if (chat.isLoading) {

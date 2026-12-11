@@ -39,3 +39,8 @@ it("names the open chat, and has one way to start another", () => {
   expect(onStart).toHaveBeenCalledOnce();
   expect(screen.getAllByLabelText("New chat")).toHaveLength(1);
 });
+
+it("says how many chats the lesson has beside the open one", () => {
+  picker([chat("RVT-1", "Make slides"), chat("RVT-2", "Quiz")], "RVT-1");
+  expect(screen.getByTestId("chat-picker").textContent).toBe("Make slides· 2");
+});

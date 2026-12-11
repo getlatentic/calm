@@ -21,6 +21,7 @@ from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.workspace_ports import InviteRecord
 from app.domains.school.infrastructure.invite_mailer import CloudflareInviteMailer
 from app.domains.school.infrastructure.workspace_store import SqlAlchemyWorkspaceStore
+from app.domains.users.api.guest_routes import refuses_guests
 from app.shared.auth import Actor, get_actor
 from app.shared.schema_base import StrictRequest
 
@@ -142,7 +143,11 @@ async def workspace(
     )
 
 
-@router.post("/workspaces/{workspace_id}/invites", response_model=InviteSentResponse)
+@router.post(
+    "/workspaces/{workspace_id}/invites",
+    response_model=InviteSentResponse,
+    dependencies=[Depends(refuses_guests)],
+)
 async def invite(
     workspace_id: uuid.UUID,
     payload: InviteRequest,

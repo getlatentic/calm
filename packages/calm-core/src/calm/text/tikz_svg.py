@@ -27,8 +27,11 @@ logger = logging.getLogger(__name__)
 # dvisvgm reads a DVI, so `latex` rather than `pdflatex`. `standalone` crops the page to
 # the picture, which is what an inline figure needs.
 # The drawing is its own file, so TeX reports an error's line within the drawing itself.
+# icomma sets a comma between digits in maths with no space after it, so $100,000$ reads as one
+# number; it is in the was bundle of texlive-latex-extra.
 _DOCUMENT = r"""\documentclass[dvisvgm,tikz,border=2pt]{standalone}
 \usepackage{tikz}
+\usepackage{icomma}
 \begin{document}
 \input{drawing.tex}
 \end{document}

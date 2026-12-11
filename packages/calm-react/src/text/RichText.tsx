@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import Markdown, { type Options } from "react-markdown";
+import Markdown, { type Components, type Options } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -9,20 +9,28 @@ import { splitFigures, type TextPart } from "../figures/figures";
 import { TextbookImage } from "../figures/TextbookImage";
 import { TikzFigure } from "../figures/TikzFigure";
 import { assertNever } from "../lib/assertNever";
+import { keepContentLinks } from "./contentLink";
+import { MarkdownLink, type OnContentLink } from "./MarkdownLink";
 import { tidyMathMarkdown } from "./mathMarkdown";
 import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
 import { resolveRichPart } from "./richPartView";
 
-const MARKDOWN_COMPONENTS = {
-  img: ({ src, alt }: { alt?: string; src?: Blob | string }) =>
-    typeof src === "string" ? <TextbookImage alt={alt} src={src} /> : null,
-};
+const markdownComponents = (onContentLink?: OnContentLink): Components => ({
+  img: ({ src, alt }) => (typeof src === "string" ? <TextbookImage alt={alt} src={src} /> : null),
+  a: ({ href, children }) => (
+    <MarkdownLink href={href} onContentLink={onContentLink}>
+      {children}
+    </MarkdownLink>
+  ),
+});
 
 function RichPart({
   part,
   prepare,
   remarkPlugins,
+  onContentLink,
 }: {
+  onContentLink?: OnContentLink;
   part: TextPart;
   prepare: (markdown: string) => string;
   remarkPlugins: Options["remarkPlugins"];
@@ -35,7 +43,12 @@ function RichPart({
       return <TikzFigure source={view.source} />;
     case "markdown":
       return (
-        <Markdown components={MARKDOWN_COMPONENTS} rehypePlugins={mathRehypePlugins} remarkPlugins={remarkPlugins}>
+        <Markdown
+          components={markdownComponents(onContentLink)}
+          rehypePlugins={mathRehypePlugins}
+          remarkPlugins={remarkPlugins}
+          urlTransform={keepContentLinks}
+        >
           {tidyMathMarkdown(prepare(view.text))}
         </Markdown>
       );
@@ -48,15 +61,18 @@ function RichPart({
  * Markdown with maths, and any TikZ drawing in it drawn as a figure. A textbook image loads
  * from the API's copy. The drawings are lifted
  * out before `prepare` runs on the text, so nothing that tidies prose can alter a drawing.
- * Each newline breaks the line unless `breaks` is off, as it is for hard-wrapped documents.
+ * Each newline breaks the line unless `breaks` is off, as it is for hard-wrapped documents. A link
+ * to content the agent saved goes to `onContentLink`.
  */
 export function RichText({
   text,
   prepare = (markdown) => markdown,
   tables = false,
   breaks = true,
+  onContentLink,
 }: {
   breaks?: boolean;
+  onContentLink?: OnContentLink;
   prepare?: (markdown: string) => string;
   tables?: boolean;
   text: string;
@@ -70,7 +86,13 @@ export function RichText({
   return (
     <>
       {splitFigures(text).map((part, index) => (
-        <RichPart key={index} part={part} prepare={prepare} remarkPlugins={remarkPlugins} />
+        <RichPart
+          key={index}
+          part={part}
+          prepare={prepare}
+          remarkPlugins={remarkPlugins}
+          onContentLink={onContentLink}
+        />
       ))}
     </>
   );

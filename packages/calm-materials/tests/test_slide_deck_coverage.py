@@ -16,6 +16,7 @@ from calm_materials.checks.slide_deck.pictures import unpictured_rounding
 from calm_materials.checks.slide_deck.problem_numbers import holds
 from calm_materials.checks.slide_deck.question_coverage import (
     note_questions,
+    puts,
     uncovered_questions,
 )
 from calm_materials.checks.slide_deck.questions import evaluation_slide_issues
@@ -332,3 +333,23 @@ def test_an_evaluation_drawing_with_numbers_no_question_states_is_sent_back() ->
         revealing_drawings(deck(core=[{**slide("A"), "figure": working}]), {"core": QUESTION_NOTE})
         == []
     )
+
+
+def test_a_question_whose_fractions_are_listed_without_spaces_is_put_to_the_class() -> None:
+    question = "Arrange the fractions 1/3, 2/5, 3/7 in ascending order."
+    shown = [r"$\frac{1}{3},\frac{2}{5},\frac{3}{7}$", "Arrange the fractions in ascending order."]
+
+    assert puts(question, shown)
+
+
+def test_a_class_question_that_repeats_a_worked_example_is_put_by_the_worked_example_slide() -> (
+    None
+):
+    question = "Arrange the fractions 5/8, 8/14, 18/28 in descending order."
+    worked_slide = [
+        question,
+        r"$\mathrm{LCD}(8,14,28)=56$",
+        r"$\frac{36}{56}>\frac{35}{56}>\frac{32}{56}$",
+    ]
+
+    assert puts(question, worked_slide)

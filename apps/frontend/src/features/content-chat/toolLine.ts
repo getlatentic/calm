@@ -12,6 +12,11 @@ const FIXED: Record<string, string> = {
   read_draft: "Read the draft back",
   locate_text: "Looked for the selected text",
   submit_draft: "Saved the draft",
+  read_lesson: "Read the lesson",
+  list_content_types: "Looked up what can be made",
+  check_parts: "Had the parts checked",
+  check_lesson_plan: "Checked the lesson plan",
+  set_todo: "Noted what is left to do",
 };
 
 /** A part of a lesson plan, said as a person would: the lesson's own, or an objective's. */
@@ -48,6 +53,11 @@ const RUNNING: Record<string, string> = {
   read_draft: "Reading the draft back",
   locate_text: "Looking for the selected text",
   submit_draft: "Saving the draft",
+  read_lesson: "Reading the lesson",
+  list_content_types: "Looking up what can be made",
+  check_parts: "Having the parts checked",
+  check_lesson_plan: "Checking the lesson plan",
+  set_todo: "Noting what is left to do",
   skill: "Loading a skill",
   read: "Reading a file",
 };

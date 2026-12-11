@@ -1,4 +1,4 @@
-import { isChatPath } from "@/features/agent-chat/lib/chatPaths";
+import { isChatPath, isLessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 
 /** Teacher pages built on `WorkspacePage`: they fill the frame and carry their own padding. */
 const PAGES_WITH_PANEL = [
@@ -17,10 +17,16 @@ const PAGES_WITH_PANEL = [
 
 export const hasPanel = (pathname: string): boolean => PAGES_WITH_PANEL.some((page) => page.test(pathname));
 
-/** How the frame holds a page: beside the agent panel, filling it alone, or padded in a column. */
-export type PageFrame = "full" | "padded" | "panel";
+/**
+ * How the frame holds a page: beside the agent panel, filling it alone, or padded in a column;
+ * "own-header" fills it and names itself, so the frame shows no bar above it.
+ */
+export type PageFrame = "full" | "own-header" | "padded" | "panel";
 
 export function frameOf(pathname: string): PageFrame {
+  if (isLessonChatsPath(pathname)) {
+    return "own-header";
+  }
   // A lesson's chat with the agent fills the frame with its own columns, and no agent panel.
   if (isChatPath(pathname)) {
     return "full";

@@ -1,3 +1,4 @@
+import { HouseIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import { groupViews } from "./navGroupView";
@@ -19,5 +20,14 @@ describe("groupViews", () => {
     const views = groupViews([{ heading: "Classes", items }, { items }]);
     expect(views[0]).toMatchObject({ kind: "open", key: "Classes", hasHeading: true });
     expect(views[1]).toMatchObject({ kind: "open", key: 1, hasHeading: false });
+  });
+
+  it("keeps a group on the rail only when every row has an icon", () => {
+    const [pages, lessons] = groupViews([
+      { items: [{ label: "Home", icon: HouseIcon }] },
+      { heading: "This week", items: [{ label: "Home", icon: HouseIcon }, { label: "Fractions" }] },
+    ]);
+    expect(pages).toMatchObject({ onRail: true });
+    expect(lessons).toMatchObject({ onRail: false });
   });
 });

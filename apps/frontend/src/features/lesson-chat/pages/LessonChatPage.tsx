@@ -1,21 +1,37 @@
+import { useState } from "react";
+
 import { ChatLayout } from "@/features/agent-chat/components/ChatLayout";
+import { ASK } from "@/features/agent-chat/lib/chatPaths";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { useSearchParams } from "@/shared/router";
 
 import { LessonIntro } from "../components/LessonIntro";
-import { OpenChatComposer, OpenChatPane, OpenChatThread } from "../components/OpenChatParts";
+import { OpenChatComposer, OpenChatHeader, OpenChatPane, OpenChatThread } from "../components/OpenChatParts";
+import { useFoldSidebarBeside } from "../hooks/useFoldSidebarBeside";
+import { useLessonHeading } from "../hooks/useLessonHeading";
 import { useOpenChatScreen } from "../hooks/useOpenChatScreen";
 import { useOpenLessonChat } from "../hooks/useOpenLessonChat";
 
 function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string }) {
   const screen = useOpenChatScreen(lessonId, chatId);
+  const heading = useLessonHeading(lessonId);
+  useFoldSidebarBeside(screen.pane.shown);
+  // Read once: she has just asked from Home, so the chat arrives with motion; a reload does not.
+  const asked = useSearchParams().get(ASK) !== null;
+  const [arriving] = useState(asked);
   const layout = {
-    thread: <OpenChatThread screen={screen} />,
-    composer: <OpenChatComposer screen={screen} />,
-    pane: <OpenChatPane screen={screen} />,
-    intro: screen.isEmpty && <LessonIntro toMake={screen.toMake} onMake={screen.make} />,
-    paneLabel: "Materials",
-    paneStatus: screen.paneStatus,
-    arriving: false,
+    chat: {
+      header: <OpenChatHeader heading={heading} screen={screen} />,
+      thread: <OpenChatThread screen={screen} />,
+      composer: <OpenChatComposer screen={screen} />,
+      intro: screen.isEmpty && <LessonIntro toMake={screen.toMake} onMake={screen.make} />,
+    },
+    pane: {
+      content: screen.pane.shown ? <OpenChatPane screen={screen} /> : undefined,
+      label: "Lesson",
+      status: screen.paneStatus,
+    },
+    arriving,
   };
   return <ChatLayout {...layout} />;
 }

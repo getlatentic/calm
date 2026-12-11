@@ -19,6 +19,7 @@ from app.domains.content_engine.infrastructure.documents import (
 from app.domains.content_engine.infrastructure.experiments import experiment_lesson
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.jobs.api.schemas import JobAccepted
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.infra.jobs.kinds import IMPORT_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import Actor
@@ -64,7 +65,9 @@ async def _experiment_on(db: AsyncSession, experiment_id: str, session_id: str) 
         raise HTTPException(status_code=409, detail="experiment_is_on_another_lesson")
 
 
-@router.post("", response_model=JobAccepted, status_code=202)
+@router.post(
+    "", response_model=JobAccepted, status_code=202, dependencies=[Depends(counts_as_guest_ask)]
+)
 async def import_plan(
     session_id: str = Form(..., min_length=1),
     text: str | None = Form(None),

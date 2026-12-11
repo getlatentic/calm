@@ -12,12 +12,23 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/shared/components/ui/sidebar";
+import { useNow } from "@/shared/hooks/useNow";
 import { useRouter } from "@/shared/router";
 
+import { accessLeftText } from "./guestAccess";
 import { initialsFrom } from "./initials";
 
+/** The line under the name: a guest's made-up address says nothing, so a guest is told the time they have left. */
+function subtitleOf(actor: AuthMe, now: number): null | string {
+  if (actor.is_guest) {
+    return accessLeftText(actor.guest_ends_at, now);
+  }
+  return actor.full_name ? actor.email : actor.role;
+}
+
 function Identity({ actor, name }: { actor: AuthMe; name: string }) {
-  const subtitle = actor.full_name ? actor.email : actor.role;
+  const now = useNow();
+  const subtitle = subtitleOf(actor, now);
   return (
     <>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-white">

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import random
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from calm.json_types import JsonObject
@@ -69,7 +69,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_review_pack_personaliser,
 )
 
-_CREATED_AT = datetime(2026, 8, 11, tzinfo=timezone.utc)
+_CREATED_AT = datetime(2026, 8, 11, tzinfo=UTC)
 
 
 def _sources_lines(manifest: JsonObject) -> list[int]:

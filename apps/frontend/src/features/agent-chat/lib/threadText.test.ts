@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { askedFallback, materialIntroLead, needsPlanNote, planIntroLead } from "./threadText";
+import { materialIntroLead, needsPlanNote, planIntroLead } from "./threadText";
 
 describe("needsPlanNote", () => {
   it("agrees the verb with a plural label and names the lesson", () => {
@@ -20,12 +20,5 @@ describe("intro leads", () => {
     expect(materialIntroLead("idle", "quiz")).toBe("I'll make the quiz for ");
     expect(planIntroLead("done")).toBe("This is the plan for ");
     expect(planIntroLead("writing")).toBe("I'll plan ");
-  });
-});
-
-describe("askedFallback", () => {
-  it("keeps her words, else the stand-in", () => {
-    expect(askedFallback("Hi", "Plan it")).toBe("Hi");
-    expect(askedFallback(null, "Plan it")).toBe("Plan it");
   });
 });

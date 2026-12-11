@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { chatStoreKey, classChatPath, isChatPath, isRowOpen, lessonChatPath, lessonChatsPath } from "./chatPaths";
+import { chatStoreKey, isChatPath, lessonChatAsking, lessonChatPath, lessonChatsPath } from "./chatPaths";
 
 it("a plan's chat is the lesson's chat; a material's sits under it by its type", () => {
   expect(lessonChatPath("L-1")).toBe("/app/lessons/L-1/chat");
@@ -24,23 +24,14 @@ it("the chats about the whole lesson are chat paths too", () => {
   expect(isChatPath("/app/lessons/L-1/chats/RVT-1/more")).toBe(false);
 });
 
-it("a lesson's row opens the chat about what was talked of last", () => {
-  expect(classChatPath("L-1", "lesson")).toBe("/app/lessons/L-1/chats");
-  expect(classChatPath("L-1", "slide-deck")).toBe("/app/lessons/L-1/chat/slide-deck");
-  expect(classChatPath("L-1")).toBe("/app/lessons/L-1/chat");
-});
-
-it("a lesson's row is open in any of the lesson's chats, and another row only on its page", () => {
-  const row = classChatPath("L-1", "lesson");
-  expect(isRowOpen("/app/lessons/L-1/chats", row)).toBe(true);
-  expect(isRowOpen("/app/lessons/L-1/chats/RVT-2", row)).toBe(true);
-  expect(isRowOpen("/app/lessons/L-2/chats/RVT-2", row)).toBe(false);
-  const plan = classChatPath("L-1");
-  expect(isRowOpen("/app/lessons/L-1/chat", plan)).toBe(true);
-  expect(isRowOpen("/app/lessons/L-1/chat/slide-deck", plan)).toBe(false);
-});
-
 it("each chat keeps what she said apart from the lesson's other chats", () => {
   expect(chatStoreKey("L-1")).toBe("calm.chat.L-1");
   expect(chatStoreKey("L-1", "slide-deck")).toBe("calm.chat.L-1.slide-deck");
+});
+
+it("a request travels to the lesson's chats, or to one chat of them", () => {
+  expect(lessonChatAsking("L-1", "Make the slides & notes")).toBe(
+    "/app/lessons/L-1/chats?ask=Make%20the%20slides%20%26%20notes",
+  );
+  expect(lessonChatAsking("L-1", "Plan it", "c-9")).toBe("/app/lessons/L-1/chats/c-9?ask=Plan%20it");
 });

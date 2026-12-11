@@ -11,7 +11,16 @@ import { tikzView } from "./tikzView";
  * into view. Where it cannot be drawn, or the host serves no drawings, its caption stands in;
  * its source never shows.
  */
-export function TikzFigure({ source, caption }: { caption?: null | string; source: string }): ReactElement {
+export function TikzFigure({
+  source,
+  caption,
+  fill = false,
+}: {
+  caption?: null | string;
+  /** Fill the parent's room, as a slide's drawing does, rather than sit in running text. */
+  fill?: boolean;
+  source: string;
+}): ReactElement {
   const { tikz } = useFigureSources();
   const [drawn, setDrawn] = useState<null | { id: string; source: string }>(null);
   const [failed, setFailed] = useState(false);
@@ -31,15 +40,15 @@ export function TikzFigure({ source, caption }: { caption?: null | string; sourc
   switch (view.kind) {
     case "drawing":
       return (
-        <FigureBox>
-          <DrawnFigure alt={view.alt} src={view.src} onError={() => setFailed(true)} />
+        <FigureBox fill={fill}>
+          <DrawnFigure alt={view.alt} fill={fill} src={view.src} onError={() => setFailed(true)} />
         </FigureBox>
       );
     case "fallback":
       return <FigureFallback>{view.text}</FigureFallback>;
     case "loading":
       return (
-        <FigureBox>
+        <FigureBox fill={fill}>
           <FigurePlaceholder />
         </FigureBox>
       );

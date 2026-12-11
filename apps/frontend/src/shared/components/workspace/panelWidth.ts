@@ -1,33 +1,37 @@
 import { useCallback, useState } from "react";
 
-export const DEFAULT_PANEL_WIDTH = 360;
-export const MIN_PANEL_WIDTH = 300;
-export const MAX_PANEL_WIDTH = 720;
-const KEY = "right-panel-width";
+/** A column the teacher can resize: how wide it starts, how narrow and wide it may be, and where its width is kept. */
+export type WidthBounds = { initial: number; key: string; max: number; min: number };
 
-export const clampPanelWidth = (width: number): number =>
-  Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, Math.round(width)));
+/** The agent panel on the right of a page. */
+export const RIGHT_PANEL: WidthBounds = { key: "right-panel-width", initial: 360, min: 300, max: 720 };
 
-function stored(): number {
+export const clampWidth = (bounds: WidthBounds, width: number): number =>
+  Math.min(bounds.max, Math.max(bounds.min, Math.round(width)));
+
+function stored(bounds: WidthBounds): number {
   try {
-    const value = Number(window.localStorage.getItem(KEY));
-    return Number.isFinite(value) && value > 0 ? clampPanelWidth(value) : DEFAULT_PANEL_WIDTH;
+    const value = Number(window.localStorage.getItem(bounds.key));
+    return Number.isFinite(value) && value > 0 ? clampWidth(bounds, value) : bounds.initial;
   } catch {
-    return DEFAULT_PANEL_WIDTH;
+    return bounds.initial;
   }
 }
 
-/** The right panel's width, which the teacher can change and which is remembered in this browser. */
-export function usePanelWidth(): [number, (width: number) => void] {
-  const [width, setWidth] = useState(stored);
-  const change = useCallback((next: number) => {
-    const clamped = clampPanelWidth(next);
-    setWidth(clamped);
-    try {
-      window.localStorage.setItem(KEY, String(clamped));
-    } catch {
-      /* The width still changes; it is just not remembered */
-    }
-  }, []);
+/** A column's width, which the teacher can change and which is remembered in this browser. */
+export function useStoredWidth(bounds: WidthBounds): [number, (width: number) => void] {
+  const [width, setWidth] = useState(() => stored(bounds));
+  const change = useCallback(
+    (next: number) => {
+      const clamped = clampWidth(bounds, next);
+      setWidth(clamped);
+      try {
+        window.localStorage.setItem(bounds.key, String(clamped));
+      } catch {
+        /* The width still changes; it is just not remembered */
+      }
+    },
+    [bounds],
+  );
   return [width, change];
 }

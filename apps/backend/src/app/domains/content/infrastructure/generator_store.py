@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from calm.plugins.content_types import Level
 from sqlalchemy import select
@@ -104,4 +104,4 @@ class SqlAlchemyGeneratorBindings:
     @staticmethod
     def _changed(row: ContentTypeGeneratorRecord, by: str | None) -> None:
         row.changed_by = by
-        row.changed_at = datetime.now(timezone.utc)
+        row.changed_at = datetime.now(UTC)

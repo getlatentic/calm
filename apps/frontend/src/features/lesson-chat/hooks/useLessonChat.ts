@@ -18,7 +18,7 @@ export function useLessonChat(lessonId: string, chatId: string, materials: reado
     chatId,
     lessonChatSource,
   );
-  const { say, isRefused } = useSayInChat(lessonId, chatId, { addQueued, dropQueued });
+  const { say, refusal } = useSayInChat(lessonId, chatId, { addQueued, dropQueued });
   const stop = useStopLessonChat(lessonId);
   const { followOpen, ...picks } = usePickedAttachments(chatId, open);
   useTakeViewComments(say, materials, open);
@@ -54,7 +54,7 @@ export function useLessonChat(lessonId: string, chatId: string, materials: reado
     ...picks,
     submit,
     ask,
-    isRefused,
+    refusal,
     halt: () => {
       clearQueued();
       stop.mutate(chatId);

@@ -1,10 +1,19 @@
 import type { JobStatus } from "@/shared/api/jobs";
 
+/** What a teacher reads for a failure the server reports by code rather than by message. */
+const FAILURE_CODES: Record<string, string> = {
+  writer_unavailable: "The writer isn't running on this server, so nothing was written. Try again later.",
+};
+
 /**
- * The technical reason a draft failed, without the exception's class name or the tool-call
- * wrapper the agent puts round a tool's own error: what is left says what went wrong.
+ * The reason a draft failed: a known code in plain words, or the technical reason without the
+ * exception's class name or the tool-call wrapper the agent puts round a tool's own error.
  */
 export function failureText(raw: string): string {
+  const known = FAILURE_CODES[raw.trim()];
+  if (known) {
+    return known;
+  }
   return raw
     .replace(/^\s*[A-Z]\w*(?:Error|Exception):\s*/, "")
     .replace(/Error executing tool \w+:\s*/g, "")

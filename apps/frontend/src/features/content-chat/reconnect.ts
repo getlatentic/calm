@@ -1,5 +1,7 @@
 import type { ServerEvent } from "./sse";
 
+import { FollowRefused } from "./chatApi";
+
 /** How long to wait before following a chat again after the connection drops. */
 const RETRY_MS = 2000;
 
@@ -21,8 +23,8 @@ type Following = {
 };
 
 /**
- * Follows a chat until `signal` aborts. A dropped or refused connection is followed again from the
- * last kept event, so nothing is missed or repeated.
+ * Follows a chat until `signal` aborts or the server refuses it. A dropped connection is followed
+ * again from the last kept event, so nothing is missed or repeated.
  */
 export function followWithReconnect({ follow, signal, onEvent }: Following): void {
   let last = 0;
@@ -38,8 +40,10 @@ export function followWithReconnect({ follow, signal, onEvent }: Following): voi
     }
     try {
       await follow(last, seen);
-    } catch {
-      // The connection dropped or was refused: follow again from where it stopped.
+    } catch (error) {
+      if (error instanceof FollowRefused) {
+        return;
+      }
     }
     await pause(RETRY_MS, signal);
     void attempt();

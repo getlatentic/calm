@@ -5,6 +5,10 @@ export type AuthMe = {
   auth_id: string;
   email: null | string;
   full_name?: null | string;
+  /** When a guest's class ends and their work goes; null for everyone else. */
+  guest_ends_at?: null | string;
+  /** Opened from the guest link at /teach: a day's class, with a daily allowance of asks. */
+  is_guest?: boolean;
   is_research_manager: boolean;
   /** A learner still on their starting password changes it before anything else. */
   password_change_required?: boolean;

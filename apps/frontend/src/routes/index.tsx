@@ -29,6 +29,7 @@ import { RootLayout } from "./RootLayout";
 import { RouteErrorPage } from "./RouteErrorPage";
 import { ResearchShell } from "./shell/ResearchShell";
 import { teacherRoutes } from "./teacher-routes";
+import { TeachRoute } from "./TeachRoute";
 
 function StudyStoryRoute() {
   const { experimentId = "" } = useParams();
@@ -64,6 +65,8 @@ export const routes: RouteObject[] = [
       { path: "/sign-in", element: <SignInPage /> },
       { path: "/sign-in/done", element: <SignInDonePage /> },
       { path: "/student", element: <LearnerSignInPage /> },
+      // Public guest class: anyone with the link gets a class and its Home for a day, on this page.
+      { path: "/teach", element: <TeachRoute /> },
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },

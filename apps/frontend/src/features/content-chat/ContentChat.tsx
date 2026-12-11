@@ -29,7 +29,7 @@ type ContentConversationInput = {
   onClearHighlight?: () => void;
   onHeldCommentTaken?: () => void;
   /** Called after a message is sent, with what it pointed at. */
-  onSent: (pointed: ChatHighlight | null) => void;
+  onSent?: (pointed: ChatHighlight | null) => void;
   /** Called when the agent starts or stops work on a message. */
   onWorkingChange?: (working: boolean) => void;
   open: boolean;
@@ -63,10 +63,12 @@ function ConversationComposer({ conversation }: { conversation: Conversation }) 
   return <ChatComposer {...composer} />;
 }
 
+const noop = () => undefined;
+
 /** The chat with the agent that wrote a piece of content, for a page to hold in its own panel. */
-export function ContentConversation({ heldComment = null, ...props }: ContentConversationInput) {
+export function ContentConversation({ heldComment = null, onSent = noop, ...props }: ContentConversationInput) {
   const { highlight, onClearHighlight } = props;
-  const conversation = useContentConversation({ ...props, heldComment });
+  const conversation = useContentConversation({ ...props, heldComment, onSent });
   return (
     <ConversationLayout>
       <ChatPicker
@@ -79,7 +81,7 @@ export function ContentConversation({ heldComment = null, ...props }: ContentCon
       {conversation.chatsFailed && <ErrorText size="xs">The chats could not be read.</ErrorText>}
       <ChatTranscript queued={conversation.queued} transcript={conversation.transcript} />
       {highlight && <PointingNote highlight={highlight} onClear={onClearHighlight} />}
-      {conversation.refused && <ErrorText size="xs">The message was refused. Try again.</ErrorText>}
+      {conversation.refusal && <ErrorText size="xs">{conversation.refusal}</ErrorText>}
       {/* The composer sits on the surface it is shown on: the card of a panel, or a page's background. */}
       <ComposerDock>
         <ConversationComposer conversation={conversation} />
@@ -128,7 +130,7 @@ function useOpenOnComment({
 export function ContentChat({
   contentId,
   highlight = null,
-  onSent = () => undefined,
+  onSent = noop,
 }: {
   contentId: string;
   highlight?: ChatHighlight | null;

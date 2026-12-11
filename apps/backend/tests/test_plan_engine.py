@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.drafts.item_ids import as_stored
 from calm.engine.drafting.service import LessonRef
 from calm.engine.loop import Engine, EngineIncompleteError, EngineRefusedError, Request, Writer
 from calm.json_types import JsonObject
@@ -279,7 +280,7 @@ async def test_a_plan_is_reopened_as_a_draft_with_its_parts(db: AsyncSession) ->
 
     parts = writer.draft["parts"]
     assert isinstance(parts, dict) and set(parts) == {"lesson", OBJECTIVE}
-    assert parts[OBJECTIVE] == SECTIONS[OBJECTIVE]
+    assert as_stored(parts[OBJECTIVE]) == SECTIONS[OBJECTIVE]
     assert planning.revised == []
 
 

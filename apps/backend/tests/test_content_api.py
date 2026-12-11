@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from calm.plugins.content_types import BuiltIn, Level
@@ -69,7 +69,7 @@ class _Revisions:
         base_version=None,
     ) -> RevisionRecord:  # type: ignore[no-untyped-def]
         self.calls.append((stored_type, subject_id))
-        return RevisionRecord(1, feedback, "Changed it.", None, datetime.now(timezone.utc))
+        return RevisionRecord(1, feedback, "Changed it.", None, datetime.now(UTC))
 
     async def history(self, db, *, stored_type, subject_id) -> list[RevisionRecord]:  # type: ignore[no-untyped-def]
         return []
@@ -499,11 +499,11 @@ async def _plan_versions(db, *statuses: PlanVersionStatus) -> None:  # type: ign
                 session_plan={"title": f"version {number}", "lesson_plan_objectives": []},
                 run_metadata={"generator": {"ref": "plan-writer"}} if number == 2 else None,
                 status=status,
-                approved_at=datetime(2026, 9, 1, tzinfo=timezone.utc)
+                approved_at=datetime(2026, 9, 1, tzinfo=UTC)
                 if status == PlanVersionStatus.APPROVED
                 else None,
                 approved_by="Teacher One" if status == PlanVersionStatus.APPROVED else None,
-                created_at=datetime(2026, 9, 1, 8, number, tzinfo=timezone.utc),
+                created_at=datetime(2026, 9, 1, 8, number, tzinfo=UTC),
             )
         )
     await db.flush()

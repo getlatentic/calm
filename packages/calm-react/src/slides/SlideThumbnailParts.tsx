@@ -20,7 +20,7 @@ export function ThumbnailCount({ children }: { children: ReactNode }) {
 
 /** One slide as a small card: its number and title, marked when it is the one being read. */
 export function SlideThumbnail({ view, onSelect }: { onSelect: (index: number) => void; view: ThumbnailView }) {
-  const { number, current, index } = view;
+  const { mark, name, current, index } = view;
   const { title, cover } = view.slide;
   const fill = cover ? "bg-primary text-white" : "bg-white text-foreground";
   const edge = current ? "border-2 border-foreground" : "border-border";
@@ -29,12 +29,12 @@ export function SlideThumbnail({ view, onSelect }: { onSelect: (index: number) =
     <li>
       <button
         aria-current={ariaCurrent}
-        aria-label={`Slide ${number}: ${title}`}
+        aria-label={name}
         className={`flex h-14 w-24 flex-col justify-between border p-1.5 text-left ${fill} ${edge}`}
         type="button"
         onClick={() => onSelect(index)}
       >
-        <span className="text-[9px] font-semibold opacity-70">{number}</span>
+        <span className="text-[9px] font-semibold opacity-70">{mark}</span>
         <span className="line-clamp-2 text-[9px] leading-tight font-semibold">{title}</span>
       </button>
     </li>

@@ -15,7 +15,7 @@ import { composerView, madeCardStatus } from "../lib/chatViews";
 import { failureText } from "../lib/failureText";
 import { planHeldLine, planReadyLine } from "../lib/planReady";
 import { threadFacts } from "../lib/threadFacts";
-import { askedFallback, planIntroLead } from "../lib/threadText";
+import { planIntroLead } from "../lib/threadText";
 import { DoneNote, MadeCard, OfferAction, SuggestionRow, ThreadLayout } from "./ChatCards";
 import { useShowPane } from "./ChatLayout";
 import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, type Making, WorkingMessage } from "./ChatParts";
@@ -107,7 +107,7 @@ function Understood({ chat }: { chat: PlanChat }) {
  */
 export function PlanThread({ chat }: { chat: PlanChat }) {
   const facts = threadFacts(chat.phase, !chat.isLoading);
-  const asked = askedFallback(chat.askedText, chat.lesson ? `Plan ${chat.lesson.title}` : "Plan this lesson");
+  const asked = chat.lesson ? `Plan ${chat.lesson.title}` : "Plan this lesson";
   const failedDetail = failureText(parseGenerateError(chat.failure));
   return (
     <ThreadLayout>
@@ -144,14 +144,7 @@ export function PlanComposer({ chat }: { chat: PlanChat }): null | ReactElement 
   const view = composerView(chat.phase, chat.plan?.plan_id);
   switch (view.kind) {
     case "conversation":
-      return (
-        <MadeConversation
-          contentId={view.contentId}
-          held={chat.held}
-          onHeldSent={chat.heldSent}
-          onSent={chat.chatted}
-        />
-      );
+      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} />;
     case "holding":
       return <HoldingComposer isStopping={chat.isStopping} making={PLAN} onHold={chat.hold} onStop={chat.stopDraft} />;
     case "none":

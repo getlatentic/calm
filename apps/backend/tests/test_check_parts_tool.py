@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+from calm.drafts.draft import Draft
+from calm.engine.drafting.service import DraftingService
 from calm.engine.loop import tool_json
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,3 +91,49 @@ async def test_a_draft_the_reader_faulted_is_not_submitted_until_it_is_put_right
         ],
     )
     assert refused == [False, True, False, True, False, False]
+
+
+async def test_a_second_check_reads_only_the_parts_changed_since_the_first(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    reader = _Reader()
+    with as_the_app():
+        async with Client(server_over(db, checker=lambda: reader)) as client:
+            draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            draft_id = draft["draft_id"]
+            for unit, title in {"s1": "right", "s2": "wrong"}.items():
+                args = {"draft_id": draft_id, "unit_id": unit, "part": part(title)}
+                await tool_json(client, "add_part", args)
+            await tool_json(client, "check_parts", {"draft_id": draft_id})
+            revised = {"draft_id": draft_id, "unit_id": "s1", "part": part("right again")}
+            await tool_json(client, "revise_part", revised)
+            checked = await tool_json(client, "check_parts", {"draft_id": draft_id})
+    assert sorted(reader.read) == ["right", "right again", "wrong"]
+    assert checked == {"errors": ["the s2 part: the answer is wrong."]}
+
+
+async def test_the_materials_own_faults_come_back_first_with_no_reading_spent(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def crowded(self: DraftingService, draft: Draft) -> list[str]:
+        titles = [str(part.get("title")) for part in draft.parts.values()]
+        return ["s1: slide 1 has 9 points"] if "crowded" in titles else []
+
+    monkeypatch.setattr(DraftingService, "_issues", crowded)
+    await seed_lesson(db)
+    reader = _Reader()
+    with as_the_app():
+        async with Client(server_over(db, checker=lambda: reader)) as client:
+            draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            draft_id = draft["draft_id"]
+            for unit, title in {"s1": "crowded", "s2": "wrong"}.items():
+                args = {"draft_id": draft_id, "unit_id": unit, "part": part(title)}
+                await tool_json(client, "add_part", args)
+            first = await tool_json(client, "check_parts", {"draft_id": draft_id})
+            fixed = {"draft_id": draft_id, "unit_id": "s1", "part": part("right")}
+            await tool_json(client, "revise_part", fixed)
+            second = await tool_json(client, "check_parts", {"draft_id": draft_id})
+    assert first == {"errors": ["s1: slide 1 has 9 points"]}
+    assert second == {"errors": ["the s2 part: the answer is wrong."]}
+    assert sorted(reader.read) == ["right", "wrong"]

@@ -59,14 +59,21 @@ async def _record_current(db: AsyncSession, artefact: Artefact) -> None:
     await db.flush()
 
 
-async def record_first_version(db: AsyncSession, artefact: Artefact, chat_id: str) -> None:
-    """Keep a new item's first version as made in ``chat_id``, which it records for no one else."""
+async def record_first_version(
+    db: AsyncSession,
+    artefact: Artefact,
+    chat_id: str | None,
+    *,
+    parts: JsonObject | None = None,
+) -> None:
+    """Keep a new item's first version, made in ``chat_id`` and written in ``parts``."""
     db.add(
         ContentVersion(
             artefact_id=artefact.artefact_id,
             number=artefact.version,
             manifest=artefact.manifest or {},
             chat_id=chat_id,
+            parts=parts,
         )
     )
     await db.flush()
@@ -83,12 +90,14 @@ async def record_version(
     review: JsonObject | None = None,
     by: str | None = None,
     publish: bool = False,
+    parts: JsonObject | None = None,
 ) -> int:
     """Add a version of the item, made from ``based_on`` (the version learners see, if none).
 
     ``artefact`` must be locked for update by the caller. While no version is approved, or when
     ``publish`` (an item whose body lives outside the row, such as a class test's questions), the
-    new version becomes what the row holds, waiting for review. Answers its number.
+    new version becomes what the row holds, waiting for review. ``parts`` are the parts a draft
+    wrote it in. Answers its number.
     """
     await _record_current(db, artefact)
     latest = await db.scalar(
@@ -107,6 +116,7 @@ async def record_version(
             summary=summary[:512] if summary else None,
             review=review,
             created_by=by,
+            parts=parts,
         )
     )
     if publish or artefact.review_status != ArtefactReviewStatus.APPROVED:
@@ -135,6 +145,16 @@ async def version_body(db: AsyncSession, artefact: Artefact, number: int) -> Jso
     if row is not None:
         return row.manifest
     return (artefact.manifest or {}) if number == artefact.version else None
+
+
+async def version_parts(db: AsyncSession, artefact_id: str, number: int) -> JsonObject | None:
+    """The parts a draft wrote one version in; none for a version no draft wrote."""
+    parts: JsonObject | None = await db.scalar(
+        select(ContentVersion.parts).where(
+            ContentVersion.artefact_id == artefact_id, ContentVersion.number == number
+        )
+    )
+    return parts
 
 
 async def publish_version(db: AsyncSession, artefact: Artefact, number: int) -> bool:

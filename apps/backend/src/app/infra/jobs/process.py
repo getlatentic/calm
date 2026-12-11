@@ -59,7 +59,13 @@ def run_job(claimed: ClaimedJob, kind: JobKind, config: JobsConfig, runner_pid: 
 
 
 def _described(error: Exception) -> str:
-    """What a caller reads: a domain error's own detail code, or the exception as it was."""
+    """What a caller reads: a domain error's own detail code, or the exception as it was.
+
+    A task group wraps the error that ended it in a group of one; the error inside is the one
+    a reader needs, so the wrapping is taken off.
+    """
+    while isinstance(error, ExceptionGroup) and len(error.exceptions) == 1:
+        error = error.exceptions[0]
     detail = getattr(error, "detail", None)
     return (detail if isinstance(detail, str) else f"{type(error).__name__}: {error}")[:4000]
 

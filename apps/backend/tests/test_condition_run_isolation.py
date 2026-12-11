@@ -25,7 +25,7 @@ from __future__ import annotations
 import random
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace, TracebackType
 from typing import Any, cast
 
@@ -90,7 +90,7 @@ from tests.condition_leakage_support import (
 )
 from tests.log_tags import active_log_tags
 
-_CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
+_CREATED_AT = datetime(2026, 8, 10, tzinfo=UTC)
 _MUTATION_MARK = "SCRIBBLED-BY-P1"
 
 

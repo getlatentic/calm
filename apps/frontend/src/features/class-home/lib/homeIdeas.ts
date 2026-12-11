@@ -1,19 +1,18 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
-import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
+import { lessonChatAsking } from "@/features/agent-chat/lib/chatPaths";
 
-/** One thing the teacher can make now: the lesson it is for, what it makes, and the sentence she would say. */
+/** One thing the teacher can make now: the lesson it is for, what it makes, and the chat that makes it. */
 export type Idea = {
   /** What it makes, as an action. */
   detail: string;
+  /** The lesson's chat, asked in her words to make it. */
   href: string;
   key: string;
   /** The lesson it is for. */
   lessonId: string;
   /** What it makes: "plan", or a material type. */
   making: string;
-  /** Her words in the lesson's chat, when she picks it. */
-  said: string;
   /** The idea is about this week's teaching. */
   thisWeek: boolean;
   /** The week and the lesson, as the scheme of work names them. */
@@ -31,6 +30,8 @@ export type IdeaInputs = {
   made: Map<string, Set<string>>;
   /** The class's material types, made from a plan, in the order the class shows them. */
   materials: MaterialType[];
+  /** The week the ideas are for: the one the teacher chose, else the week they are in. */
+  week?: null | WeekRow;
   weeks: WeekRow[];
 };
 
@@ -57,8 +58,7 @@ const planIdea = (lesson: LessonRef, week: number, thisWeek: boolean): Idea => (
   key: `plan-${lesson.id}`,
   title: `Week ${week} · ${lesson.title}`,
   detail: "Write the lesson plan",
-  said: `Write the lesson plan for ${lesson.title}`,
-  href: lessonChatPath(lesson.id),
+  href: lessonChatAsking(lesson.id, `Write the lesson plan for ${lesson.title}`),
   making: "plan",
   lessonId: lesson.id,
   thisWeek,
@@ -73,8 +73,7 @@ function missingMaterialIdeas(lesson: LessonRef, week: WeekRow, inputs: IdeaInpu
       key: `${material.type}-${lesson.id}`,
       title: `Week ${week.number} · ${lesson.title}`,
       detail: `Make the ${lower(material.label)}`,
-      said: `Make the ${lower(material.label)} for ${lesson.title}`,
-      href: lessonChatPath(lesson.id, material.type),
+      href: lessonChatAsking(lesson.id, `Make the ${lower(material.label)} for ${lesson.title}`),
       making: material.type,
       lessonId: lesson.id,
       thisWeek: week.current,
@@ -89,17 +88,17 @@ function nextWeekIdeas(weeks: WeekRow[], now: WeekRow, inputs: IdeaInputs): Idea
   }
   return toPlan(after, inputs)
     .slice(0, 1)
-    .map((lesson) => planIdea(lesson, after.number, false));
+    .map((lesson) => planIdea(lesson, after.number, after.current));
 }
 
 /**
- * What a teacher can make now, at most four, this week first: plan this week's next lesson; make
- * a material missing from a lesson this week whose plan is approved; plan its other lessons; plan
- * next week's first. Each is real for this class: its scheme, its plugins, what exists.
+ * What a teacher can make now, at most four, for the week Home is about: plan its next lesson;
+ * make a material missing from one of its lessons whose plan is approved; plan its other lessons;
+ * plan the next week's first. Each is real for this class: its scheme, its plugins, what exists.
  */
 export function homeIdeas(inputs: IdeaInputs): Idea[] {
   const weeks = [...inputs.weeks].sort((a, b) => a.number - b.number);
-  const now = weekNow(weeks, inputs);
+  const now = inputs.week ?? weekNow(weeks, inputs);
   if (!now) {
     return [];
   }

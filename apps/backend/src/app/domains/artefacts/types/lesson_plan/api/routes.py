@@ -53,6 +53,7 @@ from app.domains.content_engine.infrastructure.plan_progress import drafting_out
 from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.learners.infrastructure.repository import LearnerRepository
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
@@ -139,7 +140,12 @@ async def _own_lesson(
         raise HTTPException(status_code=403, detail="not_your_class")
 
 
-@router.post("/generate", response_model=JobAccepted, status_code=202)
+@router.post(
+    "/generate",
+    response_model=JobAccepted,
+    status_code=202,
+    dependencies=[Depends(counts_as_guest_ask)],
+)
 async def generate_plan(
     payload: PlanGenerateRequest,
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),

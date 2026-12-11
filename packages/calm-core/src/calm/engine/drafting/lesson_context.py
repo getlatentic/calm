@@ -18,7 +18,7 @@ class LessonContext:
         return await self._lessons.plan(draft.plan_version_id)
 
     async def source(self, draft: Draft) -> JsonObject | None:
-        """The lesson's approved note and its objectives, which a draft must agree with."""
+        """The lesson's note and its objectives, which a draft must agree with."""
         if draft.plan_version_id is None:
             return None
         plan = await self.plan(draft)
@@ -27,7 +27,7 @@ class LessonContext:
             for objective in (plan.lesson_plan_objectives if plan else [])
         }
         return {
-            "note": dict(await self._lessons.approved_note_sections(draft.plan_version_id)),
+            "note": dict(await self._lessons.note_sections(draft.plan_version_id)),
             "objectives": [text for text in by_step.values() if text],
             "objectives_by_step": by_step,
         }

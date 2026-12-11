@@ -26,6 +26,7 @@ def _draft(row: ContentDraftRecord) -> Draft:
         ),
         source=row.source,
         parts=dict(row.parts),
+        item_ids=dict(row.item_ids or {}),
         status=DraftStatus(row.status),
         saved_as=row.saved_as,
         created_by=row.created_by,
@@ -59,6 +60,7 @@ class SqlAlchemyDrafts:
                     for u in draft.units
                 ],
                 parts=draft.parts,
+                item_ids=draft.item_ids,
                 status=draft.status.value,
                 saved_as=draft.saved_as,
                 created_by=draft.created_by,
@@ -98,6 +100,7 @@ class SqlAlchemyDrafts:
         if row is None:
             raise LookupError(f"content_draft_not_found:{draft.draft_id}")
         row.parts = dict(draft.parts)
+        row.item_ids = dict(draft.item_ids)
         row.status = draft.status.value
         row.saved_as = draft.saved_as
         await self._db.flush()

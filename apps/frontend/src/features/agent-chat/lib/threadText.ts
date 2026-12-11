@@ -16,8 +16,3 @@ export function materialIntroLead(phase: ChatPhase, noun: string): string {
 export function planIntroLead(phase: ChatPhase): string {
   return phase === "done" ? "This is the plan for " : "I'll plan ";
 }
-
-/** What she asked when the chat did not keep her own words. */
-export function askedFallback(asked: null | string, standIn: string): string {
-  return asked ?? standIn;
-}

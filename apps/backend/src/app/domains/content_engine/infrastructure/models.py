@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -32,6 +32,8 @@ class ContentDraftRecord(Base):
     units: Mapped[list] = mapped_column(JSON)
     #: The checked part of each filled unit, by unit ID.
     parts: Mapped[dict] = mapped_column(JSON)
+    #: The IDs a writer names each part's list items by, by unit ID; none before any is given.
+    item_ids: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(16))
     #: The content it revises, or what it was saved as once submitted.
     saved_as: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -44,11 +46,11 @@ class ContentDraftRecord(Base):
     #: The chat whose message opened it.
     made_in: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         server_default=text("now()"),
     )

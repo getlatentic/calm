@@ -10,14 +10,18 @@ export type PagedMessage = { attached: Attached[]; text: string };
 
 /**
  * A comment from a page of the chat, as the message to send: about the material it shows, at the
- * version the page chose, else the one open beside the chat, else the newest. Text selected in the page is quoted first. None when
- * the page shows no material of this lesson.
+ * version the page chose, else the one open beside the chat, else the newest. Text selected in the page is quoted first. A page
+ * about no one material, such as the plan step, sends its text alone. None when the page shows
+ * content that is not a material of this lesson.
  */
 export function commentAsMessage(
   comment: ViewComment,
   materials: readonly Material[],
   shown: Attached | null = null,
 ): null | PagedMessage {
+  if (comment.contentId === null) {
+    return { text: comment.text, attached: [] };
+  }
   const material = materials.find((m) => m.contentId === comment.contentId);
   if (!material) {
     return null;

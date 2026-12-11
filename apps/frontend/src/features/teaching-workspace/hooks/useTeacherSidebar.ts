@@ -3,21 +3,23 @@ import { useState } from "react";
 
 import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 
-import { useClassChats } from "@/features/agent-chat/hooks/useClassChats";
 import { isChatPath } from "@/features/agent-chat/lib/chatPaths";
+import { WEEK_PARAM } from "@/features/class-home/lib/focusWeek";
+import { weekRows } from "@/features/class-landing/lib/weeks";
+import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { classLearnersQuery } from "@/features/learners/lib/classLearnersQuery";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
-import { usePathname, useRouter } from "@/shared/router";
+import { usePathname, useRouter, useSearchParams } from "@/shared/router";
 
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { chooseSidebar } from "../lib/sidebarChoice";
 import {
   adminGroup,
   adminOnlyGroups,
-  chatGroup,
   otherClasses,
   otherClassesGroup,
   pageGroup,
+  weekGroup,
 } from "../lib/sidebarGroups";
 import { useLessonScope } from "./useLessonScope";
 import { useWaitingByClass } from "./useWaitingByClass";
@@ -37,21 +39,22 @@ function useLastLesson(lessonPeriodId: null | string): null | string {
   return lastLesson;
 }
 
-/** The groups of the class sidebar: this class's pages and chats, the other classes, and the admin tools. */
-function useClassGroups(isAdmin: boolean, inChat: boolean): NavGroup[] | null {
+/** The groups of the class sidebar: this class's pages, a week's lessons, the other classes, and the admin tools. */
+function useClassGroups(isAdmin: boolean, inChat: boolean, lessonPeriodId: null | string): NavGroup[] | null {
   const pathname = usePathname();
   const router = useRouter();
   const { workspaces, currentWorkspace, setWorkspace } = useTeachingWorkspace();
   const learners = useQuery(classLearnersQuery(currentWorkspace?.id ?? ""));
   const others = otherClasses(workspaces, currentWorkspace);
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
-  const chats = useClassChats(currentWorkspace?.id ?? null);
+  const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
+  const chosenWeek = useSearchParams().get(WEEK_PARAM);
   if (!currentWorkspace) {
     return null;
   }
   return [
-    pageGroup(currentWorkspace, pathname, inChat, learners.data?.learners.length),
-    chatGroup(chats.data ?? [], pathname),
+    pageGroup(pathname, inChat, learners.data?.learners.length),
+    weekGroup(weekRows(scheme.data), { lessonPeriodId, inChat, chosenWeek }),
     otherClassesGroup(others, waiting, pathname, (workspace, stayOn) => {
       setWorkspace(workspace);
       if (stayOn) {
@@ -71,7 +74,7 @@ export function useTeacherSidebar(): SidebarView {
   const lastLesson = useLastLesson(lessonPeriodId);
   const isAdmin = actor?.role === "admin";
   const inChat = isChatPath(pathname);
-  const groups = useClassGroups(isAdmin, inChat);
+  const groups = useClassGroups(isAdmin, inChat, lessonPeriodId);
 
   const choice = chooseSidebar({
     classesLoading: isLoading,

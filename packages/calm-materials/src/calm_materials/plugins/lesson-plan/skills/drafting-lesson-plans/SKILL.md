@@ -110,8 +110,10 @@ on in the order the parts give them. A block is named `<step id>-b<n>`, the nth 
 step. A lesson objective is named `lo1`, `lo2` and so on in the same order. Find the part the
 teacher pointed at, change it, and leave the parts they did not point at as they are.
 
-`revise_part` replaces a part whole. Read the draft, and send the part as it stands with your
-change made, every field of it. The lesson's own part is the unit `lesson`: its introduction and
-evaluation are inside it, and it holds no lesson objectives.
+`revise_part` takes only what changes. An object you send is merged into the part stored, so
+`{"intro": {"content": "..."}}` changes the introduction's content and keeps the rest of it. A
+list you send takes the place of the old list whole, so send every item of it. The lesson's own
+part is the unit `lesson`: its introduction and evaluation are inside it, and it holds no lesson
+objectives.
 
 Where the teacher only asks a question, answer it and change nothing.

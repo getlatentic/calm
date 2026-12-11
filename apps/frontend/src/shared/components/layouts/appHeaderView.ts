@@ -6,7 +6,7 @@ export type AppHeaderLink = {
   title: string;
 };
 
-const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/student", "/study", "/try"]);
+const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/student", "/study", "/teach", "/try"]);
 const AREAS_WITH_OWN_HEADER = ["/research", "/app", "/admin", "/learn", "/study/", "/try/"];
 
 /**

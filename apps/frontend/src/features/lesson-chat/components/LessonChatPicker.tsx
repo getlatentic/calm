@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, MessagesSquareIcon, SquarePenIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -8,12 +8,12 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Row } from "@/shared/components/ui/Layout";
+import { useNow } from "@/shared/hooks/useNow";
 
 import type { LessonChat } from "../api/lessonChats";
 
-import { useNow } from "../hooks/useNow";
-import { byRecent, chatSubtitle, lessonChatName } from "../lib/chatList";
-import { ChatMenuHint, ChatMenuTitle, ChatTitle, WorkingDot } from "./PickerParts";
+import { byRecent, chatCountText, chatSubtitle, lessonChatName } from "../lib/chatList";
+import { ChatCount, ChatMenuHint, ChatMenuTitle, ChatTitle, WorkingDot } from "./PickerParts";
 
 /** The chats to choose from, which one is open, and what picking one does. */
 export type ChatChoices = {
@@ -26,27 +26,34 @@ export type ChatChoices = {
 type MenuRow = { chat: LessonChat; hint: string; isSelected: boolean; title: string };
 
 const NEW_CHAT_BUTTON = {
-  variant: "ghost",
+  variant: "outline",
   size: "icon-sm",
   "aria-label": "New chat",
   title: "New chat",
-  className: "ml-auto text-muted-foreground",
+  className: "bg-card",
   "data-testid": "new-chat",
 } as const;
 
-function CurrentChat({ title, isWorking }: { isWorking: boolean; title: string }) {
+/** The open chat's name, and how many chats the lesson has when there is more than one. */
+function CurrentChat({ title, isWorking, count }: { count: null | string; isWorking: boolean; title: string }) {
   return (
     <DropdownMenuTrigger
       render={
         <Button
-          className="h-auto max-w-full gap-1.5 px-2 py-1 text-sm font-semibold"
+          aria-label={`Chats: ${title}`}
+          className="h-8 max-w-full min-w-0 shrink gap-1 bg-card px-2.5 text-[13px] font-medium"
           data-testid="chat-picker"
           size="sm"
-          variant="ghost"
+          variant="outline"
         />
       }
     >
-      <ChatTitle>{title}</ChatTitle>
+      {/* On a phone the lesson's name needs the room; the menu is an icon. */}
+      <MessagesSquareIcon aria-hidden="true" className="sm:hidden" />
+      <span className="hidden min-w-0 items-center gap-1 sm:flex">
+        <ChatTitle>{title}</ChatTitle>
+        {count && <ChatCount>{count}</ChatCount>}
+      </span>
       {isWorking && <WorkingDot />}
       <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     </DropdownMenuTrigger>
@@ -76,6 +83,7 @@ function ChatMenu({ chats, selected, labelOf, onSelect }: ChatChoices) {
   const current = chats.find((chat) => chat.chat_id === selected);
   const currentTitle = current ? lessonChatName(current) : "New chat";
   const currentIsWorking = Boolean(current?.working);
+  const count = chatCountText(chats.length);
   const rows = byRecent(chats).map((chat) => ({
     chat,
     title: lessonChatName(chat),
@@ -84,8 +92,8 @@ function ChatMenu({ chats, selected, labelOf, onSelect }: ChatChoices) {
   }));
   return (
     <DropdownMenu>
-      <CurrentChat isWorking={currentIsWorking} title={currentTitle} />
-      <DropdownMenuContent align="start" className="w-80">
+      <CurrentChat count={count} isWorking={currentIsWorking} title={currentTitle} />
+      <DropdownMenuContent align="end" className="w-80">
         {rows.map((row) => (
           <ChatMenuItem key={row.chat.chat_id} row={row} onSelect={onSelect} />
         ))}
@@ -108,10 +116,10 @@ export function LessonChatPicker({
   starting: boolean;
 }) {
   return (
-    <Row gap={1.5}>
+    <Row className="min-w-0" gap={1.5}>
       <ChatMenu {...choices} />
       <Button {...NEW_CHAT_BUTTON} disabled={starting} onClick={onStart}>
-        <PlusIcon aria-hidden="true" />
+        <SquarePenIcon aria-hidden="true" />
       </Button>
     </Row>
   );

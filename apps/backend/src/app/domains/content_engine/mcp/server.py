@@ -8,7 +8,7 @@ does reaches a learner by itself.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 
@@ -33,7 +33,8 @@ from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.files import BUILDERS
-from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
+from app.domains.content_engine.infrastructure.chat_drafts import open_drafts_of
+from app.domains.content_engine.mcp.caller import Caller, caller, left_open, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.content_file import (
     ContentFiles,
@@ -48,9 +49,17 @@ from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.review_tools import add_review_tools
 from app.domains.content_engine.mcp.save_tools import SaveToolSet, add_save_tools
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
+from app.domains.content_engine.mcp.todo_tools import add_todo_tools
 from app.domains.content_engine.mcp.version_picker import add_version_picker
 from app.domains.content_engine.mcp.viewer import add_content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
+
+#: Why a draft is not started while the chat's turn has one open: one material is finished first,
+#: so a lesson note is saved before the slides that follow it are started.
+ONE_DRAFT_AT_A_TIME = (
+    "draft {draft_id} is still open: put right what check_parts lists, then submit_draft it, before"
+    " you start another draft. Make a lesson note before its slides: the slides follow the note."
+)
 
 INSTRUCTIONS = """\
 Write content of a registered type for one lesson, one part per unit.
@@ -128,6 +137,7 @@ def build_content_mcp(
     if content_files is not None:
         add_content_file(server, content, sessions, content_files)
     add_file_tools(server, content, sessions, BUILDERS)
+    add_todo_tools(server, sessions)
     if tools is not None:
         add_draft_tools(server, tools, sessions)
     if saves is not None:
@@ -166,13 +176,6 @@ def _desks(
                     return {"download": download_of(ctx.headers, saved_as, content_files)}
                 return {}
 
-            async def before_submit(view: DraftView) -> None:
-                if readings is None:
-                    return
-                refusal = readings.refusal(view.draft.draft_id, view.draft.parts)
-                if refusal is not None:
-                    raise AccessRefusedError(refusal)
-
             yield Desk(
                 drafting(db),
                 signed_in.by,
@@ -184,10 +187,38 @@ def _desks(
                 signed_in.chat_id,
                 signed_in.chosen,
                 signed_in.lesson_id,
-                before_submit,
+                _unread_parts_refused(readings),
+                _second_draft_refused(db, signed_in.chat_id),
             )
 
     return desk
+
+
+def _unread_parts_refused(readings: Readings | None) -> Callable[[DraftView], Awaitable[None]]:
+    """Refuses a submit while the draft has parts the writer has not read back."""
+
+    async def before_submit(view: DraftView) -> None:
+        if readings is None:
+            return
+        refusal = readings.refusal(view.draft.draft_id, view.draft.parts)
+        if refusal is not None:
+            raise AccessRefusedError(refusal)
+
+    return before_submit
+
+
+def _second_draft_refused(db: AsyncSession, chat_id: str | None) -> Callable[[], Awaitable[None]]:
+    """Refuses a new draft while this turn of the chat has one open and not yet submitted."""
+
+    async def before_start() -> None:
+        if chat_id is None:
+            return
+        held = left_open(chat_id)
+        started = [d for d in await open_drafts_of(db, chat_id) if d not in held]
+        if started:
+            raise AccessRefusedError(ONE_DRAFT_AT_A_TIME.format(draft_id=started[0]))
+
+    return before_start
 
 
 def http_route(server: MCPServer, path: str) -> Route:

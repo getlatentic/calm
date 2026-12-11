@@ -16,11 +16,12 @@ export function lessonSidebarGroups(
 ): NavGroup[] {
   const item = (row: HomeRow, opensPlan = false): NavItem => {
     if (row.status === "locked") {
-      return { label: row.title, disabled: true };
+      return { id: row.key, label: row.title, disabled: true };
     }
     const href = row.href ?? row.action?.href ?? lessonHome;
     const here = pathOf(href) === pathname || (opensPlan && pathname.startsWith("/app/lesson-plan/"));
     return {
+      id: row.key,
       label: row.title,
       href,
       active: pathOf(href) !== lessonHome && here,

@@ -2,6 +2,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
+import { AppProviders } from "@/shared/testing/AppProviders";
+
 import { ChatTranscript } from "./ChatTranscript";
 import { empty, type Transcript } from "./transcript";
 
@@ -27,20 +29,23 @@ const transcript: Transcript = {
 };
 const nameOf = (id: string) => (id === "AT-1" ? "Slides" : undefined);
 
-it("draws content as a card that opens it, and keeps the picker as a page", () => {
+it("draws content as a link that opens it, and keeps the picker as a page", () => {
   const onOpen = vi.fn();
-  render(<ChatTranscript nameOf={nameOf} queued={[]} transcript={transcript} onOpen={onOpen} />);
+  const sizeOf = () => "12 slides";
+  render(<ChatTranscript content={{ nameOf, onOpen, sizeOf }} queued={[]} transcript={transcript} />, {
+    wrapper: AppProviders,
+  });
 
   fireEvent.click(screen.getByTestId("open-material"));
 
   expect(onOpen).toHaveBeenCalledWith("AT-1", 3);
-  expect(screen.getByTestId("open-material").textContent).toBe("Slidesversion 3Open");
+  expect(screen.getByTestId("open-material").textContent).toBe("Slides12 slides ›");
   expect(screen.getByTestId("frame").textContent).toBe("choose_version");
   expect(screen.getByText("Slides v2")).toBeTruthy();
 });
 
 it("draws the content itself when the page has nowhere to open it", () => {
-  render(<ChatTranscript nameOf={nameOf} queued={[]} transcript={transcript} />);
+  render(<ChatTranscript content={{ nameOf }} queued={[]} transcript={transcript} />, { wrapper: AppProviders });
 
   expect(screen.queryByTestId("open-material")).toBeNull();
   expect(screen.getAllByTestId("frame").map((f) => f.textContent)).toEqual(["choose_version"]);
@@ -51,8 +56,21 @@ it("draws the latest content with the page its type is read in, at the version i
     ...empty,
     lines: [{ id: "e1", from: "view", tool: "show_content", input: { content_id: "AT-1", version: 3 }, version: 3 }],
   };
-  render(<ChatTranscript queued={[]} transcript={latest} />);
+  render(<ChatTranscript queued={[]} transcript={latest} />, { wrapper: AppProviders });
 
   expect(screen.getByTestId("page").textContent).toBe("AT-1 v3");
   expect(screen.queryByTestId("frame")).toBeNull();
+});
+
+it("turns the agent's link to saved content into a button that opens it beside the chat", () => {
+  const onOpen = vi.fn();
+  const said: Transcript = {
+    ...empty,
+    lines: [{ id: "a1", from: "agent", text: "The slides are ready: [open them](sandbox:content://AT-9)." }],
+  };
+  render(<ChatTranscript content={{ onOpen }} queued={[]} transcript={said} />, { wrapper: AppProviders });
+
+  fireEvent.click(screen.getByRole("button", { name: "open them" }));
+
+  expect(onOpen).toHaveBeenCalledWith("AT-9", null);
 });

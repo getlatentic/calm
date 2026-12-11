@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-import re
-
 from calm.json_objects import is_json_object
 from calm.rules.text_checks import question_stem
+
+from calm_materials.checks.numbers import numbers_in
 
 from .config import ASKED, EVALUATION_STEP
 
 Steps = list[tuple[str, dict[str, object]]]
 
-_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
-
-def _same_problem(asked: str) -> str:
+def same_problem(asked: str) -> str:
     """A problem's numbers when it has two or more, as a rewording keeps them, else its words."""
-    numbers = sorted({found.replace(",", "").rstrip(".") for found in _NUMBER.findall(asked)})
+    numbers = sorted(set(numbers_in(asked)))
     return " ".join(numbers) if len(numbers) >= 2 else question_stem(asked)
 
 
@@ -41,7 +39,7 @@ def repeated_questions(steps: Steps) -> list[str]:
     shown: dict[str, str] = {}
     for step, part in steps:
         for asked in _asked(part):
-            stem = _same_problem(asked)
+            stem = same_problem(asked)
             where = homes.setdefault(stem, [])
             if step not in where:
                 where.append(step)

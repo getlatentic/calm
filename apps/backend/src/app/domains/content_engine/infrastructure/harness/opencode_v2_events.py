@@ -105,13 +105,17 @@ class Translator:
         started: JsonObject = {"created": data.get("started")}
         return [self._message(str(data["assistantMessageID"]), time=started)]
 
+    def _timed(self, message_id: str, event: JsonObject) -> JsonObject:
+        """The step's start, and its end as the event that ended it was made."""
+        created = _object(self._messages.get(message_id, {}).get("time")).get("created")
+        return {"created": created, "completed": event.get("created")}
+
     def _step_ended(self, data: JsonObject, event: JsonObject) -> list[JsonObject]:
         message_id = str(data["assistantMessageID"])
-        created = _object(self._messages.get(message_id, {}).get("time")).get("created")
         fields: JsonObject = {
             "finish": data.get("finish"),
             "tokens": data.get("tokens"),
-            "time": {"created": created, "completed": event.get("created")},
+            "time": self._timed(message_id, event),
         }
         finished: JsonObject = {
             "id": f"{message_id}/finish",
@@ -123,10 +127,18 @@ class Translator:
             self._event("message.part.updated", part=finished),
         ]
 
-    def _step_failed(self, data: JsonObject, _event: JsonObject) -> list[JsonObject]:
+    def _step_failed(self, data: JsonObject, event: JsonObject) -> list[JsonObject]:
         message_id = str(data["assistantMessageID"])
         error = str(_object(data.get("error")).get("message") or "the step failed")
-        return [self._message(message_id, error=error, finish="error", tokens=data.get("tokens"))]
+        return [
+            self._message(
+                message_id,
+                error=error,
+                finish="error",
+                tokens=data.get("tokens"),
+                time=self._timed(message_id, event),
+            )
+        ]
 
     def _part(self, data: JsonObject, kind: str) -> str:
         return f"{data['assistantMessageID']}/{kind}/{data['ordinal']}"

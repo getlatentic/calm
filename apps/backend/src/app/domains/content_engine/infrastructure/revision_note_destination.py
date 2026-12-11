@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.engine_base_pack import (
     EngineBasePackError,
+    WrittenPack,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_engine_base_pack,
@@ -38,16 +39,17 @@ class RevisionNoteDestination:
     async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         if draft.plan_version_id is None:
             raise DraftError("a revision note is made from a plan version")
-        if draft.saved_as is not None:
-            raise DraftError("a revision note is revised in its chat, not drafted again")
-        written = {unit.unit_id: part for unit, part in draft.written()}
+        pack = WrittenPack(
+            plan_version_id=draft.plan_version_id,
+            written={unit.unit_id: part for unit, part in draft.written()},
+            generator=generator,
+            chat_id=draft.made_in,
+            based_on=draft.based_on,
+        )
+        packs = build_engine_base_pack()
         try:
-            stored = await build_engine_base_pack().store(
-                db=self._db,
-                plan_version_id=draft.plan_version_id,
-                written=written,
-                generator=generator,
-            )
+            if draft.saved_as is not None:
+                return await packs.revise(self._db, draft.saved_as, pack)
+            return await packs.store(self._db, pack)
         except EngineBasePackError as error:
             raise DraftError(f"the revision note cannot be saved yet: {error}") from error
-        return stored

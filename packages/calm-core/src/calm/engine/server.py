@@ -38,6 +38,10 @@ async def _allowed(_: object) -> None:
     return None
 
 
+async def _allowed_now() -> None:
+    return None
+
+
 async def _nothing_more(_: str) -> Payload:
     return {}
 
@@ -69,6 +73,8 @@ class Desk:
     chat_lesson: str | None = None
     #: Refuses, with ``AccessRefusedError``, a submit the caller is not yet to make.
     before_submit: Callable[[DraftView], Awaitable[None]] = _allowed
+    #: Refuses, with ``AccessRefusedError``, a draft the caller is not yet to start.
+    before_start: Callable[[], Awaitable[None]] = _allowed_now
 
     def base_of(self, content_id: str | None, asked: int | None) -> int | None:
         """The version a draft is based on: the one asked for, unless it was not the teacher's."""
@@ -142,7 +148,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         Give plan_version_id for a type made from a plan version, or session_id for a lesson
         plan, which is made from its lesson period. In a chat about one lesson, leave both out:
         a lesson plan is made for the lesson, and any other type is made from the lesson's
-        approved plan. Pass source to write from a document, and
+        current plan, approved or a draft. Pass source to write from a document, and
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
         names learner_uri, the resource to read the learner from. Pass generator to write with a
@@ -159,6 +165,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
                 session_id = desk.chat_lesson
             lesson = LessonRef(plan_version_id, session_id, student_id)
             await refusing(desk.may_make(lesson))
+            await refusing(desk.before_start())
             view = await refusing(
                 desk.drafting.start(
                     type=type,
@@ -190,8 +197,9 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
     async def add_part(draft_id: str, unit_id: str, part: Payload | str, ctx: Context) -> Payload:
         """Write the part for one unit of the draft. It must match its unit's part schema.
 
-        Returns the part as stored, the units still missing, and, once none is, the issues
-        that stop the draft being saved.
+        Write each list as a list. Returns the part as stored, with each list shown as its items
+        keyed by ID, {"slides": {"#1": {...}, "#2": {...}}}; the units still missing; and, once
+        none is, the issues that stop the draft being saved.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=False)
 
@@ -199,11 +207,18 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
     async def revise_part(
         draft_id: str, unit_id: str, part: Payload | str, ctx: Context
     ) -> Payload:
-        """Replace the part already written for one unit, as add_part writes one.
+        """Change the part already written for one unit: send only the fields that change.
 
-        The new part replaces the old one whole, so send every field of it: read the draft, and
-        send the part as it stands with your change made. A part that holds only what you
-        changed is refused for what it leaves out.
+        Each object you send is merged into the one stored, so {"intro": {"content": "..."}}
+        changes the intro's content and keeps the rest of the intro. A list's items are named by
+        the IDs the draft shows them with, which stay the same while the draft is open, whatever
+        is added or removed: {"slides": {"#3": {"title": "..."}}} changes that slide's title and
+        keeps every other slide. An ID is unique in the part, so {"#8": {"point": "..."}} also
+        names item #8 wherever it is. Null at an ID removes the item. Items under "+1", "+2" are
+        added, whole, after the others, and under "#3+1", "#3+2" right after item #3. A list or
+        text you send takes the place of the old one whole, so send a list only to reorder. A
+        field set to null is removed. The part that results must still match its unit's part
+        schema.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 
@@ -231,6 +246,8 @@ def _add_reading(server: MCPServer, desks: Desks) -> None:
     async def read_draft(draft_id: str, ctx: Context, fields: list[str] | None = None) -> Payload:
         """The draft: its brief, units, parts so far, what is missing, and its issues.
 
+        Each list in the parts is shown as its items keyed by ID, the IDs revise_part names.
+
         It is long. Name the ``fields`` you need, such as ["parts", "missing", "issues"], to
         get only those; the draft_id is always there. The fields are brief, units, missing,
         issues, parts, part_schemas and pinned_skills.
@@ -248,11 +265,11 @@ def _add_reading(server: MCPServer, desks: Desks) -> None:
     async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
         """Find where text the teacher selected is in the draft.
 
-        Returns the unit and the path of each field of a part that holds the text, the line of
-        the field it is on when the field has several, and the text around it. Use it when the
-        teacher pointed at text without saying where it is, then revise that unit's part.
-        No match means the text is not in any part: it may be drawn by the page, such as a
-        heading made from the lesson's own details.
+        Returns the unit and the path of each field of a part that holds the text, naming list
+        items by their IDs as revise_part does, the line of the field it is on when the field
+        has several, and the text around it. Use it when the teacher pointed at text without
+        saying where it is, then revise that unit's part. No match means the text is not in any
+        part: it may be drawn by the page, such as a heading made from the lesson's own details.
         """
         async with desks(ctx) as desk:
             found = await refusing(desk.drafting.locate(draft_id=draft_id, text=text, by=desk.by))

@@ -16,13 +16,18 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from calm.json_types import JsonObject
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.models.revision import ChatEvent, RevisionThread
 from app.shared.time import utc_now
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+#: The events a turn writes before it ends: a chat whose newest event is one was cut off.
+_MID_TURN = ("user_message", "agent_text", "thinking", "tool")
+#: What a chat cut off by a restart says, as its turn's end.
+CUT_OFF = "The server restarted before this finished. Ask again."
 
 
 @dataclass(frozen=True)
@@ -49,6 +54,36 @@ class ChatFeed:
             stored = StoredEvent(event.seq, kind, data, event.created_at)
         self._hand_out(thread_id, stored)
         return stored
+
+    async def end_cut_off_turns(self) -> int:
+        """End each turn a restart cut off, so its chat stops showing it as working; how many.
+
+        Call it as the app starts, before it takes a message: a turn runs in the process that took
+        it, so none is still running then. Each chat's newest event is found through the index on
+        the chat, one look-up per chat.
+        """
+        newest = (
+            select(func.max(ChatEvent.seq).label("seq")).group_by(ChatEvent.thread_db_id).subquery()
+        )
+        async with self._sessions() as db:
+            cut_off = list(
+                await db.scalars(
+                    select(ChatEvent.thread_db_id)
+                    .join(newest, ChatEvent.seq == newest.c.seq)
+                    .where(ChatEvent.kind.in_(_MID_TURN))
+                )
+            )
+            for thread_db_id in cut_off:
+                db.add(
+                    ChatEvent(
+                        thread_db_id=thread_db_id,
+                        kind="turn_failed",
+                        data={"error": CUT_OFF},
+                        created_at=utc_now(),
+                    )
+                )
+            await db.commit()
+        return len(cut_off)
 
     def show(self, thread_id: str, kind: str, data: JsonObject) -> None:
         """Hand an event to the watchers without keeping it."""

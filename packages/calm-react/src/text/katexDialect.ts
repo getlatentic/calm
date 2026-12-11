@@ -156,6 +156,14 @@ function withRowBreaks(tex: string): string {
 }
 
 /**
+ * In maths a comma is punctuation and takes a space after it, so `1,000` reads "1, 000". A comma
+ * between a digit and exactly three more is a thousands separator, which `{,}` sets with none.
+ */
+function withThousandsSeparators(tex: string): string {
+  return tex.replace(/(\d),(?=\d{3}(?!\d))/g, "$1{,}");
+}
+
+/**
  * TeX as KaTeX reads it.
  *
  * The textbook was typeset for MathJax, and its records lost escapes on the way into
@@ -163,8 +171,6 @@ function withRowBreaks(tex: string): string {
  * keeps what the author meant and changes only how it is spelled.
  */
 export function asKatex(tex: string): string {
-  return withRowBreaks(withColumnSpecs(withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex))))).replace(
-    /\\require\{[^}]*\}/g,
-    "",
-  );
+  const spelled = withEnclosures(withDoubledEscapesHalved(withEatenEscapes(tex)));
+  return withThousandsSeparators(withRowBreaks(withColumnSpecs(spelled))).replace(/\\require\{[^}]*\}/g, "");
 }

@@ -1,10 +1,10 @@
 import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { OverlineSection } from "@/shared/components/ui/Overline";
 import { RuledLink, RuledList } from "@/shared/components/ui/RuledList";
+import { useNow } from "@/shared/hooks/useNow";
 
 import { useLessonChats } from "../hooks/useLessonChats";
 import { useLessonMaterials } from "../hooks/useLessonMaterials";
-import { useNow } from "../hooks/useNow";
 import { byRecent, chatSubtitle, lessonChatName } from "../lib/chatList";
 
 /** Most chats listed on the lesson page; the rest are a click away in the chat. */

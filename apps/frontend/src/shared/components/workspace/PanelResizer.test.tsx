@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { PanelResizer } from "./PanelResizer";
-import { DEFAULT_PANEL_WIDTH } from "./panelWidth";
+import { RIGHT_PANEL } from "./panelWidth";
 
 const open = (width = 400) => {
   const onChange = vi.fn();
@@ -26,7 +26,17 @@ it("goes back to the default width on a double click", () => {
 
   fireEvent.doubleClick(bar);
 
-  expect(onChange).toHaveBeenCalledWith(DEFAULT_PANEL_WIDTH);
+  expect(onChange).toHaveBeenCalledWith(RIGHT_PANEL.initial);
+});
+
+it("on a column's right edge, makes the column wider with the right arrow", () => {
+  const onChange = vi.fn();
+  render(<PanelResizer edge="right" label="Resize the chat" width={370} onChange={onChange} />);
+  const bar = screen.getByRole("separator", { name: "Resize the chat" });
+
+  fireEvent.keyDown(bar, { key: "ArrowRight" });
+
+  expect(onChange).toHaveBeenCalledWith(394);
 });
 
 it("says its width to a screen reader", () => {

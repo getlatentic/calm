@@ -19,7 +19,7 @@ allows. Cross-run contamination lives in ``test_condition_run_isolation``.
 from __future__ import annotations
 
 import random
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from calm.revision_note.domain.section.schemas import (
@@ -65,7 +65,7 @@ from tests.condition_leakage_support import (
     stand_in_collaborators,
 )
 
-_CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
+_CREATED_AT = datetime(2026, 8, 10, tzinfo=UTC)
 
 # What each H1 condition is allowed to surface in its rater-visible pack.
 # PLAN_ONLY and ROGUE appear in no set: no condition may surface a plan field

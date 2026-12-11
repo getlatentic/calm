@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class LessonDeliveryStatus(str, Enum):
+class LessonDeliveryStatus(StrEnum):
     """Where a ``LessonDelivery`` row is in its lifecycle.
 
     Today only ``PLANNED`` is assigned by code — the delivered-on column and the

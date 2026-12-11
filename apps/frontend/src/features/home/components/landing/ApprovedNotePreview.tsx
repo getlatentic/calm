@@ -33,10 +33,6 @@ function NoteTitle({ children }: { children: ReactNode }) {
   return <p className="mt-3 text-lg font-semibold text-foreground">{children}</p>;
 }
 
-function NoteSubject({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
-}
-
 function NoteObjective({ children }: { children: ReactNode }) {
   return (
     <p className="mt-3 rounded-lg border border-primary/25 bg-accent px-3 py-2 text-[13px] leading-snug text-foreground">
@@ -63,7 +59,6 @@ export function ApprovedNotePreview({ className = "" }: { className?: string }) 
         <StatusBadge>On track</StatusBadge>
       </NoteHeader>
       <NoteTitle>Mixed fractions</NoteTitle>
-      <NoteSubject>JSS1 Mathematics · Week 4</NoteSubject>
       <NoteObjective>Convert improper fractions to mixed fractions and vice versa</NoteObjective>
       <ApprovedMark />
     </NoteFigure>

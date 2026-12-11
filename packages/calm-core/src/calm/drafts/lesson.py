@@ -137,5 +137,5 @@ def lesson_material(plan: SessionPlanView, note_sections: Mapping[str, str]) -> 
             }
             for step in plan.steps
         ],
-        "has_approved_lesson_note": bool(note_sections),
+        "has_lesson_note": bool(note_sections),
     }

@@ -97,7 +97,7 @@ function ReviewedPanel({ item, decision }: { decision: NeedsItem | null; item: C
       key={item.review_status}
       agent={
         <AgentNote item={item}>
-          <ContentConversation open contentId={item.id} highlight={null} onSent={() => undefined} />
+          <ContentConversation open contentId={item.id} highlight={null} />
         </AgentNote>
       }
       defaultTab={defaultTab}

@@ -30,6 +30,7 @@ from calm.json_types import JsonObject
 
 from app.config import BACKEND_DIR
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
+    ANSWER_TOOL,
     RUN_TIMEOUT_SECONDS,
     AgentSession,
     Model,
@@ -88,7 +89,13 @@ _LINE_LIMIT = 1024 * 1024
 
 
 class OpenCodeUnavailableError(RuntimeError):
-    """OpenCode is missing, or is not a release the adapter was traced on."""
+    """OpenCode is missing, or is not a release the adapter was traced on.
+
+    A failed job records ``detail``, the code the teacher's screen explains; the job's log keeps
+    the message, which says what to install.
+    """
+
+    detail = "writer_unavailable"
 
 
 class Release(Enum):
@@ -143,7 +150,11 @@ _VERSION_SECONDS = 30
 
 
 def config(
-    model: Model, agent: Agent, mcp: JsonObject | None, release: Release = Release.V1
+    model: Model,
+    agent: Agent,
+    mcp: JsonObject | None,
+    release: Release = Release.V1,
+    forced_tool: str | None = None,
 ) -> JsonObject:
     """The whole configuration of a server for one run."""
     plugins: JsonObject = {"plugin": [_PLUGIN.as_uri()]} if release is Release.V1 else {}
@@ -154,7 +165,7 @@ def config(
         "snapshot": False,
         **plugins,
         "model": f"engine/{model.id}",
-        "provider": {"engine": model.provider()},
+        "provider": {"engine": model.provider(forced_tool)},
         "mcp": {"engine": mcp} if mcp else {},
         "agent": {"engine": agent.config(release)},
         "experimental": {"mcp_timeout": MCP_CALL_TIMEOUT_MS},
@@ -312,7 +323,9 @@ async def served(
         write_skills(workspace, skills)
         if release is Release.V2:
             _write_plugin(workspace)
-        settings = config(model, agent, mcp, release)
+        # OpenCode 1 forces the answer tool itself, through its structured output.
+        forced = ANSWER_TOOL if answer and release is Release.V2 else None
+        settings = config(model, agent, mcp, release, forced)
         asked = {"ENGINE_ANSWER_SCHEMA": json.dumps(answer)} if answer and password else {}
         environment = _environment(home, settings, model, agent, password) | asked | (env or {})
         process = await asyncio.create_subprocess_exec(

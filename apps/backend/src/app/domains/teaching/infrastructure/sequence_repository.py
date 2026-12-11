@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.domains.school.models.core import AcademicYear, Term
+from app.domains.school.models.structure import Class, School
 from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.domain import CANONICAL_SCHOOL_CODE
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
 from app.shared.teaching_access import still_teaches
 
@@ -85,6 +87,27 @@ class TeachingSequenceRepository:
         if term:
             stmt = stmt.where(TermClassSubject.term == term)
         result = await db.execute(stmt)
+        return result.scalars().unique().first()
+
+    async def get_template_term_class_subject(
+        self, db: AsyncSession, course_id: uuid.UUID, term: str
+    ) -> TermClassSubject | None:
+        """The template school's scheme of work for a course and term, which new classes copy."""
+        result = await db.execute(
+            select(TermClassSubject)
+            .join(Class, Class.id == TermClassSubject.class_id)
+            .join(School, School.id == Class.school_id)
+            .where(
+                School.code == CANONICAL_SCHOOL_CODE,
+                TermClassSubject.course_id == course_id,
+                TermClassSubject.term == term,
+            )
+            .options(
+                joinedload(TermClassSubject.weeks)
+                .joinedload(SchemeOfWork.lesson_periods)
+                .joinedload(LessonPeriod.subtopic)
+            )
+        )
         return result.scalars().unique().first()
 
     async def get_scheme_of_work_week(

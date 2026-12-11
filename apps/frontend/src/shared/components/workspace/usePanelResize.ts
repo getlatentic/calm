@@ -1,9 +1,9 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 
-import { type DragStart, widthAfterDrag, widthAfterKey } from "./resizeStep";
+import { type DragStart, type Edge, widthAfterDrag, widthAfterKey } from "./resizeStep";
 
-/** Drag and keyboard handlers for the edge of the right panel. */
-export function usePanelResize(width: number, onChange: (width: number) => void) {
+/** Drag and keyboard handlers for the edge of a resizable column. */
+export function usePanelResize(width: number, onChange: (width: number) => void, edge: Edge) {
   const drag = useRef<DragStart | null>(null);
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -13,7 +13,7 @@ export function usePanelResize(width: number, onChange: (width: number) => void)
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     if (drag.current) {
-      onChange(widthAfterDrag(drag.current, event.clientX));
+      onChange(widthAfterDrag(drag.current, event.clientX, edge));
     }
   };
 
@@ -22,7 +22,7 @@ export function usePanelResize(width: number, onChange: (width: number) => void)
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const next = widthAfterKey(event.key, width);
+    const next = widthAfterKey(event.key, width, edge);
     if (next === null) {
       return;
     }

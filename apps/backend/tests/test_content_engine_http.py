@@ -17,6 +17,7 @@ import pytest
 import pytest_asyncio
 from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.applications import Starlette
 
 from app.db.deps import get_db
@@ -84,8 +85,8 @@ async def http(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, list[Actor]]
 
 @pytest.mark.asyncio
 async def test_a_researcher_registers_a_type_and_a_teacher_generates_it(
-    http, db, monkeypatch
-) -> None:  # type: ignore[no-untyped-def]
+    http: tuple[AsyncClient, list[Actor]], db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
     client, caller = http
     spec = {**SPEC, "levels": ["class"]}
     body = {"type": NEW_TYPE, "label": "Practice sheet", "audience": "learner", "spec": spec}
@@ -119,9 +120,7 @@ async def test_a_researcher_registers_a_type_and_a_teacher_generates_it(
 
 @pytest.mark.asyncio
 async def test_the_teachers_words_reach_the_writer_of_an_engine_type_and_no_other(
-    http,
-    db,
-    monkeypatch,  # type: ignore[no-untyped-def]
+    http: tuple[AsyncClient, list[Actor]], db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client, _ = http
     spec = {**SPEC, "levels": ["class"]}

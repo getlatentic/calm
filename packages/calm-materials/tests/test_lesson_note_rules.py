@@ -8,6 +8,7 @@ from calm_materials.checks.lesson_note.across_steps import repeated_questions
 from calm_materials.checks.lesson_note.faults import step_faults
 from calm_materials.checks.lesson_note.review import review
 from calm_materials.checks.lesson_note.rounding_taught import rounding_taught
+from calm_materials.checks.lesson_note.worked_and_asked import questions_worked_already
 
 
 def _draft(type: str, **parts: JsonObject) -> list[tuple[str, dict[str, object]]]:
@@ -164,3 +165,33 @@ def test_a_lesson_note_with_a_wrong_rounding_goes_back_to_the_writer() -> None:
     part = {"explanation": "Walk 7,500 steps. Round 7,500 to 7,000 for a quick estimate. " * 6}
 
     assert any("rounds 7,500 to 7,000" in fault for fault in step_faults(part))
+
+
+def test_a_class_question_that_repeats_a_worked_example_of_its_step_is_sent_back() -> None:
+    worked = {"problem": "Arrange the fractions 5/8, 8/14, 18/28 in descending order."}
+    asked = {
+        "question": "Arrange 5/8, 8/14 and 18/28 from largest to smallest.",
+        "expected_answer": "x",
+    }
+    draft = _draft(
+        "lesson-note",
+        core1={"worked_examples": [worked], "questions_for_the_class": [asked]},
+    )
+
+    issues = questions_worked_already(draft)
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core1: the question 'Arrange 5/8")
+
+
+def test_a_class_question_with_numbers_of_its_own_is_not_a_repeat() -> None:
+    worked = {"problem": "Arrange the fractions 5/8, 8/14, 18/28 in descending order."}
+    draft = _draft(
+        "lesson-note",
+        core1={
+            "worked_examples": [worked],
+            **_asking("Arrange the fractions 8/9, 11/12, 5/6 in ascending order."),
+        },
+    )
+
+    assert questions_worked_already(draft) == []

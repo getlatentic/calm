@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from calm.revision_note.request.source_content import (
     REVIEW_MARKUP,
@@ -66,7 +66,7 @@ _FIGURE = re.compile(r"\A\*\*fig-\d+", re.IGNORECASE)
 _LOOKAHEAD = 3
 
 
-class Disposition(str, Enum):
+class Disposition(StrEnum):
     """What the note does with a task-shaped line immediately after writing it."""
 
     WORKED = "worked"

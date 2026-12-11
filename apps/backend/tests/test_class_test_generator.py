@@ -32,6 +32,7 @@ from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.infrastructure import class_test_reading, wiring
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.teaching.models.syllabus import LessonPeriod
@@ -399,6 +400,73 @@ async def test_a_class_test_students_have_answered_is_not_generated_again(
         409,
         "class_test_has_student_answers",
     )
+
+
+async def _stems(db: AsyncSession) -> list[str]:
+    rows = await db.execute(
+        select(ExitTicketItem.stem).where(ExitTicketItem.plan_version_id == PLAN)
+    )
+    return sorted(rows.scalars().all())
+
+
+@pytest.mark.asyncio
+async def test_a_revision_reopens_the_class_test_and_saves_its_next_version(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A"}))
+    first = {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+    made = await engine_over(db, ScriptedWriter({"lop01": [first]})).build(
+        Request(type=TEST, plan_version_id=PLAN)
+    )
+    # IDs count through the part: question one is #1 and its three distractors #2 to #4.
+    second = {"questions": {"#5": {"stem": "What is 3/8 + 2/8?"}}}
+
+    revised = await engine_over(db, _RewritingWriter(second)).build(
+        Request(type=TEST, plan_version_id=PLAN, content_id=made.saved_as, feedback="Harder.")
+    )
+
+    assert revised.saved_as == made.saved_as
+    assert await _stems(db) == ["What is 1/4 + 2/4?", "What is 3/8 + 2/8?"]
+    stored = await SqlAlchemyEngineContent(db).get(made.saved_as)
+    assert stored is not None and stored.version == 2
+    assert stored.parts is not None
+    assert [q["stem"] for q in stored.parts["lop01"]["questions"]] == [  # type: ignore[index,union-attr]
+        "What is 1/4 + 2/4?",
+        "What is 3/8 + 2/8?",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_class_test_learners_have_answered_keeps_its_questions(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A"}))
+    first = {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+    made = await engine_over(db, ScriptedWriter({"lop01": [first]})).build(
+        Request(type=TEST, plan_version_id=PLAN)
+    )
+    item = (
+        (await db.execute(select(ExitTicketItem).where(ExitTicketItem.plan_version_id == PLAN)))
+        .scalars()
+        .first()
+    )
+    assert item is not None
+    await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    db.add(
+        StudentItemResponse(
+            item_id=item.id, student_id="ST-X", choice="A", is_correct=True, score=1.0
+        )
+    )
+    await db.commit()
+    # IDs count through the part: question one is #1 and its three distractors #2 to #4.
+    second = {"questions": {"#5": {"stem": "What is 3/8 + 2/8?"}}}
+
+    with pytest.raises(Exception, match="learners have answered this class test"):
+        await engine_over(db, _RewritingWriter(second)).build(
+            Request(type=TEST, plan_version_id=PLAN, content_id=made.saved_as, feedback="Harder.")
+        )
+
+    assert await _stems(db) == ["What is 1/4 + 2/4?", "What is 1/8 + 2/8?"]
 
 
 @pytest.mark.asyncio

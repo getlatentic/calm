@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from calm.generation_log import Generation, GenerationLog
@@ -15,6 +16,9 @@ class CapturedEvents:
 
     def write(self, generation: Generation) -> None:
         self.events.append(event_fields(generation))
+
+    def write_all(self, generations: Sequence[Generation]) -> None:
+        self.events.extend(event_fields(generation) for generation in generations)
 
 
 def captured_log() -> tuple[GenerationLog, CapturedEvents]:

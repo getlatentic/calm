@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, expect, it, vi } from "vitest";
+
+import type { PageFrame } from "../lib/pagesWithPanel";
 
 import { TeacherShell } from "./TeacherShell";
 
@@ -10,6 +12,7 @@ const media = vi.hoisted(() => ({ wide: true }));
 vi.mock("@/shared/hooks/useMediaQuery", () => ({ LG_UP: "lg", useMediaQuery: () => media.wide }));
 vi.mock("./TeacherSidebar", () => ({ TeacherSidebar: () => <nav>sidebar</nav> }));
 vi.mock("./TeacherCrumbs", () => ({ TeacherCrumbs: () => <span>crumbs</span> }));
+vi.mock("./GuestSignIn", () => ({ GuestSignIn: () => null }));
 vi.mock("@/shared/router", () => ({
   Link: ({ href, children, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -30,7 +33,7 @@ beforeAll(() => {
 });
 
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for)="[^"]*"/g, "");
-const shot = (session: "loading" | "signed-in" | "signed-out", frame: "full" | "padded" | "panel") => {
+const shot = (session: "loading" | "signed-in" | "signed-out", frame: PageFrame) => {
   const view = render(
     <TeacherShell frame={frame} session={session} userMenu={<button>menu</button>}>
       <p>page</p>
@@ -44,6 +47,7 @@ const shot = (session: "loading" | "signed-in" | "signed-out", frame: "full" | "
 it("teacher shell states", () => {
   const states = [
     ["signed-in", "full", true],
+    ["signed-in", "own-header", true],
     ["signed-in", "padded", true],
     ["signed-in", "panel", true],
     ["signed-in", "panel", false],
@@ -56,4 +60,20 @@ it("teacher shell states", () => {
     return html;
   });
   expect(out).toMatchSnapshot();
+});
+
+it("keeps the toggle on the open sidebar, and on its rail once it is closed", () => {
+  media.wide = true;
+  render(
+    <TeacherShell frame="padded" session="signed-in" userMenu={<button>menu</button>}>
+      <p>page</p>
+    </TeacherShell>,
+  );
+  expect(screen.queryByRole("button", { name: "Open sidebar" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Close sidebar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open sidebar" }));
+
+  expect(screen.queryByRole("button", { name: "Open sidebar" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Close sidebar" })).toBeTruthy();
 });

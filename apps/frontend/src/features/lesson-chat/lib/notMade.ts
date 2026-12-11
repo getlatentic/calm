@@ -5,12 +5,7 @@ import { materialsToMake } from "@/features/lesson-home/lib/lessonHome";
 import type { Material } from "./attachments";
 
 /** A material the lesson can have and has not: what the pane offers to make. */
-export type ToMake = {
-  label: string;
-  type: string;
-  /** Other ways to make it than asking the agent, as a page: the plan can be imported or written. */
-  ways?: string;
-};
+export type ToMake = { label: string; type: string };
 
 /** Where a lesson's plan stands: not made, waiting for review, or approved. */
 export type PlanState = "approved" | "draft" | "none";
@@ -25,20 +20,12 @@ export function notMade(types: readonly ContentTypeInfo[], made: readonly Materi
     .map((info) => ({ type: info.type, label: info.label }));
 }
 
-/**
- * What the lesson can have and has not. With no plan, the plan; while it waits for review, nothing,
- * since materials are made from the approved plan; once approved, the materials not yet made.
- */
-export function toMake(
-  state: PlanState,
-  types: readonly ContentTypeInfo[],
-  made: readonly Material[],
-  plansPage: string,
-): ToMake[] {
+/** What the lesson can have and has not: with no plan, the plan; with one, draft or approved, the materials not yet made. */
+export function toMake(state: PlanState, types: readonly ContentTypeInfo[], made: readonly Material[]): ToMake[] {
   if (state === "none") {
-    return [{ type: PLAN, label: "Lesson plan", ways: plansPage }];
+    return [{ type: PLAN, label: "Lesson plan" }];
   }
-  return state === "draft" ? [] : notMade(types, made);
+  return notMade(types, made);
 }
 
 /** A button's words for making it: `Make slides`. */

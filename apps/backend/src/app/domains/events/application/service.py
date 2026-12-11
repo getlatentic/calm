@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +29,7 @@ class EventApplicationService:
         payload: EventIn,
     ) -> str:
         event_id = payload.event_id or new_public_id(PublicIdPrefix.EVENT)
-        event_timestamp = payload.event_timestamp or datetime.now(timezone.utc)
+        event_timestamp = payload.event_timestamp or datetime.now(UTC)
 
         existing_event = await self.repository.get_event(db, event_id)
         if existing_event is not None:

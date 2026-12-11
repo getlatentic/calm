@@ -6,6 +6,12 @@ import math
 import re
 
 from calm_materials.checks.slide_deck.deck import Deck
+from calm_materials.checks.slide_deck.label_room import (
+    ROOM_BESIDES,
+    ROOM_PER_CHARACTER,
+    SIZE_COMMAND,
+    font_scale,
+)
 from calm_materials.checks.slide_deck.questions import slides_of
 
 _MARKS = re.compile(r"\\foreach\s*\\x/\\label\s+in\s*\{([^{}]*)\}")
@@ -28,15 +34,9 @@ _TOLERANCE = 0.1
 _LINE_LENGTH = 10
 #: The picture is scaled to the slide's width, so a line longer than this shrinks its labels.
 _MAX_LINE_LENGTH = 12
-#: Two labels of listed marks need this much room, in centimetres, for each character of the
-#: longer one, and this much besides, to stand apart.
-_ROOM_PER_CHARACTER, _ROOM_BESIDES = 0.22, 0.3
-#: The size commands and their point sizes; the room a character needs grows with them.
-_SIZES = {"large": 12.0, "Large": 14.4, "LARGE": 17.28, "huge": 20.74, "Huge": 24.88}
-_PLAIN_POINTS, _BIG_ENOUGH = 10.0, ("LARGE", "huge", "Huge")
+_BIG_ENOUGH = ("LARGE", "huge", "Huge")
 _FIGURES = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _NODE_TEXT = re.compile(r"\\node[^;{]*\{([^{}]*)\}")
-_SIZE_COMMAND = re.compile(r"\\(large|Large|LARGE|huge|Huge)\b")
 _PLACED_NODE = re.compile(
     rf"\\node\s*(?:\[([^\]]*)\])?\s*at\s*\(\s*({_NUMBER})\s*,[^)]*\)\s*\{{([^{{}}]*)\}}"
 )
@@ -82,15 +82,9 @@ def marks_of(figure: str) -> dict[float, float]:
     return marks
 
 
-def _font_scale(figure: str) -> float:
-    """How much wider than a character of the large size the figure's largest labels are."""
-    points = max((_SIZES[name] for name in _SIZE_COMMAND.findall(figure)), default=_PLAIN_POINTS)
-    return points / _SIZES["large"]
-
-
 def _room(low: float, high: float, scale: float) -> float:
     longer = max(len(f"{low:,g}"), len(f"{high:,g}"))
-    return _ROOM_PER_CHARACTER * scale * longer + _ROOM_BESIDES
+    return ROOM_PER_CHARACTER * scale * longer + ROOM_BESIDES
 
 
 def _placed_labels(figure: str) -> dict[str, list[tuple[float, int]]]:
@@ -104,9 +98,9 @@ def _placed_labels(figure: str) -> dict[str, list[tuple[float, int]]]:
 
 def _placed_squeeze(figure: str) -> float:
     """How many times too close the nearest labels set on one side of the line stand."""
-    scale = _font_scale(figure)
+    scale = font_scale(figure)
     squeezes = [
-        (_ROOM_PER_CHARACTER * scale * max(left[1], right[1]) + _ROOM_BESIDES)
+        (ROOM_PER_CHARACTER * scale * max(left[1], right[1]) + ROOM_BESIDES)
         / max(right[0] - left[0], 1e-9)
         for labels in _placed_labels(figure).values()
         for left, right in zip(sorted(labels), sorted(labels)[1:], strict=False)
@@ -118,7 +112,7 @@ def _crowded(figure: str) -> list[str]:
     """The fault of labels, set side by side, that would overlap; at most one."""
     marks = _listed_marks(figure) if _is_number_line(figure) else {}
     values = sorted(marks)
-    scale = _font_scale(figure)
+    scale = font_scale(figure)
     pairs = [(low, high) for low, high in zip(values, values[1:], strict=False)]
     squeeze = max(
         (_room(low, high, scale) / max(abs(marks[high] - marks[low]), 1e-9) for low, high in pairs),
@@ -153,7 +147,7 @@ def _small_labels(figure: str) -> list[str]:
     small = any(
         not any(size in found for size in _BIG_ENOUGH)
         for text in _NODE_TEXT.findall(figure)
-        for found in [_SIZE_COMMAND.findall(text)]
+        for found in [SIZE_COMMAND.findall(text)]
     )
     return (
         [

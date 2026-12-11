@@ -23,6 +23,7 @@ from app.domains.artefact_revision.application import (
 from app.domains.artefact_revision.infrastructure.wiring import (
     build_artefact_revision_service,
 )
+from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -95,7 +96,11 @@ async def get_thread(
     )
 
 
-@router.post("/threads/{thread_id}/turns", response_model=SubmitTurnResponse)
+@router.post(
+    "/threads/{thread_id}/turns",
+    response_model=SubmitTurnResponse,
+    dependencies=[Depends(counts_as_guest_ask)],
+)
 async def submit_turn(
     thread_id: str,
     payload: SubmitTurnRequest,

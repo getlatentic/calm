@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import UTC
 
 from calm.json_types import JsonObject
 from calm.specification.types import (
@@ -12,7 +13,10 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.core.infrastructure.versions import record_version
+from app.domains.artefacts.core.infrastructure.versions import (
+    record_first_version,
+    record_version,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
@@ -139,9 +143,9 @@ class AssessmentRepository:
         ).scalar_one_or_none()
         if plan_version is None:
             return False
-        from datetime import datetime, timezone
+        from datetime import datetime
 
-        plan_version.assessment_released_at = datetime.now(timezone.utc)
+        plan_version.assessment_released_at = datetime.now(UTC)
         plan_version.assessment_released_by = released_by
         await db.commit()
         return True
@@ -254,10 +258,20 @@ class ClassTestMaterials:
     log and the revision history address.
     """
 
-    async def ensure(self, db: AsyncSession, *, plan_version_id: str, source: str) -> Artefact:
+    async def ensure(  # noqa: PLR0913  (the version, and where it was made from)
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        source: str,
+        based_on: int | None = None,
+        chat_id: str | None = None,
+        parts: JsonObject | None = None,
+    ) -> Artefact:
         """Create the record, or mark a changed set of questions as a new version of it.
 
-        Joins the caller's transaction; the caller commits it with the items.
+        ``chat_id`` and ``parts`` are the chat and the draft's parts the questions were written
+        in. Joins the caller's transaction; the caller commits it with the items.
         """
         released = (
             await db.execute(
@@ -286,8 +300,13 @@ class ClassTestMaterials:
                 review_status=status,
             )
             db.add(record)
+            await db.flush()
+            if chat_id is not None or parts is not None:
+                await record_first_version(db, record, chat_id, parts=parts)
             return record
         # The questions live in their own rows, so the record always holds the version they are.
-        await record_version(db, record, manifest, publish=True)
+        await record_version(
+            db, record, manifest, publish=True, based_on=based_on, chat_id=chat_id, parts=parts
+        )
         record.review_status = status
         return record

@@ -9,17 +9,18 @@ exactly what changed, whatever the agent says.
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
-from calm.drafts.draft import DraftStatus
 from calm.drafts.turn import TurnStoppedError
 from calm.engine.live import LiveConversations, Speaker, TooManyConversationsError
 from calm.engine.loop import Built, Said, WriterStoppedError
 from calm.engine.tap import AgentChatEvent, Tap
+from calm.generation_log import log_context
 from calm.json_types import JsonObject
 from mcp import Client
 from mcp.server import MCPServer
@@ -33,16 +34,26 @@ from app.domains.artefacts.core.infrastructure.models import ContentVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.versions import plan_history
 from app.domains.content.application.records import ContentRecords
 from app.domains.content_engine.application.comments import Sessions
+from app.domains.content_engine.application.turn_follow_up import (
+    FollowUp,
+    FollowUps,
+    TurnEnd,
+    follow_up,
+)
 from app.domains.content_engine.infrastructure.chat import ThreadTap
+from app.domains.content_engine.infrastructure.chat_drafts import open_drafts_of
+from app.domains.content_engine.infrastructure.chat_todo_store import todo_of
 from app.domains.content_engine.infrastructure.harness.lesson_brief import lesson_message
-from app.domains.content_engine.infrastructure.harness.opencode_feed import CHOOSE_VERSION
 from app.domains.content_engine.infrastructure.lesson_snapshot import (
     lesson_snapshot,
     plan_id_of_lesson,
 )
-from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
-from app.domains.content_engine.mcp.caller import as_the_app, chosen_in, in_chat
+from app.domains.content_engine.mcp.caller import as_the_app, chosen_in, in_chat, left_open_in
+from app.domains.content_engine.mcp.todo_tools import watching_todo
+from app.domains.content_engine.mcp.version_picker import CHOOSE_VERSION
+
+_log = logging.getLogger(__name__)
 
 #: The thread type of a lesson's chats.
 LESSON_CHAT = "lesson"
@@ -57,9 +68,6 @@ def lesson_key(lesson_id: str) -> str | None:
     except ValueError:
         return None
 
-
-#: How many times a turn that ends with an unsaved draft is sent back to the agent.
-NUDGES = 2
 
 #: A version a chat made: a content item and the number of the version.
 Made = tuple[str, int]
@@ -180,23 +188,31 @@ class LessonChatExecutor:
             select(RevisionThread.agent_key).where(RevisionThread.revision_thread_id == thread_id)
         )
         tap = ThreadTap(self._chat, thread_id)
+        todo = await self._todo(thread_id)
         said: JsonObject = {"text": instruction, **({"highlight": highlight} if highlight else {})}
         await tap.emit(AgentChatEvent("user_message", said))
         before = await self._made(thread_id, subject_id)
         left_open = frozenset(await self._unsubmitted(thread_id))
-        message = lesson_message(lesson.as_json(), instruction, attachments(highlight))
+        message = lesson_message(lesson.as_json(), instruction, attachments(highlight), todo)
         asking = _EndsWhenAsking(tap, lambda: self._live.stop(thread_id))
         try:
-            with in_chat(thread_id, subject_id), chosen_in(thread_id, chosen_bases(highlight)):
-                turn = _Turn(thread_id, subject_id, key, left_open)
+            with (
+                log_context(kind="lesson_chat", correlation_id=thread_id),
+                in_chat(thread_id, subject_id),
+                chosen_in(thread_id, chosen_bases(highlight)),
+                left_open_in(thread_id, left_open),
+                watching_todo(thread_id) as todo_written,
+            ):
+                turn = _Turn(thread_id, subject_id, key, left_open, tuple(todo), todo_written)
                 built = await self._turn(turn, message, asking)
         except TurnStoppedError:
-            if not asking.asked:
+            if asking.asked is None:
                 await tap.emit(AgentChatEvent("turn_stopped", {}))
                 raise
-            built = Built(subject_id, WHICH_VERSION, {}, changed=False)
+            built = Built(subject_id, _ASKED[asking.asked], {}, changed=False)
         except Exception as error:
-            await tap.emit(AgentChatEvent("turn_failed", {"error": str(error) or "failed"}))
+            _log.exception("lesson chat turn failed in thread %s", thread_id)
+            await tap.emit(AgentChatEvent("turn_failed", {"error": failure_text(error)}))
             raise _translated(error) from error
         made = sorted(await self._made(thread_id, subject_id) - before)
         await _report(tap, built.summary, made)
@@ -209,20 +225,24 @@ class LessonChatExecutor:
         )
 
     async def _turn(self, turn: _Turn, message: str, tap: Tap) -> Built:
-        """The message, then, while the agent leaves a draft of this turn unsaved, a nudge.
+        """The message, then, while the agent leaves work of this turn undone, a follow-up.
 
-        A draft that was already open when the message came is not nudged about: an earlier
-        turn left it, or the teacher stopped it, and she has not asked for it since.
+        A draft that was already open when the message came is not followed up: an earlier turn
+        left it, or the teacher stopped it, and she has not asked for it since.
         """
         thread_id, lesson_id, key = turn.thread_id, turn.lesson_id, turn.key
         built = await self._say(thread_id, lesson_id, key, Said(message), tap)
-        for _ in range(NUDGES):
-            open_drafts = [d for d in await self._unsubmitted(thread_id) if d not in turn.left_open]
-            if not open_drafts:
-                break
-            nudge = Said(_unsubmitted_note(open_drafts))
-            built = await self._say(thread_id, lesson_id, key, nudge, tap)
+        sent = FollowUps()
+        while (follow := await self._follow_up(turn)) is not None and sent.allows(follow):
+            sent.record(follow)
+            built = await self._say(thread_id, lesson_id, key, Said(follow.text), tap)
         return built
+
+    async def _follow_up(self, turn: _Turn) -> FollowUp | None:
+        open_drafts = [
+            d for d in await self._unsubmitted(turn.thread_id) if d not in turn.left_open
+        ]
+        return follow_up(TurnEnd(open_drafts, turn.todo, turn.todo_written()))
 
     async def _say(
         self, thread_id: str, lesson_id: str, key: str | None, said: Said, tap: Tap
@@ -231,16 +251,13 @@ class LessonChatExecutor:
             thread_id, lambda: self._speaker(lesson_id, key or thread_id), said, tap
         )
 
-    async def _unsubmitted(self, chat_id: str) -> list[str]:
-        """The drafts this chat opened that are still open: written, but never saved."""
+    async def _todo(self, chat_id: str) -> list[str]:
         async with self._sessions() as db:
-            rows = await db.scalars(
-                select(ContentDraftRecord.draft_id).where(
-                    ContentDraftRecord.made_in == chat_id,
-                    ContentDraftRecord.status == DraftStatus.OPEN.value,
-                )
-            )
-            return list(rows)
+            return await todo_of(db, chat_id)
+
+    async def _unsubmitted(self, chat_id: str) -> list[str]:
+        async with self._sessions() as db:
+            return await open_drafts_of(db, chat_id)
 
     async def _made(self, chat_id: str, lesson_id: str) -> set[Made]:
         """Read in a session of its own: the agent saves in others, which this one cannot see."""
@@ -263,36 +280,41 @@ class _Turn:
     lesson_id: str
     key: str | None
     left_open: frozenset[str]
+    todo: tuple[str, ...]
+    todo_written: Callable[[], bool]
+
+
+#: The pages that put a question to the teacher, and what the turn says once one is shown.
+_ASKED = {CHOOSE_VERSION: WHICH_VERSION}
 
 
 class _EndsWhenAsking:
-    """A tap that ends the turn once the teacher is asked which version to change.
+    """A tap that ends the turn once a page puts a question to the teacher.
 
-    The agent is told to stop after showing the picker, but whether it does is its choice; the
-    question is hers to answer, so nothing it does after asking is wanted.
+    The version picker asks which version to change. The agent is told to stop after showing it,
+    but whether it does is its choice; the question is hers to answer, so nothing it does after
+    asking is wanted.
     """
 
     def __init__(self, tap: Tap, stop: Callable[[], Coroutine[object, object, bool]]) -> None:
         self._tap = tap
         self._stop = stop
-        self.asked = False
+        self.asked: str | None = None
         self._ending: asyncio.Task[bool] | None = None
 
     async def emit(self, event: AgentChatEvent) -> None:
         await self._tap.emit(event)
-        if event.kind == "view" and event.data.get("tool") == CHOOSE_VERSION and not self.asked:
-            self.asked = True
+        tool = event.data.get("tool")
+        if event.kind == "view" and isinstance(tool, str) and tool in _ASKED and not self.asked:
+            self.asked = tool
             self._ending = asyncio.create_task(self._stop())
 
 
-def _unsubmitted_note(draft_ids: list[str]) -> str:
-    """What the agent is told when it ends a turn with a draft that was never saved."""
-    return (
-        f"Nothing is saved yet: {', '.join(draft_ids)} is still open. Finish it, call "
-        "check_parts on it as it now stands, then call submit_draft so the teacher can review "
-        "it. Do not say it is saved until submit_draft has succeeded. If you meant to leave it, "
-        "say why."
-    )
+def failure_text(error: BaseException) -> str:
+    """What the teacher is told about a failed turn: the first real cause inside any task group."""
+    while isinstance(error, BaseExceptionGroup) and error.exceptions:
+        error = error.exceptions[0]
+    return str(error) or type(error).__name__
 
 
 def _translated(error: Exception) -> Exception:

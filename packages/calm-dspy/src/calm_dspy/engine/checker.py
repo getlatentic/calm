@@ -28,15 +28,25 @@ class CheckPart(dspy.Signature):
     brief gives, where it applies, wording and layout rules included, and list each place the
     part breaks one: quote the requirement or rule, say where in the part it is broken and
     what is right instead. Judge a part only by the brief's own requirements and rules, and
-    never by a preference of your own. Return an empty list when the part has no errors and
-    breaks no requirement or rule.
+    never by a preference of your own.
+    The app has already checked the part against unit.part_schema: every field the schema
+    requires is there, and each holds its type. So never report a field as missing, extra or
+    of the wrong type, and never ask the part for a field its part_schema does not have.
+    The draft is written in several parts; unit.other_parts names the others and the fields
+    each holds. A requirement about the lesson as a whole, such as its objectives, core steps,
+    check questions or total minutes, is met across all the parts, so judge this part only by
+    what it holds.
+    Return an empty list when the part has no errors and breaks no requirement or rule.
     """
 
     brief: dict[str, object] = dspy.InputField(
         desc="What the part is for and must meet, with the skills it is written with."
     )
     unit: dict[str, object] = dspy.InputField(
-        desc="The unit the part covers, as the lesson has it."
+        desc=(
+            "The unit the part covers, as the lesson has it, the JSON Schema its part was"
+            " checked against, and the draft's other parts."
+        )
     )
     part: dict[str, object] = dspy.InputField(desc="The part to check.")
     errors: list[str] = dspy.OutputField(

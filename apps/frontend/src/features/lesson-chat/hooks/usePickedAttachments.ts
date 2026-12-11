@@ -12,7 +12,6 @@ export function usePickedAttachments(chatId: string, open: Attached | null) {
 
   return {
     attached,
-    toggleAttached: (item: Attached) => setPicked(toggled(attached, item)),
     /** Attach a version, keeping it if it already is. */
     attach: (item: Attached) => setPicked(isAttached(attached, item) ? attached : toggled(attached, item)),
     clearAttached: () => setPicked([]),

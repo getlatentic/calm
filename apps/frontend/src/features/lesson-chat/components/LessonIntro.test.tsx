@@ -13,7 +13,7 @@ it("says what to ask for, and offers the first few materials to make", () => {
   const onMake = vi.fn();
   render(<LessonIntro toMake={toMake} onMake={onMake} />);
 
-  expect(screen.getByText("What should we work on?")).toBeTruthy();
+  expect(screen.getByText("What would you like to prepare?")).toBeTruthy();
   expect(screen.getAllByRole("button")).toHaveLength(4);
   expect(screen.getByText("Make lesson-note")).toBeTruthy();
   fireEvent.click(screen.getByTestId("intro-make-lesson-note"));

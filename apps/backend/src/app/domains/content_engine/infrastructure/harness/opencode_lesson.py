@@ -37,6 +37,8 @@ STEPS = 150
 
 
 class OpenCodeLessonAgent(Recorded):
+    role = "lesson_agent"
+
     def __init__(
         self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
     ) -> None:

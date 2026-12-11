@@ -47,3 +47,8 @@ it("a lesson's chat, about its plan or a material, fills the frame alone", () =>
   expect(frameOf("/app/lessons/abc")).toBe("panel");
   expect(frameOf("/app/lesson-plan")).toBe("padded");
 });
+
+it("the chats about a whole lesson fill the frame and carry their own header", () => {
+  expect(frameOf("/app/lessons/abc/chats")).toBe("own-header");
+  expect(frameOf("/app/lessons/abc/chats/RVT-1")).toBe("own-header");
+});

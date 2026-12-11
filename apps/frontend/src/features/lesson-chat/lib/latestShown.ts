@@ -1,10 +1,19 @@
-import type { Line } from "@/features/content-chat/transcript";
+import type { Transcript } from "@/features/content-chat/transcript";
 
 import type { Attached } from "./attachments";
 
-/** The content the chat last showed, at the version it showed: what to open beside the chat. */
-export function latestShown(lines: readonly Line[]): (Attached & { lineId: string }) | null {
-  const view = lines.findLast((line) => line.from === "view" && line.tool === "show_content");
+/**
+ * The content the chat last showed while the page watched, at the version it showed: what to open
+ * beside the chat. What it showed in its past stays shut, so an old chat opens on the board.
+ */
+export function latestShown({
+  lines,
+  pastLines,
+}: Pick<Transcript, "lines" | "pastLines">): (Attached & { lineId: string }) | null {
+  if (pastLines === null) {
+    return null;
+  }
+  const view = lines.slice(pastLines).findLast((line) => line.from === "view" && line.tool === "show_content");
   if (view?.from !== "view") {
     return null;
   }

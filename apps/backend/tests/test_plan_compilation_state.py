@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import cast
 
@@ -84,13 +84,13 @@ def test_get_plan_includes_compiled_artefact_id():
         closed_reason=None,
         closed_at=None,
         session_plan=session_plan_payload(),
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
     mock_pack = SimpleNamespace(
         artefact_id=artefact_id,
         plan_version_id=version_id,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
     async def _fake_db():
@@ -137,7 +137,7 @@ def test_get_plan_no_artefact_returns_null():
         closed_reason=None,
         closed_at=None,
         session_plan=session_plan_payload(),
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
     async def _fake_db():
@@ -204,7 +204,7 @@ def test_get_plan_normalizes_saved_session_plan_content():
         closed_reason=None,
         closed_at=None,
         session_plan=session_plan,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
     async def _fake_db():

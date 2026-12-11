@@ -16,6 +16,9 @@ from mcp.server.mcpserver import Context
 from app.domains.content_engine.mcp.app_pages import app_page
 from app.domains.content_engine.mcp.views import Payload
 
+#: The tool whose page puts the versions to the teacher, for her to choose one.
+CHOOSE_VERSION = "choose_version"
+
 PICKER_URI = "ui://content/version-picker.html"
 
 _PICKER_HTML = app_page("version_picker.html")
@@ -48,7 +51,7 @@ def version_choices(content_id: str, type_: str, history: VersionHistory) -> Pay
 def add_version_picker(apps: Apps, read_versions: ReadVersions) -> None:
     """Add ``choose_version``, bound to the picker page."""
 
-    @apps.tool(resource_uri=PICKER_URI, name="choose_version", title="Choose a version")
+    @apps.tool(resource_uri=PICKER_URI, name=CHOOSE_VERSION, title="Choose a version")
     async def choose_version(content_id: str, ctx: Context) -> Payload:
         """Show the versions of content so the teacher picks the one to change.
 

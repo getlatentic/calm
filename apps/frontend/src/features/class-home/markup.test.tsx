@@ -24,12 +24,12 @@ const htmlOf = (ui: React.ReactElement) => {
 };
 
 const week = { number: 4, title: "Fractions", id: "w4" };
+const lesson = { id: "L1", title: "Equivalent fractions", weekNumber: 4 };
 const ideas = [
   {
     key: "a",
     title: "Week 4 · Fractions",
     detail: "Write the lesson plan",
-    said: "x",
     href: "/a",
     making: "plan",
     lessonId: "L1",
@@ -39,7 +39,6 @@ const ideas = [
     key: "b",
     title: "Week 5 · Decimals",
     detail: "Make the slides",
-    said: "y",
     href: "/b",
     making: "slide-deck",
     lessonId: "L2",
@@ -59,12 +58,22 @@ it("home page and parts", () => {
     settingsHref: "/app/settings",
     weeks: [],
     teachingWeek: week,
+    shownWeek: week,
     materials: [],
     waiting,
     ideas,
   };
   out.push(strip(htmlOf(<ClassHomePage />)));
-  state.home = { ...state.home, settingsHref: null, term: null, waiting: [], ideas: [], teachingWeek: null };
+  state.home = {
+    ...state.home,
+    settingsHref: null,
+    term: null,
+    waiting: [],
+    ideas: [],
+    teachingWeek: null,
+    shownLesson: lesson,
+    shownWeek: null,
+  };
   out.push(strip(htmlOf(<ClassHomePage />)));
   out.push(strip(htmlOf(<WaitingList items={waiting} />)));
   out.push(strip(htmlOf(<IdeaList ideas={ideas} leave={() => {}} />)));
@@ -73,7 +82,13 @@ it("home page and parts", () => {
 
 it("ask box outcomes", () => {
   const out: string[] = [];
-  const view = inRouter(<AskBox leave={() => {}} materials={[]} teachingWeek={week as never} weeks={[]} />);
+  const view = inRouter(
+    <AskBox
+      focus={{ shownLesson: lesson, shownWeek: week as never, teachingWeek: week as never, weeks: [] }}
+      leave={() => {}}
+      materials={[]}
+    />,
+  );
   out.push(strip(view.container.innerHTML));
   fireEvent.click(screen.getByRole("button", { name: "Make it" }));
   out.push(strip(view.container.innerHTML));

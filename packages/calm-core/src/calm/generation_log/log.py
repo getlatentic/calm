@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -46,6 +47,8 @@ class GenerationSink(Protocol):
 
     def write(self, generation: Generation) -> None: ...
 
+    def write_all(self, generations: Sequence[Generation]) -> None: ...
+
 
 class JsonLinesSink:
     """Appends each call to a file, one JSON object per line."""
@@ -55,9 +58,15 @@ class JsonLinesSink:
         self._lock = threading.Lock()
 
     def write(self, generation: Generation) -> None:
-        line = json.dumps(jsonable(asdict(generation)), ensure_ascii=False)
+        self.write_all([generation])
+
+    def write_all(self, generations: Sequence[Generation]) -> None:
+        lines = "".join(
+            json.dumps(jsonable(asdict(generation)), ensure_ascii=False) + "\n"
+            for generation in generations
+        )
         with self._lock, self._path.open("a", encoding="utf-8") as file:
-            file.write(line + "\n")
+            file.write(lines)
 
 
 class GenerationLog:
@@ -75,3 +84,14 @@ class GenerationLog:
             self._sink.write(generation)
         except Exception:  # noqa: BLE001 - generation logging must never break generation
             logger.warning("generation log: failed to write a generation", exc_info=True)
+
+    def record_all(self, generations: Sequence[Generation]) -> None:
+        """Record the calls of one run in a single write."""
+        for generation in generations:
+            count(generation.token_usage)
+        try:
+            self._sink.write_all(generations)
+        except Exception:  # noqa: BLE001 - generation logging must never break generation
+            logger.warning(
+                "generation log: failed to write %d generations", len(generations), exc_info=True
+            )

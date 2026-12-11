@@ -4,7 +4,7 @@ import logging
 from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from calm.json_types import JsonObject
 from calm.learners.answers import (
@@ -415,7 +415,7 @@ class AssessmentApplicationService:
             entered_by=entered_by,
             provenance_attachment_id=provenance_attachment_id,
             survey_pending=survey_pending,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
         try:
             return await self.repository.save_submission(db, submission)

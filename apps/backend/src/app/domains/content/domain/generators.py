@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from calm.json_types import JsonObject
 from calm.plugins.content_types import Level
 
 
-class GeneratorKind(str, Enum):
+class GeneratorKind(StrEnum):
     """Which kind of generator made content: a fixed DSPy program, or a plugin run by the engine.
 
     Not the engine's ``EngineLoop``, which is the loop it runs a plugin with. Stored and
@@ -20,14 +20,14 @@ class GeneratorKind(str, Enum):
     ENGINE = "engine"
 
 
-class SchemaSource(str, Enum):
+class SchemaSource(StrEnum):
     """Where the content's schema lives: written in the program, or read from a spec."""
 
     CODE = "code"
     SPEC = "spec"
 
 
-class GeneratorStatus(str, Enum):
+class GeneratorStatus(StrEnum):
     """A generator that can be pinned, the one used when none is pinned, or one set aside."""
 
     AVAILABLE = "available"

@@ -23,5 +23,7 @@ export { ReviewNoteSectionCard } from "./revision-note/ReviewNoteSectionCard";
 export { RevisionSummary } from "./revision-note/RevisionSummary";
 export { SlideDeckView } from "./slides/SlideDeckView";
 export { ClassTestText } from "./text/ClassTestText";
+export type { ContentLink } from "./text/contentLink";
+export type { OnContentLink } from "./text/MarkdownLink";
 export { NoteText } from "./text/NoteText";
 export { RichText } from "./text/RichText";

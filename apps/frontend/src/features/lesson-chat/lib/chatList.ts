@@ -34,3 +34,6 @@ export function chatSubtitle(
   const made = chat.materials.map(labelOf).filter((label): label is string => Boolean(label));
   return [made.join(", "), ago(chat.last_at, now)].filter(Boolean).join(" · ");
 }
+
+/** "· 3" beside the open chat's name when the lesson has more than one chat; null for one. */
+export const chatCountText = (count: number): null | string => (count > 1 ? `· ${count}` : null);

@@ -18,10 +18,9 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { followedJobKey } from "@/shared/hooks/useFollowJob";
 
 import { chatPhase, draftEnd } from "../lib/chatPhase";
-import { markStarted, readAsk } from "../lib/chatRequest";
 import { failureReference } from "../lib/failureText";
 import { approvedVersionOf, madeOfType } from "../lib/materialSource";
-import { useChatsRefresh, useHeldMessages, useSawWriting, useStartOnce } from "./useChatSession";
+import { useHeldMessages, useSawWriting } from "./useChatSession";
 
 const labelOfType = (types: undefined | { label: string; type: string }[], type: string): string =>
   types?.find((info) => info.type === type)?.label ?? type;
@@ -72,17 +71,7 @@ function useStopWriting(versionId: null | string, type: string) {
 }
 
 /** The agent making the material: its progress, how it stands, and the ways to start and stop it. */
-function useMaterialWriter({
-  lessonPeriodId,
-  type,
-  versionId,
-  hasMade,
-}: {
-  hasMade: boolean;
-  lessonPeriodId: string;
-  type: string;
-  versionId: null | string;
-}) {
+function useMaterialWriter({ type, versionId, hasMade }: { hasMade: boolean; type: string; versionId: null | string }) {
   const generate = useGenerateContent(versionId, type);
   const writing = generate.isPending;
   const lines = useGenerationProgress(versionId, type, writing);
@@ -92,7 +81,6 @@ function useMaterialWriter({
     if (!versionId) {
       return;
     }
-    markStarted(lessonPeriodId, type);
     stop.reset();
     generate.create({});
   };
@@ -125,21 +113,16 @@ function useMaterialApproval(summary: ContentSummary | null) {
 /**
  * A lesson's chat about one material: what she asked, the agent making it from the lesson's
  * approved plan (followed on the server, so a reload keeps showing it), and the material once made.
- * Opened with a request to start, it starts once, when there is an approved plan to make it from.
  */
 export function useMaterialChat(lessonPeriodId: string, type: string) {
   const { currentWorkspace } = useTeachingWorkspace();
   const source = useMaterialSource(lessonPeriodId, type, currentWorkspace?.term_class_subject_id);
   const writer = useMaterialWriter({
-    lessonPeriodId,
     type,
     versionId: source.versionId,
     hasMade: source.made !== null,
   });
   const approval = useMaterialApproval(source.made);
   const held = useHeldMessages(lessonPeriodId, type);
-  const chatted = useChatsRefresh(currentWorkspace?.id ?? null, writer.writing);
-  const asked = readAsk(lessonPeriodId, type);
-  useStartOnce(source.ready && asked?.start === true && source.made === null && !writer.writing, writer.start);
-  return { lessonPeriodId, askedText: asked?.text ?? null, chatted, ...source, ...writer, ...approval, ...held };
+  return { lessonPeriodId, ...source, ...writer, ...approval, ...held };
 }

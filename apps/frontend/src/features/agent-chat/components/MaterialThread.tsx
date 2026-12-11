@@ -13,7 +13,7 @@ import { lessonChatPath } from "../lib/chatPaths";
 import { composerView, madeCardStatus } from "../lib/chatViews";
 import { failureText } from "../lib/failureText";
 import { threadFacts } from "../lib/threadFacts";
-import { askedFallback, materialIntroLead, needsPlanNote } from "../lib/threadText";
+import { materialIntroLead, needsPlanNote } from "../lib/threadText";
 import {
   DoneNote,
   MadeCard,
@@ -105,7 +105,7 @@ function MaterialReady({ chat }: { chat: MaterialChat }) {
 export function MaterialThread({ chat }: { chat: MaterialChat }) {
   const making = makingOf(chat);
   const facts = threadFacts(chat.phase, chat.hasPlan && !chat.isLoading);
-  const asked = askedFallback(chat.askedText, `Make the ${making.noun}`);
+  const asked = `Make the ${making.noun}`;
   const needsPlan = !chat.hasPlan;
   const workingTitle = `Making the ${making.noun}`;
   const failedDetail = failureText(parseGenerateError(chat.failure));
@@ -146,14 +146,7 @@ export function MaterialComposer({ chat }: { chat: MaterialChat }): null | React
   const view = composerView(chat.hasPlan ? chat.phase : "idle", chat.made?.id);
   switch (view.kind) {
     case "conversation":
-      return (
-        <MadeConversation
-          contentId={view.contentId}
-          held={chat.held}
-          onHeldSent={chat.heldSent}
-          onSent={chat.chatted}
-        />
-      );
+      return <MadeConversation contentId={view.contentId} held={chat.held} onHeldSent={chat.heldSent} />;
     case "holding":
       return (
         <HoldingComposer isStopping={chat.isStopping} making={makingOf(chat)} onHold={chat.hold} onStop={chat.stop} />

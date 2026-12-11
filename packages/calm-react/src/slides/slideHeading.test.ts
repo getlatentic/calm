@@ -12,6 +12,13 @@ const slide = (step: string): Slide => ({
   objectives: [],
 });
 
-it("heads a slide by its place in the deck and its step", () => {
-  expect(slideHeading([slide("Cover"), slide("Intro")], 1)).toBe("Slide 2 of 2 · Intro");
+const cover: Slide = { ...slide("Cover"), cover: true };
+
+it("heads a slide by its place among the slides that teach, and its step", () => {
+  expect(slideHeading([slide("Intro"), slide("Core")], 1)).toBe("Slide 2 of 2 · Core");
+});
+
+it("leaves the cover out of the count, so the deck's total matches the lesson board", () => {
+  expect(slideHeading([cover, slide("Intro"), slide("Core")], 0)).toBe("Cover");
+  expect(slideHeading([cover, slide("Intro"), slide("Core")], 2)).toBe("Slide 2 of 2 · Core");
 });

@@ -170,6 +170,43 @@ async def test_a_lesson_with_a_class_pack_takes_no_second_one(db: AsyncSession) 
         )
 
 
+class _Retitler:
+    """Changes only the title of the reopened part for objective lop01."""
+
+    async def write(self, client, draft, lesson, *, feedback: str) -> str:  # type: ignore[no-untyped-def]
+        result = await client.call_tool(
+            "revise_part",
+            {
+                "draft_id": draft["draft_id"],
+                "unit_id": "lop01",
+                "part": {"title": "Like fractions"},
+            },
+        )
+        assert not result.is_error, result.content
+        return "Retitled."
+
+
+@pytest.mark.asyncio
+async def test_a_revision_reopens_the_class_pack_and_saves_its_next_version(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    made = await engine_over(db, ScriptedWriter({"lop01": [_section()]})).build(
+        Request(type=NOTE, plan_version_id=PLAN)
+    )
+
+    revised = await engine_over(db, _Retitler()).build(
+        Request(type=NOTE, plan_version_id=PLAN, content_id=made.saved_as, feedback="Retitle.")
+    )
+
+    assert revised.saved_as == made.saved_as
+    record = await SqlAlchemyContentRecords().get(db, made.saved_as)
+    assert record is not None and record.review is not None and record.review["version"] == 2
+    sections = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(record.manifest))
+    assert {section.title for section in sections} == {"Like fractions"}
+    assert "tikzpicture" in sections[0].blocks[0].text
+
+
 @pytest.mark.asyncio
 async def test_a_thin_section_goes_back_to_the_writer_with_what_it_lacks(
     db: AsyncSession,

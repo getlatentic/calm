@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     JSON,
@@ -41,7 +41,7 @@ class ContentTypeRecord(Base):
     position: Mapped[int] = mapped_column(Integer)
     created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -60,7 +60,7 @@ class ContentSkillRecord(Base):
     files: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -84,7 +84,7 @@ class ContentPluginRecord(Base):
     #: The plugin folder's files as text by path; a removal has none.
     files: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -113,7 +113,7 @@ class ContentTypeGeneratorRecord(Base):
     default_key: Mapped[str | None] = mapped_column(String(96), nullable=True)
     changed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     changed_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )
 
 
@@ -129,8 +129,8 @@ class TeacherPreferenceRecord(Base):
     hidden_types: Mapped[list] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         server_default=text("now()"),
     )
 
@@ -151,5 +151,5 @@ class WorkspacePluginRecord(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     added_at: Mapped[datetime] = mapped_column(
-        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+        DateTime, default=lambda: datetime.now(UTC), server_default=text("now()")
     )

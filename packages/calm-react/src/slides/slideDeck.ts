@@ -53,6 +53,19 @@ export function slidesOf(manifest: EngineManifest): Slide[] {
   ];
 }
 
-/** The line above a slide: its place in the deck and the step it belongs to. */
-export const slideHeading = (slides: readonly Slide[], index: number): string =>
-  `Slide ${index + 1} of ${slides.length} · ${slides[index].step}`;
+/**
+ * A slide's number, counting the slides that teach: the cover has none, so a deck of a cover and
+ * 13 slides reads "13 slides" here as it does on the lesson board.
+ */
+export const slideNumber = (slides: readonly Slide[], index: number): null | number =>
+  slides[index].cover ? null : slides.slice(0, index + 1).filter((slide) => !slide.cover).length;
+
+/** The line above a slide: its place among the slides that teach and the step it belongs to. */
+export function slideHeading(slides: readonly Slide[], index: number): string {
+  const number = slideNumber(slides, index);
+  if (number === null) {
+    return "Cover";
+  }
+  const taught = slides.filter((slide) => !slide.cover).length;
+  return `Slide ${number} of ${taught} · ${slides[index].step}`;
+}

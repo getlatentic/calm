@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, replace
 from typing import Protocol, runtime_checkable
@@ -19,6 +19,7 @@ from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
+from calm.drafts.item_ids import as_stored
 from calm.engine.tools import (
     WRITER_TOOLS,
     Acting,
@@ -44,17 +45,22 @@ class CheckerStoppedError(RuntimeError):
     """The checker ended without an answer its schema allows."""
 
 
-#: What a checker reads about the lesson besides the unit itself.
-_LESSON_FACTS = ("subject", "grade", "topic", "subtopic")
+#: What a checker reads about the lesson besides the unit itself. The objectives are the
+#: lesson's: a step that teaches none of them, such as the introduction, still states them.
+_LESSON_FACTS = ("subject", "grade", "topic", "subtopic", "objectives")
 
 
 def unit_context(
-    lesson: JsonObject, unit: JsonObject, fields: Sequence[str] = ()
+    lesson: JsonObject,
+    unit: JsonObject,
+    schema: JsonValue = None,
+    others: Sequence[JsonObject] = (),
 ) -> dict[str, object]:
     """The unit as a checker reads it: the lesson's facts, and the plan step it covers.
 
-    It also names the fields the unit's part holds, so the checker does not ask a part for what
-    another unit's part holds.
+    It also gives the JSON Schema the part was checked against, so the checker leaves its shape
+    alone, and the draft's other units with the fields their parts hold, so it does not ask this
+    part for what another part holds.
     """
     steps = lesson.get("steps")
     step = (
@@ -66,8 +72,9 @@ def unit_context(
         else None
     )
     facts = {name: lesson.get(name) for name in _LESSON_FACTS if lesson.get(name)}
-    held = {"fields_this_part_holds": [*fields]} if fields else {}
-    return {**facts, "unit": unit, "plan_step": step, **held}
+    held = {"part_schema": schema} if isinstance(schema, dict) else {}
+    rest = {"other_parts": [*others]} if others else {}
+    return {**facts, "unit": unit, "plan_step": step, **held, **rest}
 
 
 class EngineRefusedError(ValueError):
@@ -428,24 +435,55 @@ async def second_reading(
 ) -> list[str]:
     """What the checker finds wrong in each finished part of a draft, one line to an error.
 
+    With ``before``, the parts a revision started from, a part that is unchanged is not read.
+    """
+    parts = state["parts"]
+    unchanged = (
+        {
+            unit_id
+            for unit_id, part in parts.items()
+            if as_stored(part) == as_stored(before.get(unit_id))
+        }
+        if isinstance(parts, dict) and before is not None
+        else set()
+    )
+    return error_lines(await errors_by_part(checker, state, lesson, skip=unchanged))
+
+
+def error_lines(found: Mapping[str, Sequence[str]]) -> list[str]:
+    """The errors of each part, one line to an error, named by the part they are in."""
+    return [f"the {unit_id} part: {error}" for unit_id, errors in found.items() for error in errors]
+
+
+async def errors_by_part(
+    checker: Checker, state: JsonObject, lesson: JsonObject, *, skip: Collection[str] = ()
+) -> dict[str, list[str]]:
+    """What the checker finds wrong in each finished part of a draft, by part, in draft order.
+
+    A part in ``skip`` is not read. A part is read with its own content and the brief, never
+    another part's content, so a part that has not changed keeps its earlier verdict.
+
     The parts are read together: each reading is a model call, and a draft of many parts read one
     after another outlasts the time a tool call is given.
-
-    With ``before``, the parts a revision started from, a part that is unchanged is not read.
     """
     parts, brief = state["parts"], state["brief"]
     if not isinstance(parts, dict) or not isinstance(brief, dict):
-        return []
+        return {}
+    schemas = state.get("part_schemas")
+    units = (
+        [u for u in state["units"] if isinstance(u, dict)]
+        if isinstance(state["units"], list)
+        else []
+    )
     reads: list[tuple[str, Awaitable[list[str]]]] = []
-    for unit in state["units"] if isinstance(state["units"], list) else []:
-        if not isinstance(unit, dict):
-            continue
+    for unit in units:
         unit_id = str(unit.get("unit_id"))
         part = parts.get(unit_id)
-        if not isinstance(part, dict) or (before is not None and part == before.get(unit_id)):
+        if not isinstance(part, dict) or unit_id in skip:
             continue
-        held = _fields_of(state.get("part_schemas"), unit)
-        reads.append((unit_id, checker.errors(brief, unit_context(lesson, unit, held), part)))
+        others = [_holding(schemas, other) for other in units if other is not unit]
+        context = unit_context(lesson, unit, _schema_of(schemas, unit), others)
+        reads.append((unit_id, checker.errors(brief, context, part)))
     slots = asyncio.Semaphore(_READING_SLOTS)
     try:
         async with asyncio.TaskGroup() as group:
@@ -453,7 +491,7 @@ async def second_reading(
     except ExceptionGroup as failed:
         # The first failure as it was raised, so the caller sees a refusal and not a group.
         raise failed.exceptions[0] from None
-    return [f"the {unit_id} part: {error}" for unit_id, task in tasks for error in task.result()]
+    return {unit_id: task.result() for unit_id, task in tasks}
 
 
 class Conversation:
@@ -560,11 +598,19 @@ class Conversation:
         return writer
 
 
-def _fields_of(schemas: JsonValue, unit: JsonObject) -> list[str]:
-    """The names of the fields a unit's part holds, from the JSON Schema of its kind of unit."""
-    schema = schemas.get(str(unit.get("unit"))) if isinstance(schemas, dict) else None
+def _schema_of(schemas: JsonValue, unit: JsonObject) -> JsonValue:
+    """The JSON Schema of the unit's kind of part, if the draft gives one."""
+    return schemas.get(str(unit.get("unit"))) if isinstance(schemas, dict) else None
+
+
+def _holding(schemas: JsonValue, unit: JsonObject) -> JsonObject:
+    """Another unit of the draft, named with the fields its part holds."""
+    schema = _schema_of(schemas, unit)
     properties = schema.get("properties") if isinstance(schema, dict) else None
-    return [str(name) for name in properties] if isinstance(properties, dict) else []
+    fields: list[JsonValue] = (
+        [str(name) for name in properties] if isinstance(properties, dict) else []
+    )
+    return {"unit_id": unit.get("unit_id"), "label": unit.get("label"), "holds": fields}
 
 
 async def _parts_before(client: Client, draft: JsonObject, request: Request) -> JsonObject | None:

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class TextbookRecordLinkStatus(str, Enum):
+class TextbookRecordLinkStatus(StrEnum):
     """Curriculum-coverage status of one textbook record.
 
     ``LINKED`` = uniquely tied to a subtopic; ``AMBIGUOUS`` = could match
@@ -17,7 +17,7 @@ class TextbookRecordLinkStatus(str, Enum):
     UNLINKED = "unlinked"
 
 
-class TextbookSeedRunStatus(str, Enum):
+class TextbookSeedRunStatus(StrEnum):
     """A textbook-ingestion seed run: in-flight, failed, or completed."""
 
     STARTED = "started"
@@ -25,7 +25,7 @@ class TextbookSeedRunStatus(str, Enum):
     COMPLETED = "completed"
 
 
-class AoTextbookLinkageStatus(str, Enum):
+class AoTextbookLinkageStatus(StrEnum):
     """How an atomic-objective row resolved against the textbook record set.
 
     ``MAPPED`` = one or more records selected; ``NEEDS_REVIEW`` = candidate
@@ -38,7 +38,7 @@ class AoTextbookLinkageStatus(str, Enum):
     NO_RECORDS = "no_records"
 
 
-class AoTextbookLinkageSeedRunStatus(str, Enum):
+class AoTextbookLinkageSeedRunStatus(StrEnum):
     """Seed-run lifecycle for the AO->textbook linkage import. Same vocab as the textbook seed."""
 
     STARTED = "started"

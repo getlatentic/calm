@@ -57,7 +57,7 @@ class DraftView:
             ],
             "missing": [*draft.missing()],
             "issues": [*self.issues],
-            "parts": {**draft.parts},
+            "parts": {**draft.shown_parts()},
             "part_schemas": self.part_schemas(),
         }
         if (learner := learner_uri(draft)) is not None:

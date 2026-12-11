@@ -7,10 +7,12 @@ structured output, which OpenCode asks for as a tool call.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import ClassVar
 
 from calm.engine.loop import CheckerStoppedError, WriterStoppedError
 from calm.generation_log import Generation, GenerationLog, current_tags
@@ -43,6 +45,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
     Model,
     Steps,
 )
+from app.domains.content_engine.infrastructure.harness.prompt_cache import cache_misses
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.harness.workspace import (
     WorkspaceSkill,
@@ -50,6 +53,8 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     pinned_skills,
     without_skills,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _entries(value: JsonValue | None) -> list[JsonObject]:
@@ -97,6 +102,9 @@ def _step(
 
 
 class Recorded:
+    #: What the model does in this harness, so a run's cost can be split by it.
+    role: ClassVar[str]
+
     def __init__(self, model: Model, log: GenerationLog | None) -> None:
         self._model = model
         self._log = log
@@ -105,9 +113,20 @@ class Recorded:
         """Log every model call of the session: OpenCode makes one assistant message each."""
         if self._log is None:
             return
-        tags = current_tags()
-        for step in steps.each():
-            self._log.record(_step(self._model, step, tags, workspace))
+        tags = {**current_tags(), "role": self.role}
+        each = steps.each()
+        generations = [_step(self._model, step, tags, workspace) for step in each]
+        for miss in cache_misses([generation.token_usage for generation in generations]):
+            generations[miss.step].tags["cache_missed"] = miss.lost
+            logger.warning(
+                "%s call %d of session %s read %d of the %d cached prompt tokens before it",
+                self.role,
+                miss.step,
+                steps.session_id,
+                miss.read,
+                miss.expected,
+            )
+        self._log.record_all(generations)
 
 
 def _answer(reply: JsonObject) -> object:
@@ -135,6 +154,8 @@ class _Prepared:
 
 
 class OpenCodeWriter(Recorded):
+    role = "writer"
+
     def __init__(
         self,
         model: Model,
@@ -242,6 +263,8 @@ class _KeptWriter:
 
 
 class OpenCodeChecker(Recorded):
+    role = "checker"
+
     def __init__(
         self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
     ) -> None:

@@ -48,10 +48,19 @@ describe("commentFromMessage", () => {
     expect(commentFromMessage(params({ highlight: { step_id: "s2" } }), "AT-1")?.highlight).toBeNull();
   });
 
-  it("is none without text or without content to name", () => {
+  it("is none without text", () => {
     expect(commentFromMessage({ content: [{ type: "text", text: " " }] }, "AT-1")).toBeNull();
-    expect(commentFromMessage(params(undefined), undefined)).toBeNull();
     expect(commentFromMessage("nope", "AT-1")).toBeNull();
+  });
+
+  it("names no content for a page about no one item, such as the plan step", () => {
+    const said = { content: [{ type: "text", text: "Write the lesson plan." }] };
+    expect(commentFromMessage(said, undefined)).toEqual({
+      contentId: null,
+      text: "Write the lesson plan.",
+      highlight: null,
+      baseVersion: null,
+    });
   });
 });
 

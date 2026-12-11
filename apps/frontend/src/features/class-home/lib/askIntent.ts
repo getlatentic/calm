@@ -1,6 +1,8 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
-import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
+import { lessonChatAsking } from "@/features/agent-chat/lib/chatPaths";
+
+import { MATERIAL_WORDS, materialNamed } from "./materialNamed";
 
 /** What a teacher asks to make: the lesson plan, or a material type from the class's plugins. */
 export type Making = { kind: "material"; label: string; type: string } | { kind: "plan" };
@@ -12,15 +14,6 @@ export type AskResult =
   | { kind: "choose"; lessons: LessonMatch[]; making: Making }
   | { kind: "lesson"; lesson: LessonMatch; making: Making }
   | { kind: "none" };
-
-/** The material a word names. A plan is asked for by "plan"; the rest by their plugin type. */
-const MATERIAL_WORDS: { type: string; words: string[] }[] = [
-  { words: ["questions"], type: "exam-questions" },
-  { words: ["examples", "worked"], type: "worked-examples" },
-  { words: ["test", "tests", "quiz", "assessment", "exam"], type: "class-test" },
-  { words: ["slide", "slides", "deck", "presentation", "powerpoint"], type: "slide-deck" },
-  { words: ["note", "notes"], type: "lesson-note" },
-];
 
 const IGNORED = new Set([
   "a",
@@ -84,15 +77,8 @@ function weekNamed(text: string, current: null | number): null | number {
 }
 
 function makingNamed(text: string, materials: { label: string; type: string }[]): Making {
-  const said = new Set(words(text));
-  const named = MATERIAL_WORDS.flatMap((entry): Making[] => {
-    const material = materials.find((m) => m.type === entry.type);
-    if (!material || !entry.words.some((word) => said.has(word))) {
-      return [];
-    }
-    return [{ kind: "material", type: material.type, label: material.label }];
-  });
-  return named[0] ?? { kind: "plan" };
+  const named = materialNamed(text, materials);
+  return named ? { kind: "material", ...named } : { kind: "plan" };
 }
 
 /** How many of the topic words a lesson's title and its week's topic share. */
@@ -105,28 +91,42 @@ function score(topic: string[], lessonTitle: string, weekTitle: string): number 
 const lessonsOf = (week: WeekRow): LessonMatch[] =>
   week.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, weekNumber: week.number }));
 
+/** What the ask box shows: its week, and the lesson of that week it names. */
+export type Shown = { lessonId?: null | string; week: null | number };
+
+/** An ask that names no topic: the lesson the box names, else the week's one lesson, else a choice. */
+function lessonOfWeek(lessons: LessonMatch[], shownLessonId: null | string, making: Making): AskResult {
+  const shown = lessons.find((lesson) => lesson.id === shownLessonId);
+  if (shown) {
+    return { kind: "lesson", lesson: shown, making };
+  }
+  if (lessons.length === 1) {
+    return { kind: "lesson", lesson: lessons[0], making };
+  }
+  return lessons.length > 1 ? { kind: "choose", lessons, making } : { kind: "none" };
+}
+
 /**
  * Find what the teacher asked for in the class's scheme of work. A week alone picks that week's
- * lessons; topic words pick the lessons whose titles share the most; a clear best is one lesson,
- * a tie is a choice. ``materials`` are the class's material types, so only those can be named.
+ * lessons, and with neither a week nor a topic named, the shown week does, and within it the lesson
+ * the box names; topic words pick the lessons whose titles share the most; a clear best is one
+ * lesson, a tie is a choice. ``materials`` are the class's material types, so only those can be named.
  */
 export function resolveAsk(
   text: string,
   weeks: WeekRow[],
-  currentWeek: null | number,
+  shown: Shown,
   materials: { label: string; type: string }[],
 ): AskResult {
   const making = makingNamed(text, materials);
-  const weekNumber = weekNamed(text, currentWeek);
-  const inWeek = weekNumber === null ? weeks : weeks.filter((week) => week.number === weekNumber);
   const topic = words(text).filter((word) => !IGNORED.has(word) && !/^\d+$/.test(word));
+  // With no week and no topic named, the ask is about the week the box shows.
+  const weekNumber = weekNamed(text, shown.week) ?? (topic.length === 0 ? shown.week : null);
+  const inWeek = weekNumber === null ? weeks : weeks.filter((week) => week.number === weekNumber);
 
   if (topic.length === 0) {
-    const lessons = inWeek.length === weeks.length ? [] : inWeek.flatMap(lessonsOf);
-    if (lessons.length === 1) {
-      return { kind: "lesson", lesson: lessons[0], making };
-    }
-    return lessons.length > 1 ? { kind: "choose", lessons, making } : { kind: "none" };
+    const lessons = weekNumber === null ? [] : inWeek.flatMap(lessonsOf);
+    return lessonOfWeek(lessons, weekNumber === shown.week ? (shown.lessonId ?? null) : null, making);
   }
 
   const ranked = inWeek
@@ -150,10 +150,15 @@ export function resolveAsk(
   return { kind: "choose", lessons: tied.slice(0, 4), making };
 }
 
-/**
- * Where an ask opens: a plan, the lesson's chat with the agent (which writes it, or shows the one
- * already there); a material, the lesson, where each material is made from the approved plan.
- */
-export function askHref(lesson: LessonMatch, making: Making): string {
-  return making.kind === "plan" ? lessonChatPath(lesson.id) : lessonChatPath(lesson.id, making.type);
+/** What the teacher is taken to have asked when the box held only a lesson and what to make. */
+export function askedFor(lesson: LessonMatch, making: Making, typed: string): string {
+  if (typed) {
+    return typed;
+  }
+  return making.kind === "plan" ? `Plan ${lesson.title}` : `Make the ${making.label.toLowerCase()}`;
+}
+
+/** Where an ask opens: the lesson's chat, which makes the plan and every material, asked ``said``. */
+export function askHref(lesson: LessonMatch, said: string): string {
+  return lessonChatAsking(lesson.id, said);
 }

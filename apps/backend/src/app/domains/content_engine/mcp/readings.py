@@ -21,7 +21,7 @@ from calm.json_types import JsonObject
 MOST_DRAFTS = 2000
 
 
-def _fingerprint(parts: Mapping[str, JsonObject]) -> str:
+def _fingerprint(parts: Mapping[str, JsonObject] | JsonObject) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
@@ -30,6 +30,8 @@ class _Reading:
     parts: str
     found_errors: bool
     times: int
+    #: Each part's fingerprint as it was read, and the errors found in it.
+    verdicts: dict[str, tuple[str, list[str]]]
 
 
 class Readings:
@@ -40,10 +42,29 @@ class Readings:
         self._rounds = rounds
         self._seen: OrderedDict[str, _Reading] = OrderedDict()
 
-    def record(self, draft_id: str, parts: Mapping[str, JsonObject], errors: list[str]) -> None:
-        """The reader has read the draft's parts and found these errors."""
+    def unchanged(self, draft_id: str, parts: Mapping[str, JsonObject]) -> dict[str, list[str]]:
+        """The errors last found in each part that is as it was when it was read."""
+        reading = self._seen.get(draft_id)
+        if reading is None:
+            return {}
+        return {
+            unit_id: errors
+            for unit_id, (fingerprint, errors) in reading.verdicts.items()
+            if unit_id in parts and _fingerprint(parts[unit_id]) == fingerprint
+        }
+
+    def record(
+        self, draft_id: str, parts: Mapping[str, JsonObject], found: Mapping[str, list[str]]
+    ) -> None:
+        """The reader has read the draft's parts and found these errors, by part."""
         times = self._seen[draft_id].times + 1 if draft_id in self._seen else 1
-        self._seen[draft_id] = _Reading(_fingerprint(parts), bool(errors), times)
+        verdicts = {
+            unit_id: (_fingerprint(parts[unit_id]), list(errors))
+            for unit_id, errors in found.items()
+            if unit_id in parts
+        }
+        found_errors = any(found.values())
+        self._seen[draft_id] = _Reading(_fingerprint(parts), found_errors, times, verdicts)
         self._seen.move_to_end(draft_id)
         while len(self._seen) > self._most:
             self._seen.popitem(last=False)

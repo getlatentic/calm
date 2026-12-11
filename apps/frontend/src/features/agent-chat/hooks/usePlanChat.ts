@@ -10,10 +10,9 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
 import { chatPhase, draftEnd } from "../lib/chatPhase";
-import { markStarted, readAsk } from "../lib/chatRequest";
 import { failureReference } from "../lib/failureText";
 import { draftFailure, liveVersionOf, outlineProgress } from "../lib/planDraftFacts";
-import { useChatsRefresh, useHeldMessages, useSawWriting, useStartOnce } from "./useChatSession";
+import { useHeldMessages, useSawWriting } from "./useChatSession";
 
 /** The job that drafts a lesson's plan, as the server names its kind. */
 const DRAFT_KIND = "lesson_plans.generate";
@@ -49,7 +48,6 @@ function usePlanWriter(lessonPeriodId: string, livePlanId: string | undefined, t
     if (!teacherId) {
       return;
     }
-    markStarted(lessonPeriodId);
     stop.reset();
     generator.generate(
       { session_id: lessonPeriodId, teacher_id: teacherId },
@@ -82,8 +80,7 @@ function usePlanWriter(lessonPeriodId: string, livePlanId: string | undefined, t
 
 /**
  * A lesson's chat about its plan: what she asked, the lesson it is about, the agent writing the plan
- * (followed on the server, so a reload keeps showing it), and the plan once written. Opened with a
- * request to start, it starts the draft once.
+ * (followed on the server, so a reload keeps showing it), and the plan once written.
  */
 export function usePlanChat(lessonPeriodId: string) {
   const { currentWorkspace } = useTeachingWorkspace();
@@ -92,17 +89,8 @@ export function usePlanChat(lessonPeriodId: string) {
   const live = liveVersionOf(plans.data);
   const writer = usePlanWriter(lessonPeriodId, live?.plan_id, currentWorkspace?.teacher_id);
   const held = useHeldMessages(lessonPeriodId);
-  const chatted = useChatsRefresh(currentWorkspace?.id ?? null, writer.writing);
-  const asked = readAsk(lessonPeriodId);
-  // Asked for on Home: start once the lesson's plans are known to hold none, and never twice.
-  const startAsked = [writer.canStart, plans.isSuccess, asked?.start === true, live === null, !writer.writing].every(
-    Boolean,
-  );
-  useStartOnce(startAsked, writer.startDraft);
   return {
     lesson: lessonOf(scheme.data, lessonPeriodId),
-    askedText: asked?.text ?? null,
-    chatted,
     isLoading: plans.isLoading || scheme.isLoading,
     ...writer,
     ...held,

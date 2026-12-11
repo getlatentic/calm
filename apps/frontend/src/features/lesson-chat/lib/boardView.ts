@@ -1,0 +1,211 @@
+import { assertNever } from "@/shared/lib/assertNever";
+
+import type { BoardCell, BoardRow, BoardStep, LessonBoard } from "../api/board";
+
+/** A plan step as a column heading. */
+export type StepColumn = {
+  /** A plan change touched this step. */
+  changed: boolean;
+  id: string;
+  /** Where it falls in the lesson: Intro, Step 1, Check. */
+  label: string;
+  summary: null | string;
+  time: null | string;
+  title: string;
+};
+
+export type CellView =
+  | {
+      changed: boolean;
+      /** How many slides the part has, for slides. */
+      count: null | number;
+      countText: null | string;
+      /** The lines run together, for a part drawn in one line, such as the slides after the first. */
+      inOneLine: string;
+      kind: "done";
+      lines: string[];
+      /** Slides are drawn as a slide with its title; other parts as text. */
+      look: "slides" | "text";
+      title: null | string;
+    }
+  | { kind: "none" }
+  | { kind: "waiting" }
+  | { kind: "writing" };
+
+export type StepCell = { cell: CellView; stepId: string };
+
+export type RowView = {
+  /** One cell for each column, in order. */
+  cells: StepCell[];
+  contentId: null | string;
+  count: null | string;
+  label: string;
+  /** A part for the whole lesson rather than one step, such as a test whose questions span steps. */
+  lessonWide: CellView | null;
+  type: string;
+  version: null | number;
+};
+
+export type PlanStatus = { label: string; tone: "amber" | "neutral" };
+
+export type Board = {
+  changed: boolean;
+  columns: StepColumn[];
+  /** How long the lesson runs and how many steps it has. */
+  duration: string;
+  /** A draft plan's change can be undone; an approved plan is changed by asking again. */
+  planIsDraft: boolean;
+  /** Review is the next thing to do while the plan is a draft and nothing waits on a change. */
+  reviewVariant: "default" | "outline";
+  rows: RowView[];
+  status: PlanStatus;
+};
+
+export type BoardView = (Board & { kind: "board" }) | { kind: "loading" } | { kind: "noPlan" };
+
+const LESSON_WIDE = "lesson";
+
+const INTRO = /intro|open|start|entry/;
+const CHECK = /eval|check|assess|quiz/;
+const CLOSE = /conclu|summar|close|plenary|review/;
+
+function namedStep(kind: string): null | string {
+  if (INTRO.test(kind)) {
+    return "Intro";
+  }
+  if (CHECK.test(kind)) {
+    return "Check";
+  }
+  return CLOSE.test(kind) ? "Close" : null;
+}
+
+/** Each step's place in the lesson: the opening and the checks are named, the steps between are counted. */
+export function stepLabels(kinds: readonly string[]): string[] {
+  let counted = 0;
+  return kinds.map((kind) => {
+    const named = namedStep(kind.toLowerCase());
+    if (named !== null) {
+      return named;
+    }
+    counted += 1;
+    return `Step ${counted}`;
+  });
+}
+
+export const minutesText = (minutes: null | number): null | string => (minutes === null ? null : `${minutes} min`);
+
+/** How long the lesson is and how many steps it has: `40 min · 4 steps`. */
+export function lessonLength(minutes: null | number, steps: number): string {
+  const count = `${steps} ${steps === 1 ? "step" : "steps"}`;
+  return minutes === null ? count : `${minutes} min · ${count}`;
+}
+
+function planStatus(board: LessonBoard, approved: boolean): PlanStatus {
+  if (board.changed_steps.length > 0) {
+    return { label: "Plan changed", tone: "amber" };
+  }
+  return { label: approved ? "Approved" : "Draft plan", tone: "neutral" };
+}
+
+/** Where the lesson's plan stands, for the chat's header on a phone; none before there is a plan. */
+export function planStatusOf(board: LessonBoard | undefined): null | PlanStatus {
+  const plan = board?.plan;
+  return board && plan ? planStatus(board, plan.status === "approved") : null;
+}
+
+function columnOf(step: BoardStep, label: string, changed: ReadonlySet<string>): StepColumn {
+  return {
+    id: step.step_id,
+    label,
+    title: step.title ?? label,
+    summary: step.summary,
+    time: minutesText(step.minutes),
+    changed: changed.has(step.step_id),
+  };
+}
+
+const slidesText = (count: null | number): null | string => (count === null ? null : `${count} slides`);
+
+function cellView(cell: BoardCell | undefined, changed: boolean): CellView {
+  if (cell === undefined) {
+    return { kind: "none" };
+  }
+  switch (cell.state) {
+    case "done":
+      return {
+        kind: "done",
+        look: cell.count === null ? "text" : "slides",
+        title: cell.title,
+        lines: cell.lines,
+        inOneLine: cell.lines.join(" · "),
+        count: cell.count,
+        countText: slidesText(cell.count),
+        changed,
+      };
+    case "waiting":
+      return { kind: "waiting" };
+    case "writing":
+      return { kind: "writing" };
+    default:
+      return assertNever(cell.state);
+  }
+}
+
+function rowView(row: BoardRow, columns: readonly StepColumn[]): RowView {
+  return {
+    type: row.type,
+    label: row.label,
+    count: row.count,
+    contentId: row.content_id,
+    version: row.version,
+    cells: columns.map((column) => ({
+      stepId: column.id,
+      cell: cellView(row.cells[column.id], column.changed),
+    })),
+    lessonWide: LESSON_WIDE in row.cells ? cellView(row.cells[LESSON_WIDE], false) : null,
+  };
+}
+
+/** The board as drawn: the plan's steps as columns, each material a row of cells under them. */
+export function boardViewOf(board: LessonBoard | undefined): BoardView {
+  if (board === undefined) {
+    return { kind: "loading" };
+  }
+  const { plan } = board;
+  if (plan === null) {
+    return { kind: "noPlan" };
+  }
+  const changed = new Set(board.changed_steps);
+  const labels = stepLabels(plan.steps.map((step) => step.kind));
+  const columns = plan.steps.map((step, index) => columnOf(step, labels[index] ?? "Step", changed));
+  const planIsDraft = plan.status === "draft";
+  return {
+    kind: "board",
+    duration: lessonLength(plan.minutes, plan.steps.length),
+    status: planStatus(board, plan.status === "approved"),
+    planIsDraft,
+    reviewVariant: planIsDraft && changed.size === 0 ? "default" : "outline",
+    changed: changed.size > 0,
+    columns,
+    rows: board.rows.map((row) => rowView(row, columns)),
+  };
+}
+
+/** The board is worth showing once the lesson has a plan; before that the chat has the room. */
+export const boardHasLesson = (board: LessonBoard | undefined): boolean => board?.plan != null;
+
+/** The materials still to add: those offered that have no row on the board yet, not even a draft. */
+export function stillToAdd<T extends { type: string }>(offered: readonly T[], rows: readonly { type: string }[]): T[] {
+  const onBoard = new Set(rows.map((row) => row.type));
+  return offered.filter((item) => !onBoard.has(item.type));
+}
+
+/** Each step's column is at least this wide; past that, the board scrolls sideways. */
+const STEP_MIN_WIDTH = 200;
+
+/** The narrowest the board's table may be: the materials' names, then every step at its least. */
+export const boardMinWidth = (steps: number): string => `calc(7rem + ${steps * STEP_MIN_WIDTH}px)`;
+
+/** How much there is of a material, as its row on the board counts it: `12 slides`. */
+export const sizeOnBoard = (board: LessonBoard | undefined, contentId: string): null | string =>
+  board?.rows.find((row) => row.content_id === contentId)?.count ?? null;

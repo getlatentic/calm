@@ -32,6 +32,8 @@ from app.config import BACKEND_DIR
 
 sys.path.insert(0, str(BACKEND_DIR))
 
+from datetime import UTC
+
 from app.infra.datasets import PROCESSED  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
@@ -201,7 +203,7 @@ def run_validate_only(paths: list[Path]) -> int:
 
 
 async def run_seed(paths: list[Path], source_dir: Path) -> int:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from sqlalchemy import delete, select
 
@@ -341,7 +343,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
             run = await db.get(AoTextbookLinkageSeedRun, seed_run_id)
             if run is not None:
                 run.status = AoTextbookLinkageSeedRunStatus.FAILED
-                run.completed_at = datetime.now(timezone.utc)
+                run.completed_at = datetime.now(UTC)
                 run.notes = f"Seed failed: {exc}"
                 await db.commit()
             raise
@@ -349,7 +351,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
         run = await db.get(AoTextbookLinkageSeedRun, seed_run_id)
         if run is not None:
             run.status = AoTextbookLinkageSeedRunStatus.COMPLETED
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = datetime.now(UTC)
             run.inserted_linkage_count = inserted_linkages
             run.inserted_objective_count = inserted_objectives
             run.inserted_record_link_count = inserted_record_links

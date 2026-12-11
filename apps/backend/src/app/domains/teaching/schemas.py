@@ -172,30 +172,6 @@ class LessonReviewsResponse(BaseModel):
     lessons: list[LessonReviewResponse]
 
 
-class ChatAboutResponse(BaseModel):
-    """A content type a chat was about."""
-
-    type: str
-    label: str
-
-
-class ClassChatResponse(BaseModel):
-    """A lesson's chat with the agent."""
-
-    lesson_period_id: uuid.UUID
-    title: str
-    week: int
-    #: What it was about, the most recent first.
-    about: list[ChatAboutResponse]
-    last_at: UtcDatetime
-
-
-class ClassChatsResponse(BaseModel):
-    """The class's lessons with a chat, the latest first."""
-
-    chats: list[ClassChatResponse]
-
-
 class StudySourceResponse(BaseModel):
     """A lesson of the evaluation whose marked classwork can be brought into another lesson."""
 

@@ -23,6 +23,7 @@ from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.infrastructure import sign_in_store
 from app.domains.users.infrastructure.repository import UserRepository
 from app.domains.users.models import User
+from app.shared.guests import is_guest
 from app.shared.roles import (
     ROLE_ADMIN,
     ROLE_ANONYMOUS,
@@ -48,6 +49,11 @@ class Actor:
     @property
     def is_research_manager(self) -> bool:
         return self.role == ROLE_RESEARCH_MANAGER
+
+    @property
+    def is_guest(self) -> bool:
+        """Opened from the guest link: their model work is counted against a daily allowance."""
+        return is_guest(self.auth_id)
 
     @property
     def display_name(self) -> str:

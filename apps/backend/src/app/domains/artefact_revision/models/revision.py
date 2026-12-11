@@ -51,6 +51,8 @@ class RevisionThread(Base):
     # The key the agent's kept session is stored under; none for a conversation with no agent.
     agent_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # What was asked in the chat and is not done yet, in the teacher's words.
+    todo: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

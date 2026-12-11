@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.chat_feed import ChatFeed, StoredEvent
+from app.domains.artefact_revision.application.chat_feed import CUT_OFF, ChatFeed, StoredEvent
 from app.domains.artefact_revision.application.chat_stream import frame, stream
 from app.domains.artefact_revision.models.revision import ChatEvent, RevisionThread
 from tests.chat_support import feed_over
@@ -89,7 +89,25 @@ async def test_a_page_that_comes_back_is_sent_only_what_it_missed(db: AsyncSessi
     page.gone = True
     frames = await asyncio.wait_for(reading, timeout=3)
 
-    assert len([f for f in frames if "event:" in f]) == 1 and "turn_done" in frames[0]
+    kinds = [f.split("event: ")[1].split("\n")[0] for f in frames if "event:" in f]
+    assert kinds == ["turn_done", "caught_up"]
+
+
+async def test_the_stream_says_when_it_has_sent_what_was_kept_before_the_page_asked(
+    db: AsyncSession,
+) -> None:
+    await _thread(db)
+    feed, page = feed_over(db), _Page()
+    await feed.record(THREAD, "user_message", {"text": "Earlier."})
+    reading = asyncio.create_task(_read(feed, page, poll=0.05))
+    await asyncio.sleep(0.1)
+    await feed.record(THREAD, "agent_text", {"text": "Now."})
+    await asyncio.sleep(0.15)
+    page.gone = True
+    frames = await asyncio.wait_for(reading, timeout=3)
+
+    kinds = [f.split("event: ")[1].split("\n")[0] for f in frames if "event:" in f]
+    assert kinds == ["user_message", "caught_up", "agent_text"]
 
 
 async def test_a_quiet_stream_sends_a_keep_alive_line_and_a_chat_with_no_events_sends_its_turns(
@@ -130,3 +148,27 @@ async def test_a_frame_has_an_id_only_when_the_event_was_kept() -> None:
         'id: 7\nevent: turn_done\ndata: {"a": 1}\n\n'
     )
     assert frame(StoredEvent(None, "partial", {"a": 1})) == 'event: partial\ndata: {"a": 1}\n\n'
+
+
+async def test_a_turn_a_restart_cut_off_is_ended_and_a_finished_one_is_left_alone(
+    db: AsyncSession,
+) -> None:
+    await _thread(db)
+    db.add(
+        RevisionThread(
+            revision_thread_id="RVT-feed-2", artefact_type="engine", subject_id="C-2", slot=0
+        )
+    )
+    await db.flush()
+    feed = feed_over(db)
+    await feed.record(THREAD, "user_message", {"text": "Simpler."})
+    await feed.record(THREAD, "tool", {"tool": "add_part"})
+    await feed.record("RVT-feed-2", "user_message", {"text": "Shorter."})
+    await feed.record("RVT-feed-2", "turn_done", {"summary": "Shortened."})
+
+    assert await feed.end_cut_off_turns() == 1
+    assert await feed.end_cut_off_turns() == 0, "an ended turn is not ended again"
+
+    cut = await feed.since(THREAD, 0)
+    assert (cut[-1].kind, cut[-1].data) == ("turn_failed", {"error": CUT_OFF})
+    assert [e.kind for e in await feed.since("RVT-feed-2", 0)] == ["user_message", "turn_done"]

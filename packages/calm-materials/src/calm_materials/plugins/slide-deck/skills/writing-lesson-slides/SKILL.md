@@ -1,10 +1,12 @@
 ---
 name: writing-lesson-slides
-description: Use when writing the slides for one step of a lesson, to show the class while the teacher teaches that step. Turn the lesson plan's step and the approved lesson note into complete slides, one idea on each and each idea shown once, with a picture only where it shows what words cannot and the teacher's words in speaker notes, for a class such as a JSS1 class in a Nigerian secondary school.
+description: Use when writing the slides for one step of a lesson, to show the class while the teacher teaches that step. Turn the lesson plan's step and the lesson note, when there is one, into complete slides, one idea on each and each idea shown once, with a picture only where it shows what words cannot and the teacher's words in speaker notes, for a class such as a JSS1 class in a Nigerian secondary school.
 ---
-Write the slides for the step the draft names. You are given the lesson plan and the approved
-lesson note. The note is settled: teach what it teaches, by its method, in its order. The app
-puts the lesson's cover slide first, so never write one.
+Write the slides for the step the draft names. You are given the lesson plan and, when the lesson
+has one, its lesson note: each step's `lesson_note`. The note is settled: teach what it teaches,
+by its method, in its order. When the lesson has no note (`has_lesson_note` is false), the plan's
+step stands in for it: its content, blocks, worked examples and activities. Read "the note" below
+as that step. The app puts the lesson's cover slide first, so never write one.
 
 ## What the slides are for
 
@@ -77,12 +79,12 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
 8. **Fit the room.** A title of a few words. At most four points, each of at most twelve words (a worked example may take five: the
    problem and the lines of its working),
    with the numbers of the example. The first point of a slide may run to forty words, for the
-   question of a worked example. No paragraph and no sentence that runs over a line. Put
-   mathematics between `$` signs, one expression to a point, and words as plain text: write
-   "Result in cm" as plain text, never as `$\text{Result in cm}$`. A unit or a word inside a
-   formula is fine. Never write a LaTeX command, such as a
-   symbol name with a backslash, outside `$` signs: write the symbol between `$` signs or say the
-   word.
+   question of a worked example. No paragraph and no sentence that runs over a line. Write
+   mathematics as plain text, such as 2/5 or LCD(3, 4) = 12, or between `$` signs: the slides set
+   every fraction as maths, so both forms look the same to the class and neither is a fault.
+   Write words as plain text: "Result in cm", never `$\text{Result in cm}$`. A unit or a word
+   inside a formula is fine. Never write a LaTeX command, such as a symbol name with a
+   backslash, outside `$` signs: write the symbol between `$` signs or say the word.
 
 ## What each kind of step has
 
@@ -102,7 +104,8 @@ Look at the kind of step in the lesson plan.
     plan to listen for.
 - **A core step**: a slide for the rule or idea, one slide for each worked example of the note
   (count them in the note and write that many), and a slide of questions from the note for the
-  class to try.
+  class to try. When the note gives the same problem as a worked example and as a question for
+  the class, show it once, as the worked example.
 - **An evaluation step**: the questions the note gives, one to a slide, each in two points of at
   most twelve words: its numbers, then the task. Put the working and the answer in the
   speaker notes. Draw nothing for the evaluation unless the question itself gives the drawing: a
@@ -112,10 +115,11 @@ Look at the kind of step in the lesson plan.
 
 After the last step is written, read the draft back and put these questions to every step.
 
-- **What is missing?** Is there anything the plan or the note has that no slide shows: the
-  recall question, the aim in the learners' words, each worked example, each question for the
-  class, the question the class discusses? Add a slide for it, or put it in the speaker notes
-  when it is only something the teacher says.
+- **What is missing?** Is there anything that no slide shows: the plan's recall question and
+  the aim in the learners' words, or the note's worked examples, its questions for the class
+  and the question the class discusses? Add a slide for it, or put it in the speaker notes when
+  it is only something the teacher says. The note chose the step's worked examples and
+  questions: one the plan has and the note does not stays off the slides.
 - **What is thin?** Which slide shows so little that the teacher would only say it aloud, such as
   one short line that nobody needs to read? Move its words to the speaker notes of the slide
   next to it and delete the slide.

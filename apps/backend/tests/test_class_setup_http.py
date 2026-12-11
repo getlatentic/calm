@@ -24,7 +24,7 @@ from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.domain import CANONICAL_SCHOOL_CODE
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
-from app.domains.users.application import google_sign_in
+from app.domains.users.application import google_sign_in, new_teacher
 from app.domains.users.application.google_sign_in import (
     hand_off_google_sign_in,
     open_handed_off_session,
@@ -113,6 +113,7 @@ def _no_role_grants(monkeypatch: pytest.MonkeyPatch) -> None:
         return None
 
     monkeypatch.setattr(google_sign_in, "grant_role_to_user", grant)
+    monkeypatch.setattr(new_teacher, "grant_role_to_user", grant)
 
 
 async def _signed_up(db: AsyncSession, identity: GoogleIdentity) -> User:

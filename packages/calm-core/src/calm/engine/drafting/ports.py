@@ -74,14 +74,17 @@ class ContentTypes(Protocol):
 class Lessons(Protocol):
     async def plan(self, plan_version_id: str) -> SessionPlanView | None: ...
 
-    async def approved_note_sections(self, plan_version_id: str) -> dict[str, str]:
-        """The lesson's approved note, by plan step; empty when none is approved."""
+    async def note_sections(self, plan_version_id: str) -> dict[str, str]:
+        """The lesson's note by plan step: its newest version not rejected; empty when none."""
         ...
 
     async def concluded(self, plan_version_id: str) -> bool: ...
 
-    async def approved_plan_version(self, session_id: str) -> str | None:
-        """The lesson period's latest approved plan version; none while its plan is not approved."""
+    async def current_plan_version(self, session_id: str) -> str | None:
+        """The plan version the lesson's materials are made from; none while it has no plan.
+
+        It is the newest approved version, else the newest draft that is not closed.
+        """
         ...
 
 
@@ -96,6 +99,8 @@ class StoredContent:
     session_id: str | None = None
     #: The version this body is; none where the store keeps no versions.
     version: int | None = None
+    #: The parts a draft wrote this version in, by unit ID; none when no draft wrote it.
+    parts: JsonObject | None = None
 
 
 class ContentReader(Protocol):

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Link } from "@/shared/router";
@@ -11,13 +11,18 @@ import { useClassHome } from "../hooks/useClassHome";
 import { homeSubtitle } from "../lib/homeHeading";
 import { useHomeExit } from "../motion/useHomeExit";
 
-/** ``/app/home``: one box to ask, what waits for the teacher's review, then ideas from the scheme of work. */
-export function ClassHomePage() {
+const LOADING = <PageSkeleton className="mx-auto max-w-2xl pt-10" label="Loading your class" />;
+
+/**
+ * ``/app/home``: one box to ask, what waits for the teacher's review, then ideas from the scheme of
+ * work. ``loading`` stands in until the class is known.
+ */
+export function ClassHomePage({ loading = LOADING }: { loading?: ReactNode }) {
   const home = useClassHome();
   const scope = useRef<HTMLDivElement>(null);
   const leave = useHomeExit(scope);
   if (home.isLoading) {
-    return <PageSkeleton className="mx-auto max-w-2xl pt-10" label="Loading your class" />;
+    return <>{loading}</>;
   }
 
   const subtitle = homeSubtitle(home.classLabel, home.term);
@@ -35,7 +40,16 @@ export function ClassHomePage() {
           </>
         )}
       </HomeHeading>
-      <AskBox leave={leave} materials={home.materials} teachingWeek={home.teachingWeek} weeks={home.weeks} />
+      <AskBox
+        focus={{
+          shownLesson: home.shownLesson,
+          shownWeek: home.shownWeek,
+          teachingWeek: home.teachingWeek,
+          weeks: home.weeks,
+        }}
+        leave={leave}
+        materials={home.materials}
+      />
       <WaitingList items={home.waiting} />
       <IdeaList ideas={home.ideas} leave={leave} />
     </HomeLayout>

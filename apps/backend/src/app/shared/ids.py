@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import uuid
-from enum import Enum
+from enum import StrEnum
 
 
-class PublicIdPrefix(str, Enum):
+class PublicIdPrefix(StrEnum):
     LESSON_PLAN = "LP"
     LESSON_PLAN_VERSION = "LPV"
     LESSON_NOTE = "LN"

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from calm_study.design.enums import Hypothesis
 
@@ -18,7 +18,7 @@ from app.domains.evaluation.application.packet_ports import PacketQueueDependenc
 from app.domains.evaluation.application.packet_queue_query import list_packet_queue
 
 
-class WorkKind(str, Enum):
+class WorkKind(StrEnum):
     REVISION_NOTE = "revision_note"
     LEARNER_COMPARISON = "learner_comparison"
     SOURCE_CHECK = "source_check"

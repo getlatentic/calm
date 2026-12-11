@@ -55,9 +55,10 @@ const FOLDERS = [
   },
   {
     prefix: "apps/backend/scripts/",
-    hint: "put it in seeds, maintenance or textbook",
+    hint: "put it in benchmark, seeds, maintenance or textbook",
     entries: [
       "__init__.py",
+      "benchmark",
       "check_ty_baseline.py",
       "code_vocabulary_census.py",
       "layer_paths.py",

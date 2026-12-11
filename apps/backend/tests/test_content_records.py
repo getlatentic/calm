@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
+from calm.json_types import JsonObject
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import select, text
 
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.models import Artefact, ContentVersion
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.infrastructure.repository import ClassTestMaterials
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from migrations.data.class_test_material_backfill import backfill_class_test_materials
 
@@ -27,7 +29,7 @@ def _plan(version_id: str, *, released: bool = False) -> PlanVersion:
         source_type="experiment_manual",
         session_plan={"lesson_plan_objectives": []},
         status=PlanVersionStatus.DRAFT,
-        assessment_released_at=datetime.now(timezone.utc) if released else None,
+        assessment_released_at=datetime.now(UTC) if released else None,
         assessment_released_by="Teacher One" if released else None,
     )
 
@@ -107,6 +109,43 @@ async def test_the_class_test_record_is_created_then_versioned_with_its_question
     assert again.artefact_id == first.artefact_id
     assert again.version == 2
     assert again.manifest["source"] == "manual_classwork"
+
+
+@pytest.mark.asyncio
+async def test_a_class_test_a_chat_writes_reopens_in_the_parts_of_its_newest_version(db) -> None:  # type: ignore[no-untyped-def]
+    await _seed(db, _plan("LPV-C3"))
+    records = ClassTestMaterials()
+    first: JsonObject = {"lo-1": {"questions": [{"stem": "First"}]}}
+    second: JsonObject = {"lo-1": {"questions": [{"stem": "Second"}]}}
+
+    made = await records.ensure(
+        db, plan_version_id="LPV-C3", source="generated", chat_id="RVT-1", parts=first
+    )
+    await records.ensure(
+        db,
+        plan_version_id="LPV-C3",
+        source="generated",
+        based_on=1,
+        chat_id="RVT-2",
+        parts=second,
+    )
+    await db.flush()
+
+    content = SqlAlchemyEngineContent(db)
+    stored = await content.get(made.artefact_id)
+    assert stored is not None and (stored.version, stored.parts) == (2, second)
+    earlier = await content.at_version(made.artefact_id, 1)
+    assert earlier is not None and earlier.parts == first
+    assert await versions_made_in_chat(db, "RVT-2") == {(made.artefact_id, 2)}
+
+
+async def versions_made_in_chat(db, chat_id: str) -> set[tuple[str, int]]:  # type: ignore[no-untyped-def]
+    rows = await db.execute(
+        select(ContentVersion.artefact_id, ContentVersion.number).where(
+            ContentVersion.chat_id == chat_id
+        )
+    )
+    return {(artefact_id, number) for artefact_id, number in rows.all()}
 
 
 @pytest.mark.asyncio

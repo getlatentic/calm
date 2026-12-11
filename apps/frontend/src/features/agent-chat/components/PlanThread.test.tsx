@@ -25,7 +25,6 @@ afterEach(() => {
 type Chat = ReturnType<typeof usePlanChat>;
 const base = {
   lesson: { title: "Rounding to the nearest ten", week: 10 },
-  askedText: "A lesson on rounding, about 40 minutes",
   phase: "writing",
   failure: null,
   reference: null,
@@ -43,7 +42,6 @@ const base = {
   hold: vi.fn(),
   unhold: vi.fn(),
   heldSent: vi.fn(),
-  chatted: vi.fn(),
   isLoading: false,
 } as unknown as Chat;
 
@@ -63,9 +61,9 @@ const PLAN = {
   },
 };
 
-it("while writing: her words, the lesson understood, and how far the agent has come, its log folded", () => {
+it("while writing: what she asked, the lesson understood, and how far the agent has come, its log folded", () => {
   show({});
-  expect(screen.getByText("A lesson on rounding, about 40 minutes")).toBeTruthy();
+  expect(screen.getByText("Plan Rounding to the nearest ten")).toBeTruthy();
   expect(screen.getByText(/I'll plan/).textContent).toContain(
     "Rounding to the nearest ten, Week 10 of your scheme of work.",
   );
@@ -116,7 +114,7 @@ it("a failed draft is one card: Try again, and the reason folded with its refere
   expect(startDraft).toHaveBeenCalled();
 
   view.unmount();
-  show({ phase: "idle", askedText: null });
+  show({ phase: "idle" });
   expect(screen.getByText("Plan Rounding to the nearest ten")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Write the plan" })).toBeTruthy();
 });

@@ -1,14 +1,18 @@
 import type { Line } from "./transcript";
 
-/** The tool whose page lets the teacher pick the version to change. */
-const CHOOSE_VERSION = "choose_version";
+/** A page the server draws in the chat: its heading, and its button once it is folded away. */
+type ServerPage = { folded: string; heading: string };
 
-type ViewLine = Extract<Line, { from: "view" }>;
+/** The tools whose pages the server draws in the chat, not content it shows. */
+const SERVER_PAGES: Readonly<Record<string, ServerPage>> = {
+  choose_version: { heading: "Choose a version", folded: "Show the versions" },
+};
 
-/** How a content view is drawn in the chat: a card that opens it, a button that shows it, or the view itself. */
+export type ViewLine = Extract<Line, { from: "view" }>;
+
+/** How a content view is drawn in the chat: a button that shows it, or the view itself. */
 export type ViewMode =
   | { contentId: string; heading: string; kind: "content"; version: null | number }
-  | { contentId: string; kind: "card"; name: string; version: null | number }
   | { heading: string; kind: "picker" }
   | { kind: "collapsed"; label: string };
 
@@ -18,9 +22,13 @@ const whole = (value: unknown): null | number =>
 export const contentIdOf = (input: Record<string, unknown>): string =>
   typeof input.content_id === "string" ? input.content_id : "";
 
-function collapsedLabel(choosing: boolean, name: string | undefined): string {
-  if (choosing) {
-    return "Show the versions";
+/** A view the page opens beside the chat, so the chat holds a link to it: content, not a server page. */
+export const isCardView = (line: ViewLine, canOpenBeside: boolean): boolean =>
+  canOpenBeside && !Object.hasOwn(SERVER_PAGES, line.tool) && contentIdOf(line.input) !== "";
+
+function collapsedLabel(page: ServerPage | undefined, name: string | undefined): string {
+  if (page) {
+    return page.folded;
   }
   return name ? `Show ${name}` : "Show the content";
 }
@@ -35,10 +43,7 @@ export function viewMode({
   open,
   shown,
   name,
-  canOpenBeside,
 }: {
-  /** The page shows content beside the chat, so the chat holds a card. */
-  canOpenBeside: boolean;
   line: ViewLine;
   /** What the content is called, when the chat knows. */
   name: string | undefined;
@@ -46,16 +51,13 @@ export function viewMode({
   open: boolean;
   shown: boolean;
 }): ViewMode {
-  const choosing = line.tool === CHOOSE_VERSION;
+  const page = Object.hasOwn(SERVER_PAGES, line.tool) ? SERVER_PAGES[line.tool] : undefined;
   const contentId = contentIdOf(line.input);
-  if (canOpenBeside && !choosing && contentId) {
-    return { kind: "card", contentId, version: line.version, name: name ?? "Material" };
-  }
   if (!open && !shown) {
-    return { kind: "collapsed", label: collapsedLabel(choosing, name) };
+    return { kind: "collapsed", label: collapsedLabel(page, name) };
   }
-  if (choosing) {
-    return { kind: "picker", heading: "Choose a version" };
+  if (page) {
+    return { kind: "picker", heading: page.heading };
   }
   return {
     kind: "content",

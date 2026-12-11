@@ -25,6 +25,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.content.api import lesson_chat_routes
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.application.comments import Comment
+from app.domains.content_engine.application.turn_follow_up import LIMITS, Reason
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.lesson_chat import (
     ATTACHED,
@@ -49,6 +50,15 @@ pytestmark = pytest.mark.asyncio
 
 #: What a model does in answering one message: calls tools through the client, then says so.
 Step = Callable[[Client, str], Awaitable[str]]
+
+
+NUDGES = LIMITS[Reason.OPEN_DRAFT]
+
+
+def _units(draft: JsonObject) -> list[JsonObject]:
+    """The units start_draft returned, each an object."""
+    units = draft["units"]
+    return [unit for unit in units if isinstance(unit, dict)] if isinstance(units, list) else []
 
 
 class _Agent:
@@ -82,10 +92,10 @@ class _Kept:
 
 async def _make(client: Client, _: str) -> str:
     draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
-    for unit in draft["units"]:  # type: ignore[union-attr]
+    for unit in _units(draft):
         arguments: JsonObject = {
             "draft_id": draft["draft_id"],
-            "unit_id": unit["unit_id"],  # type: ignore[index]
+            "unit_id": unit["unit_id"],
             "part": part("First"),
         }
         await tool_json(client, "add_part", arguments)
@@ -212,10 +222,10 @@ async def test_two_chats_change_one_material_from_the_version_each_was_given(
 async def _make_without_saving(client: Client, _: str) -> str:
     """Writes every part, then says it is done without calling submit_draft."""
     draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
-    for unit in draft["units"]:  # type: ignore[union-attr]
+    for unit in _units(draft):
         arguments: JsonObject = {
             "draft_id": draft["draft_id"],
-            "unit_id": unit["unit_id"],  # type: ignore[index]
+            "unit_id": unit["unit_id"],
             "part": part("First"),
         }
         await tool_json(client, "add_part", arguments)
@@ -248,6 +258,51 @@ async def test_a_turn_that_ends_with_an_unsaved_draft_is_sent_back_until_it_is_s
         and done[0].data["summary"] == "Saved it."
     )
     assert len(agent.messages) == 2 and "is still open" in agent.messages[1]
+
+
+async def test_a_turn_finishes_one_draft_before_it_starts_another(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    refused: list[str] = []
+
+    async def make_two_at_once(client: Client, told: str) -> str:
+        await _make_without_saving(client, told)
+        second = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+        refused.append(text_of(second) if second.is_error else "")
+        return "Started both."
+
+    agent = _Agent(make_two_at_once, _save_the_open_draft, _make)
+    feed, live = feed_over(db), LiveConversations()
+    executor = lesson_executor(db, agent, feed, live)
+    chat = await start_chat(db, executor)
+
+    await say_in(executor, db, chat, "Make worked examples twice.")
+    await say_in(executor, db, chat, "Make them again.")
+    await live.close_all()
+
+    assert "is still open" in refused[0] and "before you start another draft" in refused[0]
+    done = [e for e in await feed.since(chat.chat_id, 0) if e.kind == "turn_done"]
+    assert [d.data["changed"] for d in done] == [True, True]
+
+
+async def test_a_draft_an_earlier_turn_left_open_does_not_stop_a_new_one(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+
+    async def leaves_it(_client: Client, _told: str) -> str:
+        return "Left it."
+
+    agent = _Agent(_make_without_saving, *[leaves_it] * NUDGES, _make)
+    feed, live = feed_over(db), LiveConversations()
+    executor = lesson_executor(db, agent, feed, live)
+    chat = await start_chat(db, executor)
+
+    await say_in(executor, db, chat, "Make worked examples.")
+    await say_in(executor, db, chat, "Make them now.")
+    await live.close_all()
+
+    done = [e for e in await feed.since(chat.chat_id, 0) if e.kind == "turn_done"]
+    assert [d.data["changed"] for d in done] == [False, True]
 
 
 async def test_an_agent_cannot_pick_the_version_to_change_for_the_teacher(
@@ -394,3 +449,12 @@ async def test_a_chat_with_no_name_is_named_for_its_first_message_over_http(
     titles = {c["chat_id"]: c["title"] for c in (await client.get(base)).json()}
     assert unnamed["title"] is None
     assert titles == {unnamed["chat_id"]: "Make the slides simpler", named["chat_id"]: "Mine"}
+
+
+async def test_a_failed_turn_names_the_cause_inside_a_task_group() -> None:
+    from app.domains.content_engine.infrastructure.lesson_chat import failure_text
+
+    inner = RuntimeError("opencode 1.18.10 found; the adapter needs 2.4.4")
+    assert failure_text(ExceptionGroup("unhandled errors in a TaskGroup", [inner])) == str(inner)
+    assert failure_text(ExceptionGroup("outer", [ExceptionGroup("inner", [inner])])) == str(inner)
+    assert failure_text(TimeoutError()) == "TimeoutError"
