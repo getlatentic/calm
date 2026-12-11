@@ -28,6 +28,23 @@ def _calls(role: str) -> Measure:
     return calls
 
 
+def _cache_share(role: str) -> Measure:
+    def share(run: Run) -> float | None:
+        tokens = run.by_role.get(role)
+        read = tokens.cache_share() if tokens else None
+        return None if read is None else 100 * read
+
+    return share
+
+
+def _cache_misses(role: str) -> Measure:
+    def misses(run: Run) -> float | None:
+        tokens = run.by_role.get(role)
+        return float(tokens.cache_misses) if tokens else 0.0
+
+    return misses
+
+
 def _tool(name: str) -> Measure:
     return lambda run: float(run.tools.get(name, 0))
 
@@ -38,6 +55,8 @@ MEASURES: list[tuple[str, Measure]] = [
     ("seconds", lambda run: run.seconds),
     *[(f"{role} calls", _calls(role)) for role in ROLES],
     *[(f"{role} tokens written", _written(role)) for role in ROLES],
+    *[(f"{role} prompt read from cache (%)", _cache_share(role)) for role in ROLES],
+    *[(f"{role} cache misses", _cache_misses(role)) for role in ROLES],
     ("add_part", _tool("add_part")),
     ("revise_part", _tool("revise_part")),
     ("check_parts", _tool("check_parts")),

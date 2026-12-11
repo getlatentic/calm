@@ -32,6 +32,11 @@ def usage_of(correlation_ids: Collection[str]) -> list[Usage]:
             .order_by(GenerationEvent.seq)
         ).all()
     return [
-        Usage(model, str((context or {}).get("role", "unknown")), tokens)
+        Usage(
+            model,
+            str((context or {}).get("role", "unknown")),
+            tokens,
+            cache_missed=bool((context or {}).get("cache_missed")),
+        )
         for model, context, tokens in rows
     ]

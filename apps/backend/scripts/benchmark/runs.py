@@ -26,10 +26,13 @@ class Tokens:
     cache_write: int = 0
     output: int = 0
     reasoning: int = 0
+    #: Calls that read less from cache than the whole prompt of the call before them.
+    cache_misses: int = 0
 
-    def add(self, usage: Mapping[str, Any] | None) -> None:
+    def add(self, usage: Mapping[str, Any] | None, *, cache_missed: bool = False) -> None:
         """Add one call, as OpenCode counts it."""
         usage = usage or {}
+        self.cache_misses += cache_missed
         held = usage.get("cache")
         cache: Mapping[str, Any] = held if isinstance(held, Mapping) else {}
         self.calls += 1
@@ -38,6 +41,11 @@ class Tokens:
         self.cache_write += int(cache.get("write") or 0)
         self.output += int(usage.get("output") or 0)
         self.reasoning += int(usage.get("reasoning") or 0)
+
+    def cache_share(self) -> float | None:
+        """The share of prompt tokens read back from cache; None for no prompt."""
+        prompt = self.input + self.cache_read + self.cache_write
+        return self.cache_read / prompt if prompt else None
 
     def cost(self, model: str) -> float | None:
         """Dollars, or None for a model with no price recorded."""
@@ -67,6 +75,8 @@ class Usage:
     model: str
     role: str
     tokens: Mapping[str, Any] | None
+    #: Whether the harness found this call lost the cache of the prompt before it.
+    cache_missed: bool = False
 
 
 @dataclass
@@ -129,7 +139,7 @@ def measured(
     models: set[str] = set()
     dollars: float | None = 0.0
     for call in usage:
-        by_role.setdefault(call.role, Tokens()).add(call.tokens)
+        by_role.setdefault(call.role, Tokens()).add(call.tokens, cache_missed=call.cache_missed)
         models.add(call.model)
         one = Tokens()
         one.add(call.tokens)

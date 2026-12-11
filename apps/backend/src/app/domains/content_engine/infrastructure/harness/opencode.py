@@ -7,6 +7,7 @@ structured output, which OpenCode asks for as a tool call.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -44,6 +45,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
     Model,
     Steps,
 )
+from app.domains.content_engine.infrastructure.harness.prompt_cache import cache_misses
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.harness.workspace import (
     WorkspaceSkill,
@@ -51,6 +53,8 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     pinned_skills,
     without_skills,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _entries(value: JsonValue | None) -> list[JsonObject]:
@@ -110,7 +114,19 @@ class Recorded:
         if self._log is None:
             return
         tags = {**current_tags(), "role": self.role}
-        self._log.record_all([_step(self._model, step, tags, workspace) for step in steps.each()])
+        each = steps.each()
+        generations = [_step(self._model, step, tags, workspace) for step in each]
+        for miss in cache_misses([generation.token_usage for generation in generations]):
+            generations[miss.step].tags["cache_missed"] = miss.lost
+            logger.warning(
+                "%s call %d of session %s read %d of the %d cached prompt tokens before it",
+                self.role,
+                miss.step,
+                steps.session_id,
+                miss.read,
+                miss.expected,
+            )
+        self._log.record_all(generations)
 
 
 def _answer(reply: JsonObject) -> object:

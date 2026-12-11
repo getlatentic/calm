@@ -141,3 +141,16 @@ def test_a_backend_still_busy_after_the_timeout_stops_the_restore() -> None:
     with pytest.raises(TimeoutError):
         wait_until_quiet(lambda: 1, quiet=3.0, timeout=10.0, clock=clock, sleep=clock.sleep)
 
+
+def test_a_run_counts_the_calls_that_lost_the_cache_and_the_share_read_from_it() -> None:
+    done = Event("turn_done", {"made": []}, _at(60))
+    agent = {"input": 4, "output": 1, "cache": {"read": 1_000, "write": 50}}
+    usage = [
+        Usage(ERGO, "lesson_agent", agent),
+        Usage(ERGO, "lesson_agent", agent, cache_missed=True),
+    ]
+
+    run = measured("slides", 1, "baseline", "RVT-1", _events(done), usage)
+
+    assert run.by_role["lesson_agent"].cache_misses == 1
+    assert run.by_role["lesson_agent"].cache_share() == pytest.approx(2_000 / 2_108)
