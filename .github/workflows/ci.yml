@@ -107,7 +107,7 @@ jobs:
           curl -fsSL --retry 3 -o pandoc.zip \
             "https://github.com/jgm/pandoc/releases/download/${version}/pandoc-${version}-windows-x86_64.zip"
           echo "${sha256}  pandoc.zip" | sha256sum --check
-          unzip -q pandoc.zip -d "$RUNNER_TEMP/pandoc"
+          pwsh -NoProfile -Command "Expand-Archive -Path pandoc.zip -DestinationPath \"$RUNNER_TEMP/pandoc\""
           echo "$RUNNER_TEMP/pandoc/pandoc-${version}" >> "$GITHUB_PATH"
       - run: pandoc --version
       - name: The calm command installs and makes a material type
