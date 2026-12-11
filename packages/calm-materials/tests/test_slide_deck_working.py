@@ -7,6 +7,7 @@ from slide_deck_support import deck, slide
 from calm_materials.checks.slide_deck.working import (
     crowded_slides,
     missing_working,
+    packed_points,
     reasons_on_slides,
     worked_lines,
 )
@@ -170,3 +171,61 @@ def test_an_example_with_no_numbers_has_no_slide_the_working_checks_can_tell_it_
 
     assert reasons_on_slides(steps, note) == []
     assert missing_working(steps, note) == []
+
+
+ORDERING = """#### Worked examples
+
+**1.**
+
+**Problem.**
+
+Arrange 2/5, 3/7 and 4/9 in ascending order.
+
+**Solution.**
+
+- $\\text{LCD}(5, 7, 9) = 315$ — The lowest common multiple of the denominators.
+- $\\frac{2}{5} = \\frac{126}{315}$ — Multiply by 63.
+- $\\frac{3}{7} = \\frac{135}{315}$ — Multiply by 45.
+- $\\frac{4}{9} = \\frac{140}{315}$ — Multiply by 35.
+- $\\frac{126}{315} < \\frac{135}{315} < \\frac{140}{315}$ — Compare the numerators.
+
+**Answer.**
+
+2/5, 3/7, 4/9
+"""
+ORDERING_PROBLEM = "Arrange 2/5, 3/7 and 4/9 in ascending order."
+
+
+def test_a_point_that_writes_three_lines_of_working_is_sent_back() -> None:
+    packed = slide(
+        ORDERING_PROBLEM,
+        "LCD(5, 7, 9) = 315",
+        "2/5 = 126/315, 3/7 = 135/315, 4/9 = 140/315",
+        "126/315 < 135/315 < 140/315",
+    )
+
+    issues = packed_points(deck(core=[packed]), {"core": ORDERING})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1: the point '2/5 = 126/315")
+    assert "writes 3 lines" in issues[0]
+
+
+def test_lines_paired_in_order_or_one_to_a_point_pass() -> None:
+    paired = slide(
+        ORDERING_PROBLEM,
+        "LCD(5, 7, 9) = 315; 2/5 = 126/315",
+        "3/7 = 135/315; 4/9 = 140/315",
+        "126/315 < 135/315 < 140/315",
+    )
+    single = slide(
+        ORDERING_PROBLEM,
+        "LCD(5, 7, 9) = 315",
+        "2/5 = 126/315",
+        "3/7 = 135/315",
+        "4/9 = 140/315",
+        "126/315 < 135/315 < 140/315",
+    )
+
+    assert packed_points(deck(core=[paired]), {"core": ORDERING}) == []
+    assert packed_points(deck(core=[single]), {"core": ORDERING}) == []

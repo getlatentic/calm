@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator, Mapping
 
 from calm.text.latex_plain import plain_maths
@@ -10,7 +11,7 @@ from calm_materials.checks.slide_deck.config import EVALUATION_STEP, LIMITS
 from calm_materials.checks.slide_deck.coverage import words_of
 from calm_materials.checks.slide_deck.deck import Deck
 from calm_materials.checks.slide_deck.note_examples import worked_examples
-from calm_materials.checks.slide_deck.problem_numbers import holds, number_count
+from calm_materials.checks.slide_deck.problem_numbers import extra_numbers, holds, number_count
 from calm_materials.checks.slide_deck.questions import slides_of
 
 _SHOWN = 70
@@ -20,6 +21,7 @@ _REASON_KEPT = 0.7
 _MIN_REASON_WORDS = 2
 #: A slide that is not a worked example holds this many points at most.
 _TEACHING_POINTS = LIMITS["teaching_points"]
+_LINES_PER_POINT = LIMITS["max_lines_per_point"]
 
 
 def _line_of(line: str) -> str:
@@ -105,3 +107,31 @@ def crowded_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
         for number, (_, points) in enumerate(slides_of(part), start=1)
         if len(points) > _TEACHING_POINTS and (unit.unit_id, number) not in worked
     ]
+
+
+def _point_of(line: str, points: list[str]) -> int | None:
+    """The working point that writes a line: of those holding all its numbers, the closest fit.
+
+    A point that packs several lines also writes the numbers of the lines around it, so the
+    line goes to the point with the fewest numbers the line does not have.
+    """
+    held = [i for i, point in enumerate(points) if holds(point, line)]
+    return min(held, key=lambda i: extra_numbers(points[i], line)) if held else None
+
+
+def packed_points(draft: Deck, note: Mapping[str, str]) -> list[str]:
+    """Each working point that writes more lines of the note's working than a class can follow."""
+    faults: list[str] = []
+    for step, _, number, points, lines in worked_slides(draft, note):
+        working = points[1:]
+        numbered = [_line_of(line) for line in lines if number_count(_line_of(line))]
+        placed = (_point_of(line, working) for line in numbered)
+        counts = Counter(index for index in placed if index is not None)
+        faults += [
+            f"{step}: slide {number}: the point {working[index][:_SHOWN]!r} writes {count} lines "
+            f"of the note's working; a point holds at most {_LINES_PER_POINT}: pair the lines "
+            "in order, two to a point"
+            for index, count in sorted(counts.items())
+            if count > _LINES_PER_POINT
+        ]
+    return faults

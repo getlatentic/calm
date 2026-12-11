@@ -39,6 +39,7 @@ from calm_materials.checks.slide_deck.wording import wording_faults
 from calm_materials.checks.slide_deck.working import (
     crowded_slides,
     missing_working,
+    packed_points,
     reasons_on_slides,
 )
 
@@ -181,6 +182,7 @@ def review(payload: Mapping[str, object]) -> list[str]:
         *unreadable_examples(deck, note),
         *uncovered_examples(deck, note),
         *missing_working(deck, note),
+        *packed_points(deck, note),
         *reasons_on_slides(deck, note),
         *crowded_slides(deck, note),
         *uncovered_questions(deck, note),
