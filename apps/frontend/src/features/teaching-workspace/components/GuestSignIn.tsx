@@ -1,11 +1,12 @@
-import { useGoogleSignIn } from "@/features/home/hooks/useGoogleSignIn";
 import { Button } from "@/shared/components/ui/button";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
-/** For a guest from /teach, above their name: signing in with Google keeps what they made. */
+import { useKeepGuestWork } from "../hooks/useKeepGuestWork";
+
+/** For a guest from /teach, above their name: signing in with Google takes what they made along. */
 export function GuestSignIn() {
   const { data: me } = useAuthMe();
-  const google = useGoogleSignIn("/app");
+  const keep = useKeepGuestWork("/app");
   if (!me?.is_guest) {
     return null;
   }
@@ -15,8 +16,8 @@ export function GuestSignIn() {
     variant: "link",
   } as const;
   return (
-    <Button {...look} data-testid="guest-sign-in" disabled={google.busy} onClick={google.signIn}>
-      Sign in to keep your work
+    <Button {...look} data-testid="guest-sign-in" disabled={keep.busy} onClick={keep.signIn}>
+      {keep.label}
     </Button>
   );
 }

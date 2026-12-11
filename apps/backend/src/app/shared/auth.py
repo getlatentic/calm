@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import timedelta
 
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.learners.models.sign_in import LearnerSignIn
 from app.domains.users.application.access_codes import hash_access_code
@@ -32,6 +34,8 @@ from app.shared.roles import (
     ROLE_TEACHER,
 )
 from app.shared.time import utc_now
+
+_GUEST_RENEWAL = timedelta(hours=1)
 
 
 @dataclass(frozen=True)
@@ -108,9 +112,17 @@ def _actor_for(user: User, *, password_change_required: bool = False) -> Actor:
 
 async def actor_for_session(db: AsyncSession, token: str) -> Actor:
     """The caller a session token names; anonymous once the session has ended."""
-    user = await sign_in_store.user_for_session(db, hash_token(token), utc_now())
+    now = utc_now()
+    token_hash = hash_token(token)
+    user = await sign_in_store.user_for_session(db, token_hash, now)
     if user is None:
         return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
+    if is_guest(user.auth_id):
+        # A guest's class lasts while it is used: each use moves its end on, an hour at a time.
+        idle = timedelta(days=CONFIG.guest_teachers.idle_days)
+        await sign_in_store.keep_session_until(
+            db, token_hash, now + idle, unless_after=now + idle - _GUEST_RENEWAL
+        )
     must_change = False
     if user.role == ROLE_STUDENT:
         must_change = bool(

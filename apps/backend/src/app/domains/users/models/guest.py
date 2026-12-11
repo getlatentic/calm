@@ -23,6 +23,12 @@ class GuestTeacher(Base):
     # SHA-256 of the address, so the table alone says nothing about who visited.
     address_hash: Mapped[str] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    # SHA-256 of the one-time code that hands this guest's work to the Google account they
+    # sign in with, while that sign-in is under way.
+    claim_hash: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
+    )
+    claim_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class GuestAsk(Base):
@@ -36,3 +42,15 @@ class GuestAsk(Base):
         UUID(as_uuid=True), ForeignKey("guest_teachers.user_id", ondelete="CASCADE")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class GuestLimitLock(Base):
+    """One row per guest limit, locked while a request checks that limit and counts against it.
+
+    Two requests that both count before either writes would both pass a limit with one place
+    left; locking this row first makes the second wait for the first to commit.
+    """
+
+    __tablename__ = "guest_limit_locks"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)

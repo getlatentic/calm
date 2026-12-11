@@ -5,10 +5,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.users.models import GuestAsk, GuestTeacher
+from app.domains.users.models import GuestAsk, GuestLimitLock, GuestTeacher, SignInSession
 
 
 class SqlAlchemyGuestStore:
@@ -26,11 +27,18 @@ class SqlAlchemyGuestStore:
     def add_guest(self, *, user_id: uuid.UUID, address_hash: str, now: datetime) -> None:
         self._db.add(GuestTeacher(user_id=user_id, address_hash=address_hash, created_at=now))
 
-    async def opened_at(self, user_id: uuid.UUID) -> datetime | None:
-        found = await self._db.execute(
-            select(GuestTeacher.created_at).where(GuestTeacher.user_id == user_id)
+    async def session_ends_at(self, user_id: uuid.UUID) -> datetime | None:
+        ends: datetime | None = await self._db.scalar(
+            select(func.max(SignInSession.expires_at)).where(SignInSession.user_id == user_id)
         )
-        return found.scalar_one_or_none()
+        return ends
+
+    async def lock_limit(self, name: str) -> None:
+        # The upsert takes the row's exclusive lock at once, made or found; a plain SELECT ... FOR
+        # UPDATE after an INSERT IGNORE would first take a shared lock and could deadlock.
+        await self._db.execute(
+            insert(GuestLimitLock).values(name=name).on_duplicate_key_update(name=name)
+        )
 
     async def lock_guest(self, user_id: uuid.UUID) -> bool:
         found = await self._db.execute(
@@ -44,8 +52,13 @@ class SqlAlchemyGuestStore:
             query = query.where(GuestAsk.user_id == user_id)
         return (await self._db.execute(query)).scalar_one()
 
-    def add_ask(self, *, user_id: uuid.UUID, now: datetime) -> None:
-        self._db.add(GuestAsk(user_id=user_id, created_at=now))
+    def add_ask(self, *, user_id: uuid.UUID, now: datetime) -> uuid.UUID:
+        ask = GuestAsk(id=uuid.uuid4(), user_id=user_id, created_at=now)
+        self._db.add(ask)
+        return ask.id
+
+    async def remove_ask(self, ask_id: uuid.UUID) -> None:
+        await self._db.execute(delete(GuestAsk).where(GuestAsk.id == ask_id))
 
     async def commit(self) -> None:
         await self._db.commit()

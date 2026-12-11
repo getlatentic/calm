@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import AsyncIterator
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -20,12 +21,15 @@ from app.domains.teaching.application.sequence_service import (
 )
 from app.domains.teaching.schemas import TermClassSubjectResponse
 from app.domains.users.api.sign_in_routes import class_setup, sign_in_accounts
+from app.domains.users.application.guest_handover import new_claim
 from app.domains.users.application.guest_teachers import (
     GuestLimitError,
     count_guest_ask,
+    give_back_ask,
     open_guest_session,
 )
 from app.domains.users.application.sign_in_accounts import SignInAccounts
+from app.domains.users.infrastructure.guest_handover_store import SqlAlchemyGuestHandover
 from app.domains.users.infrastructure.guest_store import SqlAlchemyGuestStore
 from app.domains.users.infrastructure.turnstile import (
     TurnstileNotSetUpError,
@@ -133,7 +137,7 @@ async def open_guest_teacher(
     accounts: SignInAccounts = Depends(sign_in_accounts),
     classes: ClassSetupStore = Depends(class_setup),
 ) -> GuestSessionResponse:
-    """A new guest teacher with a class of their own, signed in for a day.
+    """A new guest teacher with a class of their own, signed in until ``idle_days`` unused.
 
     Turnstile must show a person asked, before anything is counted or made.
     """
@@ -154,16 +158,45 @@ async def open_guest_teacher(
 
 async def counts_as_guest_ask(
     actor: Actor = Depends(get_actor), db: AsyncSession = Depends(get_db)
-) -> None:
-    """On a route that starts model work: a guest's request counts against their allowance."""
+) -> AsyncIterator[None]:
+    """On a route that starts model work: a guest's request counts against their allowance.
+
+    The ask is counted before the route runs, so a guest past the allowance starts nothing, and
+    given back when the route refuses the request, so only accepted work is counted.
+    """
     if not actor.is_guest:
+        yield
         return
     if actor.teacher_id is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This guest class has ended.")
+    guests = SqlAlchemyGuestStore(db)
     try:
-        await count_guest_ask(SqlAlchemyGuestStore(db), user_id=actor.teacher_id, now=utc_now())
+        ask = await count_guest_ask(guests, user_id=actor.teacher_id, now=utc_now())
     except GuestLimitError as error:
         raise _too_many(error) from error
+    try:
+        yield
+    except Exception:
+        await give_back_ask(guests, ask)
+        raise
+
+
+class GuestClaimResponse(BaseModel):
+    guest_claim: str
+
+
+@router.post("/guest-teacher/claim", response_model=GuestClaimResponse)
+async def claim_guest_work(
+    actor: Actor = Depends(get_actor), db: AsyncSession = Depends(get_db)
+) -> GuestClaimResponse:
+    """A one-time claim a guest sends with their Google sign-in, so their work goes with them."""
+    if not actor.is_guest or actor.teacher_id is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a guest has work to keep.")
+    claim = await new_claim(SqlAlchemyGuestHandover(db), actor.teacher_id, utc_now())
+    if claim is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This guest class has ended.")
+    await db.commit()
+    return GuestClaimResponse(guest_claim=claim)
 
 
 async def refuses_guests(actor: Actor = Depends(get_actor)) -> None:

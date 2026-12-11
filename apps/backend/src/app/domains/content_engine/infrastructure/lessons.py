@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.concluded_record import is_concluded
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.models import Artefact, ContentVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.current_version import (
     current_plan_version,
 )
@@ -31,19 +31,31 @@ class SqlAlchemyLessons:
         return SessionPlanView.model_validate(session_plan) if session_plan is not None else None
 
     async def note_sections(self, plan_version_id: str) -> dict[str, str]:
-        """The newest note not rejected: one written before the slides in the same chat counts."""
-        manifest = await self._db.scalar(
-            select(Artefact.manifest)
-            .where(Artefact.artefact_type == ArtefactType.LESSON_NOTE.value)
-            .where(Artefact.review_status != ArtefactReviewStatus.REJECTED)
-            .where(Artefact.plan_version_id == plan_version_id)
-            .order_by(Artefact.created_at.desc())
+        """The newest version of the newest note not rejected.
+
+        A note revised after approval keeps its approved body on the row and its revision as a
+        newer version, so slides made after the revision follow the revision.
+        """
+        note = (
+            await self._db.execute(
+                select(Artefact.artefact_id, Artefact.manifest)
+                .where(Artefact.artefact_type == ArtefactType.LESSON_NOTE.value)
+                .where(Artefact.review_status != ArtefactReviewStatus.REJECTED)
+                .where(Artefact.plan_version_id == plan_version_id)
+                .order_by(Artefact.created_at.desc(), Artefact.id.desc())
+                .limit(1)
+            )
+        ).first()
+        if note is None:
+            return {}
+        newest = await self._db.scalar(
+            select(ContentVersion.manifest)
+            .where(ContentVersion.artefact_id == note.artefact_id)
+            .order_by(ContentVersion.number.desc())
             .limit(1)
         )
-        if manifest is None:
-            return {}
-        note = LessonNote.model_validate(manifest)
-        return {section.step_id: section.body for section in note.sections}
+        sections = LessonNote.model_validate(newest or note.manifest).sections
+        return {section.step_id: section.body for section in sections}
 
     async def concluded(self, plan_version_id: str) -> bool:
         return await is_concluded(self._db, plan_version_id)

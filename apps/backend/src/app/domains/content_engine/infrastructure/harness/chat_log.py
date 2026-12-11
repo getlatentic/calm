@@ -57,18 +57,25 @@ class ChatModelLog(AsyncCallbackHandler):
         started = self._calls.pop(run_id, None)
         if started is not None:
             reply, usage = _reply(response)
-            self._record(started, reply, usage)
+            await self._record(started, reply, usage)
 
     async def on_llm_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
         started = self._calls.pop(run_id, None)
         if started is not None:
-            self._record(started, {"error": str(error)}, None)
+            await self._record(started, {"error": str(error)}, None)
 
-    def _record(
+    async def _record(
         self, started: _Started, response: dict[str, Any], usage: dict[str, Any] | None
     ) -> None:
-        self._log.record(
-            Generation(
-                self._model, started.tags, started.request, response, started.elapsed_ms(), usage
-            )
+        await self._log.record_all_off_loop(
+            [
+                Generation(
+                    self._model,
+                    started.tags,
+                    started.request,
+                    response,
+                    started.elapsed_ms(),
+                    usage,
+                )
+            ]
         )

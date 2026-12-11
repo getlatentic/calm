@@ -107,11 +107,16 @@ class _Counter:
         plain: list[JsonValue] = []
         tree: list[JsonValue] = []
         for key, new, item in sent:
-            given = self._given(key) if new else key
+            given = self._given(key) if new else self._kept(key)
             stored, item_tree = self.store(item)
             plain.append(stored)
             tree.append([given, item_tree])
         return plain, tree
+
+    def _kept(self, key: str) -> str:
+        """An ID the writer sent, which no later new item may be given."""
+        self.next = max(self.next, int(key.removeprefix(ID_MARK)) + 1)
+        return key
 
     def _given(self, key: str) -> str:
         """A new item's ID; while pending, the key it was sent under or its place."""

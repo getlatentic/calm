@@ -60,11 +60,12 @@ class _Recorded:
         self._model = model
         self._log = log
 
-    def _record(self, run: Run, workspace: JsonObject | None = None) -> None:
+    async def _record(self, run: Run, workspace: JsonObject | None = None) -> None:
         """Log every model call of the run, with the tokens dsh counted for it."""
         if self._log is None:
             return
         tags = current_tags()
+        generations: list[Generation] = []
         for call in run.model_calls():
             request: JsonObject = {
                 "harness": "dsh",
@@ -75,7 +76,8 @@ class _Recorded:
                 request["workspace"] = workspace
             response = {"message": call.get("message")}
             model = f"openai/{self._model.id}"
-            self._log.record(Generation(model, dict(tags), request, response, None, _usage(call)))
+            generations.append(Generation(model, dict(tags), request, response, None, _usage(call)))
+        await self._log.record_all_off_loop(generations)
 
 
 def _stopped(turn: Turn) -> str:
@@ -112,7 +114,7 @@ class DshWriter(_Recorded):
                 writer_message(given, lesson, feedback, entry=entry),
                 model_calls=turns_for(draft),
             )
-            self._record(run, manifest(skills) if skills is not None else None)
+            await self._record(run, manifest(skills) if skills is not None else None)
         if _stopped(turn):
             raise WriterStoppedError(f"the writer stopped: {_stopped(turn)}")
         return turn.text
@@ -143,7 +145,7 @@ class DshChecker(_Recorded):
                 turn = await run.agent.prompt(
                     session, answer_again(reason), model_calls=left, done=answered
                 )
-            self._record(run)
+            await self._record(run)
         if answer.arguments is not None:
             return verdict_of(answer.arguments)
         return verdict_of(written_answer(turn.text))

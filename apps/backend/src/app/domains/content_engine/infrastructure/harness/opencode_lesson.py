@@ -74,7 +74,7 @@ class KeptLessonAgent:
     async def say(self, text: str) -> str:
         """Send a message; answers what the agent said last."""
         reply, steps = await self.session.run(as_named_by(text, TOOL_PREFIX), report=True)
-        self.owner.record(steps)
+        await self.owner.record(steps)
         if reply_failure(reply):
             raise WriterStoppedError(f"the agent stopped: {reply_failure(reply)}")
         return reply_text(reply)
