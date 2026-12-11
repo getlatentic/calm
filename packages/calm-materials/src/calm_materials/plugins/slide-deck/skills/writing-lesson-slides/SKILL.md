@@ -115,10 +115,11 @@ Look at the kind of step in the lesson plan.
 
 After the last step is written, read the draft back and put these questions to every step.
 
-- **What is missing?** Is there anything the plan or the note has that no slide shows: the
-  recall question, the aim in the learners' words, each worked example, each question for the
-  class, the question the class discusses? Add a slide for it, or put it in the speaker notes
-  when it is only something the teacher says.
+- **What is missing?** Is there anything that no slide shows: the plan's recall question and
+  the aim in the learners' words, or the note's worked examples, its questions for the class
+  and the question the class discusses? Add a slide for it, or put it in the speaker notes when
+  it is only something the teacher says. The note chose the step's worked examples and
+  questions: one the plan has and the note does not stays off the slides.
 - **What is thin?** Which slide shows so little that the teacher would only say it aloud, such as
   one short line that nobody needs to read? Move its words to the speaker notes of the slide
   next to it and delete the slide.
