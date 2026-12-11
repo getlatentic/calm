@@ -107,8 +107,8 @@ async def test_text_selected_with_no_place_is_found_in_the_draft_for_the_writer(
 
     assert 'selected text: "3/4"' in heard
     assert (
-        "The selected text is in the draft at: unit_id=s1, path=examples.0.solution; "
-        "unit_id=s2, path=examples.0.solution."
+        "The selected text is in the draft at: unit_id=s1, path=examples.#1.solution; "
+        "unit_id=s2, path=examples.#1.solution."
     ) in heard
 
 
