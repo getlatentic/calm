@@ -48,7 +48,7 @@
             "fields": [
               {
                 "name": "point",
-                "description": "One point, at most twelve words (the first point of a slide, at most forty), in LaTeX between $ signs where it has mathematics",
+                "description": "One point, at most twelve words (the first point of a slide, at most forty), its mathematics as plain text or between $ signs",
                 "type": "text"
               }
             ]

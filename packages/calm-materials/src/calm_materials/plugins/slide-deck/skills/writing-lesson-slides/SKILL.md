@@ -79,12 +79,12 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
 8. **Fit the room.** A title of a few words. At most four points, each of at most twelve words (a worked example may take five: the
    problem and the lines of its working),
    with the numbers of the example. The first point of a slide may run to forty words, for the
-   question of a worked example. No paragraph and no sentence that runs over a line. Put
-   mathematics between `$` signs, one expression to a point, and words as plain text: write
-   "Result in cm" as plain text, never as `$\text{Result in cm}$`. A unit or a word inside a
-   formula is fine. Never write a LaTeX command, such as a
-   symbol name with a backslash, outside `$` signs: write the symbol between `$` signs or say the
-   word.
+   question of a worked example. No paragraph and no sentence that runs over a line. Write
+   mathematics as plain text, such as 2/5 or LCD(3, 4) = 12, or between `$` signs: the slides set
+   every fraction as maths, so both forms look the same to the class and neither is a fault.
+   Write words as plain text: "Result in cm", never `$\text{Result in cm}$`. A unit or a word
+   inside a formula is fine. Never write a LaTeX command, such as a symbol name with a
+   backslash, outside `$` signs: write the symbol between `$` signs or say the word.
 
 ## What each kind of step has
 
