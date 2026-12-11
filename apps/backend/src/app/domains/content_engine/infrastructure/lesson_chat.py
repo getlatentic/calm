@@ -44,7 +44,6 @@ from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.chat_drafts import open_drafts_of
 from app.domains.content_engine.infrastructure.chat_todo_store import todo_of
 from app.domains.content_engine.infrastructure.harness.lesson_brief import lesson_message
-from app.domains.content_engine.infrastructure.harness.opencode_feed import CHOOSE_VERSION
 from app.domains.content_engine.infrastructure.lesson_snapshot import (
     lesson_snapshot,
     plan_id_of_lesson,
@@ -52,6 +51,7 @@ from app.domains.content_engine.infrastructure.lesson_snapshot import (
 from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
 from app.domains.content_engine.mcp.caller import as_the_app, chosen_in, in_chat, left_open_in
 from app.domains.content_engine.mcp.todo_tools import watching_todo
+from app.domains.content_engine.mcp.version_picker import CHOOSE_VERSION
 
 _log = logging.getLogger(__name__)
 

@@ -40,6 +40,7 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.mcp.caller import in_chat
+from app.domains.content_engine.mcp.version_picker import CHOOSE_VERSION
 from app.shared.keyed_locks import KeyedLocks
 
 #: One chat works on a content at a time: each turn starts from the version the last one made.
@@ -168,7 +169,7 @@ class EngineRevisionExecutor:
         """End the turn with the versions to choose from, before any agent runs."""
         stored = await self._content(db).get(subject_id)
         if tap is not None:
-            view: JsonObject = {"tool": "choose_version", "input": {"content_id": subject_id}}
+            view: JsonObject = {"tool": CHOOSE_VERSION, "input": {"content_id": subject_id}}
             await tap.emit(AgentChatEvent("view", view))
             await tap.emit(
                 AgentChatEvent("turn_done", {"summary": WHICH_VERSION, "changed": False})

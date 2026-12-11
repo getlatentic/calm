@@ -15,11 +15,10 @@ from calm.engine.tap import Tap
 from calm.json_types import JsonObject
 
 from app.domains.content_engine.infrastructure.harness.opencode_observation import observation
+from app.domains.content_engine.mcp.version_picker import CHOOSE_VERSION
 
 #: The tools of the engine's own server arrive named ``engine_<tool>``.
 TOOL_PREFIX = "engine_"
-#: The tools whose page the chat shows to the teacher, so she can answer it.
-CHOOSE_VERSION = "choose_version"
 #: What of a tool's input a chat shows: where in the content it worked, not the part it wrote.
 _SHOWN = ("unit_id", "draft_id", "content_id")
 
