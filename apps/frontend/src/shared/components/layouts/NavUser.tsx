@@ -18,7 +18,7 @@ import { useRouter } from "@/shared/router";
 import { accessLeftText } from "./guestAccess";
 import { initialsFrom } from "./initials";
 
-/** The line under the name: a guest's made-up address says nothing, so a guest is told the time they have left. */
+/** The line under the name: a guest's made-up address says nothing, so a guest is told how their class ends. */
 function subtitleOf(actor: AuthMe, now: number): null | string {
   if (actor.is_guest) {
     return accessLeftText(actor.guest_ends_at, now);

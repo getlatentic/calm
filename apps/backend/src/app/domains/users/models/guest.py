@@ -23,6 +23,12 @@ class GuestTeacher(Base):
     # SHA-256 of the address, so the table alone says nothing about who visited.
     address_hash: Mapped[str] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    # SHA-256 of the one-time code that hands this guest's work to the Google account they
+    # sign in with, while that sign-in is under way.
+    claim_hash: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
+    )
+    claim_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class GuestAsk(Base):

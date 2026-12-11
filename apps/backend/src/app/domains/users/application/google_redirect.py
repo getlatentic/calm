@@ -27,6 +27,8 @@ class SignInAttempt:
     # The frontend the visitor came from, and the page it opens after sign-in.
     origin: str
     next_path: str
+    # A guest's one-time claim on their work, when a guest started the sign-in; else "".
+    guest_claim: str = ""
 
 
 def safe_next(path: str | None) -> str:
@@ -39,13 +41,16 @@ def safe_next(path: str | None) -> str:
     return path
 
 
-def new_attempt(origin: str, next_path: str | None) -> SignInAttempt:
+def new_attempt(
+    origin: str, next_path: str | None, guest_claim: str | None = None
+) -> SignInAttempt:
     return SignInAttempt(
         state=secrets.token_urlsafe(32),
         nonce=secrets.token_urlsafe(32),
         verifier=secrets.token_urlsafe(48),
         origin=origin,
         next_path=safe_next(next_path),
+        guest_claim=guest_claim or "",
     )
 
 
@@ -67,6 +72,8 @@ def from_cookie(value: str | None) -> SignInAttempt | None:
         attempt = SignInAttempt(**fields)
     except (ValueError, TypeError, binascii.Error, UnicodeError):
         return None
-    if not all(isinstance(v, str) and v for v in asdict(attempt).values()):
+    required = asdict(attempt)
+    claim = required.pop("guest_claim")
+    if not isinstance(claim, str) or not all(isinstance(v, str) and v for v in required.values()):
         return None
     return attempt

@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.users.models import GuestAsk, GuestLimitLock, GuestTeacher
+from app.domains.users.models import GuestAsk, GuestLimitLock, GuestTeacher, SignInSession
 
 
 class SqlAlchemyGuestStore:
@@ -27,11 +27,11 @@ class SqlAlchemyGuestStore:
     def add_guest(self, *, user_id: uuid.UUID, address_hash: str, now: datetime) -> None:
         self._db.add(GuestTeacher(user_id=user_id, address_hash=address_hash, created_at=now))
 
-    async def opened_at(self, user_id: uuid.UUID) -> datetime | None:
-        found = await self._db.execute(
-            select(GuestTeacher.created_at).where(GuestTeacher.user_id == user_id)
+    async def session_ends_at(self, user_id: uuid.UUID) -> datetime | None:
+        ends: datetime | None = await self._db.scalar(
+            select(func.max(SignInSession.expires_at)).where(SignInSession.user_id == user_id)
         )
-        return found.scalar_one_or_none()
+        return ends
 
     async def lock_limit(self, name: str) -> None:
         # The upsert takes the row's exclusive lock at once, made or found; a plain SELECT ... FOR

@@ -2,7 +2,9 @@
 
 A guest is an ordinary teacher with a workspace and class of their own, so everything a teacher
 may do is checked as it is for anyone. What is different is counted: how many guests one address
-opens, and how much model work each guest, and all guests together, ask for in a day.
+opens, and how much model work each guest, and all guests together, ask for in a day. A guest's
+one session is kept by the browser that opened it and lasts while it is used; after
+``idle_days`` without use it ends, and the work can no longer be reached.
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ class GuestStore(Protocol):
 
     def add_guest(self, *, user_id: uuid.UUID, address_hash: str, now: datetime) -> None: ...
 
-    async def opened_at(self, user_id: uuid.UUID) -> datetime | None: ...
+    async def session_ends_at(self, user_id: uuid.UUID) -> datetime | None: ...
 
     async def lock_limit(self, name: str) -> None:
         """Hold the limit's lock until this transaction ends."""
@@ -97,7 +99,7 @@ async def open_guest_session(
     address: str,
     now: datetime,
 ) -> GuestSession:
-    """A new guest teacher with their own class, signed in for ``session_hours``.
+    """A new guest teacher with their own class, signed in until ``idle_days`` without use.
 
     The limits are checked and the guest is written in one transaction under the opening lock,
     so requests at once are counted one after another.
@@ -114,7 +116,7 @@ async def open_guest_session(
             user_id=account.user_id,
             token_hash=hash_token(token),
             now=now,
-            expires_at=now + timedelta(hours=CONFIG.guest_teachers.session_hours),
+            expires_at=now + guest_idle(),
         )
         await guests.commit()
     except Exception:
@@ -124,12 +126,14 @@ async def open_guest_session(
     return GuestSession(user_id=account.user_id, session_token=token)
 
 
+def guest_idle() -> timedelta:
+    """How long a guest's session lasts without use."""
+    return timedelta(days=CONFIG.guest_teachers.idle_days)
+
+
 async def guest_ends_at(guests: GuestStore, user_id: uuid.UUID) -> datetime | None:
-    """When the guest's class ends: their one session lasts ``session_hours`` from opening."""
-    opened = await guests.opened_at(user_id)
-    if opened is None:
-        return None
-    return opened + timedelta(hours=CONFIG.guest_teachers.session_hours)
+    """When the guest's class ends if it is not used again: each use moves it on."""
+    return await guests.session_ends_at(user_id)
 
 
 async def count_guest_ask(guests: GuestStore, *, user_id: uuid.UUID, now: datetime) -> uuid.UUID:

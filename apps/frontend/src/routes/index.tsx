@@ -65,7 +65,7 @@ export const routes: RouteObject[] = [
       { path: "/sign-in", element: <SignInPage /> },
       { path: "/sign-in/done", element: <SignInDonePage /> },
       { path: "/student", element: <LearnerSignInPage /> },
-      // Public guest class: anyone with the link gets a class and its Home for a day, on this page.
+      // Public guest class: anyone with the link gets a class and its Home, kept in their browser.
       { path: "/teach", element: <TeachRoute /> },
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },

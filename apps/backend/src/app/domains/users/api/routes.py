@@ -64,9 +64,9 @@ class AuthMeResponse(BaseModel):
     student_id: str | None = None
     #: A learner still on their starting password changes it before anything else.
     password_change_required: bool = False
-    #: A guest from the try-it link: no email, and work is not kept past the day.
+    #: A guest from the try-it link: no email, and work kept only in the browser that opened it.
     is_guest: bool = False
-    #: When a guest's class ends and their work goes; null for everyone else.
+    #: When a guest's class ends unless it is used again; null for everyone else.
     guest_ends_at: UtcDatetime | None = None
 
 
