@@ -286,4 +286,14 @@ def test_working_longer_than_the_slide_holds_at_two_a_point_may_take_three() -> 
 
     assert packed_points(deck(core=[fitted]), {"core": note}) == []
     assert [issue.split(": the point")[0] for issue in issues] == ["core: slide 1"] * 2
-    assert all("a point holds at most 3" in issue for issue in issues)
+    assert all("put at most 3 lines on a point" in issue for issue in issues)
+
+
+def test_a_packed_point_in_other_signs_or_order_is_still_counted() -> None:
+    for point in ("2x = 13 – 3; 2x = 10; x = 10/2", "2x = 10, from 2x = 13 - 3, so x = 10 ÷ 2"):
+        packed = slide(EQUATION_PROBLEM, "2x + 3 = 13", point, "x = 5")
+
+        issues = packed_points(deck(core=[packed]), {"core": EQUATION})
+
+        assert len(issues) == 1, point
+        assert "writes 3 lines" in issues[0]

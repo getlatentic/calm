@@ -112,27 +112,30 @@ def crowded_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
     ]
 
 
+#: Signs a slide may write for the note's, so ``10/2`` writes ``10 ÷ 2``.
+_SAME_SIGN = str.maketrans({"÷": "/", "×": "*", "·": "*", "−": "-", "–": "-", "—": "-"})
+
+
 def _written_form(text: str) -> str:
-    return "".join(plain_maths(text).split()).replace("\u2212", "-")
+    return "".join(plain_maths(text).split()).translate(_SAME_SIGN)
 
 
 def _points_of(lines: list[str], points: list[str]) -> list[int]:
     """The working point that writes each line, read in order through the points.
 
     A line is written where its text stands, so lines that share their numbers, as
-    ``2x = 13 - 3`` and ``2x = 10`` do, are still told apart. A line no point writes from
-    the current one on is left out: ``missing_working`` reports it.
+    ``2x = 13 - 3`` and ``2x = 10`` do, are still told apart. Each line is looked for from
+    the point that wrote the line before it; a line no point writes in the note's form
+    is not counted.
     """
     forms = [_written_form(point) for point in points]
     placed: list[int] = []
-    point, start = 0, 0
+    point = 0
     for line in map(_written_form, lines):
-        for index in range(point, len(forms)):
-            found = forms[index].find(line, start if index == point else 0)
-            if found >= 0:
-                placed.append(index)
-                point, start = index, found + len(line)
-                break
+        found = next((i for i in range(point, len(forms)) if line in forms[i]), None)
+        if found is not None:
+            placed.append(found)
+            point = found
     return placed
 
 
@@ -150,7 +153,7 @@ def packed_points(draft: Deck, note: Mapping[str, str]) -> list[str]:
         allowed = _lines_allowed(len(numbered))
         faults += [
             f"{step}: slide {number}: the point {working[index][:_SHOWN]!r} writes {count} lines "
-            f"of the note's working; a point holds at most {allowed}: pair the lines in order"
+            f"of the note's working; put at most {allowed} lines on a point, in order"
             for index, count in sorted(Counter(_points_of(numbered, working)).items())
             if count > allowed
         ]
