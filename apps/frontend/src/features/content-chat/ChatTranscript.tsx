@@ -1,4 +1,4 @@
-import { RevisionSummary } from "@calm/react";
+import { type OnContentLink, RevisionSummary } from "@calm/react";
 import { type ReactElement, useState } from "react";
 
 import { ContentAtVersion } from "@/features/content/components/ContentAtVersion";
@@ -35,6 +35,7 @@ import { type ChatItem, type ContentLinks, type LinkList, linkRows } from "./lin
 import { StepsCard } from "./StepsCard";
 import { runningLine } from "./toolLine";
 import { transcriptLayout } from "./transcriptLayout";
+import { useContentLinks } from "./useContentLinks";
 import { useScrollToEnd } from "./useScrollToEnd";
 import { contentIdOf, viewMode } from "./viewMode";
 
@@ -125,7 +126,7 @@ function Bubble({
 }
 
 /** What a line needs to know about the chat around it: which view is the latest, and how content is treated. */
-type LineContext = ContentLinks & { latestView: null | string };
+type LineContext = ContentLinks & { latestView: null | string; onContentLink: OnContentLink };
 
 function LatestAwareView({ line, context }: { context: LineContext; line: ViewLine }) {
   const { latestView, nameOf } = context;
@@ -145,11 +146,11 @@ function LineView({
     case "agent":
       return line.minor ? (
         <MinorAgentLine>
-          <RevisionSummary blocks text={line.text} />
+          <RevisionSummary blocks text={line.text} onContentLink={context.onContentLink} />
         </MinorAgentLine>
       ) : (
         <AgentLine>
-          <RevisionSummary blocks text={line.text} />
+          <RevisionSummary blocks text={line.text} onContentLink={context.onContentLink} />
         </AgentLine>
       );
     case "error":
@@ -162,6 +163,29 @@ function LineView({
     default:
       return assertNever(line);
   }
+}
+
+/** The agent is at work with no text yet, and the steps card is not already saying so. */
+const showsWorkingNote = (transcript: Transcript, activity: Activity, inSteps: boolean): boolean =>
+  transcript.working && !transcript.partial && (activity === "status" || !inSteps);
+
+/** The notes under the chat: what the agent is doing while it works, and a file that failed to download. */
+function ClosingNotes({
+  showWorking,
+  workingOn,
+  downloadFailed,
+}: {
+  downloadFailed: boolean;
+  showWorking: boolean;
+  workingOn: Transcript["workingOn"];
+}) {
+  const workingNote = workingOn ? `${runningLine(workingOn)}…` : "The agent is working…";
+  return (
+    <>
+      {showWorking && <NoteLine>{workingNote}</NoteLine>}
+      {downloadFailed && <NoteLine>The file could not be prepared. Try again.</NoteLine>}
+    </>
+  );
 }
 
 const itemKey = (item: ChatItem): string => (item.kind === "line" ? item.line.id : item.id);
@@ -207,9 +231,8 @@ export function ChatTranscript({
   const { partial, workingOn } = transcript;
   const end = useScrollToEnd(transcript.lines.length, partial?.text.length ?? 0, queued.length);
   const isActiveCard = (index: number) => transcript.working && index === lastCard;
-  const showWorkingNote = transcript.working && !partial && (activity === "status" || !inSteps);
-  const context = { latestView, ...content };
-  const workingNote = workingOn ? `${runningLine(workingOn)}…` : "The agent is working…";
+  const links = useContentLinks(content?.onOpen);
+  const context = { latestView, onContentLink: links.follow, ...content };
 
   return (
     <LineList>
@@ -228,7 +251,11 @@ export function ChatTranscript({
         </BubbleLine>
       ))}
       {partial && <PartialLine>{partial.text}</PartialLine>}
-      {showWorkingNote && <NoteLine>{workingNote}</NoteLine>}
+      <ClosingNotes
+        downloadFailed={links.downloadFailed}
+        showWorking={showsWorkingNote(transcript, activity, inSteps)}
+        workingOn={workingOn}
+      />
       <ScrollEnd endRef={end} />
     </LineList>
   );

@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { ContentTypeInfo } from "@/features/content/types";
+import { AppProviders } from "@/shared/testing/AppProviders";
 
 import { CreateMaterial } from "./CreateMaterial";
 
@@ -54,7 +55,7 @@ const row = () => (
 );
 
 it("shows a name, a status and one button, with the rest out of the way", () => {
-  render(row());
+  render(row(), { wrapper: AppProviders });
 
   expect(screen.getByText("Slides")).toBeTruthy();
   expect(screen.getByText("Not created")).toBeTruthy();
@@ -64,7 +65,7 @@ it("shows a name, a status and one button, with the rest out of the way", () => 
 });
 
 it("opens the instructions box only when asked, and sends what was typed", () => {
-  render(row());
+  render(row(), { wrapper: AppProviders });
 
   fireEvent.click(screen.getByText("Add instructions"));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: " shorter " } });
@@ -80,7 +81,7 @@ it("keeps the agent's work and says why it stopped, with a way to try again", ()
   generation.state.failure = "the writer left issues: ['step02: slide 2 has 5 points']";
   generation.lines = [{ id: 1, kind: "agent_text", data: { part_id: "t", text: "One check is open." } }];
 
-  render(row());
+  render(row(), { wrapper: AppProviders });
 
   expect(screen.getByText("The agent could not finish the slides")).toBeTruthy();
   expect(screen.getByText("The checks still found: step02: slide 2 has 5 points")).toBeTruthy();
@@ -90,7 +91,7 @@ it("keeps the agent's work and says why it stopped, with a way to try again", ()
 it("says only that it failed when the agent never started", () => {
   generation.state.isError = true;
 
-  render(row());
+  render(row(), { wrapper: AppProviders });
 
   expect(screen.getByText("Couldn't create it. Try again.")).toBeTruthy();
 });

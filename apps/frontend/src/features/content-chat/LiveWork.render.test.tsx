@@ -2,6 +2,8 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
+import { AppProviders } from "@/shared/testing/AppProviders";
+
 import { LiveWork } from "./LiveWork";
 
 it("draws what the agent says and does as the chat does, under the title it is given", () => {
@@ -23,6 +25,7 @@ it("draws what the agent says and does as the chat does, under the title it is g
       footer="It takes a few minutes."
       title="The agent is writing the class test"
     />,
+    { wrapper: AppProviders },
   );
 
   expect(screen.getByText("The agent is writing the class test")).toBeTruthy();
@@ -32,7 +35,7 @@ it("draws what the agent says and does as the chat does, under the title it is g
 });
 
 it("says the agent is starting before it has done anything", () => {
-  render(<LiveWork events={[]} footer="Wait." title="Writing" />);
+  render(<LiveWork events={[]} footer="Wait." title="Writing" />, { wrapper: AppProviders });
 
   expect(screen.getByText("Starting the agent…")).toBeTruthy();
 });
