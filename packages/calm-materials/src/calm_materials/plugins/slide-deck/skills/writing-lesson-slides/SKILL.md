@@ -104,7 +104,8 @@ Look at the kind of step in the lesson plan.
     plan to listen for.
 - **A core step**: a slide for the rule or idea, one slide for each worked example of the note
   (count them in the note and write that many), and a slide of questions from the note for the
-  class to try.
+  class to try. When the note gives the same problem as a worked example and as a question for
+  the class, show it once, as the worked example.
 - **An evaluation step**: the questions the note gives, one to a slide, each in two points of at
   most twelve words: its numbers, then the task. Put the working and the answer in the
   speaker notes. Draw nothing for the evaluation unless the question itself gives the drawing: a
