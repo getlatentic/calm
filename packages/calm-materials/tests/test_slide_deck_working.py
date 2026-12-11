@@ -7,6 +7,7 @@ from slide_deck_support import deck, slide
 from calm_materials.checks.slide_deck.working import (
     crowded_slides,
     missing_working,
+    packed_points,
     reasons_on_slides,
     worked_lines,
 )
@@ -170,3 +171,129 @@ def test_an_example_with_no_numbers_has_no_slide_the_working_checks_can_tell_it_
 
     assert reasons_on_slides(steps, note) == []
     assert missing_working(steps, note) == []
+
+
+ORDERING = """#### Worked examples
+
+**1.**
+
+**Problem.**
+
+Arrange 2/5, 3/7 and 4/9 in ascending order.
+
+**Solution.**
+
+- $\\text{LCD}(5, 7, 9) = 315$ — The lowest common multiple of the denominators.
+- $\\frac{2}{5} = \\frac{126}{315}$ — Multiply by 63.
+- $\\frac{3}{7} = \\frac{135}{315}$ — Multiply by 45.
+- $\\frac{4}{9} = \\frac{140}{315}$ — Multiply by 35.
+- $\\frac{126}{315} < \\frac{135}{315} < \\frac{140}{315}$ — Compare the numerators.
+
+**Answer.**
+
+2/5, 3/7, 4/9
+"""
+ORDERING_PROBLEM = "Arrange 2/5, 3/7 and 4/9 in ascending order."
+
+
+def test_a_point_that_writes_three_lines_of_working_is_sent_back() -> None:
+    packed = slide(
+        ORDERING_PROBLEM,
+        "LCD(5, 7, 9) = 315",
+        "2/5 = 126/315, 3/7 = 135/315, 4/9 = 140/315",
+        "126/315 < 135/315 < 140/315",
+    )
+
+    issues = packed_points(deck(core=[packed]), {"core": ORDERING})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1: the point '2/5 = 126/315")
+    assert "writes 3 lines" in issues[0]
+
+
+def test_lines_paired_in_order_or_one_to_a_point_pass() -> None:
+    paired = slide(
+        ORDERING_PROBLEM,
+        "LCD(5, 7, 9) = 315; 2/5 = 126/315",
+        "3/7 = 135/315; 4/9 = 140/315",
+        "126/315 < 135/315 < 140/315",
+    )
+    single = slide(
+        ORDERING_PROBLEM,
+        "LCD(5, 7, 9) = 315",
+        "2/5 = 126/315",
+        "3/7 = 135/315",
+        "4/9 = 140/315",
+        "126/315 < 135/315 < 140/315",
+    )
+
+    assert packed_points(deck(core=[paired]), {"core": ORDERING}) == []
+    assert packed_points(deck(core=[single]), {"core": ORDERING}) == []
+
+
+EQUATION = """#### Worked examples
+
+**1.**
+
+**Problem.**
+
+Solve 2x + 3 = 13.
+
+**Solution.**
+
+- $2x + 3 = 13$ — The equation.
+- $2x = 13 - 3$ — Take 3 from both sides.
+- $2x = 10$ — Subtract.
+- $x = 10 \\div 2$ — Divide both sides by 2.
+- $x = 5$ — Divide.
+
+**Answer.**
+
+x = 5
+"""
+EQUATION_PROBLEM = "Solve 2x + 3 = 13."
+
+
+def test_lines_that_share_their_numbers_are_told_apart_by_their_text() -> None:
+    paired = slide(EQUATION_PROBLEM, "2x + 3 = 13", "2x = 13 - 3; 2x = 10", "x = 10 ÷ 2; x = 5")
+    packed = slide(EQUATION_PROBLEM, "2x + 3 = 13", "2x = 13 - 3; 2x = 10; x = 10 ÷ 2", "x = 5")
+
+    issues = packed_points(deck(core=[packed]), {"core": EQUATION})
+
+    assert packed_points(deck(core=[paired]), {"core": EQUATION}) == []
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1: the point '2x = 13 - 3; 2x = 10; x = 10 ÷ 2'")
+    assert "writes 3 lines" in issues[0]
+
+
+def test_working_longer_than_the_slide_holds_at_two_a_point_may_take_three() -> None:
+    lines = [f"$y = {n + 10}$ — Step {n}." for n in range(1, 10)]
+    note = EQUATION.replace(
+        EQUATION.split("**Solution.**")[1].split("**Answer.**")[0],
+        "\n\n" + "\n".join(f"- {line}" for line in lines) + "\n\n",
+    )
+    written = [f"y = {n + 10}" for n in range(1, 10)]
+    fitted = slide(
+        EQUATION_PROBLEM,
+        "; ".join(written[:3]),
+        "; ".join(written[3:6]),
+        "; ".join(written[6:8]),
+        written[8],
+    )
+    crammed = slide(EQUATION_PROBLEM, "; ".join(written[:4]), "; ".join(written[4:]))
+
+    issues = packed_points(deck(core=[crammed]), {"core": note})
+
+    assert packed_points(deck(core=[fitted]), {"core": note}) == []
+    assert [issue.split(": the point")[0] for issue in issues] == ["core: slide 1"] * 2
+    assert all("put at most 3 lines on a point" in issue for issue in issues)
+
+
+def test_a_packed_point_in_other_signs_or_order_is_still_counted() -> None:
+    for point in ("2x = 13 – 3; 2x = 10; x = 10/2", "2x = 10, from 2x = 13 - 3, so x = 10 ÷ 2"):
+        packed = slide(EQUATION_PROBLEM, "2x + 3 = 13", point, "x = 5")
+
+        issues = packed_points(deck(core=[packed]), {"core": EQUATION})
+
+        assert len(issues) == 1, point
+        assert "writes 3 lines" in issues[0]
