@@ -17,11 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG, GuestTeacherConfig
 from app.domains.school.application.class_setup_ports import ClassSetupStore
-from app.domains.users.application.new_teacher import NewTeacher, create_teacher
+from app.domains.users.application.new_teacher import NewTeacher, add_teacher, welcome_teacher
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import SignInAccounts
 from app.shared.guests import GUEST_PREFIX
 
+#: The limits a request counts against, each checked and counted under its own lock.
+OPENING = "guests"
+ASKING = "asks"
 _HOUR = timedelta(hours=1)
 _DAY = timedelta(days=1)
 
@@ -41,11 +44,16 @@ class GuestStore(Protocol):
 
     async def opened_at(self, user_id: uuid.UUID) -> datetime | None: ...
 
+    async def lock_limit(self, name: str) -> None:
+        """Hold the limit's lock until this transaction ends."""
+
     async def lock_guest(self, user_id: uuid.UUID) -> bool: ...
 
     async def asks_since(self, since: datetime, *, user_id: uuid.UUID | None = None) -> int: ...
 
-    def add_ask(self, *, user_id: uuid.UUID, now: datetime) -> None: ...
+    def add_ask(self, *, user_id: uuid.UUID, now: datetime) -> uuid.UUID: ...
+
+    async def remove_ask(self, ask_id: uuid.UUID) -> None: ...
 
     async def commit(self) -> None: ...
 
@@ -89,19 +97,30 @@ async def open_guest_session(
     address: str,
     now: datetime,
 ) -> GuestSession:
-    """A new guest teacher with their own class, signed in for ``session_hours``."""
+    """A new guest teacher with their own class, signed in for ``session_hours``.
+
+    The limits are checked and the guest is written in one transaction under the opening lock,
+    so requests at once are counted one after another.
+    """
     address_hash = hash_token(address)
-    await _check_room(guests, address_hash, now)
-    account = await create_teacher(db, accounts, classes, _new_guest())
-    guests.add_guest(user_id=account.user_id, address_hash=address_hash, now=now)
-    token = secrets.token_urlsafe(32)
-    accounts.stage_session(
-        user_id=account.user_id,
-        token_hash=hash_token(token),
-        now=now,
-        expires_at=now + timedelta(hours=CONFIG.guest_teachers.session_hours),
-    )
-    await guests.commit()
+    teacher = _new_guest()
+    await guests.lock_limit(OPENING)
+    try:
+        await _check_room(guests, address_hash, now)
+        account, school_id = await add_teacher(db, accounts, teacher)
+        guests.add_guest(user_id=account.user_id, address_hash=address_hash, now=now)
+        token = secrets.token_urlsafe(32)
+        accounts.stage_session(
+            user_id=account.user_id,
+            token_hash=hash_token(token),
+            now=now,
+            expires_at=now + timedelta(hours=CONFIG.guest_teachers.session_hours),
+        )
+        await guests.commit()
+    except Exception:
+        await guests.rollback()
+        raise
+    await welcome_teacher(classes, account, school_id, teacher)
     return GuestSession(user_id=account.user_id, session_token=token)
 
 
@@ -113,20 +132,34 @@ async def guest_ends_at(guests: GuestStore, user_id: uuid.UUID) -> datetime | No
     return opened + timedelta(hours=CONFIG.guest_teachers.session_hours)
 
 
-async def count_guest_ask(guests: GuestStore, *, user_id: uuid.UUID, now: datetime) -> None:
+async def count_guest_ask(guests: GuestStore, *, user_id: uuid.UUID, now: datetime) -> uuid.UUID:
     """Count one piece of model work for the guest, or refuse it past the day's allowance.
 
-    The guest's row is locked first, so two requests at once cannot both take the last ask.
+    The guest's row is locked first, then the lock on all guests' asks, so requests at once
+    cannot both take the last ask, the guest's or the day's.
     """
     config = CONFIG.guest_teachers
     if not await guests.lock_guest(user_id):
+        await guests.rollback()
         raise GuestLimitError("This guest class has ended. Open a new one from the guest link.")
+    await guests.lock_limit(ASKING)
     refusal = await _refusal(guests, user_id, now, config)
     if refusal is not None:
-        # Ends the transaction, so the guest's row is not held locked while the refusal is sent.
+        # Ends the transaction, so the locks are not held while the refusal is sent.
         await guests.rollback()
         raise GuestLimitError(refusal)
-    guests.add_ask(user_id=user_id, now=now)
+    ask = guests.add_ask(user_id=user_id, now=now)
+    await guests.commit()
+    return ask
+
+
+async def give_back_ask(guests: GuestStore, ask_id: uuid.UUID) -> None:
+    """Give back an ask whose request failed, so only work that was accepted is counted.
+
+    The request's own changes are rolled back first: it failed, so none of them are kept.
+    """
+    await guests.rollback()
+    await guests.remove_ask(ask_id)
     await guests.commit()
 
 

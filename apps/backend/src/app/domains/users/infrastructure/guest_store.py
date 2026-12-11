@@ -5,10 +5,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.users.models import GuestAsk, GuestTeacher
+from app.domains.users.models import GuestAsk, GuestLimitLock, GuestTeacher
 
 
 class SqlAlchemyGuestStore:
@@ -32,6 +33,13 @@ class SqlAlchemyGuestStore:
         )
         return found.scalar_one_or_none()
 
+    async def lock_limit(self, name: str) -> None:
+        # The upsert takes the row's exclusive lock at once, made or found; a plain SELECT ... FOR
+        # UPDATE after an INSERT IGNORE would first take a shared lock and could deadlock.
+        await self._db.execute(
+            insert(GuestLimitLock).values(name=name).on_duplicate_key_update(name=name)
+        )
+
     async def lock_guest(self, user_id: uuid.UUID) -> bool:
         found = await self._db.execute(
             select(GuestTeacher.user_id).where(GuestTeacher.user_id == user_id).with_for_update()
@@ -44,8 +52,13 @@ class SqlAlchemyGuestStore:
             query = query.where(GuestAsk.user_id == user_id)
         return (await self._db.execute(query)).scalar_one()
 
-    def add_ask(self, *, user_id: uuid.UUID, now: datetime) -> None:
-        self._db.add(GuestAsk(user_id=user_id, created_at=now))
+    def add_ask(self, *, user_id: uuid.UUID, now: datetime) -> uuid.UUID:
+        ask = GuestAsk(id=uuid.uuid4(), user_id=user_id, created_at=now)
+        self._db.add(ask)
+        return ask.id
+
+    async def remove_ask(self, ask_id: uuid.UUID) -> None:
+        await self._db.execute(delete(GuestAsk).where(GuestAsk.id == ask_id))
 
     async def commit(self) -> None:
         await self._db.commit()

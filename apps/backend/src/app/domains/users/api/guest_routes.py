@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import AsyncIterator
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -23,6 +24,7 @@ from app.domains.users.api.sign_in_routes import class_setup, sign_in_accounts
 from app.domains.users.application.guest_teachers import (
     GuestLimitError,
     count_guest_ask,
+    give_back_ask,
     open_guest_session,
 )
 from app.domains.users.application.sign_in_accounts import SignInAccounts
@@ -154,16 +156,27 @@ async def open_guest_teacher(
 
 async def counts_as_guest_ask(
     actor: Actor = Depends(get_actor), db: AsyncSession = Depends(get_db)
-) -> None:
-    """On a route that starts model work: a guest's request counts against their allowance."""
+) -> AsyncIterator[None]:
+    """On a route that starts model work: a guest's request counts against their allowance.
+
+    The ask is counted before the route runs, so a guest past the allowance starts nothing, and
+    given back when the route refuses the request, so only accepted work is counted.
+    """
     if not actor.is_guest:
+        yield
         return
     if actor.teacher_id is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This guest class has ended.")
+    guests = SqlAlchemyGuestStore(db)
     try:
-        await count_guest_ask(SqlAlchemyGuestStore(db), user_id=actor.teacher_id, now=utc_now())
+        ask = await count_guest_ask(guests, user_id=actor.teacher_id, now=utc_now())
     except GuestLimitError as error:
         raise _too_many(error) from error
+    try:
+        yield
+    except Exception:
+        await give_back_ask(guests, ask)
+        raise
 
 
 async def refuses_guests(actor: Actor = Depends(get_actor)) -> None:

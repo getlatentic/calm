@@ -36,3 +36,15 @@ class GuestAsk(Base):
         UUID(as_uuid=True), ForeignKey("guest_teachers.user_id", ondelete="CASCADE")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class GuestLimitLock(Base):
+    """One row per guest limit, locked while a request checks that limit and counts against it.
+
+    Two requests that both count before either writes would both pass a limit with one place
+    left; locking this row first makes the second wait for the first to commit.
+    """
+
+    __tablename__ = "guest_limit_locks"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
