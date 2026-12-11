@@ -109,7 +109,8 @@ it("shows the cover as a title slide with its objectives", () => {
   };
   render(<SlideDeckView manifest={covered} />);
 
-  expect(screen.getByText("Slide 1 of 4 · Cover")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cover: Estimating distances" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Slide 1: What we learn" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Estimating distances" })).toBeTruthy();
   expect(screen.getByText("Mathematics · JSS1")).toBeTruthy();
   expect(screen.getByText("Estimate a distance from steps")).toBeTruthy();

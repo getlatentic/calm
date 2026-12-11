@@ -1,4 +1,4 @@
-import type { Slide } from "./slideDeck";
+import { type Slide, slideNumber } from "./slideDeck";
 
 const WINDOW = 7;
 
@@ -9,13 +9,24 @@ export function windowOf(count: number, current: number): { from: number; to: nu
   return { from, to: from + size };
 }
 
-/** One thumbnail as it is drawn: the slide, its place in the deck, and whether it is the one being read. */
-export type ThumbnailView = { current: boolean; index: number; number: number; slide: Slide };
+/** One thumbnail as it is drawn: the slide, its number or "Cover", and whether it is the one being read. */
+export type ThumbnailView = {
+  current: boolean;
+  index: number;
+  /** The small mark in its corner: the slide's number, or "Cover". */
+  mark: string;
+  /** What a screen reader hears for the thumbnail. */
+  name: string;
+  slide: Slide;
+};
 
 export function thumbnailViews(slides: readonly Slide[], current: number): ThumbnailView[] {
   const { from, to } = windowOf(slides.length, current);
   return slides.slice(from, to).map((slide, at) => {
     const index = from + at;
-    return { index, number: index + 1, slide, current: index === current };
+    const number = slideNumber(slides, index);
+    const mark = number === null ? "Cover" : String(number);
+    const name = number === null ? `Cover: ${slide.title}` : `Slide ${number}: ${slide.title}`;
+    return { index, mark, name, slide, current: index === current };
   });
 }
