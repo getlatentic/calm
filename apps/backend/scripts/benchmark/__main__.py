@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import signal
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -44,6 +45,10 @@ async def _run(args: argparse.Namespace) -> None:
 
     token = Path(args.token_file).expanduser().read_text(encoding="utf-8").strip()
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    # A stopped runner cancels its run, which stops the chat's turn; it is not killed mid-restore.
+    running = asyncio.current_task()
+    if running is not None:
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, running.cancel)
     async with chat_api.client(args.base_url, token) as http:
         for case in _cases(args.cases):
             if args.case and case.name not in args.case:
@@ -65,7 +70,12 @@ async def _one(http: httpx.AsyncClient, case: Case, repeat: int, args: argparse.
         snapshot.restore(args.restore)
     chat_id = await chat_api.new_chat(http, case.lesson_id)
     await chat_api.ask(http, case.lesson_id, chat_id, case.ask)
-    await chat_api.turn_ended(http, case.lesson_id, chat_id, args.turn_minutes * 60)
+    try:
+        await chat_api.turn_ended(http, case.lesson_id, chat_id, args.turn_minutes * 60)
+    except asyncio.CancelledError:
+        # A turn left running would write into the database the next run restores.
+        await asyncio.shield(chat_api.stop(http, case.lesson_id, chat_id))
+        raise
     events = records.chat_events(chat_id)
     usage = records.usage_of({chat_id, *drafts_worked_on(events)})
     return measured(case.name, repeat, args.label, chat_id, events, usage)

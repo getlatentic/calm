@@ -82,13 +82,12 @@ class Run:
     #: Tool calls that came back as errors: each is a model call spent for nothing.
     tool_errors: int
     by_role: dict[str, Tokens] = field(default_factory=dict)
+    #: Each call priced by the model that made it; None when a model it used has no price.
+    dollars: float | None = None
 
     def cost(self) -> float | None:
         """Dollars for the whole run, or None when a model it used has no price."""
-        if len(self.models) != 1:
-            return None
-        costs = [tokens.cost(self.models[0]) for tokens in self.by_role.values()]
-        return None if None in costs else sum(c for c in costs if c is not None)
+        return self.dollars
 
     def as_json(self) -> dict[str, Any]:
         return {**asdict(self), "cost": self.cost()}
@@ -97,6 +96,8 @@ class Run:
     def from_json(cls, row: Mapping[str, Any]) -> Run:
         fields = {k: v for k, v in row.items() if k != "cost"}
         fields["by_role"] = {role: Tokens(**t) for role, t in row["by_role"].items()}
+        # Rows written before each call was priced hold only the run's cost.
+        fields.setdefault("dollars", row.get("cost"))
         return cls(**fields)
 
 
@@ -126,9 +127,14 @@ def measured(
     end = next((e for e in events if e.kind in TURN_ENDS), None)
     by_role: dict[str, Tokens] = {}
     models: set[str] = set()
+    dollars: float | None = 0.0
     for call in usage:
         by_role.setdefault(call.role, Tokens()).add(call.tokens)
         models.add(call.model)
+        one = Tokens()
+        one.add(call.tokens)
+        priced = one.cost(call.model)
+        dollars = None if dollars is None or priced is None else dollars + priced
     called = [e for e in events if e.kind == "tool"]
     return Run(
         case=case,
@@ -141,4 +147,5 @@ def measured(
         tools=dict(Counter(str(e.data.get("tool")) for e in called)),
         tool_errors=sum(1 for e in called if e.data.get("status") == "error"),
         by_role=by_role,
+        dollars=dollars,
     )

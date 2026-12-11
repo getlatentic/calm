@@ -7,9 +7,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from scripts.benchmark.runs import Event, Run, Tokens, Usage, drafts_worked_on, measured
+from scripts.benchmark.snapshot import wait_until_quiet
 from scripts.benchmark.summary import table
 
 ERGO = "openai/global.amazon.ergo-1.0"
+DEEPSEEK = "openai/deepseek-v4-flash"
 START = datetime(2026, 12, 10, 18, 36, tzinfo=UTC)
 
 
@@ -61,6 +63,27 @@ def test_a_runs_cost_bills_reasoning_as_output_and_cached_reads_cheaply() -> Non
     assert run.outcome == "nothing_made"
 
 
+def test_each_call_is_priced_by_the_model_that_made_it() -> None:
+    done = Event("turn_done", {"made": []}, _at(60))
+    calls = [
+        Usage(ERGO, "lesson_agent", {"input": 1_000, "output": 100}),
+        Usage(DEEPSEEK, "checker", {"input": 1_000, "output": 100}),
+    ]
+
+    run = measured("slides", 1, "reviewer", "RVT-1", _events(done), calls)
+
+    # DeepSeek: $0.15 input, $0.60 output, per million tokens.
+    agent, checker = 1_000 * 1.00 + 100 * 3.00, 1_000 * 0.15 + 100 * 0.60
+    assert run.cost() == pytest.approx((agent + checker) / 1_000_000)
+
+
+def test_a_run_with_a_model_that_has_no_price_has_no_cost() -> None:
+    done = Event("turn_done", {"made": []}, _at(60))
+    calls = [*_usage(), Usage("openai/unpriced", "checker", {"input": 1})]
+
+    assert measured("slides", 1, "x", "RVT-1", _events(done), calls).cost() is None
+
+
 def test_a_run_whose_turn_never_ended_timed_out() -> None:
     run = measured("slides", 1, "baseline", "RVT-1", _events(Event("thinking", {}, _at(5))), [])
 
@@ -91,3 +114,30 @@ def test_the_table_puts_each_label_in_its_own_column() -> None:
     assert lines[2] == "| made / runs | 1 / 1 | 0 / 1 |"
     assert "| revise_part | 1 | 1 |" in lines
     assert lines[3].startswith("| cost ($) | 0.0")
+
+
+class _Clock:
+    """A clock that moves only when the code under test sleeps."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
+def test_the_restore_waits_until_the_backend_has_run_nothing_for_the_quiet_time() -> None:
+    clock = _Clock()
+    busy_until = 4.0
+    wait_until_quiet(lambda: int(clock.now < busy_until), quiet=3.0, clock=clock, sleep=clock.sleep)
+    assert clock.now >= busy_until + 3.0
+
+
+def test_a_backend_still_busy_after_the_timeout_stops_the_restore() -> None:
+    clock = _Clock()
+    with pytest.raises(TimeoutError):
+        wait_until_quiet(lambda: 1, quiet=3.0, timeout=10.0, clock=clock, sleep=clock.sleep)
+

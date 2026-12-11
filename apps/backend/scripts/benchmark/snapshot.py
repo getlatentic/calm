@@ -11,20 +11,37 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
-from collections.abc import Generator
+import time
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import IO
 
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.pool import NullPool
 
 from app.db.session import SYNC_DATABASE_URL
+
+#: The backend's migrations, which bring a snapshot saved on older code up to today's schema.
+ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 #: The log of model calls is not put back: the runs' costs are read from it after later runs.
 KEPT_TABLE = "generation_events"
 
 #: Putting a dev database back takes seconds; one that takes this long has hung.
 TIMEOUT_SECONDS = 600
+
+#: How long the backend runs no statement on the database before it counts as done with the last
+#: run: longer than a chat stream's poll, so a page's stream that just closed has stopped polling.
+QUIET_SECONDS = 3.0
+#: A backend busy this long after its turn ended is stuck; the restore would deadlock against it.
+QUIET_TIMEOUT_SECONDS = 300.0
+#: A connection idle inside a transaction holds its tables' locks but runs nothing, so the wait
+#: above cannot see it; a restore blocked this long by one fails instead of hanging.
+LOCK_WAIT_SECONDS = 60
 
 
 @contextmanager
@@ -77,12 +94,61 @@ def _dump(out: IO[str], options: list[str], database: str, *chosen: str) -> None
     )
 
 
+def _busy_connections() -> int:
+    """Connections of the app's MySQL user running a statement on its database, besides this one."""
+    engine = create_engine(SYNC_DATABASE_URL, poolclass=NullPool)
+    try:
+        with engine.connect() as connection:
+            return int(
+                connection.execute(
+                    text(
+                        "SELECT COUNT(*) FROM information_schema.processlist"
+                        " WHERE db = DATABASE() AND command <> 'Sleep' AND id <> CONNECTION_ID()"
+                    )
+                ).scalar_one()
+            )
+    finally:
+        engine.dispose()
+
+
+def wait_until_quiet(
+    busy: Callable[[], int] = _busy_connections,
+    *,
+    quiet: float = QUIET_SECONDS,
+    timeout: float = QUIET_TIMEOUT_SECONDS,
+    step: float = 0.5,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
+    """Return once the backend has run nothing on the database for ``quiet`` seconds."""
+    started = clock()
+    quiet_since: float | None = None
+    while quiet_since is None or clock() - quiet_since < quiet:
+        if clock() - started > timeout:
+            raise TimeoutError(f"the backend was still busy on the database after {timeout:.0f}s")
+        if busy():
+            quiet_since = None
+        elif quiet_since is None:
+            quiet_since = clock()
+        sleep(step)
+
+
 def restore(path: Path) -> None:
-    """Put the database back as ``path`` holds it."""
+    """Put the database back as ``path`` holds it, once the backend is done with the last run.
+
+    The schema is then migrated to the code's, so a snapshot outlives the migrations after it.
+    """
+    wait_until_quiet()
     with _client_options() as (options, database), path.open("rb") as dump:
         subprocess.run(  # noqa: S603 - fixed tools, arguments from the app's own config
-            ["mysql", *options, database],  # noqa: S607
+            [  # noqa: S607
+                "mysql",
+                *options,
+                f"--init-command=SET SESSION lock_wait_timeout = {LOCK_WAIT_SECONDS}",
+                database,
+            ],
             stdin=dump,
             check=True,
             timeout=TIMEOUT_SECONDS,
         )
+    command.upgrade(Config(str(ALEMBIC_INI)), "head")
