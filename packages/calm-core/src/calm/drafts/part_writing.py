@@ -7,6 +7,7 @@ refuses with ``PartRefusedError``, whose message says what to send instead.
 from __future__ import annotations
 
 from calm.drafts.item_ids import ItemIds, fits, held, shown, shown_path
+from calm.drafts.item_places import MisplacedItemError, placed
 from calm.drafts.merge_patch import ItemKeyError, merged_value
 from calm.json_types import JsonObject, JsonValue
 from calm.specification.part_fields import PartInvalidError
@@ -40,11 +41,18 @@ def revised(
 ) -> tuple[JsonObject, ItemIds]:
     """``stored`` with ``change`` merged in, as the writer is shown it, checked whole.
 
+    Each item ID is first put where its item is, wherever the writer sent it (``item_places``).
+
     When the merged part is refused, a list sent where a list is held is tried as changes to
     its items in order (``merge_patch``); an item that reading names by an unknown ID is the
     refusal then, since that is what the writer has to correct.
     """
     current = shown(stored, ids.tree)
+    try:
+        if isinstance(change, dict) and isinstance(current, dict):
+            change = placed(current, change)
+    except MisplacedItemError as error:
+        raise PartRefusedError(f"{error}. The part is unchanged.") from error
     try:
         return _merged_valid(schema, current, change, ids.next, formulas=formulas, by_place=False)
     except ItemKeyError as error:

@@ -214,3 +214,13 @@ def test_a_list_read_in_order_that_names_an_unknown_item_is_refused_for_that_ite
 
     with pytest.raises(DraftError, match=r"slides\.#1\.points has no item 0: its items are #2"):
         draft.put("u1", change, _NestedSpec(), replace=True)  # type: ignore[arg-type]
+
+
+def test_a_points_id_sent_under_the_slides_changes_that_point() -> None:
+    draft = _draft({"slides": [{"title": "A", "points": [{"point": "a"}, {"point": "b"}]}]})
+
+    shown = draft.put("u1", {"slides": {"#3": {"point": "B"}}}, _NestedSpec(), replace=True)  # type: ignore[arg-type]
+
+    assert shown == {
+        "slides": {"#1": {"title": "A", "points": {"#2": {"point": "a"}, "#3": {"point": "B"}}}}
+    }

@@ -213,9 +213,10 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         changes the intro's content and keeps the rest of the intro. A list's items are named by
         the IDs the draft shows them with, which stay the same while the draft is open, whatever
         is added or removed: {"slides": {"#3": {"title": "..."}}} changes that slide's title and
-        keeps every other slide. Null at an ID removes the item. Items under "+1", "+2" are added,
-        whole, after the others. A list or text you send takes the place of the old one whole,
-        so send a list only to reorder. A field set to null is removed. The part that results
+        keeps every other slide. An ID is unique in the part, so {"#8": {"point": "..."}} also
+        names item #8 wherever it is. Null at an ID removes the item. Items under "+1", "+2" are
+        added, whole, after the others. A list or text you send takes the place of the old one
+        whole, so send a list only to reorder. A field set to null is removed. The part that results
         must still match its unit's part schema.
         """
         return await _put(draft_id, unit_id, part, ctx, replace=True)
