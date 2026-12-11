@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import re
-
 from calm.text.latex_plain import plain_maths
 
-_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+from calm_materials.checks.numbers import numbers_in
+
 #: A problem whose numbers have this many significant digits between them is told from
 #: another by its digits alone. A shorter one (50 cm, 10,000 steps) would match 5 and 1
 #: wherever they stand, so it is told only by its numbers as written.
@@ -14,7 +13,7 @@ _SPECIFIC_DIGITS = 4
 
 
 def _written(text: str) -> set[str]:
-    return {found.replace(",", "") for found in _NUMBER.findall(plain_maths(text))}
+    return set(numbers_in(plain_maths(text)))
 
 
 def _significant(number: str) -> str:
