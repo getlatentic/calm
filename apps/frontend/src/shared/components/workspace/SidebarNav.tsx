@@ -28,6 +28,8 @@ export type NavItem = {
   href?: string;
   /** Shown before the label, and alone on the folded sidebar's rail. */
   icon?: LucideIcon;
+  /** Tells the row from the others in its list when two share a link or a label. */
+  id?: string;
   label: string;
   onSelect?: () => void;
   /** Marks that something waits for the teacher behind this row. */
@@ -89,7 +91,7 @@ function Item({ item }: { item: NavItem }) {
 }
 
 /** Rows can share a label, such as two chats named alike; a link is told apart by where it goes. */
-const itemKey = (item: NavItem): string => item.href ?? item.label;
+const itemKey = (item: NavItem): string => item.id ?? item.href ?? item.label;
 
 function Rows({ items }: { items: NavItem[] }) {
   return (

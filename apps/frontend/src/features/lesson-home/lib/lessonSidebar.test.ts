@@ -34,7 +34,7 @@ it("lists the overview and the plan, the materials and the learners' lines in th
 it("keeps a locked line in the list, dimmed and not a link", () => {
   const evidence = lessonSidebarGroups(HOME, rows, HOME)[2].items[0];
 
-  expect(evidence).toEqual({ label: "Class evidence", disabled: true });
+  expect(evidence).toEqual({ id: "Class evidence", label: "Class evidence", disabled: true });
 });
 
 it("selects the material whose page is open, and the plan on any plan page", () => {
@@ -65,4 +65,12 @@ it("marks the materials the agent is writing", () => {
   const groups = lessonSidebarGroups(HOME, rows, HOME, new Set(["Slides"]));
 
   expect(groups[1].items.map((item) => item.working)).toEqual([false, true]);
+});
+
+it("gives every line its own ID, though materials not made yet all lead to the lesson", () => {
+  const notMade = [row("Revision note", { status: "notStarted" }), row("Class test", { status: "notStarted" })];
+  const {items} = lessonSidebarGroups(HOME, { ...rows, materials: notMade }, HOME)[1];
+
+  expect(items.map((item) => item.href)).toEqual([HOME, HOME]);
+  expect(new Set(items.map((item) => item.id)).size).toBe(2);
 });
