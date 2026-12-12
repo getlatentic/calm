@@ -39,6 +39,7 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     WorkspaceSkill,
     write_skills,
+    write_whole,
 )
 
 #: The OpenCode release the adapter was traced on: a release binary of OpenCode 2.
@@ -257,7 +258,8 @@ def _write_plugin(workspace: Path) -> None:
     """Put the prompt plugin where OpenCode discovers it, as the only plugin there.
 
     OpenCode loads every file in that folder. A kept workspace may hold a plugin from an
-    earlier release under another name, so anything else in the folder is removed.
+    earlier release under another name, so anything else in the folder is removed. The
+    plugin is written whole, so a server already loading it never reads a part.
     """
     folder = workspace / _PLUGIN_FOLDER
     folder.mkdir(parents=True, exist_ok=True)
@@ -269,7 +271,8 @@ def _write_plugin(workspace: Path) -> None:
                 shutil.rmtree(entry)
             else:
                 entry.unlink()
-    shutil.copyfile(_PLUGIN, folder / _PLUGIN.name)
+    plugin = _PLUGIN.read_text(encoding="utf-8")
+    write_whole(folder / _PLUGIN.name, plugin, staging=workspace / _PLUGIN_FOLDER.parent)
 
 
 @asynccontextmanager

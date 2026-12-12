@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -109,19 +111,32 @@ def without_skills(draft: JsonObject) -> JsonObject:
 
 
 def write_skills(workspace: Path, skills: Sequence[WorkspaceSkill]) -> None:
-    """Write each skill to ``workspace``'s skills folder."""
+    """Write each skill to ``workspace``'s skills folder, each file whole."""
     for skill in skills:
         folder = workspace / SKILLS_DIR / skill.slug
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "SKILL.md").write_text(skill.document(), encoding="utf-8")
-        for path, text in skill.copied.items():
+        written = {"SKILL.md": skill.document(), **skill.copied}
+        written |= {file.path: file.text for file in skill.files}
+        for path, text in written.items():
             target = folder / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
-        for file in skill.files:
-            target = folder / file.path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(file.text, encoding="utf-8")
+            write_whole(target, text, staging=target.parent)
+
+
+def write_whole(target: Path, text: str, *, staging: Path) -> None:
+    """Write ``target`` so a reader sees the old file or the new one, never part of either.
+
+    The text is written to a file in ``staging``, which must be on the same disk, and then
+    renamed over ``target``; a symlink at ``target`` is replaced, not written through.
+    """
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=staging, prefix=".writing-", delete=False
+    ) as staged:
+        staged.write(text)
+    try:
+        os.replace(staged.name, target)
+    except OSError:
+        Path(staged.name).unlink(missing_ok=True)
+        raise
 
 
 def _digest(skill: WorkspaceSkill) -> str:

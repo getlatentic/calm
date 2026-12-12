@@ -83,3 +83,17 @@ def test_a_kept_workspace_holds_only_this_releases_plugin(tmp_path: Path) -> Non
     assert sorted(entry.name for entry in plugins.iterdir()) == ["opencode_plugin.js"]
     assert (plugins / "opencode_plugin.js").read_bytes() == opencode_server._PLUGIN.read_bytes()
     assert (outside / "kept.txt").exists()
+
+
+def test_a_symlink_in_the_plugins_place_is_replaced_not_written_through(tmp_path: Path) -> None:
+    plugins = tmp_path / ".opencode" / "plugins"
+    plugins.mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere.js"
+    elsewhere.write_text("// not the workspace's", encoding="utf-8")
+    (plugins / "opencode_plugin.js").symlink_to(elsewhere)
+
+    opencode_server._write_plugin(tmp_path)
+
+    assert not (plugins / "opencode_plugin.js").is_symlink()
+    assert elsewhere.read_text(encoding="utf-8") == "// not the workspace's"
+    assert sorted(entry.name for entry in (tmp_path / ".opencode").iterdir()) == ["plugins"]
