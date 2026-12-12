@@ -54,7 +54,7 @@ class _Os:
         """The test's own process keeps its group."""
 
 
-def _end(code: int) -> None:
+def _end(code: int, *, runner_gone: bool = False) -> None:
     raise SystemExit(code)
 
 

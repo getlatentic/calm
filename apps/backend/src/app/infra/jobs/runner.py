@@ -103,6 +103,14 @@ class Runner:
         )
         logger.info("job %s (%s) run %d started", claimed.job_id, claimed.kind, claimed.attempt)
 
+    async def _until_ended(self, seconds: float) -> None:
+        """Wait up to ``seconds`` for every running process to end, reaping none of them."""
+        sentinels = [running.process.sentinel for running in self._running.values()]
+        deadline = time.monotonic() + seconds
+        while sentinels and (left := deadline - time.monotonic()) > 0:
+            ended = await asyncio.to_thread(_ended_of, sentinels, left)
+            sentinels = [sentinel for sentinel in sentinels if sentinel not in ended]
+
     async def _supervise(self) -> None:
         for job_id, running in list(self._running.items()):
             try:
@@ -125,7 +133,7 @@ class Runner:
             return
         del self._running[job_id]
         _kill(running.process)  # any agent it left running
-        running.process.join()
+        await asyncio.to_thread(running.process.join, _STOP_GRACE_SECONDS)
         exit_code = running.process.exitcode
         running.process.close()
         reason = running.stopped_for or f"its process exited with code {exit_code}"
@@ -168,16 +176,17 @@ class Runner:
         for running in self._running.values():
             running.stopped_for = "the runner stopped"
             running.process.terminate()
-        sentinels = [running.process.sentinel for running in self._running.values()]
-        deadline = time.monotonic() + _STOP_GRACE_SECONDS
-        while sentinels and (left := deadline - time.monotonic()) > 0:
-            ended: list[object] = await asyncio.to_thread(wait_for_any, sentinels, left)
-            sentinels = [sentinel for sentinel in sentinels if sentinel not in ended]
+        await self._until_ended(_STOP_GRACE_SECONDS)
         for running in self._running.values():
             _kill(running.process)  # what is left of it, and any agent it started
-            await asyncio.to_thread(running.process.join, _STOP_GRACE_SECONDS)
-        await self._supervise()
+        await self._until_ended(_STOP_GRACE_SECONDS)
+        await self._supervise()  # gives back each one that ended, unreaped until then
         logger.info("job runner stopped")
+
+
+def _ended_of(sentinels: list[int], seconds: float) -> list[int]:
+    """The sentinels of processes that end within ``seconds``."""
+    return [sentinel for sentinel in wait_for_any(sentinels, seconds) if isinstance(sentinel, int)]
 
 
 def _exited(process: BaseProcess) -> bool:

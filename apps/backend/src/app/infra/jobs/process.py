@@ -84,13 +84,6 @@ def run_job(
     _prepare_process()
     claim_held.wait()
     try:
-        _run_and_record(claimed, kind)
-    finally:
-        _end(0)  # with any agent the handler left running
-
-
-def _run_and_record(claimed: ClaimedJob, kind: JobKind) -> None:
-    try:
         handler = _handler(kind.handler)
         rerun = {"redelivered": claimed.rerun} if kind.told_of_rerun else {}
         result = run_in_worker(handler(*claimed.args, **rerun))
@@ -187,21 +180,23 @@ def _watch(claimed: ClaimedJob, config: JobsConfig, runner_pid: int, deadline: _
     while True:
         if os.getppid() != runner_pid:
             logger.error("job %s: its runner is gone; stopping", claimed.job_id)
-            _end(1)
+            _end(1, runner_gone=True)
         if time.monotonic() >= deadline.at:
             logger.error("job %s: its lease is about to lapse; stopping", claimed.job_id)
             _end(1)
         time.sleep(min(_WATCH_SECONDS, config.heartbeat_seconds))
 
 
-def _end(code: int) -> NoReturn:
-    """End this process and the agents it started, which share its process group.
+def _end(code: int, *, runner_gone: bool = False) -> NoReturn:
+    """End this process with ``code``.
 
-    One SIGKILL to the group ends them all at once, this process too; ``code`` is the exit
-    code only if the group cannot be signalled.
+    The runner kills the agents this process started, which share its process group, once it
+    sees the exit. With the runner gone nobody will, so one SIGKILL to the group ends them all
+    at once, this process too.
     """
-    with suppress(OSError):
-        os.killpg(0, signal.SIGKILL)
+    if runner_gone:
+        with suppress(OSError):
+            os.killpg(0, signal.SIGKILL)
     os._exit(code)
 
 

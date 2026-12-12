@@ -234,6 +234,17 @@ async def test_a_job_its_runner_stops_takes_its_agents_with_it(
     await _gone(agent)
 
 
+async def test_an_agent_a_finished_job_left_running_is_stopped(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "agent"
+    await _queue(session_factory, kind("leave_agent"), trace)
+
+    async with _running(session_factory):
+        await _until(session_factory, lambda job: job.state == JobState.SUCCEEDED)
+        await _gone(int(_runs(trace)[0].removeprefix("agent=")))
+
+
 async def test_a_job_that_stops_itself_takes_its_agents_with_it(
     session_factory, kind, tmp_path
 ) -> None:

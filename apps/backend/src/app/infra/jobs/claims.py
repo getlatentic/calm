@@ -90,8 +90,8 @@ class JobClaims:
     async def claim(self, excluding: Collection[str] = ()) -> ClaimedJob | None:
         """The oldest job ready to run, now held by this runner; None when there is none.
 
-        Jobs in ``excluding`` are left alone: the runner still has a process for each, and
-        claiming one again would start a second run beside it.
+        Jobs in ``excluding`` are left alone, lapsed or queued again: the runner still has a
+        process for each, and claiming one again would start a second run beside it.
         """
         skipped = frozenset(excluding)
         async with self._sessions() as session:
@@ -171,10 +171,10 @@ class JobClaims:
             .where(Job.state == JobState.RUNNING, Job.lease_expires_at < func.utc_timestamp(6))
             .order_by(Job.lease_expires_at)
         )
-        if excluding:
-            lapsed = lapsed.where(Job.job_id.not_in(excluding))
         queued = select(Job).where(Job.state == JobState.QUEUED).order_by(Job.created_at)
         for statement in (lapsed, queued):
+            if excluding:
+                statement = statement.where(Job.job_id.not_in(excluding))
             job = (
                 await session.execute(statement.limit(1).with_for_update(skip_locked=True))
             ).scalar_one_or_none()
