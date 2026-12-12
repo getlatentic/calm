@@ -217,6 +217,37 @@ async def test_a_job_past_its_time_limit_is_stopped(session_factory, kind, tmp_p
     assert job.last_error.startswith("it ran past the 2s time limit")
 
 
+async def _agent_started(session_factory, trace: Path) -> int:
+    await _until(session_factory, lambda _job: bool(_runs(trace)))
+    return int(_runs(trace)[0].removeprefix("agent="))
+
+
+async def test_a_job_its_runner_stops_takes_its_agents_with_it(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "agent"
+    await _queue(session_factory, kind("hang_with_agent"), trace)
+
+    async with _running(session_factory):
+        agent = await _agent_started(session_factory, trace)
+
+    await _gone(agent)
+
+
+async def test_a_job_that_stops_itself_takes_its_agents_with_it(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "agent"
+    await _queue(session_factory, kind("hang_with_agent"), trace)
+
+    async with _running(session_factory):
+        agent = await _agent_started(session_factory, trace)
+        async with session_factory() as session:
+            await JobQueue(session).cancel(trace.name)
+            await session.commit()
+        await _gone(agent)
+
+
 async def test_a_cancelled_job_s_process_stops_itself(session_factory, kind, tmp_path) -> None:
     trace = tmp_path / "cancel"
     await _queue(session_factory, kind("hang_telling_pid"), trace)

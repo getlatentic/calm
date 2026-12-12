@@ -3,6 +3,9 @@
 A claim is ``FOR UPDATE SKIP LOCKED`` and commits at once, so two runners never take the
 same job and no lock is held while a job runs. A RUNNING job whose lease has passed is
 claimable again: its process died without finishing it.
+
+Leases are set and judged on MySQL's clock, so runners on hosts whose clocks disagree still
+agree on when a lease lapses.
 """
 
 from __future__ import annotations
@@ -12,12 +15,13 @@ import socket
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from calm.json_types import JsonValue
-from sqlalchemy import Update, delete, select, update
+from sqlalchemy import Update, delete, func, literal_column, select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.functions import Function
 
 from app.db.retry import run_with_deadlock_retry
 from app.infra.jobs.kinds import KINDS
@@ -47,6 +51,12 @@ class ClaimedJob:
 def this_runner() -> str:
     """How the runner in this process is known: host and process id."""
     return f"{socket.gethostname()}:{os.getpid()}"
+
+
+def lease_from_now(lease: timedelta) -> Function[datetime]:
+    """When a lease taken now lapses, on the database's clock."""
+    seconds = int(lease.total_seconds())
+    return func.timestampadd(literal_column("SECOND"), seconds, func.utc_timestamp(6))
 
 
 def held(claimed: ClaimedJob) -> Update:
@@ -104,7 +114,7 @@ class JobClaims:
         async with self._sessions() as session:
             connection = await session.connection()
             renewed = await connection.execute(
-                held(claimed).values(lease_expires_at=utc_now() + self._lease)
+                held(claimed).values(lease_expires_at=lease_from_now(self._lease))
             )
             await session.commit()
         return renewed.rowcount == 1
@@ -151,7 +161,7 @@ class JobClaims:
         """
         lapsed = (
             select(Job)
-            .where(Job.state == JobState.RUNNING, Job.lease_expires_at < utc_now())
+            .where(Job.state == JobState.RUNNING, Job.lease_expires_at < func.utc_timestamp(6))
             .order_by(Job.lease_expires_at)
         )
         queued = select(Job).where(Job.state == JobState.QUEUED).order_by(Job.created_at)
@@ -170,7 +180,7 @@ class JobClaims:
         job.state = JobState.RUNNING
         job.attempts += 1
         job.runner = self._runner
-        job.lease_expires_at = now + self._lease
+        job.lease_expires_at = lease_from_now(self._lease)
         job.started_at = now
         return ClaimedJob(
             id=job.id, job_id=job.job_id, kind=job.kind, args=list(job.args), attempt=job.attempts

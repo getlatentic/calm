@@ -13,7 +13,9 @@ import asyncio
 import logging
 import multiprocessing
 import os
+import signal
 import time
+from contextlib import suppress
 from ctypes import c_bool
 from dataclasses import dataclass
 from multiprocessing.process import BaseProcess
@@ -84,9 +86,13 @@ class Runner:
             self._last_seen = time.monotonic()
 
     async def _start(self, claimed: ClaimedJob) -> None:
-        stale = self._running.pop(claimed.job_id, None)
+        stale = self._running.get(claimed.job_id)
         if stale is not None:
-            await self._end_stale(stale)
+            if not await self._ended(stale):
+                await self._claims.give_back(claimed, "its earlier run here would not stop")
+                return
+            del self._running[claimed.job_id]
+            stale.process.close()
         renewing = self._spawn.RawValue(c_bool, False)
         process = self._spawn.Process(
             target=run_job,
@@ -99,16 +105,17 @@ class Runner:
         logger.info("job %s (%s) run %d started", claimed.job_id, claimed.kind, claimed.attempt)
 
     @staticmethod
-    async def _end_stale(stale: _Running) -> None:
-        """End an earlier run of a job this runner has claimed again after its lease lapsed."""
+    async def _ended(stale: _Running) -> bool:
+        """End an earlier run of a job this runner has claimed again; False if it lives on."""
         logger.error(
             "job %s: claimed again while run %d was still here; stopping it",
             stale.claimed.job_id,
             stale.claimed.attempt,
         )
-        stale.process.kill()
-        await asyncio.to_thread(stale.process.join)
-        stale.process.close()
+        stale.stopped_for = stale.stopped_for or "its job was claimed again"
+        _kill(stale.process)
+        await asyncio.to_thread(stale.process.join, _STOP_GRACE_SECONDS)
+        return not stale.process.is_alive()
 
     async def _supervise(self) -> None:
         for job_id, running in list(self._running.items()):
@@ -123,6 +130,7 @@ class Runner:
             await self._hold_while_starting(running)
             return
         del self._running[job_id]
+        _kill(running.process)  # any agent it started and left behind
         exit_code = running.process.exitcode
         running.process.close()
         reason = running.stopped_for or f"its process exited with code {exit_code}"
@@ -134,11 +142,12 @@ class Runner:
             return
         if time.monotonic() - running.renewed < self._config.heartbeat_seconds:
             return
-        running.renewed = time.monotonic()
+        attempted = time.monotonic()
         async with asyncio.timeout(_RENEW_TIMEOUT_SECONDS):
             held = await self._claims.renew(running.claimed)
         if not held:
             self._stop(running, "its claim is no longer this run's")
+        running.renewed = attempted  # a renewal that failed is tried again on the next beat
 
     def _enforce_time_limits(self, running: _Running) -> None:
         elapsed = time.monotonic() - running.started
@@ -154,7 +163,7 @@ class Runner:
             return
         running.stopped_for = reason
         logger.error("job %s: %s; stopping it", running.claimed.job_id, reason)
-        running.process.kill()
+        _kill(running.process)
 
     async def _stop_all(self) -> None:
         """Stop every running job and give it back, so a restart runs it again at once."""
@@ -166,8 +175,16 @@ class Runner:
             left = max(0.0, deadline - time.monotonic())
             await asyncio.to_thread(running.process.join, left)
         for running in self._running.values():
-            if running.process.is_alive():
-                running.process.kill()
-                await asyncio.to_thread(running.process.join)
+            _kill(running.process)
+            await asyncio.to_thread(running.process.join, _STOP_GRACE_SECONDS)
         await self._supervise()
         logger.info("job runner stopped")
+
+
+def _kill(process: BaseProcess) -> None:
+    """Kill a job's process and the agents it started, which share its process group."""
+    if process.pid is not None:
+        with suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)
+    if process.exitcode is None:
+        process.kill()  # a process killed before it formed its group

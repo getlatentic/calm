@@ -55,6 +55,13 @@ async def hang_telling_pid(path: str) -> None:
     await asyncio.sleep(3600)
 
 
+async def hang_with_agent(path: str) -> None:
+    """Start a child process, as a harness starts an agent, then hang."""
+    agent = await asyncio.create_subprocess_exec("sleep", "3600")
+    _note(path, f"agent={agent.pid}")
+    await asyncio.sleep(3600)
+
+
 def _arrive(kind: JobKind, seconds: float) -> JobKind:
     time.sleep(seconds)
     return kind

@@ -41,7 +41,7 @@ class _Clock:
 
 
 class _Os:
-    """Stands in for ``os``: the runner is there until ``runner_leaves_at``; exits raise."""
+    """Stands in for ``os``: the runner is there until ``runner_leaves_at``."""
 
     def __init__(self, clock: _Clock, runner_leaves_at: float = float("inf")) -> None:
         self._clock = clock
@@ -50,8 +50,12 @@ class _Os:
     def getppid(self) -> int:
         return os.getpid() if self._clock.now < self._leaves_at else 1
 
-    def _exit(self, code: int) -> None:
-        raise SystemExit(code)
+    def setpgrp(self) -> None:
+        """The test's own process keeps its group."""
+
+
+def _end(code: int) -> None:
+    raise SystemExit(code)
 
 
 @pytest.fixture
@@ -59,6 +63,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> _Clock:
     fake = _Clock()
     monkeypatch.setattr(process, "time", fake)
     monkeypatch.setattr(process, "os", _Os(fake))
+    monkeypatch.setattr(process, "_end", _end)
     return fake
 
 
@@ -121,7 +126,8 @@ def test_nothing_is_told_until_a_renewal_works(
 
 
 def test_a_claim_taken_by_another_run_ends_the_process(
-    monkeypatch: pytest.MonkeyPatch, clock: _Clock
+    monkeypatch: pytest.MonkeyPatch,
+    clock: _Clock,  # noqa: ARG001 - the fixture ends with a raise
 ) -> None:
     monkeypatch.setattr(process, "_renew", lambda *_: False)
 
@@ -154,6 +160,7 @@ def test_the_process_stops_once_its_runner_is_gone(
 
 def test_the_handler_runs_only_once_the_process_holds_the_claim(
     monkeypatch: pytest.MonkeyPatch,
+    clock: _Clock,  # noqa: ARG001 - keeps the test's own group
 ) -> None:
     order: list[str] = []
     handed: list[threading.Event] = []

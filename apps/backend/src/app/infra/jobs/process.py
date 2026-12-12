@@ -12,7 +12,8 @@ thread ends the process when the runner that started it has died, or when no ren
 worked for so long that the lease is within one heartbeat of lapsing — however long a
 renewal in flight takes. A renewal that finds the claim gone (the job was cancelled, or
 another runner took it after a lapse) ends the process too. So no job outlives the runner
-responsible for it, or runs beside a later run of itself.
+responsible for it, or runs beside a later run of itself. The process leads a process group
+of its own, so the agents its handler starts end with it, however it ends.
 """
 
 from __future__ import annotations
@@ -21,11 +22,14 @@ import importlib
 import logging
 import math
 import os
+import signal
 import threading
 import time
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from ctypes import c_bool
 from datetime import timedelta
+from typing import NoReturn
 
 from calm.json_types import JsonObject
 from sqlalchemy import create_engine
@@ -33,7 +37,7 @@ from sqlalchemy import create_engine
 from app.config import CONFIG, JobsConfig
 from app.db.session import SYNC_DATABASE_URL, sync_engine
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
-from app.infra.jobs.claims import ClaimedJob, held
+from app.infra.jobs.claims import ClaimedJob, held, lease_from_now
 from app.infra.jobs.kinds import JobKind
 from app.infra.jobs.models import JobState
 from app.infra.worker_async import run_in_worker
@@ -68,6 +72,7 @@ def run_job(
     The runner hands over the kind and its timings, so this process runs what the runner
     resolved rather than looking anything up again.
     """
+    os.setpgrp()  # the agents this job starts join its group, so they end with it
     deadline = _Deadline()
     claim_held = threading.Event()
     threading.Thread(
@@ -166,7 +171,7 @@ def _renewed(claimed: ClaimedJob, config: JobsConfig) -> bool:
         return False
     if not held_still:
         logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
-        os._exit(0)
+        _end(0)
     return True
 
 
@@ -175,15 +180,26 @@ def _watch(claimed: ClaimedJob, config: JobsConfig, runner_pid: int, deadline: _
     while True:
         if os.getppid() != runner_pid:
             logger.error("job %s: its runner is gone; stopping", claimed.job_id)
-            os._exit(1)
+            _end(1)
         if time.monotonic() >= deadline.at:
             logger.error("job %s: its lease is about to lapse; stopping", claimed.job_id)
-            os._exit(1)
+            _end(1)
         time.sleep(min(_WATCH_SECONDS, config.heartbeat_seconds))
 
 
+def _end(code: int) -> NoReturn:
+    """End this process and the agents it started, which share its process group.
+
+    One SIGKILL to the group ends them all at once, this process too; ``code`` is the exit
+    code only if the group cannot be signalled.
+    """
+    with suppress(OSError):
+        os.killpg(0, signal.SIGKILL)
+    os._exit(code)
+
+
 def _renew(claimed: ClaimedJob, lease_seconds: int) -> bool:
-    lease = utc_now() + timedelta(seconds=lease_seconds)
+    lease = lease_from_now(timedelta(seconds=lease_seconds))
     with _claim_engine.begin() as connection:
         renewed = connection.execute(held(claimed).values(lease_expires_at=lease))
     return renewed.rowcount == 1
