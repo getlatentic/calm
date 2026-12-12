@@ -1,12 +1,15 @@
-"""A job's process renews its claim from its start, before it prepares to run the handler."""
+"""A job's process holds its claim before its handler runs, and stops before the claim lapses.
+
+The claim and watch threads run here in the test's own thread against a fake clock, with
+production timings: a 120 s lease renewed every 30 s.
+"""
 
 from __future__ import annotations
 
-import multiprocessing
 import os
 import threading
 import uuid
-from collections.abc import Callable
+from ctypes import c_bool
 
 import pytest
 from sqlalchemy.exc import OperationalError
@@ -16,117 +19,162 @@ from app.infra.jobs import process
 from app.infra.jobs.claims import ClaimedJob
 from app.infra.jobs.kinds import JobKind
 
-
-def test_the_claim_is_renewed_while_the_process_is_still_preparing(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    renewing = threading.Event()
-
-    def watching(*_: object) -> None:
-        renewing.set()
-
-    def preparing() -> None:
-        assert renewing.wait(timeout=5), "the claim thread had not started"
-        raise RuntimeError("prepared")
-
-    monkeypatch.setattr(process, "_keep_claim", watching)
-    monkeypatch.setattr(process, "_prepare_process", preparing)
-    claimed = ClaimedJob(uuid.uuid4(), "J-1", "tests.kind", [], 1)
-    config = JobsConfig(slots=1, poll_seconds=0.2, lease_seconds=6, heartbeat_seconds=1)
-
-    with pytest.raises(RuntimeError, match="prepared"):
-        process.run_job(
-            claimed,
-            JobKind("tests.job_handlers:hang_telling_pid"),
-            config,
-            os.getpid(),
-            multiprocessing.get_context("spawn").Event(),
-        )
+CONFIG = JobsConfig(lease_seconds=120, heartbeat_seconds=30)
+CLAIMED = ClaimedJob(uuid.uuid4(), "J-1", "tests.kind", [], 1)
 
 
-class _Runner:
-    """Stands in for ``os`` in the process: the runner is there for ``alive_for`` checks."""
+class _Stopped(BaseException):
+    """Ends a thread function's loop in a test; no ``except Exception`` catches it."""
 
-    def __init__(self, pid: int, alive_for: int) -> None:
-        self._pid = pid
-        self._checks_left = alive_for
+
+class _Clock:
+    """Stands in for ``time``: sleeping moves the clock on at once."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
+class _Os:
+    """Stands in for ``os``: the runner is there until ``runner_leaves_at``; exits raise."""
+
+    def __init__(self, clock: _Clock, runner_leaves_at: float = float("inf")) -> None:
+        self._clock = clock
+        self._leaves_at = runner_leaves_at
 
     def getppid(self) -> int:
-        self._checks_left -= 1
-        return self._pid if self._checks_left >= 0 else 1
+        return os.getpid() if self._clock.now < self._leaves_at else 1
 
     def _exit(self, code: int) -> None:
         raise SystemExit(code)
 
 
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> _Clock:
+    fake = _Clock()
+    monkeypatch.setattr(process, "time", fake)
+    monkeypatch.setattr(process, "os", _Os(fake))
+    return fake
+
+
 def _keep_claim(
-    monkeypatch: pytest.MonkeyPatch,
-    alive_for: int,
-    renew: Callable[[ClaimedJob, int], bool] | None = None,
-    config: JobsConfig | None = None,
-) -> tuple[list[int], bool, int]:
-    """Run the claim thread until it stops the process: renewals tried, runner told, exit code."""
-    renewals: list[int] = []
+    monkeypatch: pytest.MonkeyPatch, clock: _Clock, outcomes: list[bool | Exception]
+) -> tuple[list[float], process._Deadline, bool, bool]:
+    """Run the claim thread through ``outcomes``: renewal times, deadline, runner told, held."""
+    tried: list[float] = []
+    left = iter(outcomes)
 
-    def counted(claimed: ClaimedJob, lease_seconds: int) -> bool:
-        renewals.append(lease_seconds)
-        return renew(claimed, lease_seconds) if renew else True
+    def renew(_claimed: ClaimedJob, lease_seconds: int) -> bool:
+        assert lease_seconds == CONFIG.lease_seconds
+        tried.append(clock.now)
+        outcome = next(left, None)
+        if outcome is None:
+            raise _Stopped
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
 
-    monkeypatch.setattr(process, "_renew", counted)
-    monkeypatch.setattr(process, "os", _Runner(os.getpid(), alive_for))
-    monkeypatch.setattr(process, "_WATCH_SECONDS", 0.01)
-    renewing = multiprocessing.get_context("spawn").Event()
-    claimed = ClaimedJob(uuid.uuid4(), "J-1", "tests.kind", [], 1)
+    monkeypatch.setattr(process, "_renew", renew)
+    renewing = c_bool(False)
+    deadline = process._Deadline()
+    claim_held = threading.Event()
+    with pytest.raises(_Stopped):
+        process._keep_claim(CLAIMED, CONFIG, renewing, deadline, claim_held)
+    return tried, deadline, renewing.value, claim_held.is_set()
+
+
+def _down() -> OperationalError:
+    return OperationalError("UPDATE jobs", {}, ConnectionError("database down"))
+
+
+def test_the_claim_is_renewed_at_once_then_every_heartbeat(
+    monkeypatch: pytest.MonkeyPatch, clock: _Clock
+) -> None:
+    tried, deadline, told, claim_held = _keep_claim(monkeypatch, clock, [True, True])
+
+    assert tried == [0, 30, 60]
+    assert deadline.at == 30 + 120 - 30, "one heartbeat before the last lease set lapses"
+    assert told and claim_held
+
+
+def test_a_failed_renewal_is_retried_and_keeps_the_earlier_deadline(
+    monkeypatch: pytest.MonkeyPatch, clock: _Clock
+) -> None:
+    tried, deadline, _, _ = _keep_claim(monkeypatch, clock, [True, _down(), _down(), True])
+
+    assert tried == [0, 30, 32, 34, 64]
+    assert deadline.at == 34 + 120 - 30
+
+
+def test_nothing_is_told_until_a_renewal_works(
+    monkeypatch: pytest.MonkeyPatch, clock: _Clock
+) -> None:
+    _, deadline, told, claim_held = _keep_claim(monkeypatch, clock, [_down(), _down()])
+
+    assert deadline.at == float("inf"), "the runner holds the claim until then"
+    assert not told and not claim_held
+
+
+def test_a_claim_taken_by_another_run_ends_the_process(
+    monkeypatch: pytest.MonkeyPatch, clock: _Clock
+) -> None:
+    monkeypatch.setattr(process, "_renew", lambda *_: False)
 
     with pytest.raises(SystemExit) as stopped:
-        process._keep_claim(
-            claimed,
-            config or JobsConfig(lease_seconds=120, heartbeat_seconds=30),
-            os.getpid(),
-            renewing,
-        )
-    return renewals, renewing.is_set(), int(stopped.value.code or 0)
+        process._keep_claim(CLAIMED, CONFIG, c_bool(False), process._Deadline(), threading.Event())
+
+    assert stopped.value.code == 0
 
 
-def test_the_process_renews_its_claim_at_once_and_tells_the_runner(
+def test_the_process_stops_at_its_deadline_whatever_a_renewal_is_doing(clock: _Clock) -> None:
+    deadline = process._Deadline()
+    deadline.at = 90.0  # a renewal started at 0 and is blocked; the watch does not wait on it
+
+    with pytest.raises(SystemExit) as stopped:
+        process._watch(CLAIMED, CONFIG, os.getpid(), deadline)
+
+    assert (stopped.value.code, clock.now) == (1, 90.0)
+
+
+def test_the_process_stops_once_its_runner_is_gone(
+    monkeypatch: pytest.MonkeyPatch, clock: _Clock
+) -> None:
+    monkeypatch.setattr(process, "os", _Os(clock, runner_leaves_at=10))
+
+    with pytest.raises(SystemExit) as stopped:
+        process._watch(CLAIMED, CONFIG, os.getpid(), process._Deadline())
+
+    assert (stopped.value.code, clock.now) == (1, 10.0)
+
+
+def test_the_handler_runs_only_once_the_process_holds_the_claim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert _keep_claim(monkeypatch, alive_for=1) == ([120], True, 1)
+    order: list[str] = []
+    handed: list[threading.Event] = []
 
+    async def handler() -> None:
+        order.append("handler")
 
-def test_a_process_whose_runner_is_gone_never_renews(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _keep_claim(monkeypatch, alive_for=0) == ([], False, 1)
-
-
-def test_a_renewal_that_fails_is_tried_again_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    failures = iter([True])
-
-    def flaky(_claimed: ClaimedJob, _lease_seconds: int) -> bool:
-        if next(failures, False):
-            raise OperationalError("UPDATE jobs", {}, ConnectionError("database restarting"))
-        return True
-
-    # Runner checks: the failed try, the retry that works, one quiet tick, then it is gone.
-    assert _keep_claim(monkeypatch, alive_for=3, renew=flaky) == ([120, 120], True, 1)
-
-
-def test_a_process_that_cannot_renew_stops_before_its_lease_lapses(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    tries = iter([True])
-
-    def then_down(_claimed: ClaimedJob, _lease_seconds: int) -> bool:
-        if next(tries, False):
-            return True
-        raise OperationalError("UPDATE jobs", {}, ConnectionError("database down"))
-
-    runner = 10_000  # far more checks than the lease lasts: the runner is there throughout
-    renewals, told, code = _keep_claim(
-        monkeypatch,
-        alive_for=runner,
-        renew=then_down,
-        config=JobsConfig(lease_seconds=2, heartbeat_seconds=1),
+    monkeypatch.setattr(process, "_keep_claim", lambda *args: handed.append(args[-1]))
+    monkeypatch.setattr(process, "_watch", lambda *_: None)
+    monkeypatch.setattr(process, "_prepare_process", lambda: None)
+    monkeypatch.setattr(process, "_handler", lambda _path: handler)
+    monkeypatch.setattr(process, "_record", lambda *_, **__: order.append("recorded"))
+    job = threading.Thread(
+        target=process.run_job,
+        args=(CLAIMED, JobKind("tests.unused:handler"), CONFIG, os.getpid(), c_bool(False)),
     )
 
-    assert (renewals, told, code) == ([2, 2], True, 1)
-    assert process.os.getppid() == os.getpid(), "it stopped for its lease, not a gone runner"
+    job.start()
+    job.join(timeout=0.5)
+    assert job.is_alive() and order == [], "the handler waits for the claim"
+    handed[0].set()
+    job.join(timeout=5)
+
+    assert order == ["handler", "recorded"]

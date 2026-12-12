@@ -14,9 +14,9 @@ import logging
 import multiprocessing
 import os
 import time
+from ctypes import c_bool
 from dataclasses import dataclass
 from multiprocessing.process import BaseProcess
-from multiprocessing.synchronize import Event
 
 from app.config import JobsConfig
 from app.infra.jobs.claims import ClaimedJob, JobClaims
@@ -39,7 +39,8 @@ class _Running:
     process: BaseProcess
     started: float
     #: Set by the process once it renews its own claim; the runner renews it until then.
-    renewing: Event
+    #: Shared memory with no lock: a process killed while setting it cannot leave a lock held.
+    renewing: c_bool
     renewed: float
     stopped_for: str | None = None
 
@@ -83,7 +84,10 @@ class Runner:
             self._last_seen = time.monotonic()
 
     async def _start(self, claimed: ClaimedJob) -> None:
-        renewing = self._spawn.Event()
+        stale = self._running.pop(claimed.job_id, None)
+        if stale is not None:
+            await self._end_stale(stale)
+        renewing = self._spawn.RawValue(c_bool, False)
         process = self._spawn.Process(
             target=run_job,
             args=(claimed, KINDS[claimed.kind], self._config, os.getpid(), renewing),
@@ -93,6 +97,18 @@ class Runner:
         await asyncio.to_thread(process.start)
         self._running[claimed.job_id] = _Running(claimed, process, now, renewing, now)
         logger.info("job %s (%s) run %d started", claimed.job_id, claimed.kind, claimed.attempt)
+
+    @staticmethod
+    async def _end_stale(stale: _Running) -> None:
+        """End an earlier run of a job this runner has claimed again after its lease lapsed."""
+        logger.error(
+            "job %s: claimed again while run %d was still here; stopping it",
+            stale.claimed.job_id,
+            stale.claimed.attempt,
+        )
+        stale.process.kill()
+        await asyncio.to_thread(stale.process.join)
+        stale.process.close()
 
     async def _supervise(self) -> None:
         for job_id, running in list(self._running.items()):
@@ -114,7 +130,7 @@ class Runner:
 
     async def _hold_while_starting(self, running: _Running) -> None:
         """Renew the claim of a process that has not yet renewed it itself."""
-        if running.renewing.is_set() or running.stopped_for is not None:
+        if running.renewing.value or running.stopped_for is not None:
             return
         if time.monotonic() - running.renewed < self._config.heartbeat_seconds:
             return
@@ -127,7 +143,7 @@ class Runner:
     def _enforce_time_limits(self, running: _Running) -> None:
         elapsed = time.monotonic() - running.started
         start_limit = self._config.start_limit_seconds
-        if not running.renewing.is_set() and elapsed > start_limit:
+        if not running.renewing.value and elapsed > start_limit:
             self._stop(running, f"it did not start within {start_limit}s")
         if elapsed > self._config.time_limit_seconds:
             self._stop(running, f"it ran past the {self._config.time_limit_seconds}s time limit")
