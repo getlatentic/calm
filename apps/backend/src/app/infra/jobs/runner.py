@@ -18,6 +18,7 @@ import time
 from contextlib import suppress
 from ctypes import c_bool
 from dataclasses import dataclass
+from multiprocessing.connection import wait as wait_for_any
 from multiprocessing.process import BaseProcess
 
 from app.config import JobsConfig
@@ -31,8 +32,10 @@ logger = logging.getLogger(__name__)
 _SEEN_EVERY_SECONDS = 10.0
 #: How long stopped jobs' processes are given, together, to exit before they are killed.
 _STOP_GRACE_SECONDS = 5.0
-#: Each claim renewal's time limit, so one slow call cannot stall the runner's other jobs.
+#: Each claim renewal's time limit; the renewals of starting jobs run side by side.
 _RENEW_TIMEOUT_SECONDS = 10.0
+#: How soon a renewal that failed is tried again.
+_RENEW_RETRY_SECONDS = 5.0
 
 
 @dataclass
@@ -43,7 +46,8 @@ class _Running:
     #: Set by the process once it renews its own claim; the runner renews it until then.
     #: Shared memory with no lock: a process killed while setting it cannot leave a lock held.
     renewing: c_bool
-    renewed: float
+    #: When the runner next renews the claim, while the process has not taken it over.
+    renew_at: float
     stopped_for: str | None = None
 
 
@@ -77,7 +81,7 @@ class Runner:
     async def _beat(self) -> None:
         await self._supervise()
         while len(self._running) < self._config.slots and not self._stopping.is_set():
-            claimed = await self._claims.claim()
+            claimed = await self._claims.claim(excluding=self._running.keys())
             if claimed is None:
                 break
             await self._start(claimed)
@@ -86,13 +90,6 @@ class Runner:
             self._last_seen = time.monotonic()
 
     async def _start(self, claimed: ClaimedJob) -> None:
-        stale = self._running.get(claimed.job_id)
-        if stale is not None:
-            if not await self._ended(stale):
-                await self._claims.give_back(claimed, "its earlier run here would not stop")
-                return
-            del self._running[claimed.job_id]
-            stale.process.close()
         renewing = self._spawn.RawValue(c_bool, False)
         process = self._spawn.Process(
             target=run_job,
@@ -101,21 +98,10 @@ class Runner:
         )
         now = time.monotonic()
         await asyncio.to_thread(process.start)
-        self._running[claimed.job_id] = _Running(claimed, process, now, renewing, now)
-        logger.info("job %s (%s) run %d started", claimed.job_id, claimed.kind, claimed.attempt)
-
-    @staticmethod
-    async def _ended(stale: _Running) -> bool:
-        """End an earlier run of a job this runner has claimed again; False if it lives on."""
-        logger.error(
-            "job %s: claimed again while run %d was still here; stopping it",
-            stale.claimed.job_id,
-            stale.claimed.attempt,
+        self._running[claimed.job_id] = _Running(
+            claimed, process, now, renewing, now + self._config.heartbeat_seconds
         )
-        stale.stopped_for = stale.stopped_for or "its job was claimed again"
-        _kill(stale.process)
-        await asyncio.to_thread(stale.process.join, _STOP_GRACE_SECONDS)
-        return not stale.process.is_alive()
+        logger.info("job %s (%s) run %d started", claimed.job_id, claimed.kind, claimed.attempt)
 
     async def _supervise(self) -> None:
         for job_id, running in list(self._running.items()):
@@ -123,31 +109,43 @@ class Runner:
                 await self._look_at(job_id, running)
             except Exception:  # noqa: BLE001 - one job's failure must not skip the others
                 logger.exception("job runner: could not look at job %s", job_id)
+        starting = [running for running in self._running.values() if self._due(running)]
+        held = await asyncio.gather(
+            *(self._hold(running) for running in starting), return_exceptions=True
+        )
+        for running, outcome in zip(starting, held, strict=True):
+            if isinstance(outcome, BaseException):
+                logger.warning(
+                    "job %s: could not renew its claim", running.claimed.job_id, exc_info=outcome
+                )
 
     async def _look_at(self, job_id: str, running: _Running) -> None:
-        if running.process.is_alive():
+        if not _exited(running.process):
             self._enforce_time_limits(running)
-            await self._hold_while_starting(running)
             return
         del self._running[job_id]
-        _kill(running.process)  # any agent it started and left behind
+        _kill(running.process)  # any agent it left running
+        running.process.join()
         exit_code = running.process.exitcode
         running.process.close()
         reason = running.stopped_for or f"its process exited with code {exit_code}"
         await self._claims.give_back(running.claimed, reason)
 
-    async def _hold_while_starting(self, running: _Running) -> None:
-        """Renew the claim of a process that has not yet renewed it itself."""
+    def _due(self, running: _Running) -> bool:
+        """Whether a process that has not yet renewed its own claim needs it renewed now."""
         if running.renewing.value or running.stopped_for is not None:
-            return
-        if time.monotonic() - running.renewed < self._config.heartbeat_seconds:
-            return
+            return False
+        return time.monotonic() >= running.renew_at
+
+    async def _hold(self, running: _Running) -> None:
+        """Renew the claim of a process still starting; a failed renewal is retried soon."""
         attempted = time.monotonic()
+        running.renew_at = attempted + _RENEW_RETRY_SECONDS
         async with asyncio.timeout(_RENEW_TIMEOUT_SECONDS):
             held = await self._claims.renew(running.claimed)
         if not held:
             self._stop(running, "its claim is no longer this run's")
-        running.renewed = attempted  # a renewal that failed is tried again on the next beat
+        running.renew_at = attempted + self._config.heartbeat_seconds
 
     def _enforce_time_limits(self, running: _Running) -> None:
         elapsed = time.monotonic() - running.started
@@ -170,21 +168,30 @@ class Runner:
         for running in self._running.values():
             running.stopped_for = "the runner stopped"
             running.process.terminate()
+        sentinels = [running.process.sentinel for running in self._running.values()]
         deadline = time.monotonic() + _STOP_GRACE_SECONDS
+        while sentinels and (left := deadline - time.monotonic()) > 0:
+            ended: list[object] = await asyncio.to_thread(wait_for_any, sentinels, left)
+            sentinels = [sentinel for sentinel in sentinels if sentinel not in ended]
         for running in self._running.values():
-            left = max(0.0, deadline - time.monotonic())
-            await asyncio.to_thread(running.process.join, left)
-        for running in self._running.values():
-            _kill(running.process)
+            _kill(running.process)  # what is left of it, and any agent it started
             await asyncio.to_thread(running.process.join, _STOP_GRACE_SECONDS)
         await self._supervise()
         logger.info("job runner stopped")
 
 
+def _exited(process: BaseProcess) -> bool:
+    """Whether the process has ended, without reaping it, so its id stays its own."""
+    return bool(wait_for_any([process.sentinel], 0))
+
+
 def _kill(process: BaseProcess) -> None:
-    """Kill a job's process and the agents it started, which share its process group."""
+    """Kill a job's process and the agents it started, which share its process group.
+
+    Only for a process not yet reaped: until then no other process can hold its id, so the
+    group named by it is this job's.
+    """
     if process.pid is not None:
         with suppress(ProcessLookupError, PermissionError):
             os.killpg(process.pid, signal.SIGKILL)
-    if process.exitcode is None:
-        process.kill()  # a process killed before it formed its group
+    process.kill()  # a process killed before it formed its group

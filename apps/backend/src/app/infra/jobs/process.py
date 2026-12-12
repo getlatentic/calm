@@ -84,6 +84,13 @@ def run_job(
     _prepare_process()
     claim_held.wait()
     try:
+        _run_and_record(claimed, kind)
+    finally:
+        _end(0)  # with any agent the handler left running
+
+
+def _run_and_record(claimed: ClaimedJob, kind: JobKind) -> None:
+    try:
         handler = _handler(kind.handler)
         rerun = {"redelivered": claimed.rerun} if kind.told_of_rerun else {}
         result = run_in_worker(handler(*claimed.args, **rerun))
