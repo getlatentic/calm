@@ -45,7 +45,9 @@ async def test_the_server_sees_only_what_it_needs_of_the_apis_environment(
     monkeypatch.setenv("PATH", "/usr/bin")
     agent = Agent(prompt="p", steps=3, allowed=())
 
-    seen = opencode_server._environment(Path("/tmp/home"), {}, Model("m", "http://x", "k"), agent)
+    seen = opencode_server._environment(
+        Path("/tmp/home"), {}, Model("m", "http://x", "k"), agent, "password"
+    )
 
     assert seen["PATH"] == "/usr/bin"
     assert "DATABASE_URL" not in seen and "SOME_OTHER_API_KEY" not in seen

@@ -454,7 +454,7 @@ async def test_a_chat_with_no_name_is_named_for_its_first_message_over_http(
 async def test_a_failed_turn_names_the_cause_inside_a_task_group() -> None:
     from app.domains.content_engine.infrastructure.lesson_chat import failure_text
 
-    inner = RuntimeError("opencode 1.18.10 found; the adapter needs 2.4.4")
+    inner = RuntimeError("opencode 2.3.0 found; the adapter needs 2.4.4")
     assert failure_text(ExceptionGroup("unhandled errors in a TaskGroup", [inner])) == str(inner)
     assert failure_text(ExceptionGroup("outer", [ExceptionGroup("inner", [inner])])) == str(inner)
     assert failure_text(TimeoutError()) == "TimeoutError"

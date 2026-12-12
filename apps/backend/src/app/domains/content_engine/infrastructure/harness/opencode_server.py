@@ -22,21 +22,18 @@ from collections import deque
 from collections.abc import AsyncGenerator, Generator, Sequence
 from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
 import httpx
 from calm.json_types import JsonObject
 
 from app.config import BACKEND_DIR
+from app.domains.content_engine.infrastructure.harness.opencode_agent_session import AgentSession
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
     ANSWER_TOOL,
     RUN_TIMEOUT_SECONDS,
-    AgentSession,
     Model,
-    Session,
 )
-from app.domains.content_engine.infrastructure.harness.opencode_v2_session import SessionV2
 from app.domains.content_engine.infrastructure.harness.programs import resolved
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
@@ -44,23 +41,18 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     write_skills,
 )
 
-#: The OpenCode release production runs: the release binary of OpenCode 2.
+#: The OpenCode release the adapter was traced on: a release binary of OpenCode 2.
 OPENCODE_VERSION = "2.4.4"
-#: The OpenCode 1 release the study was run on, which stays supported so that the study can be
-#: reproduced: ``npm i -g opencode-ai@1.18.32``.
-STUDY_VERSION = "1.18.32"
 #: What OpenCode installs on first use (the provider package, the prompt plugin's
 #: dependencies) is kept here between runs. It is the adapter's own folder inside the app's
 #: data folder, not the developer's OpenCode config or a home the API's user cannot write in,
 #: and the run's config reaches OpenCode in its environment.
 _CACHE = BACKEND_DIR / "var" / "opencode-cache"
-_PLUGIN = Path(__file__).with_name("opencode_prompt.js")
-_PLUGIN_V2 = Path(__file__).with_name("opencode_v2_plugin.js")
-#: Where OpenCode 2 finds a plugin: the plugin keys of its config do not load one.
-_PLUGIN_V2_FOLDER = Path(".opencode") / "plugins"
-#: The skills OpenCode ships with (1.x has the first, 2.x the others), which are not ones the
-#: run's type pins.
-_BUILT_IN_SKILLS = ("customize-opencode", "opencode", "report")
+_PLUGIN = Path(__file__).with_name("opencode_plugin.js")
+#: Where OpenCode finds a plugin: the plugin keys of its config do not load one.
+_PLUGIN_FOLDER = Path(".opencode") / "plugins"
+#: The skills OpenCode ships with, which are not ones the run's type pins.
+_BUILT_IN_SKILLS = ("opencode", "report")
 _LISTENING = re.compile(rb"listening on (http://127\.0\.0\.1:\d+)")
 _LOG = logging.getLogger(__name__)
 #: What the server may see of the API's environment. The rest (database URLs, other keys) stays
@@ -98,17 +90,6 @@ class OpenCodeUnavailableError(RuntimeError):
     detail = "writer_unavailable"
 
 
-class Release(Enum):
-    """The two generations of OpenCode's server, which speak different protocols."""
-
-    V1 = 1
-    V2 = 2
-
-
-#: The releases the adapter was traced on, and the protocol each speaks.
-RELEASES = {STUDY_VERSION: Release.V1, OPENCODE_VERSION: Release.V2}
-
-
 @dataclass(frozen=True)
 class Agent:
     """The one agent a server runs: its prompt, step limit, and the tools it may call."""
@@ -118,20 +99,17 @@ class Agent:
     allowed: tuple[str, ...]
     temperature: float | None = None
 
-    def config(self, release: Release = Release.V1) -> JsonObject:
+    def config(self) -> JsonObject:
         """The agent's settings; ``read``, when allowed, reaches only skill files.
 
         The home of the run holds no skills of its own, so the workspace's are the only ones.
-        OpenCode 1 matches a read against the file's whole path, OpenCode 2 against its path in
-        the workspace.
+        OpenCode matches a read against the file's path in the workspace.
         """
         permission: JsonObject = {"*": "deny", **dict.fromkeys(self.allowed, "allow")}
         if "skill" in self.allowed:
             permission["skill"] = {"*": "allow", **dict.fromkeys(_BUILT_IN_SKILLS, "deny")}
         if "read" in self.allowed:
-            skill_files = f"{SKILLS_DIR.as_posix()}/*"
-            allowed = skill_files if release is Release.V2 else f"*/{skill_files}"
-            permission["read"] = {"*": "deny", allowed: "allow"}
+            permission["read"] = {"*": "deny", f"{SKILLS_DIR.as_posix()}/*": "allow"}
         agent: JsonObject = {"mode": "primary", "prompt": self.prompt, "steps": self.steps}
         agent["permission"] = permission
         if self.temperature is not None:
@@ -153,46 +131,39 @@ def config(
     model: Model,
     agent: Agent,
     mcp: JsonObject | None,
-    release: Release = Release.V1,
     forced_tool: str | None = None,
 ) -> JsonObject:
     """The whole configuration of a server for one run."""
-    plugins: JsonObject = {"plugin": [_PLUGIN.as_uri()]} if release is Release.V1 else {}
     return {
         "$schema": "https://opencode.ai/config.json",
         "autoupdate": False,
         "share": "disabled",
         "snapshot": False,
-        **plugins,
         "model": f"engine/{model.id}",
         "provider": {"engine": model.provider(forced_tool)},
         "mcp": {"engine": mcp} if mcp else {},
-        "agent": {"engine": agent.config(release)},
+        "agent": {"engine": agent.config()},
         "experimental": {"mcp_timeout": MCP_CALL_TIMEOUT_MS},
     }
 
 
 def _environment(
-    home: Path, settings: JsonObject, model: Model, agent: Agent, password: str | None = None
+    home: Path, settings: JsonObject, model: Model, agent: Agent, password: str
 ) -> dict[str, str]:
-    """The server's environment; OpenCode 2 refuses requests that lack ``password``."""
-    protected = {"OPENCODE_SERVER_PASSWORD": password} if password else {}
-    return (
-        _passed_environment()
-        | protected
-        | {
-            "HOME": str(home),
-            "XDG_CONFIG_HOME": str(_CACHE / "config"),
-            "XDG_DATA_HOME": str(home / "data"),
-            "XDG_STATE_HOME": str(home / "state"),
-            "XDG_CACHE_HOME": str(_CACHE / "cache"),
-            "npm_config_cache": str(_CACHE / "npm"),
-            "OPENCODE_CONFIG_CONTENT": json.dumps(settings),
-            "OPENCODE_DISABLE_CLAUDE_CODE": "1",
-            "ENGINE_MODEL_KEY": model.key,
-            "ENGINE_SYSTEM_PROMPT": agent.prompt,
-        }
-    )
+    """The server's environment; the server refuses requests that lack ``password``."""
+    return _passed_environment() | {
+        "OPENCODE_SERVER_PASSWORD": password,
+        "HOME": str(home),
+        "XDG_CONFIG_HOME": str(_CACHE / "config"),
+        "XDG_DATA_HOME": str(home / "data"),
+        "XDG_STATE_HOME": str(home / "state"),
+        "XDG_CACHE_HOME": str(_CACHE / "cache"),
+        "npm_config_cache": str(_CACHE / "npm"),
+        "OPENCODE_CONFIG_CONTENT": json.dumps(settings),
+        "OPENCODE_DISABLE_CLAUDE_CODE": "1",
+        "ENGINE_MODEL_KEY": model.key,
+        "ENGINE_SYSTEM_PROMPT": agent.prompt,
+    }
 
 
 def _passed_environment() -> dict[str, str]:
@@ -248,8 +219,8 @@ def _kept_in_cache() -> dict[str, str]:
     }
 
 
-async def check_version() -> Release:
-    """The release of the ``opencode`` on the path, if the adapter was traced on it."""
+async def check_version() -> None:
+    """Refuse an ``opencode`` on the path that is not the release the adapter was traced on."""
     try:
         environment = _passed_environment() | _kept_in_cache()
         process = await asyncio.create_subprocess_exec(
@@ -258,10 +229,7 @@ async def check_version() -> Release:
             env=environment,
         )
     except FileNotFoundError as error:
-        raise OpenCodeUnavailableError(
-            f"install OpenCode {OPENCODE_VERSION} (or, to reproduce the study, "
-            f"npm i -g opencode-ai@{STUDY_VERSION})"
-        ) from error
+        raise OpenCodeUnavailableError(f"install OpenCode {OPENCODE_VERSION}") from error
     try:
         output, _ = await asyncio.wait_for(process.communicate(), timeout=_VERSION_SECONDS)
     except TimeoutError as error:
@@ -271,12 +239,10 @@ async def check_version() -> Release:
         raise OpenCodeUnavailableError("opencode --version did not answer") from error
     reported = output.decode().strip()
     version = reported.removeprefix("opencode").strip().removeprefix("v")
-    if version not in RELEASES:
+    if version != OPENCODE_VERSION:
         raise OpenCodeUnavailableError(
             f"opencode {version} found; the adapter needs {OPENCODE_VERSION}"
-            f" (or {STUDY_VERSION}, to reproduce the study)"
         )
-    return RELEASES[version]
 
 
 @contextmanager
@@ -291,10 +257,10 @@ def _folder(kept: Path | None) -> Generator[Path]:
 
 
 def _write_plugin(workspace: Path) -> None:
-    """Put the prompt plugin where OpenCode 2 discovers it."""
-    folder = workspace / _PLUGIN_V2_FOLDER
+    """Put the prompt plugin where OpenCode discovers it."""
+    folder = workspace / _PLUGIN_FOLDER
     folder.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(_PLUGIN_V2, folder / _PLUGIN_V2.name)
+    shutil.copyfile(_PLUGIN, folder / _PLUGIN.name)
 
 
 @asynccontextmanager
@@ -315,18 +281,15 @@ async def served(
     session it holds. With ``answer``, the agent ends its run by giving an answer that meets
     that JSON Schema, through the tool ``ANSWER_TOOL``.
     """
-    release = await check_version()
-    password = secrets.token_urlsafe(32) if release is Release.V2 else None
+    await check_version()
+    password = secrets.token_urlsafe(32)
     with _folder(kept) as home:
         workspace = home / "workspace"
         workspace.mkdir(exist_ok=True)
         write_skills(workspace, skills)
-        if release is Release.V2:
-            _write_plugin(workspace)
-        # OpenCode 1 forces the answer tool itself, through its structured output.
-        forced = ANSWER_TOOL if answer and release is Release.V2 else None
-        settings = config(model, agent, mcp, release, forced)
-        asked = {"ENGINE_ANSWER_SCHEMA": json.dumps(answer)} if answer and password else {}
+        _write_plugin(workspace)
+        settings = config(model, agent, mcp, ANSWER_TOOL if answer else None)
+        asked = {"ENGINE_ANSWER_SCHEMA": json.dumps(answer)} if answer else {}
         environment = _environment(home, settings, model, agent, password) | asked | (env or {})
         process = await asyncio.create_subprocess_exec(
             *resolved(("opencode", "serve", "--port", "0", "--hostname", "127.0.0.1"), environment),
@@ -340,14 +303,11 @@ async def served(
         try:
             base_url = await asyncio.wait_for(_address(process), timeout=120)
             draining = asyncio.ensure_future(_relay_output(process))
-            login = httpx.BasicAuth("opencode", password) if password else None
+            login = httpx.BasicAuth("opencode", password)
             async with httpx.AsyncClient(
                 base_url=base_url, auth=login, timeout=RUN_TIMEOUT_SECONDS
             ) as http:
-                if release is Release.V2:
-                    yield await SessionV2.open(http, model, kept=kept)
-                else:
-                    yield await Session.open(http, model, kept=kept, answer=answer)
+                yield await AgentSession.open(http, model, kept=kept)
         finally:
             if draining is not None:
                 draining.cancel()

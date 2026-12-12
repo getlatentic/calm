@@ -6,8 +6,8 @@ import { Plugin } from "@opencode/plugin"
 // into one entry and lists them by key in its metadata.
 const SKILL_GUIDANCE = "core/skill-guidance"
 
-// A run that must end in a structured answer gets one tool to give it in, named as OpenCode 1
-// names its own, with the schema of the answer as its input. OpenCode refuses a call that does
+// A run that must end in a structured answer gets one tool to give it in, StructuredOutput
+// (the adapter's ANSWER_TOOL), with the schema of the answer as its input. OpenCode refuses a call that does
 // not meet the schema, so the model gives its answer again. A call that does is the end of the
 // run: the tool reports it and then waits to be stopped, which the adapter does on that report,
 // so the model is never asked for another turn.

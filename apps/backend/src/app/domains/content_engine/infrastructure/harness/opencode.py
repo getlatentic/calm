@@ -36,12 +36,12 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     writer_message,
     written_answer,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_agent_session import AgentSession
 from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
     ANSWER_TOOL,
-    AgentSession,
     Model,
     Steps,
 )
