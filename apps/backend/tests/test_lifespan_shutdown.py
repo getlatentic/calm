@@ -92,8 +92,8 @@ _STOPPING = [
     "lesson desk stops taking",
     "comment desk stops taking",
     "live conversations",
-    "lesson desk closed",
     "comment desk closed",
+    "lesson desk closed",
     "runner stopped",
     "database pools",
 ]

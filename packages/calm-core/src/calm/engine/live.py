@@ -219,6 +219,11 @@ class LiveConversations:
                 continue
         raise ConversationsClosedError("the conversation closed twice")
 
+    @property
+    def closing(self) -> bool:
+        """Whether the app has begun closing every conversation; none opens after."""
+        return self._closed
+
     async def close_all(self, grace_seconds: float = CLOSE_GRACE_SECONDS) -> None:
         """Close every open conversation, as the app stops.
 

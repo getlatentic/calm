@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from calm.engine.live import LiveConversations
 from mcp import Client
@@ -111,3 +113,28 @@ async def test_a_chat_is_counted_for_the_plan_versions_it_made(db: AsyncSession)
 
     assert made["RVT-plan"].materials == (PLAN_ID,) and made["RVT-other"].materials == ()
     assert without_plan["RVT-plan"].materials == ()
+
+
+async def test_a_turn_ending_as_the_app_stops_stands_and_sends_no_follow_up(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    feed, live = feed_over(db), LiveConversations()
+    closing: list[asyncio.Task[None]] = []
+
+    async def make_then_stop(client: Client, told: str) -> str:
+        said = await _make_without_saving(client, told)
+        closing.append(asyncio.create_task(live.close_all(grace_seconds=5)))
+        await asyncio.sleep(0)
+        return said
+
+    agent = _Agent(make_then_stop)
+    executor = lesson_executor(db, agent, feed, live)
+    chat = await start_chat(db, executor)
+    await say_in(executor, db, chat, "Make worked examples.")
+    await closing[0]
+
+    events = await feed.since(chat.chat_id, 0)
+    assert len(agent.messages) == 1, "no follow-up is sent once the app is stopping"
+    assert [e.kind for e in events if e.kind in ("turn_done", "turn_failed")] == ["turn_done"]

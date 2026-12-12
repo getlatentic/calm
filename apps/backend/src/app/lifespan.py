@@ -50,13 +50,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         runner = Runner(claims, CONFIG.jobs)
         running = asyncio.create_task(runner.run())
         stopping.push_async_callback(_stop, runner, running)
-        for desk in (COMMENT_DESK, LESSON_DESK):
-            stopping.push_async_callback(desk.close)
+        stopping.push_async_callback(_close_desks)
         stopping.push_async_callback(LIVE_CONVERSATIONS.close_all)
         for desk in (COMMENT_DESK, LESSON_DESK):
             stopping.callback(desk.stop_taking)
         await stopping.enter_async_context(app.state.content_mcp.session_manager.run())
         yield
+
+
+async def _close_desks() -> None:
+    """Close both desks together, so their waits overlap."""
+    closed = await asyncio.gather(COMMENT_DESK.close(), LESSON_DESK.close(), return_exceptions=True)
+    for outcome in closed:
+        if isinstance(outcome, BaseException):
+            raise outcome
 
 
 async def _stop(runner: Runner, running: asyncio.Task[None]) -> None:
