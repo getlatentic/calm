@@ -17,7 +17,8 @@ Restart=always
 RestartSec=3
 # The API runs background jobs, each in a child process. On stop only uvicorn is signalled,
 # so its runner can stop those jobs and give them back to run again before anything is killed.
-# uvicorn gives open requests 15 s; then chat turns get 5 s, the jobs 5 s, and the pools close.
+# uvicorn gives open requests 15 s; chat turns then get up to 10 s, the jobs 5 s, then the
+# pools close.
 KillMode=mixed
 TimeoutStopSec=40
 

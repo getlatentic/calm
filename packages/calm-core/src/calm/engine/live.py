@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
@@ -30,11 +31,14 @@ from calm.engine.loop import (
 from calm.engine.tap import Tap, tapping
 from calm.engine.tools import ExternalServerError
 
+logger = logging.getLogger(__name__)
+
 #: How many conversations may be open at once: each holds an agent process.
 LIMIT = 3
 #: How long a conversation stays open with no message.
 IDLE_SECONDS = 600.0
-#: How long, as the app stops, a turn under way is given to finish before it is cancelled.
+#: How long, as the app stops, a turn under way is given to finish before it is cancelled,
+#: and then how long its cancelled clean-up is given; closing takes at most twice this.
 CLOSE_GRACE_SECONDS = 5.0
 
 #: What a message can fail with and leave the conversation open to be continued.
@@ -230,7 +234,10 @@ class LiveConversations:
         _finished, running = await asyncio.wait(tasks, timeout=grace_seconds)
         for task in running:
             task.cancel()
-        await asyncio.gather(*running, return_exceptions=True)
+        if running:
+            _ended, left = await asyncio.wait(running, timeout=grace_seconds)
+            if left:
+                logger.warning("%d conversations did not finish closing", len(left))
 
     async def _for(self, key: str, opener: Opener) -> _Live:
         """The open conversation of ``key``, or a new one once there is room for it.
@@ -242,6 +249,8 @@ class LiveConversations:
             raise _ClosedError("the app is stopping")
         while (live := self._live.get(key)) is None and len(self._live) >= self._limit:
             await self._close_the_longest_idle()
+            if self._closed:
+                raise _ClosedError("the app is stopping")
         if live is not None:
             return live
         live = _Live(self._idle)
