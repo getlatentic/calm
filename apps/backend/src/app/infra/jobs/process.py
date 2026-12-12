@@ -132,17 +132,33 @@ def _finish(
     """
     try:
         _record(claimed, state, result=result, error=error)
-    except DBAPIError:
-        logger.exception("job %s: could not reach the database to record it", claimed.job_id)
-        _end(1)  # the runner gives the job back, to run again
-    except Exception as unrecordable:  # noqa: BLE001 - e.g. a result that is not JSON
+    except Exception as unrecordable:  # noqa: BLE001 - sorted below
+        if isinstance(unrecordable, DBAPIError) and unrecordable.connection_invalidated:
+            logger.exception("job %s: lost the database while recording it", claimed.job_id)
+            _end(1)  # the runner gives the job back, to run again
         logger.exception("job %s: could not record how it ended", claimed.job_id)
         _record_failure(claimed, f"its outcome could not be recorded: {unrecordable}")
+    _flush_output()
     _end(0)
 
 
+def _flush_output() -> None:
+    """Write out what the job printed, which ``os._exit`` would drop.
+
+    Only from the main thread, once the handler is done: a flush waits for any write to the
+    stream under way, which a watch thread ending the process must never do.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        with suppress(Exception):
+            stream.flush()
+
+
 def _record_failure(claimed: ClaimedJob, error: str) -> None:
-    """Record the job as failed, or, if even that cannot be written, end for the runner."""
+    """Record the job as failed, or, if even that cannot be written, end for the runner.
+
+    A database that refused the outcome (a value it does not take, a packet too large) or
+    cannot be reached at all ends up here; the second case fails again and ends the process.
+    """
     try:
         _record(claimed, JobState.FAILED, error=error)
     except Exception:  # noqa: BLE001 - the runner gives the job back once this process exits
@@ -250,9 +266,6 @@ def _end(code: int, *, runner_gone: bool = False) -> NoReturn:
     sees the exit. With the runner gone nobody will, so one SIGKILL to the group ends them all
     at once, this process too.
     """
-    for stream in (sys.stdout, sys.stderr):
-        with suppress(Exception):
-            stream.flush()
     if runner_gone:
         with suppress(OSError):
             os.killpg(0, signal.SIGKILL)
