@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -25,21 +26,30 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     last stop cut off is ended, so its chat does not show it as working.
 
     The runner claims each job and runs it in a process of its own, so requests are served
-    while a long generation runs. The database pools close last, on the loop that opened them.
+    while a long generation runs.
+
+    On the way out every step runs, even when one before it fails, in the reverse of the order
+    they were set up: the MCP sessions, the comment desk, live conversations, the job runner,
+    and last the database pools, on the loop that opened them.
     """
-    async with AsyncSessionLocal() as db:
-        await ensure_default_school(session=db)
-    await asyncio.to_thread(prune)
-    await CHAT_FEED.end_cut_off_turns()
-    claims = JobClaims(
-        AsyncSessionLocal, runner=this_runner(), lease_seconds=CONFIG.jobs.lease_seconds
-    )
-    runner = Runner(claims, CONFIG.jobs)
-    running = asyncio.create_task(runner.run())
-    async with app.state.content_mcp.session_manager.run():
+    async with contextlib.AsyncExitStack() as stopping:
+        stopping.push_async_callback(close_engines)
+        async with AsyncSessionLocal() as db:
+            await ensure_default_school(session=db)
+        await asyncio.to_thread(prune)
+        await CHAT_FEED.end_cut_off_turns()
+        claims = JobClaims(
+            AsyncSessionLocal, runner=this_runner(), lease_seconds=CONFIG.jobs.lease_seconds
+        )
+        runner = Runner(claims, CONFIG.jobs)
+        running = asyncio.create_task(runner.run())
+        stopping.push_async_callback(_stop, runner, running)
+        stopping.push_async_callback(LIVE_CONVERSATIONS.close_all)
+        stopping.push_async_callback(COMMENT_DESK.close)
+        await stopping.enter_async_context(app.state.content_mcp.session_manager.run())
         yield
-    await COMMENT_DESK.close()
-    await LIVE_CONVERSATIONS.close_all()
+
+
+async def _stop(runner: Runner, running: asyncio.Task[None]) -> None:
     runner.stop()
     await running
-    await close_engines()
