@@ -1,8 +1,8 @@
 """The writer and checker on OpenCode: its agent loop, run as a server in its own process.
 
 The writer reaches the draft through the relay, so the model is offered the DSPy writer's
-three tools and nothing else. The checker has no tools; it answers through OpenCode's
-structured output, which OpenCode asks for as a tool call.
+three tools and nothing else. The checker has no tools of its own; it answers through the
+answer tool the prompt plugin adds (``ANSWER_TOOL``), which its provider is told to call.
 """
 
 from __future__ import annotations
@@ -130,10 +130,10 @@ class Recorded:
 
 
 def _answer(reply: JsonObject) -> object:
-    """The checker's answer: through structured output, else what it wrote as text.
+    """The checker's answer: what it gave through the answer tool, else what it wrote as text.
 
-    OpenCode reports the text of a model that ignored the answer tool as a
-    ``StructuredOutputError``, though the text is often a valid verdict.
+    A model can ignore the tool and write its verdict in the reply, and that text is often a
+    valid verdict.
     """
     structured = _info(reply).get("structured")
     return structured if structured is not None else written_answer(reply_text(reply))

@@ -184,6 +184,7 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     listed = _system(writes[0])[len(OPENCODE_NATIVE_SKILLS_PROMPT) :]
     assert "<name>show-the-working</name>" in listed
     assert "<name>opencode</name>" not in listed
+    assert "<name>report</name>" not in listed
     assert "skill" in [tool["function"]["name"] for tool in writes[0]["tools"]]
     assert "Work every example line by line" not in str(writes[0]["messages"])
     loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]

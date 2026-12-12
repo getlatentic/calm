@@ -147,9 +147,7 @@ def config(
     }
 
 
-def _environment(
-    home: Path, settings: JsonObject, model: Model, agent: Agent, password: str
-) -> dict[str, str]:
+def _environment(home: Path, settings: JsonObject, model: Model, password: str) -> dict[str, str]:
     """The server's environment; the server refuses requests that lack ``password``."""
     return _passed_environment() | {
         "OPENCODE_SERVER_PASSWORD": password,
@@ -162,7 +160,6 @@ def _environment(
         "OPENCODE_CONFIG_CONTENT": json.dumps(settings),
         "OPENCODE_DISABLE_CLAUDE_CODE": "1",
         "ENGINE_MODEL_KEY": model.key,
-        "ENGINE_SYSTEM_PROMPT": agent.prompt,
     }
 
 
@@ -257,9 +254,20 @@ def _folder(kept: Path | None) -> Generator[Path]:
 
 
 def _write_plugin(workspace: Path) -> None:
-    """Put the prompt plugin where OpenCode discovers it."""
+    """Put the prompt plugin where OpenCode discovers it, as the only plugin there.
+
+    OpenCode loads every file in that folder. A kept workspace may hold a plugin from an
+    earlier release under another name, so anything else in the folder is removed.
+    """
     folder = workspace / _PLUGIN_FOLDER
     folder.mkdir(parents=True, exist_ok=True)
+    for entry in folder.iterdir():
+        if entry.name == _PLUGIN.name:
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
     shutil.copyfile(_PLUGIN, folder / _PLUGIN.name)
 
 
@@ -289,8 +297,12 @@ async def served(
         write_skills(workspace, skills)
         _write_plugin(workspace)
         settings = config(model, agent, mcp, ANSWER_TOOL if answer else None)
-        asked = {"ENGINE_ANSWER_SCHEMA": json.dumps(answer)} if answer else {}
-        environment = _environment(home, settings, model, agent, password) | asked | (env or {})
+        asked = (
+            {"ENGINE_ANSWER_SCHEMA": json.dumps(answer), "ENGINE_ANSWER_TOOL": ANSWER_TOOL}
+            if answer
+            else {}
+        )
+        environment = _environment(home, settings, model, password) | asked | (env or {})
         process = await asyncio.create_subprocess_exec(
             *resolved(("opencode", "serve", "--port", "0", "--hostname", "127.0.0.1"), environment),
             cwd=workspace,

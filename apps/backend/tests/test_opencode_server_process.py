@@ -10,7 +10,6 @@ import pytest
 
 from app.domains.content_engine.infrastructure.harness import opencode_server
 from app.domains.content_engine.infrastructure.harness.opencode_server import (
-    Agent,
     Model,
     OpenCodeUnavailableError,
 )
@@ -43,10 +42,8 @@ async def test_the_server_sees_only_what_it_needs_of_the_apis_environment(
     monkeypatch.setenv("DATABASE_URL", "mysql://user:secret@db/app")
     monkeypatch.setenv("SOME_OTHER_API_KEY", "sk-secret")
     monkeypatch.setenv("PATH", "/usr/bin")
-    agent = Agent(prompt="p", steps=3, allowed=())
-
     seen = opencode_server._environment(
-        Path("/tmp/home"), {}, Model("m", "http://x", "k"), agent, "password"
+        Path("/tmp/home"), {}, Model("m", "http://x", "k"), "password"
     )
 
     assert seen["PATH"] == "/usr/bin"
@@ -69,3 +66,15 @@ async def test_a_server_that_exits_before_listening_says_what_it_wrote() -> None
 
     with pytest.raises(OpenCodeUnavailableError, match="exited with 3.*port in use"):
         await opencode_server._address(crashed)  # type: ignore[arg-type]
+
+
+def test_a_kept_workspace_holds_only_this_releases_plugin(tmp_path: Path) -> None:
+    plugins = tmp_path / ".opencode" / "plugins"
+    (plugins / "an_old_name").mkdir(parents=True)
+    (plugins / "opencode_v2_plugin.js").write_text("// an earlier release", encoding="utf-8")
+    (plugins / "opencode_plugin.js").write_text("// stale copy", encoding="utf-8")
+
+    opencode_server._write_plugin(tmp_path)
+
+    assert sorted(entry.name for entry in plugins.iterdir()) == ["opencode_plugin.js"]
+    assert (plugins / "opencode_plugin.js").read_bytes() == opencode_server._PLUGIN.read_bytes()
