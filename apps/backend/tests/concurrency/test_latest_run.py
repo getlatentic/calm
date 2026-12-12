@@ -2,24 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 import pytest
-from sqlalchemy import update
 
 from app.domains.content_engine.infrastructure.progress_lines import MAX_LINES, latest_run
 from app.infra import progress
-from app.infra.progress import ProgressEvent
-from app.shared.time import utc_now
 
 pytestmark = pytest.mark.asyncio
 
 _CHANNEL = "lesson-draft:x"
-
-
-@pytest.fixture(autouse=True)
-def _settled_at_once(monkeypatch) -> None:
-    monkeypatch.setattr(progress, "_SETTLE", timedelta(0))
 
 
 def _report(kind: str, text: str = "") -> None:
@@ -80,25 +70,3 @@ async def test_a_kind_longer_than_the_column_still_reports(session_factory) -> N
 
     async with session_factory() as session:
         assert len(await progress.after(session, _CHANNEL, 0, 10)) == 1
-
-
-async def _age(session_factory, by: timedelta) -> None:
-    async with session_factory() as session:
-        await session.execute(
-            update(ProgressEvent)
-            .where(ProgressEvent.channel == _CHANNEL)
-            .values(created_at=utc_now() - by)
-        )
-        await session.commit()
-
-
-async def test_a_line_still_settling_is_read_on_the_next_poll(session_factory, monkeypatch) -> None:
-    monkeypatch.setattr(progress, "_SETTLE", timedelta(hours=1))
-    _report("start", "started")
-    await _age(session_factory, timedelta(hours=2))
-    _report("tool", "just written")
-
-    assert await _read(session_factory) == ["started"]
-
-    await _age(session_factory, timedelta(hours=2))
-    assert await _read(session_factory) == ["started", "just written"]

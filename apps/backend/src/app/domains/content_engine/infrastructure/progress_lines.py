@@ -22,7 +22,7 @@ async def latest_run(
     start = await progress.last_of_kind(session, channel, "start")
     if start is None:
         return []
-    return await progress.last_settled(session, channel, max(after, start - 1), MAX_LINES)
+    return await progress.last_events(session, channel, max(after, start - 1), MAX_LINES)
 
 
 def data_of(event: JsonObject) -> JsonObject:

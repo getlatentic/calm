@@ -92,6 +92,8 @@ class _Channel:
         self._dropped_through = 0
         #: The watchers still starting when the first one placed itself; reading waits for them.
         self._awaited: set[Watch] | None = None
+        #: The lowest place read before reading started.
+        self._lowest: int | None = None
         self._failure: Exception | None = None
         self._changed = asyncio.Event()
 
@@ -103,19 +105,23 @@ class _Channel:
     def try_to_begin(self) -> None:
         """Start reading once every watcher that started alongside the first has its place.
 
-        Reading starts after the lowest of their places, so none misses an event. A watcher
-        that starts later reads its place after the first one did, so its place is no lower.
+        Reading starts after the lowest place any of them read, even one that has since left,
+        so none misses an event. A watcher that starts later reads its place after the first
+        one did, and places only grow, so its place is no lower.
         """
         if self.position is not None:
             return
-        placed = [watch.seen for watch in self.watches if watch.seen is not None]
-        if not placed:
+        places = [watch.seen for watch in self.watches if watch.seen is not None]
+        if self._lowest is not None:
+            places.append(self._lowest)
+        if not places:
             return
+        self._lowest = min(places)
         if self._awaited is None:
             self._awaited = {watch for watch in self.watches if watch.seen is None}
         self._awaited = {w for w in self._awaited if w.seen is None and w in self.watches}
         if not self._awaited:
-            self.position = min(placed)
+            self.position = self._lowest
             self._announce()
 
     def add(self, events: list[tuple[int, JsonObject]]) -> None:
@@ -179,7 +185,12 @@ class ProgressFeeds:
         watch = Watch(watched)
         watched.watches.add(watch)
         try:
-            watch.seen = await self._starting_point(channel)
+            try:
+                watch.seen = await self._starting_point(channel)
+            except Exception as failure:
+                raise ProgressReadError(f"progress channel {channel} could not be read") from (
+                    failure
+                )
             watched.try_to_begin()
             yield watch
         finally:

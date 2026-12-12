@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 FEEDS = ProgressFeeds(AsyncSessionLocal)
 
 
-#: The close code for a page that fell too far behind its channel; it reconnects to catch up.
+#: The close code for a page that fell too far behind its channel and missed events.
 CLOSE_FELL_BEHIND = 4008
 
 
@@ -59,8 +59,8 @@ async def _wait_for_disconnect(websocket: WebSocket) -> None:
     to the handler, so this is what lets graceful shutdown actually complete.
     """
     with contextlib.suppress(WebSocketDisconnect):
-        while True:
-            await websocket.receive()
+        while (await websocket.receive())["type"] != "websocket.disconnect":
+            pass
 
 
 async def stream_channel_to_websocket(websocket: WebSocket, channel: str) -> None:

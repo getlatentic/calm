@@ -6,27 +6,20 @@ does, and a watcher reads what is new on its channel.
 
 from __future__ import annotations
 
+import threading
 import time
 from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 
 from app.db.session import engine
+from app.domains.experiments.api.progress_stream import FEEDS
 from app.infra import progress
 from app.infra.progress import ProgressEvent
 from app.main import app
 from app.shared.time import utc_now
-
-
-async def _settle(session_factory) -> None:
-    """Age every event past the moment a watcher waits for it to commit."""
-    async with session_factory() as session:
-        await session.execute(
-            update(ProgressEvent).values(created_at=utc_now() - timedelta(seconds=5))
-        )
-        await session.commit()
 
 
 @pytest.mark.asyncio
@@ -38,7 +31,6 @@ async def test_a_watcher_sees_only_what_is_reported_after_it_connects(session_fa
     progress.publish("synthetic:EXP-1", {"phase": "rating", "done": 1})
     progress.publish("synthetic:EXP-2", {"phase": "elsewhere"})
     progress.publish("synthetic:EXP-1", {"phase": "rating", "done": 2})
-    await _settle(session_factory)
 
     async with session_factory() as session:
         events = await progress.after(session, "synthetic:EXP-1", seen, 10)
@@ -48,24 +40,29 @@ async def test_a_watcher_sees_only_what_is_reported_after_it_connects(session_fa
     ]
 
 
-@pytest.mark.asyncio
-async def test_an_event_just_written_waits_until_it_has_settled(session_factory) -> None:
-    """A lower id may still be committing beside it; reading it now could skip that one."""
-    progress.publish("synthetic:EXP-1", {"phase": "fresh"})
+def test_reports_on_one_channel_take_turns(session_factory) -> None:
+    """While one report holds the channel, the next waits, so ids become visible in order."""
+    del session_factory  # the fixture empties the tables around the test
+    lock = progress.channel_lock_name("synthetic:EXP-1")
+    with progress.sync_engine.connect() as holder:
+        assert holder.scalar(select(func.get_lock(lock, 0))) == 1
+        report = threading.Thread(
+            target=progress.publish, args=("synthetic:EXP-1", {"phase": "waited"})
+        )
+        report.start()
+        report.join(timeout=1)
+        assert report.is_alive(), "the report waits for the channel"
+        holder.scalar(select(func.release_lock(lock)))
+    report.join(timeout=10)
 
-    async with session_factory() as session:
-        assert await progress.after(session, "synthetic:EXP-1", 0, 10) == []
-
-    await _settle(session_factory)
-    async with session_factory() as session:
-        assert len(await progress.after(session, "synthetic:EXP-1", 0, 10)) == 1
+    with progress.sync_engine.connect() as reader:
+        assert reader.scalar(select(func.count()).select_from(ProgressEvent)) == 1
 
 
 @pytest.mark.asyncio
 async def test_one_read_returns_at_most_its_limit_oldest_first(session_factory) -> None:
     for done in range(5):
         progress.publish("synthetic:EXP-1", {"done": done})
-    await _settle(session_factory)
 
     async with session_factory() as session:
         first = await progress.after(session, "synthetic:EXP-1", 0, 3)
@@ -92,7 +89,9 @@ async def test_events_older_than_a_day_are_forgotten(session_factory, count_rows
 
 
 @pytest.mark.asyncio
-async def test_one_cleanup_deletes_at_most_a_batch(session_factory, count_rows, monkeypatch) -> None:
+async def test_one_cleanup_deletes_at_most_a_batch(
+    session_factory, count_rows, monkeypatch
+) -> None:
     monkeypatch.setattr(progress, "FORGET_AT_MOST", 2)
     for phase in range(3):
         progress.publish("synthetic:EXP-1", {"phase": phase})
@@ -120,12 +119,23 @@ async def test_a_lost_progress_event_never_fails_the_work(monkeypatch) -> None:
     progress.publish("synthetic:EXP-1", {"phase": "rating"})
 
 
+def _until_the_relay_has_its_place() -> None:
+    """Wait for the relay to read where the channel stood when it connected."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        watches = [w for c in list(FEEDS._channels.values()) for w in list(c.watches)]
+        if any(watch.seen is not None for watch in watches):
+            return
+        time.sleep(0.01)
+    raise AssertionError("the relay never placed itself")
+
+
 def test_the_experiment_websocket_relays_what_a_job_reports(session_factory) -> None:
     """The route a researcher's page opens, fed by a publisher on another connection."""
     del session_factory  # the fixture empties the tables around the test
     try:
         with TestClient(app).websocket_connect("/experiments/EXP-1/synthetic/ws") as socket:
-            time.sleep(1)  # the relay has read where the channel stood when it connected
+            _until_the_relay_has_its_place()
             progress.publish("synthetic:EXP-1", {"flow": "generation", "type": "condition_done"})
 
             assert socket.receive_json() == {"flow": "generation", "type": "condition_done"}

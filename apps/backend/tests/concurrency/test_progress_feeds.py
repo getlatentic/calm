@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import timedelta
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +13,9 @@ from app.infra.progress_feeds import (
     FeedLimits,
     ProgressFeeds,
     ProgressReadError,
+    Watch,
     WatcherTooSlowError,
+    _Channel,
 )
 
 _POLL = 0.05
@@ -33,8 +34,7 @@ class _CountedSessions:
 
 
 @pytest.fixture
-def sessions(session_factory, monkeypatch) -> _CountedSessions:
-    monkeypatch.setattr(progress, "_SETTLE", timedelta(0))
+def sessions(session_factory) -> _CountedSessions:
     return _CountedSessions(session_factory)
 
 
@@ -224,3 +224,33 @@ async def test_watchers_starting_together_miss_nothing_written_while_they_start(
 
     assert got["B"] == [{"done": "while starting"}, {"done": "after"}]
     assert got["A"] == [{"done": "after"}]
+
+
+@pytest.mark.asyncio
+async def test_a_watcher_whose_start_fails_is_told_the_channel_is_unreadable(sessions) -> None:
+    def broken() -> AsyncSession:
+        raise ConnectionError("database gone")
+
+    sessions.source = broken
+    with pytest.raises(ProgressReadError) as raised:
+        async with _feeds(sessions).watch("synthetic:EXP-1"):
+            pass
+    assert isinstance(raised.value.__cause__, ConnectionError)
+
+
+def test_reading_starts_at_the_lowest_place_even_of_a_watcher_that_left() -> None:
+    """A places itself at 10 and leaves; D, joining after, also reads 10; B, slower, reads 12."""
+    channel = _Channel("synthetic:EXP-1", kept=10)
+    a, b = Watch(channel), Watch(channel)
+    channel.watches |= {a, b}
+    a.seen = 10
+    channel.try_to_begin()
+    channel.watches.discard(a)
+    d = Watch(channel)
+    channel.watches.add(d)
+    b.seen = 12
+    channel.try_to_begin()
+    d.seen = 10
+    channel.try_to_begin()
+
+    assert channel.position == 10

@@ -2,16 +2,20 @@
 
 A job runs in a process of its own, so what it reports has to cross processes to reach the
 API's websocket. Each event is a row on a channel; a watcher reads the rows written after the
-last one it saw. The id is auto-incremented, so it orders events exactly and tells a watcher
-what is new. Events are for watching, not keeping: a day later they are deleted.
+last one it saw. Events are for watching, not keeping: a day later they are deleted.
 
-Times here are MySQL's own (``UTC_TIMESTAMP``), so the hosts' clocks never disagree about
-when an event was written.
+The id orders a channel's events and tells a watcher what is new, so on one channel an event
+must never become visible after one with a higher id. Reports on a channel therefore take
+turns: each holds the channel's named lock while its insert takes an id and commits. By the
+time any id is visible, every lower id on that channel is too.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from calm.json_types import JsonObject
@@ -26,9 +30,9 @@ from sqlalchemy import (
     literal_column,
     select,
 )
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.functions import Function
 
 from app.db.base import Base
@@ -40,8 +44,8 @@ logger = logging.getLogger(__name__)
 
 #: How long an event is kept for a watcher that connects late.
 _KEPT_FOR = timedelta(days=1)
-#: Far longer than MySQL takes to commit a one-row insert that commits as it runs.
-_SETTLE = timedelta(seconds=1)
+#: How long a report waits for its channel while another report on it commits.
+_CHANNEL_WAIT_SECONDS = 10
 #: Old events one cleanup statement deletes, so cleanup never holds the table for long.
 FORGET_AT_MOST = 1000
 #: The SQL that derives ``kind`` from the payload. Migration 0061 keeps its own copy.
@@ -67,21 +71,36 @@ class ProgressEvent(Base):
 
 
 def publish(channel: str, event: JsonObject) -> None:
-    """Report one event. Best effort: progress is never worth failing the work it reports.
-
-    The insert commits as it runs, so no pause in this process can come between the event
-    taking its id and the event being visible.
-    """
+    """Report one event. Best effort: progress is never worth failing the work it reports."""
     try:
         with sync_engine.connect() as connection:
             connection.execution_options(isolation_level="AUTOCOMMIT")
-            connection.execute(
-                insert(ProgressEvent).values(
-                    channel=channel, payload=event, created_at=func.utc_timestamp(6)
+            with _channel_turn(connection, channel):
+                connection.execute(
+                    insert(ProgressEvent).values(
+                        channel=channel, payload=event, created_at=func.utc_timestamp(6)
+                    )
                 )
-            )
     except Exception:  # noqa: BLE001 - a lost progress event must not fail the job
         logger.warning("progress on %s was not recorded", channel, exc_info=True)
+
+
+@contextmanager
+def _channel_turn(connection: Connection, channel: str) -> Iterator[None]:
+    """Hold the channel's named lock; it is the connection's, so a lost connection frees it."""
+    lock = channel_lock_name(channel)
+    taken = connection.scalar(select(func.get_lock(lock, _CHANNEL_WAIT_SECONDS)))
+    if taken != 1:
+        raise TimeoutError(f"progress channel {channel} stayed busy")
+    try:
+        yield
+    finally:
+        connection.scalar(select(func.release_lock(lock)))
+
+
+def channel_lock_name(channel: str) -> str:
+    """The named lock for a channel; MySQL allows 64 characters, a channel up to 128."""
+    return "progress:" + hashlib.blake2b(channel.encode(), digest_size=16).hexdigest()
 
 
 async def latest(session: AsyncSession, channel: str) -> int:
@@ -99,27 +118,23 @@ async def latest(session: AsyncSession, channel: str) -> int:
 async def after(
     session: AsyncSession, channel: str, seen: int, limit: int
 ) -> list[tuple[int, JsonObject]]:
-    """At most ``limit`` of the channel's settled events written after ``seen``, oldest first.
-
-    Two jobs reporting at once can commit out of id order, so an event is read only once it
-    is a moment old: by then any event with a lower id has committed too, and none is skipped.
-    """
+    """At most ``limit`` of the channel's events written after ``seen``, oldest first."""
     rows = await session.execute(
         select(ProgressEvent.id, ProgressEvent.payload)
-        .where(ProgressEvent.channel == channel, ProgressEvent.id > seen, _settled())
+        .where(ProgressEvent.channel == channel, ProgressEvent.id > seen)
         .order_by(ProgressEvent.id)
         .limit(limit)
     )
     return [(event_id, payload) for event_id, payload in rows.tuples()]
 
 
-async def last_settled(
+async def last_events(
     session: AsyncSession, channel: str, after: int, limit: int
 ) -> list[tuple[int, JsonObject]]:
-    """The newest ``limit`` settled events on the channel after ``after``, oldest first."""
+    """The newest ``limit`` events on the channel after ``after``, oldest first."""
     rows = await session.execute(
         select(ProgressEvent.id, ProgressEvent.payload)
-        .where(ProgressEvent.channel == channel, ProgressEvent.id > after, _settled())
+        .where(ProgressEvent.channel == channel, ProgressEvent.id > after)
         .order_by(ProgressEvent.id.desc())
         .limit(limit)
     )
@@ -136,18 +151,20 @@ async def last_of_kind(session: AsyncSession, channel: str, kind: str) -> int | 
     return newest
 
 
-def _settled() -> ColumnElement[bool]:
-    return ProgressEvent.created_at <= _database_now_less(_SETTLE)
-
-
 def _database_now_less(span: timedelta) -> Function[datetime]:
     microseconds = span // timedelta(microseconds=1)
     return func.timestampadd(literal_column("MICROSECOND"), -microseconds, func.utc_timestamp(6))
 
 
 async def forget_old(session: AsyncSession) -> int:
-    """Delete up to ``FORGET_AT_MOST`` events older than a day; how many went."""
-    connection = await session.connection()  # its result is a cursor's, with a row count
+    """Delete up to ``FORGET_AT_MOST`` events older than a day; how many went.
+
+    Read committed, so the delete locks only the rows it removes and never the gap where new
+    events are inserted.
+    """
+    connection = await session.connection(  # its result is a cursor's, with a row count
+        execution_options={"isolation_level": "READ COMMITTED"}
+    )
     deleted = await connection.execute(
         delete(ProgressEvent)
         .where(ProgressEvent.created_at < _database_now_less(_KEPT_FOR))
