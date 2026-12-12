@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from calm.engine import live
 from uvicorn.main import main as uvicorn_cli
 
 from app.infra.jobs import runner
@@ -37,7 +38,7 @@ class _Served:
 def _uvicorn_options(command: str) -> _Served:
     words = shlex.split(re.sub(r"\{\{.*?\}\}", "8000", command))
     arguments = words[words.index("uvicorn") + 1 :]
-    params = uvicorn_cli.make_context("uvicorn", arguments, resilient_parsing=True).params
+    params = uvicorn_cli.make_context("uvicorn", arguments).params
     return _Served(
         ws=str(params["ws"]),
         ping_interval=float(params["ws_ping_interval"]),
@@ -77,5 +78,10 @@ def test_the_service_stops_before_systemd_kills_it() -> None:
     options = _uvicorn_options(_commands()["systemd"])
     stop_limit = int(_setting(_UNIT.read_text(encoding="utf-8"), r"^TimeoutStopSec=(\d+)$"))
 
-    needed = options.graceful_shutdown + runner._STOP_GRACE_SECONDS + _POOLS_CLOSE_SECONDS
+    needed = (
+        options.graceful_shutdown
+        + live.CLOSE_GRACE_SECONDS
+        + runner._STOP_GRACE_SECONDS
+        + _POOLS_CLOSE_SECONDS
+    )
     assert needed < stop_limit
