@@ -8,8 +8,9 @@ Until the process first renews the job's claim itself, the runner renews it: sta
 interpreter and importing the app can take longer than a lease on a loaded machine. From the
 start of ``run_job``, a thread renews the claim at once and then every heartbeat, and tells
 the runner it has taken over. The process exits on its own when its claim is gone (the job
-was cancelled, or another runner took it after a lapse) or when the runner that started it
-has died, so no job outlives the runner responsible for it.
+was cancelled, or another runner took it after a lapse), when the runner that started it has
+died, or when it has failed to renew for so long that its lease is about to lapse. So no job
+outlives the runner responsible for it, or runs beside a later run of itself.
 """
 
 from __future__ import annotations
@@ -25,9 +26,10 @@ from datetime import timedelta
 from multiprocessing.synchronize import Event
 
 from calm.json_types import JsonObject
+from sqlalchemy import create_engine
 
 from app.config import CONFIG, JobsConfig
-from app.db.session import sync_engine
+from app.db.session import SYNC_DATABASE_URL, sync_engine
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 from app.infra.jobs.claims import ClaimedJob, held
 from app.infra.jobs.kinds import JobKind
@@ -37,8 +39,23 @@ from app.shared.time import utc_now
 
 logger = logging.getLogger(__name__)
 
-#: How often the claim thread checks that the runner is still there.
+#: How often the claim thread checks that the runner is still there, and retries a renewal.
 _WATCH_SECONDS = 2.0
+#: Each claim renewal's time limit, so a dead network cannot stall the thread.
+_RENEW_TIMEOUT_SECONDS = 10
+
+#: The claim thread's own connection. Created lazily, and only ever used in a job's process.
+_claim_engine = create_engine(
+    SYNC_DATABASE_URL,
+    pool_size=1,
+    max_overflow=0,
+    pool_pre_ping=True,
+    connect_args={
+        "connect_timeout": _RENEW_TIMEOUT_SECONDS,
+        "read_timeout": _RENEW_TIMEOUT_SECONDS,
+        "write_timeout": _RENEW_TIMEOUT_SECONDS,
+    },
+)
 
 
 def run_job(
@@ -104,24 +121,45 @@ def _handler(path: str) -> Callable[..., Awaitable[JsonObject | None]]:
 
 
 def _keep_claim(claimed: ClaimedJob, config: JobsConfig, runner_pid: int, renewing: Event) -> None:
-    """Renew the claim at once and every heartbeat; end the process once it is not this job's."""
-    last = -math.inf
+    """Renew the claim at once and every heartbeat; end the process once it is not this job's.
+
+    A renewal that fails is retried every few seconds. Until the first one works the runner
+    holds the claim; after that, if none works before the lease is within one heartbeat of
+    lapsing, the process stops, so another runner never re-runs the job beside it.
+    """
+    renewed_at = -math.inf
     while True:
         if os.getppid() != runner_pid:
             logger.error("job %s: its runner is gone; stopping", claimed.job_id)
             os._exit(1)
-        if time.monotonic() - last >= config.heartbeat_seconds:
-            last = time.monotonic()
-            if not _renew(claimed, config.lease_seconds):
-                logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
-                os._exit(0)
-            renewing.set()
+        if time.monotonic() - renewed_at >= config.heartbeat_seconds:
+            attempted = time.monotonic()
+            if _renewed(claimed, config, renewed_at):
+                renewed_at = attempted
+                renewing.set()
         time.sleep(min(_WATCH_SECONDS, config.heartbeat_seconds))
+
+
+def _renewed(claimed: ClaimedJob, config: JobsConfig, renewed_at: float) -> bool:
+    """Renew once; stop the process if the job is not this run's, or its lease is nearly out."""
+    try:
+        held_still = _renew(claimed, config.lease_seconds)
+    except Exception:  # noqa: BLE001 - any database failure is retried while the lease lasts
+        logger.warning("job %s: could not renew its claim", claimed.job_id, exc_info=True)
+        lapses = renewed_at + config.lease_seconds  # -inf until the first renewal works
+        if math.isfinite(lapses) and time.monotonic() >= lapses - config.heartbeat_seconds:
+            logger.error("job %s: its lease is about to lapse; stopping", claimed.job_id)
+            os._exit(1)
+        return False
+    if not held_still:
+        logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
+        os._exit(0)
+    return True
 
 
 def _renew(claimed: ClaimedJob, lease_seconds: int) -> bool:
     lease = utc_now() + timedelta(seconds=lease_seconds)
-    with sync_engine.begin() as connection:
+    with _claim_engine.begin() as connection:
         renewed = connection.execute(held(claimed).values(lease_expires_at=lease))
     return renewed.rowcount == 1
 

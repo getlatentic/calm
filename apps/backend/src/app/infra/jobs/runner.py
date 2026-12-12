@@ -2,8 +2,9 @@
 
 Every beat it looks at the jobs it is running — a finished process is given back if it
 recorded nothing, one past the time limit is stopped, one still starting has its claim
-renewed — then claims more while it has free slots. Stopping it stops its jobs and gives
-them back to be run again at once.
+renewed (and is stopped if it takes too long to start, or its claim is gone) — then claims
+more while it has free slots. Stopping it stops its jobs and gives them back to be run again
+at once.
 """
 
 from __future__ import annotations
@@ -26,8 +27,10 @@ logger = logging.getLogger(__name__)
 
 #: How often the runner records that it is alive.
 _SEEN_EVERY_SECONDS = 10.0
-#: How long a stopped job's process is given to exit before it is killed.
+#: How long stopped jobs' processes are given, together, to exit before they are killed.
 _STOP_GRACE_SECONDS = 5.0
+#: Each claim renewal's time limit, so one slow call cannot stall the runner's other jobs.
+_RENEW_TIMEOUT_SECONDS = 10.0
 
 
 @dataclass
@@ -93,39 +96,60 @@ class Runner:
 
     async def _supervise(self) -> None:
         for job_id, running in list(self._running.items()):
-            if running.process.is_alive():
-                self._enforce_time_limit(running)
-                await self._hold_while_starting(running)
-                continue
-            del self._running[job_id]
-            exit_code = running.process.exitcode
-            running.process.close()
-            reason = running.stopped_for or f"its process exited with code {exit_code}"
-            await self._claims.give_back(running.claimed, reason)
+            try:
+                await self._look_at(job_id, running)
+            except Exception:  # noqa: BLE001 - one job's failure must not skip the others
+                logger.exception("job runner: could not look at job %s", job_id)
+
+    async def _look_at(self, job_id: str, running: _Running) -> None:
+        if running.process.is_alive():
+            self._enforce_time_limits(running)
+            await self._hold_while_starting(running)
+            return
+        del self._running[job_id]
+        exit_code = running.process.exitcode
+        running.process.close()
+        reason = running.stopped_for or f"its process exited with code {exit_code}"
+        await self._claims.give_back(running.claimed, reason)
 
     async def _hold_while_starting(self, running: _Running) -> None:
         """Renew the claim of a process that has not yet renewed it itself."""
-        if running.renewing.is_set():
+        if running.renewing.is_set() or running.stopped_for is not None:
             return
         if time.monotonic() - running.renewed < self._config.heartbeat_seconds:
             return
         running.renewed = time.monotonic()
-        await self._claims.renew(running.claimed)
+        async with asyncio.timeout(_RENEW_TIMEOUT_SECONDS):
+            held = await self._claims.renew(running.claimed)
+        if not held:
+            self._stop(running, "its claim is no longer this run's")
 
-    def _enforce_time_limit(self, running: _Running) -> None:
-        limit = self._config.time_limit_seconds
-        if running.stopped_for is None and time.monotonic() - running.started > limit:
-            running.stopped_for = f"it ran past the {limit}s time limit"
-            logger.error("job %s: %s; stopping it", running.claimed.job_id, running.stopped_for)
-            running.process.kill()
+    def _enforce_time_limits(self, running: _Running) -> None:
+        elapsed = time.monotonic() - running.started
+        start_limit = self._config.start_limit_seconds
+        if not running.renewing.is_set() and elapsed > start_limit:
+            self._stop(running, f"it did not start within {start_limit}s")
+        if elapsed > self._config.time_limit_seconds:
+            self._stop(running, f"it ran past the {self._config.time_limit_seconds}s time limit")
+
+    @staticmethod
+    def _stop(running: _Running, reason: str) -> None:
+        if running.stopped_for is not None:
+            return
+        running.stopped_for = reason
+        logger.error("job %s: %s; stopping it", running.claimed.job_id, reason)
+        running.process.kill()
 
     async def _stop_all(self) -> None:
         """Stop every running job and give it back, so a restart runs it again at once."""
         for running in self._running.values():
             running.stopped_for = "the runner stopped"
             running.process.terminate()
+        deadline = time.monotonic() + _STOP_GRACE_SECONDS
         for running in self._running.values():
-            await asyncio.to_thread(running.process.join, _STOP_GRACE_SECONDS)
+            left = max(0.0, deadline - time.monotonic())
+            await asyncio.to_thread(running.process.join, left)
+        for running in self._running.values():
             if running.process.is_alive():
                 running.process.kill()
                 await asyncio.to_thread(running.process.join)

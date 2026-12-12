@@ -123,15 +123,34 @@ async def test_a_process_slower_to_start_than_its_lease_keeps_its_job(
 ) -> None:
     trace = tmp_path / "slow"
     name = "tests.slow_record"
-    monkeypatch.setitem(KINDS, name, SlowToArrive("tests.job_handlers:record", runs=1, seconds=4))
+    monkeypatch.setitem(KINDS, name, SlowToArrive("tests.job_handlers:record", runs=1, seconds=6))
     await _queue(session_factory, name, trace)
-    config = _FAST.model_copy(update={"lease_seconds": 2})
+    # MySQL keeps the lease to the second, so a 3 s lease against a 1 s heartbeat still leaves
+    # the runner a full beat of margin; the process takes twice the lease to arrive.
+    config = _FAST.model_copy(update={"lease_seconds": 3})
 
     async with _running(session_factory, config):
         job = await _until(session_factory, lambda job: job.finished_at is not None)
 
     assert (job.state, job.attempts, job.last_error) == (JobState.SUCCEEDED, 1, None)
     assert _runs(trace) == ["ran"]
+
+
+async def test_a_process_that_never_starts_is_stopped_at_the_start_limit(
+    session_factory, monkeypatch, tmp_path
+) -> None:
+    trace = tmp_path / "stuck"
+    name = "tests.stuck_record"
+    monkeypatch.setitem(KINDS, name, SlowToArrive("tests.job_handlers:record", runs=1, seconds=60))
+    await _queue(session_factory, name, trace)
+    config = _FAST.model_copy(update={"start_limit_seconds": 2})
+
+    async with _running(session_factory, config):
+        job = await _until(session_factory, lambda job: job.finished_at is not None)
+
+    assert job.state == JobState.FAILED
+    assert job.last_error == "it did not start within 2s; stopped after 1 interrupted run(s)"
+    assert _runs(trace) == []
 
 
 async def test_a_handler_that_raises_fails_its_job_and_is_not_run_again(

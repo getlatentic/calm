@@ -105,6 +105,9 @@ class JobsConfig(BaseModel):
     lease_seconds: int = 120
     # How often a running job renews its claim: well inside the lease.
     heartbeat_seconds: int = 30
+    # A job's process that has not renewed its own claim after this is stopped and run again:
+    # starting an interpreter and importing the app takes seconds, not minutes.
+    start_limit_seconds: int = 10 * 60
     # A job still running after this is stopped and run again. A task makes at most
     # about 16 LLM calls, each capped at 300s, so the worst legitimate run is ~80 min.
     time_limit_seconds: int = 2 * 60 * 60
