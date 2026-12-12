@@ -43,14 +43,14 @@ async def test_a_watcher_sees_only_what_is_reported_after_it_connects(session_fa
 def test_reports_on_one_channel_take_turns(session_factory) -> None:
     """While one report holds the channel, the next waits, so ids become visible in order."""
     del session_factory  # the fixture empties the tables around the test
-    lock = progress.channel_lock_name("synthetic:EXP-1")
+    lock = progress.channel_lock_name(progress.sync_engine.url.database or "", "synthetic:EXP-1")
     with progress.sync_engine.connect() as holder:
         assert holder.scalar(select(func.get_lock(lock, 0))) == 1
         report = threading.Thread(
             target=progress.publish, args=("synthetic:EXP-1", {"phase": "waited"})
         )
         report.start()
-        report.join(timeout=1)
+        report.join(timeout=0.3)
         assert report.is_alive(), "the report waits for the channel"
         holder.scalar(select(func.release_lock(lock)))
     report.join(timeout=10)
@@ -123,8 +123,8 @@ def _until_the_relay_has_its_place() -> None:
     """Wait for the relay to read where the channel stood when it connected."""
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
-        watches = [w for c in list(FEEDS._channels.values()) for w in list(c.watches)]
-        if any(watch.seen is not None for watch in watches):
+        channel = FEEDS._channels.get("synthetic:EXP-1")
+        if channel is not None and any(w.seen is not None for w in list(channel.watches)):
             return
         time.sleep(0.01)
     raise AssertionError("the relay never placed itself")
@@ -143,3 +143,29 @@ def test_the_experiment_websocket_relays_what_a_job_reports(session_factory) -> 
         # The relay pooled connections on the test client's own loop, which is closed now;
         # abandon them rather than let a later test check one out.
         engine.sync_engine.dispose(close=False)
+
+
+class _LockingConnection:
+    """Takes the named lock, then fails to release it."""
+
+    def __init__(self) -> None:
+        self.invalidated = False
+        self.calls = 0
+
+    def scalar(self, _statement: object) -> int:
+        self.calls += 1
+        if self.calls == 1:
+            return 1
+        raise ConnectionError("lost while releasing")
+
+    def invalidate(self) -> None:
+        self.invalidated = True
+
+
+def test_a_connection_whose_lock_release_fails_is_not_pooled_again() -> None:
+    connection = _LockingConnection()
+
+    with pytest.raises(ConnectionError), progress._channel_turn(connection, "synthetic:EXP-1"):  # type: ignore[arg-type]
+        pass
+
+    assert connection.invalidated

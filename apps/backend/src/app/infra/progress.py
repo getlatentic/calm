@@ -44,8 +44,10 @@ logger = logging.getLogger(__name__)
 
 #: How long an event is kept for a watcher that connects late.
 _KEPT_FOR = timedelta(days=1)
-#: How long a report waits for its channel while another report on it commits.
-_CHANNEL_WAIT_SECONDS = 10
+#: How long a report waits for its channel while another report on it commits. A report
+#: holds the channel only for one insert, and a job's code waits on its reports, so a report
+#: that cannot get its turn this quickly is dropped.
+_CHANNEL_WAIT_SECONDS = 2
 #: Old events one cleanup statement deletes, so cleanup never holds the table for long.
 FORGET_AT_MOST = 1000
 #: The SQL that derives ``kind`` from the payload. Migration 0061 keeps its own copy.
@@ -87,20 +89,33 @@ def publish(channel: str, event: JsonObject) -> None:
 
 @contextmanager
 def _channel_turn(connection: Connection, channel: str) -> Iterator[None]:
-    """Hold the channel's named lock; it is the connection's, so a lost connection frees it."""
-    lock = channel_lock_name(channel)
-    taken = connection.scalar(select(func.get_lock(lock, _CHANNEL_WAIT_SECONDS)))
-    if taken != 1:
-        raise TimeoutError(f"progress channel {channel} stayed busy")
+    """Hold the channel's named lock; it is the connection's, so a lost connection frees it.
+
+    A pooled connection lives on after its user, and a rollback does not free a named lock,
+    so a connection whose release fails is discarded rather than pooled still holding it.
+    """
+    lock = channel_lock_name(sync_engine.url.database or "", channel)
     try:
+        taken = connection.scalar(select(func.get_lock(lock, _CHANNEL_WAIT_SECONDS)))
+        if taken != 1:
+            raise TimeoutError(f"progress channel {channel} stayed busy")
         yield
     finally:
-        connection.scalar(select(func.release_lock(lock)))
+        try:
+            connection.scalar(select(func.release_lock(lock)))
+        except BaseException:
+            connection.invalidate()
+            raise
 
 
-def channel_lock_name(channel: str) -> str:
-    """The named lock for a channel; MySQL allows 64 characters, a channel up to 128."""
-    return "progress:" + hashlib.blake2b(channel.encode(), digest_size=16).hexdigest()
+def channel_lock_name(database: str, channel: str) -> str:
+    """The named lock for a channel in one database.
+
+    Named locks are the server's, shared by every database on it, so the database is part of
+    the name. MySQL allows 64 characters; a channel alone may have 128.
+    """
+    digest = hashlib.blake2b(f"{database}\n{channel}".encode(), digest_size=16).hexdigest()
+    return f"progress:{digest}"
 
 
 async def latest(session: AsyncSession, channel: str) -> int:
