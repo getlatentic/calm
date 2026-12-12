@@ -71,7 +71,8 @@ class Watch:
     async def next_events(self) -> list[JsonObject]:
         """The events written since the last call, oldest first; waits for at least one."""
         while True:
-            assert self.seen is not None  # noqa: S101 - watch() sets it before handing this out
+            if self.seen is None:
+                raise RuntimeError("a watch reads only once watch() has placed it")
             fresh = self._channel.since(self.seen)
             if fresh:
                 self.seen = fresh[-1][0]
