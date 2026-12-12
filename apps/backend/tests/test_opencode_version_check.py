@@ -10,9 +10,7 @@ import pytest
 from app.domains.content_engine.infrastructure.harness import opencode_server
 from app.domains.content_engine.infrastructure.harness.opencode_server import (
     OPENCODE_VERSION,
-    STUDY_VERSION,
     OpenCodeUnavailableError,
-    Release,
     check_version,
 )
 
@@ -55,16 +53,10 @@ async def test_another_release_is_refused(monkeypatch: pytest.MonkeyPatch) -> No
         await check_version()
 
 
-@pytest.mark.parametrize(
-    ("reported", "release"),
-    [
-        (f"opencode v{OPENCODE_VERSION}", Release.V2),
-        (STUDY_VERSION, Release.V1),
-    ],
-)
-async def test_each_traced_release_is_known_by_its_protocol(
-    monkeypatch: pytest.MonkeyPatch, reported: str, release: Release
+async def test_the_traced_release_is_taken_with_its_name_and_prefix(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    reported = f"opencode v{OPENCODE_VERSION}"
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _answering(reported, []))
 
-    assert await check_version() is release
+    await check_version()

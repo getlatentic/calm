@@ -10,10 +10,10 @@ import pytest
 
 from app.domains.content_engine.infrastructure.harness import opencode_server
 from app.domains.content_engine.infrastructure.harness.opencode_server import (
-    Agent,
     Model,
     OpenCodeUnavailableError,
 )
+from app.domains.content_engine.infrastructure.harness.workspace import write_whole
 
 pytestmark = pytest.mark.asyncio
 
@@ -43,9 +43,9 @@ async def test_the_server_sees_only_what_it_needs_of_the_apis_environment(
     monkeypatch.setenv("DATABASE_URL", "mysql://user:secret@db/app")
     monkeypatch.setenv("SOME_OTHER_API_KEY", "sk-secret")
     monkeypatch.setenv("PATH", "/usr/bin")
-    agent = Agent(prompt="p", steps=3, allowed=())
-
-    seen = opencode_server._environment(Path("/tmp/home"), {}, Model("m", "http://x", "k"), agent)
+    seen = opencode_server._environment(
+        Path("/tmp/home"), {}, Model("m", "http://x", "k"), "password"
+    )
 
     assert seen["PATH"] == "/usr/bin"
     assert "DATABASE_URL" not in seen and "SOME_OTHER_API_KEY" not in seen
@@ -67,3 +67,41 @@ async def test_a_server_that_exits_before_listening_says_what_it_wrote() -> None
 
     with pytest.raises(OpenCodeUnavailableError, match="exited with 3.*port in use"):
         await opencode_server._address(crashed)  # type: ignore[arg-type]
+
+
+def test_a_kept_workspace_holds_only_this_releases_plugin(tmp_path: Path) -> None:
+    plugins = tmp_path / ".opencode" / "plugins"
+    (plugins / "an_old_name").mkdir(parents=True)
+    (plugins / "opencode_v2_plugin.js").write_text("// an earlier release", encoding="utf-8")
+    (plugins / "opencode_plugin.js").write_text("// stale copy", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "kept.txt").write_text("not the workspace's", encoding="utf-8")
+    (plugins / "a_link").symlink_to(outside, target_is_directory=True)
+
+    opencode_server._write_plugin(tmp_path)
+
+    assert sorted(entry.name for entry in plugins.iterdir()) == ["opencode_plugin.js"]
+    assert (plugins / "opencode_plugin.js").read_bytes() == opencode_server._PLUGIN.read_bytes()
+    assert (outside / "kept.txt").exists()
+
+
+def test_a_symlink_in_the_plugins_place_is_replaced_not_written_through(tmp_path: Path) -> None:
+    plugins = tmp_path / ".opencode" / "plugins"
+    plugins.mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere.js"
+    elsewhere.write_text("// not the workspace's", encoding="utf-8")
+    (plugins / "opencode_plugin.js").symlink_to(elsewhere)
+
+    opencode_server._write_plugin(tmp_path)
+
+    assert not (plugins / "opencode_plugin.js").is_symlink()
+    assert elsewhere.read_text(encoding="utf-8") == "// not the workspace's"
+    assert sorted(entry.name for entry in (tmp_path / ".opencode").iterdir()) == ["plugins"]
+
+
+def test_a_write_that_fails_leaves_no_staged_file(tmp_path: Path) -> None:
+    with pytest.raises(UnicodeEncodeError):
+        write_whole(tmp_path / "SKILL.md", "lone \udc80 surrogate", staging=tmp_path)
+
+    assert list(tmp_path.iterdir()) == []

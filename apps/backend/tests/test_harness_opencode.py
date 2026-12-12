@@ -69,7 +69,7 @@ def _forced(body: dict[str, Any]) -> object:
     return choice.get("function", {}).get("name") if isinstance(choice, dict) else None
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
     await seed_lesson(db)
     log, captured = captured_log()
@@ -121,7 +121,7 @@ async def test_the_relay_answers_only_its_token_and_offers_only_the_writers_tool
     assert sorted(tool["name"] for tool in listed.json()["result"]["tools"]) == sorted(WRITER_TOOLS)
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_checker_answering_with_objects_for_strings_stops_rather_than_passing() -> None:
     """Traced on gpt-oss: OpenCode did not hold its answer to the schema's list of strings."""
     objects = tool_call("StructuredOutput", {"errors": [{"where": "s1", "error": "wrong"}]})
@@ -131,12 +131,11 @@ async def test_a_checker_answering_with_objects_for_strings_stops_rather_than_pa
             await checker.errors({}, {}, {})
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_an_answer_the_schema_refuses_goes_back_and_the_next_one_is_kept() -> None:
     """Traced on gpt-oss: OpenCode passed objects where the Verdict schema asks for strings."""
 
     def reply(body: dict[str, Any]) -> dict[str, Any]:
-        # OpenCode 1 takes the objects and the adapter refuses them; OpenCode 2 refuses them itself.
         marks = ("Your answer was refused", "Invalid arguments for tool")
         refused = any(mark in str(m.get("content")) for m in body["messages"] for mark in marks)
         errors = ["s1 has no example"] if refused else [{"where": "s1", "error": "no example"}]
@@ -149,7 +148,7 @@ async def test_an_answer_the_schema_refuses_goes_back_and_the_next_one_is_kept()
     assert errors == ["s1 has no example"]
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_verdict_written_as_text_is_read_when_the_model_ignores_the_answer_tool() -> None:
     """Traced on gpt-oss: a valid verdict in its reply, and OpenCode reported an error for it."""
     written = answer('{"errors": ["the classwork question has no answer"]}')
@@ -162,7 +161,7 @@ async def test_a_verdict_written_as_text_is_read_when_the_model_ignores_the_answ
     assert len(stub.requests) == 1
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the_brief(
     db: AsyncSession,
 ) -> None:
@@ -184,7 +183,8 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     assert writes
     listed = _system(writes[0])[len(OPENCODE_NATIVE_SKILLS_PROMPT) :]
     assert "<name>show-the-working</name>" in listed
-    assert "customize-opencode" not in listed
+    assert "<name>opencode</name>" not in listed
+    assert "<name>report</name>" not in listed
     assert "skill" in [tool["function"]["name"] for tool in writes[0]["tools"]]
     assert "Work every example line by line" not in str(writes[0]["messages"])
     loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]
@@ -199,7 +199,7 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     assert {event["context"]["role"] for event in captured.events} == {"writer", "checker"}
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_opencode(
     db: AsyncSession,
 ) -> None:
@@ -219,7 +219,7 @@ async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_opencod
     assert any("Rule one: keep every line." in text for text in tool_replies(stub.requests))
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_opencode_reads_only_the_skill_files_it_was_given(db: AsyncSession) -> None:
     files = (SkillFile("references/rules.md", "Rule one."),)
     skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
@@ -238,7 +238,7 @@ async def test_opencode_reads_only_the_skill_files_it_was_given(db: AsyncSession
     assert any(text in tool_replies(stub.requests)[0] for text in denied)
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_opencode_reaches_an_external_tool_the_type_lists_and_never_sees_its_token(
     db: AsyncSession,
 ) -> None:
