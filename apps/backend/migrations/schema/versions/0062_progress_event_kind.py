@@ -4,8 +4,8 @@ The column is VIRTUAL: MySQL adds it without copying the table, and builds the i
 jobs keep writing events. Both statements name that algorithm and lock, so MySQL refuses
 them rather than fall back to copying the table or blocking writes.
 
-Revision ID: 0061_progress_event_kind
-Revises: 0060_draft_item_ids
+Revision ID: 0062_progress_event_kind
+Revises: 0061_guest_locks_and_claims
 Create Date: 2026-12-12
 """
 
@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0061_progress_event_kind"
-down_revision = "0060_draft_item_ids"
+revision = "0062_progress_event_kind"
+down_revision = "0061_guest_locks_and_claims"
 branch_labels = None
 depends_on = None
 
