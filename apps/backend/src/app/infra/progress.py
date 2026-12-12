@@ -28,8 +28,8 @@ logger = logging.getLogger(__name__)
 _KEPT_FOR = timedelta(days=1)
 #: Far longer than a one-row insert takes to commit.
 _SETTLE = timedelta(seconds=1)
-#: The SQL that derives ``kind`` from the payload; the migration adding the column uses it too.
-KIND_OF_PAYLOAD = "substr(json_unquote(json_extract(payload, '$.kind')), 1, 64)"
+#: The SQL that derives ``kind`` from the payload. Migration 0061 keeps its own copy.
+_KIND_OF_PAYLOAD = "substr(json_unquote(json_extract(payload, '$.kind')), 1, 64)"
 
 
 class ProgressEvent(Base):
@@ -41,8 +41,11 @@ class ProgressEvent(Base):
     channel: Mapped[str] = mapped_column(String(128), index=True)
     payload: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(MICROSECOND_DATETIME, default=utc_now, index=True)
-    #: The payload's ``kind``, kept by MySQL so a reader can find a run's start by index.
-    kind: Mapped[str | None] = mapped_column(String(64), Computed(KIND_OF_PAYLOAD, persisted=True))
+    #: The payload's ``kind``. MySQL derives it on read and keeps it only in the index, so a
+    #: reader finds a run's start by index and adding the column never copies the table.
+    kind: Mapped[str | None] = mapped_column(
+        String(64), Computed(_KIND_OF_PAYLOAD, persisted=False)
+    )
 
     __table_args__ = (Index("ix_progress_events_channel_kind", "channel", "kind"),)
 

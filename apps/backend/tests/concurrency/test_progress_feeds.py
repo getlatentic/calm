@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import time
 from collections.abc import Callable
 from datetime import timedelta
 
@@ -11,7 +10,12 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra import progress
-from app.infra.progress_feeds import FeedLimits, ProgressFeeds, WatcherTooSlowError
+from app.infra.progress_feeds import (
+    FeedLimits,
+    ProgressFeeds,
+    ProgressReadError,
+    WatcherTooSlowError,
+)
 
 _POLL = 0.05
 
@@ -62,22 +66,40 @@ async def test_each_watcher_gets_only_what_is_written_after_it_starts(sessions) 
 
 
 @pytest.mark.asyncio
-async def test_a_channel_is_read_once_however_many_are_watching(sessions) -> None:
+async def test_a_channel_is_read_by_one_task_however_many_are_watching(
+    sessions, monkeypatch
+) -> None:
     feeds = _feeds(sessions)
-    began = time.monotonic()
+    readers: set[asyncio.Task[object] | None] = set()
+    read = progress.after
+
+    async def recorded(session, channel, seen, limit):
+        readers.add(asyncio.current_task())
+        return await read(session, channel, seen, limit)
+
+    monkeypatch.setattr(progress, "after", recorded)
     async with (
         feeds.watch("synthetic:EXP-1") as first,
         feeds.watch("synthetic:EXP-1") as second,
         feeds.watch("synthetic:EXP-1") as third,
     ):
-        await asyncio.sleep(10 * _POLL)
         progress.publish("synthetic:EXP-1", {"done": 1})
         for watch in (first, second, third):
             assert await watch.next_events() == [{"done": 1}]
-        elapsed = time.monotonic() - began
 
-    # One reader: its starting read, then at most one read per poll. Three would read 3x that.
-    assert sessions.opened <= 2 + elapsed / _POLL
+    assert len(readers) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_watcher_joining_late_gets_nothing_written_before_it_joined(sessions) -> None:
+    feeds = _feeds(sessions)
+    async with feeds.watch("synthetic:EXP-1") as first:
+        progress.publish("synthetic:EXP-1", {"done": 1})
+        async with feeds.watch("synthetic:EXP-1") as late:
+            progress.publish("synthetic:EXP-1", {"done": 2})
+
+            assert await late.next_events() == [{"done": 2}]
+        assert {"done": 1} in await first.next_events()
 
 
 @pytest.mark.asyncio
@@ -98,7 +120,8 @@ async def test_a_watcher_too_far_behind_is_told(sessions) -> None:
     async with feeds.watch("synthetic:EXP-1") as watch:
         for done in range(4):
             progress.publish("synthetic:EXP-1", {"done": done})
-        await _until(lambda: sessions.opened >= 4)  # the start, then two reads of two
+        # The start, then reads of two, two and none: the fourth session is the last read.
+        await _until(lambda: sessions.opened >= 4)
 
         with pytest.raises(WatcherTooSlowError):
             await watch.next_events()
@@ -115,8 +138,9 @@ async def test_a_failed_read_reaches_every_watcher_and_the_next_starts_afresh(se
     async with feeds.watch("synthetic:EXP-1") as first, feeds.watch("synthetic:EXP-1") as second:
         sessions.source = broken
         for watch in (first, second):
-            with pytest.raises(ConnectionError):
+            with pytest.raises(ProgressReadError) as raised:
                 await watch.next_events()
+            assert isinstance(raised.value.__cause__, ConnectionError)
 
     sessions.source = healthy
     async with feeds.watch("synthetic:EXP-1") as again:

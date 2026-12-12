@@ -15,7 +15,7 @@ import logging
 import math
 import time
 from collections import deque
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -31,18 +31,22 @@ class WatcherTooSlowError(RuntimeError):
     """A watcher fell further behind than the events its channel keeps in memory."""
 
 
+class ProgressReadError(RuntimeError):
+    """The channel's reader could not read the table; every watcher of it is told."""
+
+
 @dataclass(frozen=True)
 class FeedLimits:
     """How often a channel is read, and how much of it is held."""
 
     poll_seconds: float = 0.5
-    #: Events one read returns; the rest come on the next read.
+    #: Events one read returns; a full read is followed at once by the next.
     read_at_most: int = 500
-    #: Recent events kept for watchers still sending earlier ones.
+    #: Events kept for the slowest watcher; one further behind is told it fell behind.
     kept_in_memory: int = 2000
     #: Each database read's time limit.
     read_timeout_seconds: float = 10.0
-    #: How often events older than a day are deleted, as a channel gets its first watcher.
+    #: How often events older than a day are deleted, as a watcher starts.
     forget_every_seconds: float = 3600.0
 
     def __post_init__(self) -> None:
@@ -51,12 +55,31 @@ class FeedLimits:
             raise ValueError("a channel must keep at least one read's worth of events")
 
 
+class Watch:
+    """One watcher's place on a channel: the last event id it has had, once it has started."""
+
+    def __init__(self, channel: _Channel) -> None:
+        self.seen: int | None = None
+        self._channel = channel
+
+    async def next_events(self) -> list[JsonObject]:
+        """The events written since the last call, oldest first; waits for at least one."""
+        while True:
+            assert self.seen is not None  # noqa: S101 - watch() sets it before handing this out
+            fresh = self._channel.since(self.seen)
+            if fresh:
+                self.seen = fresh[-1][0]
+                self._channel.trim()
+                return [payload for _event_id, payload in fresh]
+            await self._channel.changed()
+
+
 class _Channel:
-    """The events read on one channel, its reader, and how many are watching it."""
+    """The events read on one channel, its reader, and who is watching it."""
 
     def __init__(self, name: str, kept: int) -> None:
         self.name = name
-        self.watchers = 0
+        self.watches: set[Watch] = set()
         self.position: int | None = None
         self.reader: asyncio.Task[None] | None = None
         self._events: deque[tuple[int, JsonObject]] = deque(maxlen=kept)
@@ -77,6 +100,15 @@ class _Channel:
             self.position = events[-1][0]
             self._announce()
 
+    def trim(self) -> None:
+        """Drop the events every watcher has had; a watcher still starting holds them all."""
+        seen = [watch.seen for watch in self.watches]
+        if not seen or None in seen:
+            return
+        everyone_has = min(position for position in seen if position is not None)
+        while self._events and self._events[0][0] <= everyone_has:
+            self._events.popleft()
+
     def fail(self, failure: Exception) -> None:
         self._failure = failure
         self._announce()
@@ -92,28 +124,13 @@ class _Channel:
         if self._failure is None:
             await self._changed.wait()
         if self._failure is not None:
-            raise self._failure
+            raise ProgressReadError(f"progress channel {self.name} could not be read") from (
+                self._failure
+            )
 
     def _announce(self) -> None:
         changed, self._changed = self._changed, asyncio.Event()
         changed.set()
-
-
-class Watch:
-    """One watcher's place on a channel."""
-
-    def __init__(self, channel: _Channel, seen: int) -> None:
-        self._channel = channel
-        self._seen = seen
-
-    async def next_events(self) -> list[JsonObject]:
-        """The events written since the last call, oldest first; waits for at least one."""
-        while True:
-            fresh = self._channel.since(self._seen)
-            if fresh:
-                self._seen = fresh[-1][0]
-                return [payload for _event_id, payload in fresh]
-            await self._channel.changed()
 
 
 class ProgressFeeds:
@@ -128,58 +145,71 @@ class ProgressFeeds:
         self._forgot_at = -math.inf
 
     @asynccontextmanager
-    async def watch(self, channel: str) -> AsyncIterator[Watch]:
-        """Watch ``channel`` for what is written to it from now on."""
+    async def watch(self, channel: str) -> AsyncGenerator[Watch]:
+        """Watch ``channel`` for what is written to it after this call."""
         watched = self._join(channel)
+        watch = Watch(watched)
+        watched.watches.add(watch)
         try:
-            while watched.position is None:
-                await watched.changed()
-            yield Watch(watched, watched.position)
+            watch.seen = await self._starting_point(channel)
+            if watched.position is None:
+                watched.begin(watch.seen)
+            yield watch
         finally:
-            self._leave(watched)
+            self._leave(watched, watch)
 
     def _join(self, name: str) -> _Channel:
         watched = self._channels.get(name)
-        if watched is None:
+        if watched is None or not self._usable(watched):
             watched = _Channel(name, self._limits.kept_in_memory)
             watched.reader = asyncio.create_task(self._read(watched))
             self._channels[name] = watched
-        watched.watchers += 1
         return watched
 
-    def _leave(self, watched: _Channel) -> None:
-        watched.watchers -= 1
-        if watched.watchers > 0:
+    @staticmethod
+    def _usable(watched: _Channel) -> bool:
+        """Whether the channel's reader runs on this loop; one left by a closed loop is not."""
+        reader = watched.reader
+        return (
+            reader is not None
+            and not reader.done()
+            and reader.get_loop() is asyncio.get_running_loop()
+        )
+
+    def _leave(self, watched: _Channel, watch: Watch) -> None:
+        watched.watches.discard(watch)
+        if watched.watches:
+            watched.trim()
             return
         if watched.reader is not None:
             watched.reader.cancel()
-        self._forget(watched)
-
-    def _forget(self, watched: _Channel) -> None:
         if self._channels.get(watched.name) is watched:
             del self._channels[watched.name]
 
     async def _read(self, watched: _Channel) -> None:
-        """Read the channel's new events every poll until cancelled, for all its watchers."""
+        """Read the channel's new events until cancelled, for all its watchers."""
         try:
-            watched.begin(await self._starting_point(watched.name))
+            while watched.position is None:
+                await watched.changed()
             while True:
-                await asyncio.sleep(self._limits.poll_seconds)
-                watched.add(await self._events_after(watched))
+                events = await self._events_after(watched.name, watched.position)
+                watched.add(events)
+                watched.trim()
+                if len(events) < self._limits.read_at_most:
+                    await asyncio.sleep(self._limits.poll_seconds)
         except Exception as failure:  # noqa: BLE001 - every watcher is told, and a new one starts afresh
             logger.warning("progress channel %s could not be read", watched.name, exc_info=True)
-            self._forget(watched)
+            if self._channels.get(watched.name) is watched:
+                del self._channels[watched.name]
             watched.fail(failure)
 
     async def _starting_point(self, channel: str) -> int:
         async with asyncio.timeout(self._limits.read_timeout_seconds), self._sessions() as session:
-            now = time.monotonic()
-            if now - self._forgot_at >= self._limits.forget_every_seconds:
-                self._forgot_at = now
+            if time.monotonic() - self._forgot_at >= self._limits.forget_every_seconds:
                 await progress.forget_old(session)
+                self._forgot_at = time.monotonic()
             return await progress.latest(session, channel)
 
-    async def _events_after(self, watched: _Channel) -> list[tuple[int, JsonObject]]:
-        position = watched.position or 0
+    async def _events_after(self, channel: str, position: int) -> list[tuple[int, JsonObject]]:
         async with asyncio.timeout(self._limits.read_timeout_seconds), self._sessions() as session:
-            return await progress.after(session, watched.name, position, self._limits.read_at_most)
+            return await progress.after(session, channel, position, self._limits.read_at_most)
