@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
+from app.domains.artefact_revision.application.waiting_messages import WaitingMessages
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
@@ -104,7 +105,11 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
 
 
 #: The comments on content that the agent that wrote it is working on, for as long as the app runs.
-COMMENT_DESK = CommentDesk(lambda: build_content_service(), AsyncSessionLocal)
+COMMENT_DESK = CommentDesk(
+    lambda: build_content_service(),
+    AsyncSessionLocal,
+    WaitingMessages("content", AsyncSessionLocal),
+)
 
 
 def _issue_link(content_id: str, now: float) -> tuple[int, str] | None:
@@ -206,7 +211,11 @@ def build_lesson_chat_service() -> ArtefactRevisionService:
 
 
 #: Messages to a lesson's chats, taken at once and answered in the background, a chat at a time.
-LESSON_DESK = CommentDesk(lambda: LessonReviser(build_lesson_chat_service), AsyncSessionLocal)
+LESSON_DESK = CommentDesk(
+    lambda: LessonReviser(build_lesson_chat_service),
+    AsyncSessionLocal,
+    WaitingMessages("lesson", AsyncSessionLocal),
+)
 
 
 def build_plan_revision_executor() -> EngineRevisionExecutor:

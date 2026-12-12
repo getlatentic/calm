@@ -5,11 +5,15 @@ the agent continues from the comment before. An agent's turn takes minutes, so t
 taken at once and worked on after: the desk says whether it is working, how many comments wait,
 and what failed. Comments in one chat run one at a time, in the order they came; chats on the
 same content take turns where the work is done.
+
+Each comment the desk takes is kept until its turn begins, so one that waits when the app stops
+is answered after it starts again.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections import deque
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
@@ -22,9 +26,16 @@ from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.waiting_messages import (
+    Waiting,
+    WaitingMessages,
+    beginning,
+)
 from app.domains.content.application.errors import ContentError
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+_log = logging.getLogger(__name__)
 
 
 class Reviser(Protocol):
@@ -52,11 +63,22 @@ class Comment:
     base_version: int | None = None
 
 
+@dataclass(frozen=True)
+class _Taken:
+    """A comment the desk took, under the number it is kept by."""
+
+    waiting_id: int
+    comment: Comment
+
+
 @dataclass
 class _Standing:
     """What one chat's comments are doing."""
 
-    waiting: deque[Comment] = field(default_factory=deque)
+    #: In the order they are kept in, which is the order they were taken.
+    waiting: deque[_Taken] = field(default_factory=deque)
+    #: Comments taken that are still being kept; they count towards ``MOST_WAITING``.
+    keeping: int = 0
     working: bool = False
     error: str | None = None
     worker: asyncio.Task[None] | None = None
@@ -74,37 +96,67 @@ def _key(content_id: str, chat_id: str | None) -> str:
     return f"{content_id}|{chat_id or ''}"
 
 
+def _waiting(content_id: str, chat_id: str | None, comment: Comment) -> Waiting:
+    return Waiting(
+        content_id=content_id,
+        chat_id=chat_id,
+        text=comment.text,
+        highlight=comment.highlight,
+        requested_by=comment.requested_by,
+        base_version=comment.base_version,
+    )
+
+
 class CommentDesk:
-    def __init__(self, content: Callable[[], Reviser], sessions: Sessions) -> None:
+    def __init__(
+        self, content: Callable[[], Reviser], sessions: Sessions, kept: WaitingMessages
+    ) -> None:
         self._content = content
         self._sessions = sessions
+        self._kept = kept
         self._standing: dict[str, _Standing] = {}
         self._stopping = False
 
-    def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
-        """Take a comment to work on, and say how many are waiting, this one included.
+    async def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
+        """Keep a comment to work on, and say how many are waiting, this one included.
 
         A chat with ``MOST_WAITING`` comments waiting takes no more: each is a turn of the agent.
         """
         standing = self._standing.setdefault(_key(content_id, chat_id), _Standing())
-        if len(standing.waiting) >= MOST_WAITING:
+        if len(standing.waiting) + standing.keeping >= MOST_WAITING:
             raise ContentError(
                 status.HTTP_429_TOO_MANY_REQUESTS,
                 "Messages are waiting for the agent. Wait for it to answer before sending more.",
             )
-        standing.waiting.append(comment)
-        if standing.worker is None or standing.worker.done():
-            standing.worker = asyncio.create_task(self._work(content_id, chat_id, standing))
-        return len(standing.waiting) + (1 if standing.working else 0)
+        standing.keeping += 1
+        # Shielded: a caller that goes away mid-way leaves the comment kept and in its line.
+        return await asyncio.shield(self._keep(content_id, chat_id, standing, comment))
 
-    def drop_waiting(self, content_id: str, chat_id: str | None = None) -> int:
+    async def resume(self) -> int:
+        """Work on the comments kept when the app last stopped; how many.
+
+        Call it as the app starts, once it can serve the agents' turns.
+        """
+        kept = await self._kept.kept()
+        for waiting_id, waiting in kept:
+            comment = Comment(
+                waiting.text, waiting.highlight, waiting.requested_by, waiting.base_version
+            )
+            standing = self._standing.setdefault(
+                _key(waiting.content_id, waiting.chat_id), _Standing()
+            )
+            self._queue(waiting.content_id, waiting.chat_id, standing, _Taken(waiting_id, comment))
+        return len(kept)
+
+    async def drop_waiting(self, content_id: str, chat_id: str | None = None) -> int:
         """Drop the comments in a chat that have not begun; how many there were."""
         found = self._standing.get(_key(content_id, chat_id))
         if found is None:
             return 0
-        dropped = len(found.waiting)
+        dropped = [taken.waiting_id for taken in found.waiting]
         found.waiting.clear()
-        return dropped
+        await self._kept.forget(dropped)
+        return len(dropped)
 
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
         """Whether the agent is working on a comment, how many wait, and the last failure."""
@@ -120,7 +172,7 @@ class CommentDesk:
     async def close(self) -> None:
         """Let each worker record the turn it has, then cancel what remains.
 
-        A comment not yet begun is lost.
+        A comment not yet begun stays kept, to be resumed when the app starts again.
         """
         workers = [s.worker for s in self._standing.values() if s.worker is not None]
         if not workers:
@@ -131,11 +183,47 @@ class CommentDesk:
         if running:
             await asyncio.wait(running, timeout=CLOSE_SECONDS)
 
+    async def _keep(
+        self, content_id: str, chat_id: str | None, standing: _Standing, comment: Comment
+    ) -> int:
+        try:
+            waiting_id = await self._kept.keep(_waiting(content_id, chat_id, comment))
+        finally:
+            standing.keeping -= 1
+        self._queue(content_id, chat_id, standing, _Taken(waiting_id, comment))
+        return len(standing.waiting) + (1 if standing.working else 0)
+
+    def _queue(
+        self, content_id: str, chat_id: str | None, standing: _Standing, taken: _Taken
+    ) -> None:
+        """Put a kept comment in its place in the chat's line, and see that a worker serves it.
+
+        Two comments kept at once may finish being kept out of order; the line follows the order
+        they are kept in, which a restart resumes them in.
+        """
+        standing.waiting.append(taken)
+        if len(standing.waiting) > 1 and standing.waiting[-2].waiting_id > taken.waiting_id:
+            standing.waiting = deque(sorted(standing.waiting, key=lambda each: each.waiting_id))
+        if standing.worker is None or standing.worker.done():
+            standing.worker = asyncio.create_task(self._work(content_id, chat_id, standing))
+
     async def _work(self, content_id: str, chat_id: str | None, standing: _Standing) -> None:
         while standing.waiting and not self._stopping:
-            comment = standing.waiting.popleft()
+            taken = standing.waiting.popleft()
             standing.working = True
             try:
+                standing.error = await self._answer(content_id, chat_id, taken)
+            finally:
+                standing.working = False
+
+    async def _answer(self, content_id: str, chat_id: str | None, taken: _Taken) -> str | None:
+        """Run the comment's turn, then forget it; the failure the teacher is to read, if any.
+
+        A turn cancelled as the app stops is not forgotten: if it did not begin, it is resumed.
+        """
+        comment = taken.comment
+        try:
+            with beginning(taken.waiting_id):
                 async with self._sessions() as db:
                     await self._content().revise(
                         db,
@@ -146,12 +234,19 @@ class CommentDesk:
                         chat_id=chat_id,
                         base_version=comment.base_version,
                     )
-                standing.error = None
-            except TurnStoppedError:
-                standing.error = None
-            except ContentError as error:
-                standing.error = error.detail
-            except Exception as error:  # noqa: BLE001  (the agent's failure is the teacher's to read)
-                standing.error = str(error) or type(error).__name__
-            finally:
-                standing.working = False
+            error = None
+        except TurnStoppedError:
+            error = None
+        except ContentError as failed:
+            error = failed.detail
+        except Exception as failed:  # noqa: BLE001  (the agent's failure is the teacher's to read)
+            error = str(failed) or type(failed).__name__
+        await self._forget(taken.waiting_id)
+        return error
+
+    async def _forget(self, waiting_id: int) -> None:
+        """Forget a comment whose turn ended; one left kept is answered again after a restart."""
+        try:
+            await self._kept.forget([waiting_id])
+        except Exception:  # noqa: BLE001  (the comments after it still get their turns)
+            _log.exception("could not forget waiting comment %s", waiting_id)

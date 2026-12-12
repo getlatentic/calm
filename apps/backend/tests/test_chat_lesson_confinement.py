@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import pytest
 from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.waiting_messages import WaitingMessages
 from app.domains.content.application.errors import ContentError
 from app.domains.content_engine.application.comments import (
     MOST_WAITING,
@@ -86,17 +89,21 @@ class _Stuck:
 
 
 async def test_a_chat_takes_no_more_comments_than_it_may_have_waiting(db: AsyncSession) -> None:
-    desk = CommentDesk(_Stuck, lambda: one_at_a_time(db))
+    @asynccontextmanager
+    async def same_session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    desk = CommentDesk(_Stuck, lambda: one_at_a_time(db), WaitingMessages("content", same_session))
     comment = Comment("more", None, None)
 
     try:
-        desk.take("C-1", comment, "chat-1")
+        await desk.take("C-1", comment, "chat-1")
         await asyncio.sleep(0)
         for _ in range(MOST_WAITING):
-            desk.take("C-1", comment, "chat-1")
+            await desk.take("C-1", comment, "chat-1")
         with pytest.raises(ContentError) as refused:
-            desk.take("C-1", comment, "chat-1")
-        desk.take("C-1", comment, "chat-2")
+            await desk.take("C-1", comment, "chat-1")
+        await desk.take("C-1", comment, "chat-2")
     finally:
         await desk.close()
 

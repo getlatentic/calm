@@ -75,7 +75,7 @@ def add_comment_tools(
             )
             by = signed_in.actor.display_name if signed_in.actor is not None else APP
         try:
-            waiting = comments.take(
+            waiting = await comments.take(
                 content_id, Comment(text, _highlight(unit_id, path, selected_text), by), chat_id
             )
         except ContentError as error:

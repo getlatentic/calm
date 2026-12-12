@@ -178,7 +178,7 @@ async def send_message(
     }
     comment = Comment(body.text.strip(), highlight or None, actor.display_name, body.base_version)
     try:
-        return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+        return Accepted(waiting=await COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
     except ContentError as error:
         _raise(error)
 
@@ -200,7 +200,7 @@ async def stop_chat(
         chat = await build_content_service().chat(db, content_id, chat_id)
     except ContentError as error:
         _raise(error)
-    dropped = COMMENT_DESK.drop_waiting(content_id, _desk_chat(chat))
+    dropped = await COMMENT_DESK.drop_waiting(content_id, _desk_chat(chat))
     return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat.chat_id), dropped=dropped)
 
 

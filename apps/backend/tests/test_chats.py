@@ -322,7 +322,7 @@ async def test_chats_are_listed_started_and_written_to_over_http(
     taken: list[tuple[str, Comment, str | None]] = []
 
     class _Desk:
-        def take(self, content: str, comment: Comment, chat: str | None = None) -> int:
+        async def take(self, content: str, comment: Comment, chat: str | None = None) -> int:
             taken.append((content, comment, chat))
             return len(taken)
 
@@ -397,7 +397,7 @@ async def test_a_chat_is_stopped_over_http_and_its_waiting_messages_dropped(
     stopped: list[str] = []
 
     class _Desk:
-        def drop_waiting(self, content: str, chat: str | None = None) -> int:
+        async def drop_waiting(self, content: str, chat: str | None = None) -> int:
             return 2
 
     class _Live:

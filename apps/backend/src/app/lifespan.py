@@ -28,7 +28,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Make sure the default school exists, then run queued jobs and MCP sessions until it stops.
 
     Agents kept for threads not used in a month are removed as it starts, and each chat turn the
-    last stop cut off is ended, so its chat does not show it as working.
+    last stop cut off is ended, so its chat does not show it as working. Once the MCP sessions
+    run, the desks resume the messages that were waiting when it last stopped.
 
     The runner claims each job and runs it in a process of its own, so requests are served
     while a long generation runs.
@@ -55,6 +56,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         for desk in (COMMENT_DESK, LESSON_DESK):
             stopping.callback(desk.stop_taking)
         await stopping.enter_async_context(app.state.content_mcp.session_manager.run())
+        for desk in (COMMENT_DESK, LESSON_DESK):
+            await desk.resume()
         yield
 
 

@@ -56,6 +56,7 @@ def _app(steps: _Steps) -> SimpleNamespace:
 
 def _desk(steps: _Steps, name: str) -> SimpleNamespace:
     return SimpleNamespace(
+        resume=steps.step(f"{name} resumed"),
         stop_taking=lambda: steps.taken.append(f"{name} stops taking"),
         close=steps.step(f"{name} closed"),
     )
@@ -110,6 +111,8 @@ async def test_the_database_pools_close_last(monkeypatch: pytest.MonkeyPatch) ->
         "default school",
         "cut off",
         "mcp start",
+        "comment desk resumed",
+        "lesson desk resumed",
         "serving",
         "mcp sessions",
         *_STOPPING,
