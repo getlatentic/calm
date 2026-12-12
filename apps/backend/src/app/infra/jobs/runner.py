@@ -1,8 +1,9 @@
 """The loop in the API process that runs queued jobs, each in a process of its own.
 
 Every beat it looks at the jobs it is running — a finished process is given back if it
-recorded nothing, one past the time limit is stopped — then claims more while it has free
-slots. Stopping it stops its jobs and gives them back to be run again at once.
+recorded nothing, one past the time limit is stopped, one still starting has its claim
+renewed — then claims more while it has free slots. Stopping it stops its jobs and gives
+them back to be run again at once.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import os
 import time
 from dataclasses import dataclass
 from multiprocessing.process import BaseProcess
+from multiprocessing.synchronize import Event
 
 from app.config import JobsConfig
 from app.infra.jobs.claims import ClaimedJob, JobClaims
@@ -33,6 +35,9 @@ class _Running:
     claimed: ClaimedJob
     process: BaseProcess
     started: float
+    #: Set by the process once it renews its own claim; the runner renews it until then.
+    renewing: Event
+    renewed: float
     stopped_for: str | None = None
 
 
@@ -75,25 +80,37 @@ class Runner:
             self._last_seen = time.monotonic()
 
     async def _start(self, claimed: ClaimedJob) -> None:
+        renewing = self._spawn.Event()
         process = self._spawn.Process(
             target=run_job,
-            args=(claimed, KINDS[claimed.kind], self._config, os.getpid()),
+            args=(claimed, KINDS[claimed.kind], self._config, os.getpid(), renewing),
             name=f"job {claimed.job_id}",
         )
+        now = time.monotonic()
         await asyncio.to_thread(process.start)
-        self._running[claimed.job_id] = _Running(claimed, process, time.monotonic())
+        self._running[claimed.job_id] = _Running(claimed, process, now, renewing, now)
         logger.info("job %s (%s) run %d started", claimed.job_id, claimed.kind, claimed.attempt)
 
     async def _supervise(self) -> None:
         for job_id, running in list(self._running.items()):
             if running.process.is_alive():
                 self._enforce_time_limit(running)
+                await self._hold_while_starting(running)
                 continue
             del self._running[job_id]
             exit_code = running.process.exitcode
             running.process.close()
             reason = running.stopped_for or f"its process exited with code {exit_code}"
             await self._claims.give_back(running.claimed, reason)
+
+    async def _hold_while_starting(self, running: _Running) -> None:
+        """Renew the claim of a process that has not yet renewed it itself."""
+        if running.renewing.is_set():
+            return
+        if time.monotonic() - running.renewed < self._config.heartbeat_seconds:
+            return
+        running.renewed = time.monotonic()
+        await self._claims.renew(running.claimed)
 
     def _enforce_time_limit(self, running: _Running) -> None:
         limit = self._config.time_limit_seconds

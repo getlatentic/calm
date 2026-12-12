@@ -24,6 +24,7 @@ from app.infra.jobs.kinds import KINDS, JobKind
 from app.infra.jobs.models import Job, JobState
 from app.infra.jobs.queue import JobQueue
 from app.infra.jobs.runner import Runner
+from tests.job_handlers import SlowToArrive
 from tests.job_runner_process import KILLED_KIND
 
 pytestmark = pytest.mark.asyncio
@@ -115,6 +116,22 @@ async def test_a_job_runs_in_its_own_process_and_records_success(
     assert _runs(trace) == ["ran"]
     assert (job.attempts, job.active_subject, job.last_error) == (1, None, None)
     assert job.result == {"trace": str(trace)}
+
+
+async def test_a_process_slower_to_start_than_its_lease_keeps_its_job(
+    session_factory, monkeypatch, tmp_path
+) -> None:
+    trace = tmp_path / "slow"
+    name = "tests.slow_record"
+    monkeypatch.setitem(KINDS, name, SlowToArrive("tests.job_handlers:record", runs=1, seconds=4))
+    await _queue(session_factory, name, trace)
+    config = _FAST.model_copy(update={"lease_seconds": 2})
+
+    async with _running(session_factory, config):
+        job = await _until(session_factory, lambda job: job.finished_at is not None)
+
+    assert (job.state, job.attempts, job.last_error) == (JobState.SUCCEEDED, 1, None)
+    assert _runs(trace) == ["ran"]
 
 
 async def test_a_handler_that_raises_fails_its_job_and_is_not_run_again(

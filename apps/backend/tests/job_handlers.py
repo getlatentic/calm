@@ -7,7 +7,11 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
+from dataclasses import dataclass
 from pathlib import Path
+
+from app.infra.jobs.kinds import JobKind
 
 
 def _note(path: str, line: str) -> None:
@@ -49,3 +53,22 @@ async def hang(path: str) -> None:
 async def hang_telling_pid(path: str) -> None:
     _note(path, f"pid={os.getpid()}")
     await asyncio.sleep(3600)
+
+
+def _arrive(kind: JobKind, seconds: float) -> JobKind:
+    time.sleep(seconds)
+    return kind
+
+
+@dataclass(frozen=True)
+class SlowToArrive(JobKind):
+    """A kind that takes ``seconds`` to reach the job's process, before ``run_job`` starts.
+
+    It stands in for an interpreter slow to start and import the app on a loaded machine.
+    """
+
+    seconds: float = 0.0
+
+    def __reduce__(self) -> tuple[object, tuple[JobKind, float]]:
+        plain = JobKind(self.handler, self.runs, self.told_of_rerun)
+        return _arrive, (plain, self.seconds)

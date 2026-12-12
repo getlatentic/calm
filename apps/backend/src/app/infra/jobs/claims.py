@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from calm.json_types import JsonValue
-from sqlalchemy import delete, select
+from sqlalchemy import Update, delete, select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,6 +47,15 @@ class ClaimedJob:
 def this_runner() -> str:
     """How the runner in this process is known: host and process id."""
     return f"{socket.gethostname()}:{os.getpid()}"
+
+
+def held(claimed: ClaimedJob) -> Update:
+    """An update that applies only while this run still holds its job."""
+    return update(Job).where(
+        Job.id == claimed.id,
+        Job.state == JobState.RUNNING,
+        Job.attempts == claimed.attempt,
+    )
 
 
 def finish(job: Job, state: JobState, error: str | None) -> None:
@@ -89,6 +98,16 @@ class JobClaims:
                 return claimed
             await session.commit()
         return None
+
+    async def renew(self, claimed: ClaimedJob) -> bool:
+        """Extend a run's lease while it still holds its job; False once it does not."""
+        async with self._sessions() as session:
+            connection = await session.connection()
+            renewed = await connection.execute(
+                held(claimed).values(lease_expires_at=utc_now() + self._lease)
+            )
+            await session.commit()
+        return renewed.rowcount == 1
 
     async def give_back(self, claimed: ClaimedJob, reason: str) -> None:
         """Return a run that ended without recording an outcome, to run again or to fail.
