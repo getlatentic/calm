@@ -158,8 +158,10 @@ class GuestTeacherConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    # A guest is signed in this long, and has no way back in after it.
-    session_hours: int = 24
+    # A guest's session, kept in the browser that opened it, ends after this many days unused.
+    idle_days: int = 5
+    # How long a guest has, once they ask to sign in with Google, to finish signing in.
+    claim_minutes: int = 10
     # New guests from one address in an hour; a workshop behind one address fits inside it.
     per_address_per_hour: int = 5
     # New guests from everyone in a day.

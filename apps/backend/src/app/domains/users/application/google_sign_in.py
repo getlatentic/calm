@@ -24,6 +24,7 @@ from app.domains.school.application.personal_workspace import (
     owns_a_workspace,
 )
 from app.domains.school.application.workspaces import Person
+from app.domains.users.application.guest_handover import GuestHandover, claimed_guest, hand_over
 from app.domains.users.application.new_teacher import NewTeacher, create_teacher, first_class
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import (
@@ -122,12 +123,50 @@ async def _account(
         return existing, False
 
 
+async def _guest_handed_over(
+    db: AsyncSession,
+    accounts: SignInAccounts,
+    handover: GuestHandover,
+    guest_id: uuid.UUID,
+    identity: GoogleIdentity,
+) -> Account:
+    """The Google account, holding what the guest made: their own account, or one that exists.
+
+    A learner's account teaches no classes, so a guest who signs in as one keeps their work.
+    """
+    teacher = _new_teacher(identity)
+    existing = await accounts.find(auth_id=teacher.auth_id, email=identity.email)
+    if existing is not None:
+        existing = await _relinked(accounts, existing, teacher.auth_id)
+        if existing.role not in _TEACHES:
+            await db.commit()
+            return existing
+    owner = await hand_over(handover, guest_id, teacher, existing.user_id if existing else None)
+    await db.commit()
+    account = existing or Account(user_id=owner, role=ROLE_TEACHER, auth_id=teacher.auth_id)
+    await grant_role_to_user(user_id=account.user_id, user_role=account.role)
+    return account
+
+
 async def hand_off_google_sign_in(
-    db: AsyncSession, accounts: SignInAccounts, classes: ClassSetupStore, identity: GoogleIdentity
+    db: AsyncSession,
+    accounts: SignInAccounts,
+    classes: ClassSetupStore,
+    identity: GoogleIdentity,
+    *,
+    guests: GuestHandover | None = None,
+    guest_claim: str | None = None,
 ) -> str:
-    """The code the frontend trades for a session in ``identity``'s account."""
-    account, _created = await _account(db, accounts, classes, identity)
+    """The code the frontend trades for a session in ``identity``'s account.
+
+    A sign-in started by a guest carries their claim, and their work goes with them.
+    """
     now = utc_now()
+    guest_id = await claimed_guest(guests, guest_claim, now) if guests else None
+    if guests is not None and guest_id is not None:
+        account = await _guest_handed_over(db, accounts, guests, guest_id, identity)
+    else:
+        account, _created = await _account(db, accounts, classes, identity)
     code = secrets.token_urlsafe(32)
     await accounts.stage_handoff(
         user_id=account.user_id,

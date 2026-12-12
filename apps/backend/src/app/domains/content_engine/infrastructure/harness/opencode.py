@@ -109,7 +109,7 @@ class Recorded:
         self._model = model
         self._log = log
 
-    def record(self, steps: Steps, workspace: JsonObject | None = None) -> None:
+    async def record(self, steps: Steps, workspace: JsonObject | None = None) -> None:
         """Log every model call of the session: OpenCode makes one assistant message each."""
         if self._log is None:
             return
@@ -126,7 +126,7 @@ class Recorded:
                 miss.read,
                 miss.expected,
             )
-        self._log.record_all(generations)
+        await self._log.record_all_off_loop(generations)
 
 
 def _answer(reply: JsonObject) -> object:
@@ -203,8 +203,8 @@ class OpenCodeWriter(Recorded):
             ) as session:
                 yield session
 
-    def _outcome(self, reply: JsonObject, steps: Steps, prepared: _Prepared) -> str:
-        self.record(steps, manifest(prepared.skills) if self._native_skills else None)
+    async def _outcome(self, reply: JsonObject, steps: Steps, prepared: _Prepared) -> str:
+        await self.record(steps, manifest(prepared.skills) if self._native_skills else None)
         if reply_failure(reply):
             raise WriterStoppedError(f"the writer stopped: {reply_failure(reply)}")
         return reply_text(reply)
@@ -218,7 +218,7 @@ class OpenCodeWriter(Recorded):
             reply, steps = await session.run(
                 self._opening(draft, lesson, feedback, prepared.entry), report=True
             )
-        return self._outcome(reply, steps, prepared)
+        return await self._outcome(reply, steps, prepared)
 
     @asynccontextmanager
     async def keep(
@@ -255,7 +255,7 @@ class _KeptWriter:
         )
         self.briefed = True
         reply, steps = await self._session.run(text, report=True)
-        return self._owner._outcome(reply, steps, self._prepared)
+        return await self._owner._outcome(reply, steps, self._prepared)
 
     async def stop(self) -> None:
         """Stop the agent's run in progress."""
@@ -279,14 +279,14 @@ class OpenCodeChecker(Recorded):
         answer: JsonObject = Verdict.model_json_schema()
         async with served(self._model, agent, answer=answer) as session:
             reply, steps = await session.run(checker_message(brief, unit, part))
-            self.record(steps)
+            await self.record(steps)
             used = len(steps.each())
             reason = refusal(_answer(reply))
             # OpenCode fixes an agent's step limit per prompt, so the answer sent back is
             # asked for only while the checker has steps left, not capped at those left.
             if reason is not None and used < CHECKER_STEPS:
                 reply, steps = await session.run(answer_again(reason))
-                self.record(steps)
+                await self.record(steps)
         answered = _answer(reply)
         if answered is None:
             raise CheckerStoppedError(f"the checker gave no answer: {reply_failure(reply)}")

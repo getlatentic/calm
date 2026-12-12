@@ -68,3 +68,15 @@ def test_ids_read_back_as_they_were_kept() -> None:
 def _stored(sent: JsonObject, first: int) -> tuple[object, object]:
     plain, ids = held(sent, first)
     return plain, ids.tree
+
+
+def test_an_item_added_after_ids_the_writer_sent_takes_an_id_not_yet_given() -> None:
+    first, ids = held({"slides": {"#1": {"title": "A"}, "#2": {"title": "B"}}}, 1)
+    added = {"slides": {**shown(first, ids.tree)["slides"], "+1": {"title": "C"}}}
+
+    plain, after = held(added, ids.next)
+
+    assert ids.next == 3
+    assert shown(plain, after.tree) == {
+        "slides": {"#1": {"title": "A"}, "#2": {"title": "B"}, "#3": {"title": "C"}}
+    }
