@@ -10,7 +10,7 @@ from fastapi import FastAPI
 
 from app.config import CONFIG
 from app.db.default_school import ensure_default_school
-from app.db.session import AsyncSessionLocal
+from app.db.session import AsyncSessionLocal, close_engines
 from app.domains.content.infrastructure.wiring import CHAT_FEED, COMMENT_DESK, LIVE_CONVERSATIONS
 from app.domains.content_engine.infrastructure.harness.opencode_home import prune
 from app.infra.jobs.claims import JobClaims, this_runner
@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     last stop cut off is ended, so its chat does not show it as working.
 
     The runner claims each job and runs it in a process of its own, so requests are served
-    while a long generation runs.
+    while a long generation runs. The database pools close last, on the loop that opened them.
     """
     async with AsyncSessionLocal() as db:
         await ensure_default_school(session=db)
@@ -42,3 +42,4 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     await LIVE_CONVERSATIONS.close_all()
     runner.stop()
     await running
+    await close_engines()
