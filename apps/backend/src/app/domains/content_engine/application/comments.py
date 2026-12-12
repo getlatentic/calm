@@ -62,8 +62,9 @@ class _Standing:
     worker: asyncio.Task[None] | None = None
 
 
-#: How long a cancelled worker is given to finish, as the app stops.
-CLOSE_SECONDS = 1.0
+#: How long, as the app stops, a worker is given to record its turn, and then, cancelled, to
+#: end; closing takes at most twice this.
+CLOSE_SECONDS = 2.0
 
 #: The most comments one chat has waiting; more are refused until the agent has answered some.
 MOST_WAITING = 5
@@ -85,10 +86,6 @@ class CommentDesk:
 
         A chat with ``MOST_WAITING`` comments waiting takes no more: each is a turn of the agent.
         """
-        if self._stopping:
-            raise ContentError(
-                status.HTTP_503_SERVICE_UNAVAILABLE, "The server is restarting. Send it again."
-            )
         standing = self._standing.setdefault(_key(content_id, chat_id), _Standing())
         if len(standing.waiting) >= MOST_WAITING:
             raise ContentError(
@@ -117,16 +114,22 @@ class CommentDesk:
         return {"working": found.working, "waiting": len(found.waiting), "error": found.error}
 
     def stop_taking(self) -> None:
-        """Take no more comments and begin none that wait; the ones under way go on."""
+        """Begin no comment that waits; the ones under way go on. For the app stopping."""
         self._stopping = True
 
     async def close(self) -> None:
-        """Stop working, as the app stops; a comment not yet answered is lost."""
+        """Let each worker record the turn it has, then cancel what remains.
+
+        A comment not yet begun is lost.
+        """
         workers = [s.worker for s in self._standing.values() if s.worker is not None]
-        for worker in workers:
+        if not workers:
+            return
+        _done, running = await asyncio.wait(workers, timeout=CLOSE_SECONDS)
+        for worker in running:
             worker.cancel()
-        if workers:
-            await asyncio.wait(workers, timeout=CLOSE_SECONDS)
+        if running:
+            await asyncio.wait(running, timeout=CLOSE_SECONDS)
 
     async def _work(self, content_id: str, chat_id: str | None, standing: _Standing) -> None:
         while standing.waiting and not self._stopping:

@@ -71,7 +71,7 @@ class TooManyConversationsError(RuntimeError):
     """Every place for an open conversation is taken by one that is working."""
 
 
-class _ClosedError(RuntimeError):
+class ConversationsClosedError(RuntimeError):
     """The conversation closed before it took the message."""
 
 
@@ -109,7 +109,7 @@ class _Live:
             self._refuse(error)
         finally:
             forget(self)
-            self._refuse(_ClosedError("the conversation closed"))
+            self._refuse(ConversationsClosedError("the conversation closed"))
 
     async def _serve(self, speaker: Speaker) -> None:
         while True:
@@ -124,7 +124,7 @@ class _Live:
             try:
                 built = await self._run(speaker, pending)
             except asyncio.CancelledError:
-                self._answer(pending, error=_ClosedError("the app is stopping"))
+                self._answer(pending, error=ConversationsClosedError("the app is stopping"))
                 raise
             except TurnStoppedError as error:
                 self._answer(pending, error=error)
@@ -215,9 +215,9 @@ class LiveConversations:
             live.inbox.put_nowait(pending)
             try:
                 return await pending.done
-            except _ClosedError:
+            except ConversationsClosedError:
                 continue
-        raise _ClosedError("the conversation closed twice")
+        raise ConversationsClosedError("the conversation closed twice")
 
     async def close_all(self, grace_seconds: float = CLOSE_GRACE_SECONDS) -> None:
         """Close every open conversation, as the app stops.
@@ -246,11 +246,11 @@ class LiveConversations:
         the table is looked at again after each wait. Once the app is stopping, none opens.
         """
         if self._closed:
-            raise _ClosedError("the app is stopping")
+            raise ConversationsClosedError("the app is stopping")
         while (live := self._live.get(key)) is None and len(self._live) >= self._limit:
             await self._close_the_longest_idle()
             if self._closed:
-                raise _ClosedError("the app is stopping")
+                raise ConversationsClosedError("the app is stopping")
         if live is not None:
             return live
         live = _Live(self._idle)

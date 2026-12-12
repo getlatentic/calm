@@ -82,8 +82,8 @@ def test_the_service_stops_before_systemd_kills_it() -> None:
     needed = (
         options.graceful_shutdown
         + 2 * live.CLOSE_GRACE_SECONDS
-        + comments.CLOSE_SECONDS
-        + runner._STOP_GRACE_SECONDS
+        + 2 * comments.CLOSE_SECONDS
+        + 2 * runner._STOP_GRACE_SECONDS
         + _POOLS_CLOSE_SECONDS
     )
     assert needed < stop_limit

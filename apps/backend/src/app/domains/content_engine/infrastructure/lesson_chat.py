@@ -17,7 +17,12 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from calm.drafts.turn import TurnStoppedError
-from calm.engine.live import LiveConversations, Speaker, TooManyConversationsError
+from calm.engine.live import (
+    ConversationsClosedError,
+    LiveConversations,
+    Speaker,
+    TooManyConversationsError,
+)
 from calm.engine.loop import Built, Said, WriterStoppedError
 from calm.engine.tap import AgentChatEvent, Tap
 from calm.generation_log import log_context
@@ -235,7 +240,10 @@ class LessonChatExecutor:
         sent = FollowUps()
         while (follow := await self._follow_up(turn)) is not None and sent.allows(follow):
             sent.record(follow)
-            built = await self._say(thread_id, lesson_id, key, Said(follow.text), tap)
+            try:
+                built = await self._say(thread_id, lesson_id, key, Said(follow.text), tap)
+            except ConversationsClosedError:
+                return built  # the app is stopping; the turn so far stands
         return built
 
     async def _follow_up(self, turn: _Turn) -> FollowUp | None:
