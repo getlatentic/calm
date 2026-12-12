@@ -8,7 +8,7 @@ from calm.engine.live import LiveConversations
 from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.chat_feed import ChatFeed
+from app.domains.artefact_revision.application.chat_feed import ChatFeed, Sessions
 from app.domains.artefact_revision.application.service import ArtefactRevisionService, ChatRecord
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
@@ -18,7 +18,7 @@ from app.domains.content_engine.infrastructure.lesson_chat import (
     LessonChatExecutor,
 )
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
-from tests.content_engine_support import one_at_a_time, server_over
+from tests.content_engine_support import one_at_a_time, server_on
 
 PLAN_ID = "P-ENGINE-1"
 #: A lesson as its chats name it: the 32 hex digits of its id.
@@ -48,13 +48,20 @@ async def seed_period(db: AsyncSession) -> None:
 def lesson_executor(
     db: AsyncSession, agent: LessonAgent, feed: ChatFeed, live: LiveConversations
 ) -> LessonChatExecutor:
+    return lesson_executor_on(lambda: one_at_a_time(db), agent, feed, live)
+
+
+def lesson_executor_on(
+    sessions: Sessions, agent: LessonAgent, feed: ChatFeed, live: LiveConversations
+) -> LessonChatExecutor:
+    """The executor, each server call and read of its own in a session from ``sessions``."""
     return LessonChatExecutor(
         lambda: agent,
-        lambda: server_over(db),
+        lambda: server_on(sessions),
         SqlAlchemyContentRecords(),
         live,
         feed,
-        lambda: one_at_a_time(db),
+        sessions,
     )
 
 

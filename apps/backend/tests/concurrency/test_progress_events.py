@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
-from app.db.session import engine
+from app.domains.experiments.api import progress_stream
 from app.infra import progress
 from app.infra.progress import ProgressEvent
 from app.main import app
@@ -87,16 +87,13 @@ async def test_a_lost_progress_event_never_fails_the_work(monkeypatch) -> None:
     progress.publish("synthetic:EXP-1", {"phase": "rating"})
 
 
-def test_the_experiment_websocket_relays_what_a_job_reports(session_factory) -> None:
+def test_the_experiment_websocket_relays_what_a_job_reports(session_factory, monkeypatch) -> None:
     """The route a researcher's page opens, fed by a publisher on another connection."""
-    del session_factory  # the fixture empties the tables around the test
-    try:
-        with TestClient(app).websocket_connect("/experiments/EXP-1/synthetic/ws") as socket:
-            time.sleep(1)  # the relay has read where the channel stood when it connected
-            progress.publish("synthetic:EXP-1", {"flow": "generation", "type": "condition_done"})
+    # The relay runs on the test client's own event loop, which closes when the socket does.
+    # The test engine pools nothing, so each connection closes on that loop, before it ends.
+    monkeypatch.setattr(progress_stream, "AsyncSessionLocal", session_factory)
+    with TestClient(app).websocket_connect("/experiments/EXP-1/synthetic/ws") as socket:
+        time.sleep(1)  # the relay has read where the channel stood when it connected
+        progress.publish("synthetic:EXP-1", {"flow": "generation", "type": "condition_done"})
 
-            assert socket.receive_json() == {"flow": "generation", "type": "condition_done"}
-    finally:
-        # The relay pooled connections on the test client's own loop, which is closed now;
-        # abandon them rather than let a later test check one out.
-        engine.sync_engine.dispose(close=False)
+        assert socket.receive_json() == {"flow": "generation", "type": "condition_done"}
