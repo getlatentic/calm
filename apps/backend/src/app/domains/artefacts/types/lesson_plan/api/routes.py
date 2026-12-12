@@ -50,11 +50,10 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.generator import (
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel, drafting_subject
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.content_engine.infrastructure.plan_progress import drafting_outline
-from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
+from app.domains.content_engine.infrastructure.progress_lines import data_of, latest_run
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.users.api.guest_routes import counts_as_guest_ask
-from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import Actor, reading_scope
@@ -200,7 +199,7 @@ async def drafting_progress(
 ) -> DraftingProgress:
     """What the agent drafting the lesson's plan is doing, from the latest draft's start on."""
     await _own_lesson(actor, db, service, session_id)
-    fresh = lines_after(await progress.after(db, drafting_channel(session_id), 0), after)
+    fresh = await latest_run(db, drafting_channel(session_id), after)
     return DraftingProgress(
         lines=[
             ProgressLine(id=event_id, kind=str(event.get("kind")), data=data_of(event))
