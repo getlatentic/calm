@@ -34,9 +34,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     while a long generation runs.
 
     On the way out every step runs, even when one before it fails, in the reverse of the order
-    they were set up: the MCP sessions, the comment and lesson desks, live conversations, the job
-    runner,
-    and last the database pools, on the loop that opened them.
+    they were set up: the MCP sessions; the desks stop taking messages; live conversations close,
+    giving a turn under way its grace so its desk records it; the desks close; the job runner
+    stops; and last the database pools close, on the loop that opened them.
     """
     async with contextlib.AsyncExitStack() as stopping:
         stopping.push_async_callback(close_engines)
@@ -50,9 +50,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         runner = Runner(claims, CONFIG.jobs)
         running = asyncio.create_task(runner.run())
         stopping.push_async_callback(_stop, runner, running)
+        for desk in (COMMENT_DESK, LESSON_DESK):
+            stopping.push_async_callback(desk.close)
         stopping.push_async_callback(LIVE_CONVERSATIONS.close_all)
-        stopping.push_async_callback(LESSON_DESK.close)
-        stopping.push_async_callback(COMMENT_DESK.close)
+        for desk in (COMMENT_DESK, LESSON_DESK):
+            stopping.callback(desk.stop_taking)
         await stopping.enter_async_context(app.state.content_mcp.session_manager.run())
         yield
 

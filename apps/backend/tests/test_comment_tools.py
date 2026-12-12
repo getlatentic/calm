@@ -24,7 +24,7 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure import wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_drafting, build_content_service
-from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.comments import Comment, CommentDesk
 from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
@@ -324,3 +324,28 @@ async def test_the_page_calls_only_tools_the_server_has(db: AsyncSession) -> Non
     assert called == {"comment_on_content", "conversation_state", "show_content"}
     assert called <= offered
     assert "<!--conversation-->" not in page
+
+
+async def test_a_stopping_desk_finishes_the_turn_under_way_and_begins_no_other(
+    db: AsyncSession,
+) -> None:
+    gate = asyncio.Event()
+    reviser = _Reviser(gate=gate)
+
+    @asynccontextmanager
+    async def same_session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    desk = CommentDesk(lambda: reviser, same_session)
+    for text in ("under way", "waiting"):
+        desk.take("C-1", Comment(text, None, None))
+    await asyncio.sleep(0.01)
+
+    desk.stop_taking()
+    with pytest.raises(ContentError, match="restarting"):
+        desk.take("C-1", Comment("too late", None, None))
+    gate.set()
+    await asyncio.sleep(0.01)
+    await desk.close()
+
+    assert [asked[0] for asked in reviser.asked] == ["under way"]

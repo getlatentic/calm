@@ -17,6 +17,7 @@ import pytest
 from calm.engine import live
 from uvicorn.main import main as uvicorn_cli
 
+from app.domains.content_engine.application import comments
 from app.infra.jobs import runner
 
 _REPO = Path(__file__).resolve().parents[3]
@@ -81,6 +82,7 @@ def test_the_service_stops_before_systemd_kills_it() -> None:
     needed = (
         options.graceful_shutdown
         + 2 * live.CLOSE_GRACE_SECONDS
+        + comments.CLOSE_SECONDS
         + runner._STOP_GRACE_SECONDS
         + _POOLS_CLOSE_SECONDS
     )

@@ -237,7 +237,7 @@ async def _stopped(process: asyncio.subprocess.Process) -> None:
         if process.returncode is None:
             with suppress(ProcessLookupError):
                 process.kill()
-    await process.wait()
+            await process.wait()
 
 
 def _kept_in_cache() -> dict[str, str]:

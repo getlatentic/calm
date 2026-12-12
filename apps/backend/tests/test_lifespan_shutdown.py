@@ -54,6 +54,13 @@ def _app(steps: _Steps) -> SimpleNamespace:
     )
 
 
+def _desk(steps: _Steps, name: str) -> SimpleNamespace:
+    return SimpleNamespace(
+        stop_taking=lambda: steps.taken.append(f"{name} stops taking"),
+        close=steps.step(f"{name} closed"),
+    )
+
+
 def _stand_in(monkeypatch: pytest.MonkeyPatch, steps: _Steps) -> None:
     @contextlib.asynccontextmanager
     async def session() -> AsyncGenerator[None]:
@@ -66,12 +73,8 @@ def _stand_in(monkeypatch: pytest.MonkeyPatch, steps: _Steps) -> None:
         lifespan_module, "CHAT_FEED", SimpleNamespace(end_cut_off_turns=steps.step("cut off"))
     )
     monkeypatch.setattr(lifespan_module, "Runner", lambda *_: _Runner(steps))
-    monkeypatch.setattr(
-        lifespan_module, "COMMENT_DESK", SimpleNamespace(close=steps.step("comment desk"))
-    )
-    monkeypatch.setattr(
-        lifespan_module, "LESSON_DESK", SimpleNamespace(close=steps.step("lesson desk"))
-    )
+    monkeypatch.setattr(lifespan_module, "COMMENT_DESK", _desk(steps, "comment desk"))
+    monkeypatch.setattr(lifespan_module, "LESSON_DESK", _desk(steps, "lesson desk"))
     monkeypatch.setattr(
         lifespan_module,
         "LIVE_CONVERSATIONS",
@@ -85,12 +88,14 @@ async def _serve_and_stop(steps: _Steps) -> None:
         steps.taken.append("serving")
 
 
-_SHUTDOWN = [
-    "mcp sessions",
-    "comment desk",
-    "lesson desk",
+_STOPPING = [
+    "lesson desk stops taking",
+    "comment desk stops taking",
     "live conversations",
+    "lesson desk closed",
+    "comment desk closed",
     "runner stopped",
+    "database pools",
 ]
 
 
@@ -106,8 +111,8 @@ async def test_the_database_pools_close_last(monkeypatch: pytest.MonkeyPatch) ->
         "cut off",
         "mcp start",
         "serving",
-        *_SHUTDOWN,
-        "database pools",
+        "mcp sessions",
+        *_STOPPING,
     ]
 
 
@@ -115,19 +120,13 @@ async def test_the_database_pools_close_last(monkeypatch: pytest.MonkeyPatch) ->
 async def test_a_failing_step_does_not_stop_the_ones_after_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    steps = _Steps(failing="comment desk")
+    steps = _Steps(failing="live conversations")
     _stand_in(monkeypatch, steps)
 
-    with pytest.raises(RuntimeError, match="comment desk failed"):
+    with pytest.raises(RuntimeError, match="live conversations failed"):
         await _serve_and_stop(steps)
 
-    assert steps.taken[-5:] == [
-        "comment desk",
-        "lesson desk",
-        "live conversations",
-        "runner stopped",
-        "database pools",
-    ]
+    assert steps.taken[-len(_STOPPING) :] == _STOPPING
 
 
 @pytest.mark.asyncio
@@ -151,11 +150,4 @@ async def test_the_runner_stops_when_the_mcp_sessions_fail_to_start(
     with pytest.raises(RuntimeError, match="mcp start failed"):
         await _serve_and_stop(steps)
 
-    assert steps.taken[-6:] == [
-        "mcp start",
-        "comment desk",
-        "lesson desk",
-        "live conversations",
-        "runner stopped",
-        "database pools",
-    ]
+    assert steps.taken == ["default school", "cut off", "mcp start", *_STOPPING]
