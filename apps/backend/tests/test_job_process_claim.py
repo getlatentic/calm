@@ -18,6 +18,7 @@ from app.config import JobsConfig
 from app.infra.jobs import process
 from app.infra.jobs.claims import ClaimedJob
 from app.infra.jobs.kinds import JobKind
+from app.infra.jobs.models import JobState
 
 CONFIG = JobsConfig(lease_seconds=120, heartbeat_seconds=30)
 CLAIMED = ClaimedJob(uuid.uuid4(), "J-1", "tests.kind", [], 1)
@@ -55,7 +56,7 @@ class _Os:
 
 
 def _end(code: int, *, runner_gone: bool = False) -> None:
-    raise SystemExit(code)
+    raise SystemExit("runner gone" if runner_gone else code)
 
 
 @pytest.fixture
@@ -155,7 +156,22 @@ def test_the_process_stops_once_its_runner_is_gone(
     with pytest.raises(SystemExit) as stopped:
         process._watch(CLAIMED, CONFIG, os.getpid(), process._Deadline())
 
-    assert (stopped.value.code, clock.now) == (1, 10.0)
+    assert (stopped.value.code, clock.now) == ("runner gone", 10.0)
+
+
+def test_a_job_that_cannot_record_how_it_ended_exits_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def lost(*_: object, **__: object) -> None:
+        raise ConnectionError("the database went away")
+
+    monkeypatch.setattr(process, "_record", lost)
+    monkeypatch.setattr(process, "_end", _end)
+
+    with pytest.raises(SystemExit) as stopped:
+        process._finish(CLAIMED, JobState.SUCCEEDED)
+
+    assert stopped.value.code == 1 and not process._recorded.is_set()
 
 
 def test_the_handler_runs_only_once_the_process_holds_the_claim(

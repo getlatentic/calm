@@ -64,6 +64,10 @@ _claim_engine = create_engine(
 )
 
 
+#: Set once this process has recorded how its job ended; the claim is then let go of quietly.
+_recorded = threading.Event()
+
+
 def run_job(
     claimed: ClaimedJob, kind: JobKind, config: JobsConfig, runner_pid: int, renewing: c_bool
 ) -> None:
@@ -83,15 +87,39 @@ def run_job(
     ).start()
     _prepare_process()
     claim_held.wait()
+    run_in_worker(_run_and_record(claimed, kind))
+
+
+async def _run_and_record(claimed: ClaimedJob, kind: JobKind) -> None:
+    """Run the handler and record how it ended, before its event loop closes.
+
+    Closing the loop waits for its worker threads, which a handler may leave busy; the job is
+    recorded first, and the claim thread then ends the process.
+    """
     try:
         handler = _handler(kind.handler)
         rerun = {"redelivered": claimed.rerun} if kind.told_of_rerun else {}
-        result = run_in_worker(handler(*claimed.args, **rerun))
+        result = await handler(*claimed.args, **rerun)
     except Exception as error:
         logger.exception("job %s (%s) failed", claimed.job_id, claimed.kind)
-        _record(claimed, JobState.FAILED, error=_described(error))
+        _finish(claimed, JobState.FAILED, error=_described(error))
         return
-    _record(claimed, JobState.SUCCEEDED, result=result)
+    _finish(claimed, JobState.SUCCEEDED, result=result)
+
+
+def _finish(
+    claimed: ClaimedJob,
+    state: JobState,
+    *,
+    result: JsonObject | None = None,
+    error: str | None = None,
+) -> None:
+    try:
+        _record(claimed, state, result=result, error=error)
+    except Exception:  # noqa: BLE001 - the runner gives the job back once this process exits
+        logger.exception("job %s: could not record how it ended", claimed.job_id)
+        _end(1)
+    _recorded.set()
 
 
 def _described(error: Exception) -> str:
@@ -170,7 +198,8 @@ def _renewed(claimed: ClaimedJob, config: JobsConfig) -> bool:
         logger.warning("job %s: could not renew its claim", claimed.job_id, exc_info=True)
         return False
     if not held_still:
-        logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
+        if not _recorded.is_set():
+            logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
         _end(0)
     return True
 

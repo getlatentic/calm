@@ -48,6 +48,8 @@ class _Running:
     renewing: c_bool
     #: When the runner next renews the claim, while the process has not taken it over.
     renew_at: float
+    #: Whether the process has exited and its group, with any agent it left, been killed.
+    group_ended: bool = False
     stopped_for: str | None = None
 
 
@@ -90,6 +92,12 @@ class Runner:
             self._last_seen = time.monotonic()
 
     async def _start(self, claimed: ClaimedJob) -> None:
+        # Starting a process reaps every child that has exited, after which another process may
+        # take its id. Each exited job's group is ended now, while its id is still its own.
+        for running in self._running.values():
+            if not running.group_ended and _exited(running.process):
+                _kill(running.process)
+                running.group_ended = True
         renewing = self._spawn.RawValue(c_bool, False)
         process = self._spawn.Process(
             target=run_job,
@@ -132,7 +140,8 @@ class Runner:
             self._enforce_time_limits(running)
             return
         del self._running[job_id]
-        _kill(running.process)  # any agent it left running
+        if not running.group_ended:
+            _kill(running.process)  # any agent it left running
         await asyncio.to_thread(running.process.join, _STOP_GRACE_SECONDS)
         exit_code = running.process.exitcode
         running.process.close()
