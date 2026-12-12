@@ -73,8 +73,13 @@ def test_a_kept_workspace_holds_only_this_releases_plugin(tmp_path: Path) -> Non
     (plugins / "an_old_name").mkdir(parents=True)
     (plugins / "opencode_v2_plugin.js").write_text("// an earlier release", encoding="utf-8")
     (plugins / "opencode_plugin.js").write_text("// stale copy", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "kept.txt").write_text("not the workspace's", encoding="utf-8")
+    (plugins / "a_link").symlink_to(outside, target_is_directory=True)
 
     opencode_server._write_plugin(tmp_path)
 
     assert sorted(entry.name for entry in plugins.iterdir()) == ["opencode_plugin.js"]
     assert (plugins / "opencode_plugin.js").read_bytes() == opencode_server._PLUGIN.read_bytes()
+    assert (outside / "kept.txt").exists()

@@ -264,10 +264,11 @@ def _write_plugin(workspace: Path) -> None:
     for entry in folder.iterdir():
         if entry.name == _PLUGIN.name:
             continue
-        if entry.is_dir() and not entry.is_symlink():
-            shutil.rmtree(entry)
-        else:
-            entry.unlink()
+        with suppress(FileNotFoundError):
+            if entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
     shutil.copyfile(_PLUGIN, folder / _PLUGIN.name)
 
 
