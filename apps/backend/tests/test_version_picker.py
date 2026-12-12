@@ -28,8 +28,6 @@ from tests.content_engine_support import (
     server_over,
 )
 
-pytestmark = pytest.mark.asyncio
-
 
 def test_the_choices_are_newest_first_with_what_each_was_made_from_and_leaves_out() -> None:
     made = datetime(2026, 11, 21, 9, 30)
@@ -80,6 +78,7 @@ def test_the_choices_are_newest_first_with_what_each_was_made_from_and_leaves_ou
     ]
 
 
+@pytest.mark.asyncio
 async def test_choose_version_is_bound_to_its_page_and_lists_the_versions(db: AsyncSession) -> None:
     await seed_lesson(db)
     built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
@@ -112,6 +111,7 @@ async def test_choose_version_is_bound_to_its_page_and_lists_the_versions(db: As
     ]
 
 
+@pytest.mark.asyncio
 async def test_choose_version_refuses_content_that_does_not_exist(db: AsyncSession) -> None:
     with as_the_app():
         async with Client(server_over(db)) as client:
@@ -119,6 +119,7 @@ async def test_choose_version_refuses_content_that_does_not_exist(db: AsyncSessi
     assert refused.is_error
 
 
+@pytest.mark.asyncio
 async def test_show_content_shows_the_version_asked_for_as_it_was(db: AsyncSession) -> None:
     await seed_lesson(db)
     built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(

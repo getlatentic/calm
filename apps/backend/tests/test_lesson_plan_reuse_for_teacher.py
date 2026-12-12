@@ -19,8 +19,6 @@ from app.domains.artefacts.types.lesson_plan.application.errors import (
 from app.shared.auth import Actor
 from app.shared.roles import ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
-pytestmark = pytest.mark.asyncio
-
 LESSON = uuid.uuid4()
 OTHER_LESSON = uuid.uuid4()
 TEACHER = Actor(role=ROLE_TEACHER, auth_id="code|teacher-1", teacher_id=uuid.uuid4())
@@ -75,6 +73,7 @@ async def _reuse(actor: Actor, service: PlanService, **over: object) -> reuse_lo
     )
 
 
+@pytest.mark.asyncio
 async def test_a_teacher_reuses_the_plan_of_one_of_their_lessons_and_it_names_where_it_came_from(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -94,6 +93,7 @@ async def test_a_teacher_reuses_the_plan_of_one_of_their_lessons_and_it_names_wh
     ]
 
 
+@pytest.mark.asyncio
 async def test_a_teacher_cannot_put_a_plan_on_a_lesson_they_do_not_teach(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -103,6 +103,7 @@ async def test_a_teacher_cannot_put_a_plan_on_a_lesson_they_do_not_teach(
         await _reuse(TEACHER, PlanService(_saved()))
 
 
+@pytest.mark.asyncio
 async def test_a_teacher_cannot_reuse_the_plan_of_a_lesson_they_do_not_teach(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -112,6 +113,7 @@ async def test_a_teacher_cannot_reuse_the_plan_of_a_lesson_they_do_not_teach(
         await _reuse(TEACHER, PlanService(_saved()))
 
 
+@pytest.mark.asyncio
 async def test_a_plan_that_does_not_exist_and_a_lesson_that_is_not_an_id_are_not_found(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -123,6 +125,7 @@ async def test_a_plan_that_does_not_exist_and_a_lesson_that_is_not_an_id_are_not
         await _reuse(TEACHER, PlanService(_saved()), session_id="not-an-id")
 
 
+@pytest.mark.asyncio
 async def test_a_research_manager_is_not_held_to_the_lessons_they_teach(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -134,6 +137,7 @@ async def test_a_research_manager_is_not_held_to_the_lessons_they_teach(
     assert service.calls[0]["teacher_id"] is None
 
 
+@pytest.mark.asyncio
 async def test_content_sent_with_the_request_is_reused_with_no_source_version(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
