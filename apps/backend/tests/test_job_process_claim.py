@@ -55,6 +55,10 @@ class _Os:
         """The test's own process keeps its group."""
 
 
+class _MySqlError(Exception):
+    """Like pymysql's errors: the server's code first, then its message."""
+
+
 def _end(code: int, *, runner_gone: bool = False) -> None:
     raise SystemExit("runner gone" if runner_gone else code)
 
@@ -159,16 +163,11 @@ def test_the_process_stops_once_its_runner_is_gone(
     assert (stopped.value.code, clock.now) == ("runner gone", 10.0)
 
 
-def test_a_job_that_cannot_record_how_it_ended_exits_at_once(
+def test_a_job_whose_record_meets_a_passing_database_error_is_given_back(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def lost(*_: object, **__: object) -> None:
-        raise OperationalError(
-            "UPDATE jobs",
-            {},
-            ConnectionError("the database went away"),
-            connection_invalidated=True,
-        )
+        raise OperationalError("UPDATE jobs", {}, _MySqlError(1213, "Deadlock found"))
 
     monkeypatch.setattr(process, "_record", lost)
     monkeypatch.setattr(process, "_end", _end)
@@ -224,7 +223,7 @@ def test_a_result_the_database_refuses_is_recorded_as_a_failure(
 
     def record(_claimed: object, state: JobState, **_: object) -> None:
         if state is JobState.SUCCEEDED:
-            raise OperationalError("UPDATE jobs", {}, ValueError("3140 Invalid JSON text"))
+            raise OperationalError("UPDATE jobs", {}, _MySqlError(3140, "Invalid JSON text"))
         recorded.append(state)
 
     monkeypatch.setattr(process, "_record", record)

@@ -133,13 +133,31 @@ def _finish(
     try:
         _record(claimed, state, result=result, error=error)
     except Exception as unrecordable:  # noqa: BLE001 - sorted below
-        if isinstance(unrecordable, DBAPIError) and unrecordable.connection_invalidated:
-            logger.exception("job %s: lost the database while recording it", claimed.job_id)
+        if not _refused_outcome(unrecordable):
+            logger.exception("job %s: could not record how it ended", claimed.job_id)
+            _flush_output()
             _end(1)  # the runner gives the job back, to run again
-        logger.exception("job %s: could not record how it ended", claimed.job_id)
+        logger.exception("job %s: its outcome cannot be stored", claimed.job_id)
         _record_failure(claimed, f"its outcome could not be recorded: {unrecordable}")
     _flush_output()
     _end(0)
+
+
+#: MySQL's answers to a value it will not store: invalid JSON (such as NaN), data too long for
+#: its column, a value wrong for its column, a JSON document too deep.
+_REFUSED_VALUE_CODES = frozenset({3140, 1406, 1366, 3157})
+
+
+def _refused_outcome(error: Exception) -> bool:
+    """Whether storing the outcome fails whenever it is tried, so running again cannot help.
+
+    A value Python cannot send (not JSON) or MySQL will not take is refused; a lost connection,
+    a deadlock or a lock wait passes, and the job is given back instead.
+    """
+    if not isinstance(error, DBAPIError):
+        return True  # raised before the statement reached the database
+    code = error.orig.args[0] if error.orig is not None and error.orig.args else None
+    return code in _REFUSED_VALUE_CODES
 
 
 def _flush_output() -> None:
@@ -154,15 +172,12 @@ def _flush_output() -> None:
 
 
 def _record_failure(claimed: ClaimedJob, error: str) -> None:
-    """Record the job as failed, or, if even that cannot be written, end for the runner.
-
-    A database that refused the outcome (a value it does not take, a packet too large) or
-    cannot be reached at all ends up here; the second case fails again and ends the process.
-    """
+    """Record the job as failed, or, if even that cannot be written, end for the runner."""
     try:
         _record(claimed, JobState.FAILED, error=error)
     except Exception:  # noqa: BLE001 - the runner gives the job back once this process exits
         logger.exception("job %s: could not record its failure", claimed.job_id)
+        _flush_output()
         _end(1)
 
 
