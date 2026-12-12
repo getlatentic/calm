@@ -144,8 +144,9 @@ def _finish(
 
 
 #: MySQL's answers to a value it will not store: invalid JSON (such as NaN), data too long for
-#: its column, a value wrong for its column, a JSON document too deep.
-_REFUSED_VALUE_CODES = frozenset({3140, 1406, 1366, 3157})
+#: its column, a value wrong for its column, a JSON document too deep, a statement larger than
+#: max_allowed_packet.
+_REFUSED_VALUE_CODES = frozenset({3140, 1406, 1366, 3157, 1153})
 
 
 def _refused_outcome(error: Exception) -> bool:
