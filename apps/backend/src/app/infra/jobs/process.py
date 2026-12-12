@@ -32,10 +32,10 @@ from datetime import timedelta
 from typing import NoReturn
 
 from calm.json_types import JsonObject
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine
 
 from app.config import CONFIG, JobsConfig
-from app.db.session import SYNC_DATABASE_URL, sync_engine
+from app.db.session import SYNC_DATABASE_URL
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 from app.infra.jobs.claims import ClaimedJob, held, lease_from_now
 from app.infra.jobs.kinds import JobKind
@@ -47,25 +47,29 @@ logger = logging.getLogger(__name__)
 
 #: How often the watch thread checks the runner and the lease, and a failed renewal is retried.
 _WATCH_SECONDS = 2.0
-#: Each claim renewal's time limit, so a dead network cannot stall the thread.
-_RENEW_TIMEOUT_SECONDS = 10
-
-#: The claim thread's own connection, used only in a job's process; it connects on first use.
-_claim_engine = create_engine(
-    SYNC_DATABASE_URL,
-    pool_size=1,
-    max_overflow=0,
-    pool_pre_ping=True,
-    connect_args={
-        "connect_timeout": _RENEW_TIMEOUT_SECONDS,
-        "read_timeout": _RENEW_TIMEOUT_SECONDS,
-        "write_timeout": _RENEW_TIMEOUT_SECONDS,
-    },
-)
+#: The time limit of each statement on the job's row, so a dead network cannot stall the
+#: claim thread or leave a finished job unrecorded.
+_ROW_TIMEOUT_SECONDS = 10
 
 
-#: Set once this process has recorded how its job ended; the claim is then let go of quietly.
-_recorded = threading.Event()
+def _row_engine() -> Engine:
+    """A one-connection engine for the job's own row; it connects on first use."""
+    return create_engine(
+        SYNC_DATABASE_URL,
+        pool_size=1,
+        max_overflow=0,
+        pool_pre_ping=True,
+        connect_args={
+            "connect_timeout": _ROW_TIMEOUT_SECONDS,
+            "read_timeout": _ROW_TIMEOUT_SECONDS,
+            "write_timeout": _ROW_TIMEOUT_SECONDS,
+        },
+    )
+
+
+#: The claim thread's connection, and the one that records how the job ended.
+_claim_engine = _row_engine()
+_record_engine = _row_engine()
 
 
 def run_job(
@@ -93,8 +97,8 @@ def run_job(
 async def _run_and_record(claimed: ClaimedJob, kind: JobKind) -> None:
     """Run the handler and record how it ended, before its event loop closes.
 
-    Closing the loop waits for its worker threads, which a handler may leave busy; the job is
-    recorded first, and the claim thread then ends the process.
+    Closing the loop would wait for worker threads the handler left busy, so the job is
+    recorded, and the process ended, before it closes.
     """
     try:
         handler = _handler(kind.handler)
@@ -114,12 +118,17 @@ def _finish(
     result: JsonObject | None = None,
     error: str | None = None,
 ) -> None:
+    """Record how the job ended, then end the process.
+
+    A handler may leave threads busy, or agents running; ending at once stops them writing
+    after the job, and its subject, are free for another run.
+    """
     try:
         _record(claimed, state, result=result, error=error)
     except Exception:  # noqa: BLE001 - the runner gives the job back once this process exits
         logger.exception("job %s: could not record how it ended", claimed.job_id)
         _end(1)
-    _recorded.set()
+    _end(0)
 
 
 def _described(error: Exception) -> str:
@@ -198,8 +207,7 @@ def _renewed(claimed: ClaimedJob, config: JobsConfig) -> bool:
         logger.warning("job %s: could not renew its claim", claimed.job_id, exc_info=True)
         return False
     if not held_still:
-        if not _recorded.is_set():
-            logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
+        logger.warning("job %s: no longer held by this run; stopping", claimed.job_id)
         _end(0)
     return True
 
@@ -243,7 +251,7 @@ def _record(
     error: str | None = None,
     result: JsonObject | None = None,
 ) -> None:
-    with sync_engine.begin() as connection:
+    with _record_engine.begin() as connection:
         connection.execute(
             held(claimed).values(
                 state=state,

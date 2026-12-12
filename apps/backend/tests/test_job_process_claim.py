@@ -171,7 +171,20 @@ def test_a_job_that_cannot_record_how_it_ended_exits_at_once(
     with pytest.raises(SystemExit) as stopped:
         process._finish(CLAIMED, JobState.SUCCEEDED)
 
-    assert stopped.value.code == 1 and not process._recorded.is_set()
+    assert stopped.value.code == 1
+
+
+def test_a_job_ends_its_process_once_it_has_recorded_how_it_ended(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded: list[JobState] = []
+    monkeypatch.setattr(process, "_record", lambda _claimed, state, **_: recorded.append(state))
+    monkeypatch.setattr(process, "_end", _end)
+
+    with pytest.raises(SystemExit) as stopped:
+        process._finish(CLAIMED, JobState.SUCCEEDED)
+
+    assert (recorded, stopped.value.code) == ([JobState.SUCCEEDED], 0)
 
 
 def test_the_handler_runs_only_once_the_process_holds_the_claim(
