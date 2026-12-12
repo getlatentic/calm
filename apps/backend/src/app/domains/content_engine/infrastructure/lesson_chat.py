@@ -233,9 +233,9 @@ class LessonChatExecutor:
         thread_id, lesson_id, key = turn.thread_id, turn.lesson_id, turn.key
         built = await self._say(thread_id, lesson_id, key, Said(message), tap)
         sent = FollowUps()
-        while (follow := await self._follow_up(turn)) is not None and sent.allows(follow):
-            if self._live.closing:  # a stopping app sends no follow-up; the turn stands
-                break
+        while not self._live.closing and (follow := await self._follow_up(turn)) is not None:
+            if self._live.closing or not sent.allows(follow):
+                break  # a stopping app sends no follow-up; the turn stands
             sent.record(follow)
             built = await self._say(thread_id, lesson_id, key, Said(follow.text), tap)
         return built
