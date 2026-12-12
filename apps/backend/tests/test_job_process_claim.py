@@ -163,7 +163,7 @@ def test_a_job_that_cannot_record_how_it_ended_exits_at_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def lost(*_: object, **__: object) -> None:
-        raise ConnectionError("the database went away")
+        raise OperationalError("UPDATE jobs", {}, ConnectionError("the database went away"))
 
     monkeypatch.setattr(process, "_record", lost)
     monkeypatch.setattr(process, "_end", _end)
@@ -185,6 +185,31 @@ def test_a_job_ends_its_process_once_it_has_recorded_how_it_ended(
         process._finish(CLAIMED, JobState.SUCCEEDED)
 
     assert (recorded, stopped.value.code) == ([JobState.SUCCEEDED], 0)
+
+
+def test_a_result_that_cannot_be_stored_is_recorded_as_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded: list[tuple[JobState, str | None]] = []
+
+    def record(_claimed: object, state: JobState, **outcome: str | None) -> None:
+        if state is JobState.SUCCEEDED:
+            raise TypeError("Object of type set is not JSON serializable")
+        recorded.append((state, outcome.get("error")))
+
+    monkeypatch.setattr(process, "_record", record)
+    monkeypatch.setattr(process, "_end", _end)
+
+    with pytest.raises(SystemExit) as stopped:
+        process._finish(CLAIMED, JobState.SUCCEEDED, result={"kept": "x"})
+
+    assert stopped.value.code == 0
+    assert recorded == [
+        (
+            JobState.FAILED,
+            "its outcome could not be recorded: Object of type set is not JSON serializable",
+        )
+    ]
 
 
 def test_the_handler_runs_only_once_the_process_holds_the_claim(

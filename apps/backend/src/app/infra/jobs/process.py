@@ -23,6 +23,7 @@ import logging
 import math
 import os
 import signal
+import sys
 import threading
 import time
 from collections.abc import Awaitable, Callable
@@ -33,6 +34,7 @@ from typing import NoReturn
 
 from calm.json_types import JsonObject
 from sqlalchemy import Engine, create_engine
+from sqlalchemy.exc import DBAPIError
 
 from app.config import CONFIG, JobsConfig
 from app.db.session import SYNC_DATABASE_URL
@@ -52,7 +54,12 @@ _WATCH_SECONDS = 2.0
 _ROW_TIMEOUT_SECONDS = 10
 
 
-def _row_engine() -> Engine:
+#: How long recording waits for an answer: past InnoDB's 50 s lock wait, so a row another
+#: transaction holds a while is waited for rather than given up on and the job run again.
+_RECORD_READ_TIMEOUT_SECONDS = 60
+
+
+def _row_engine(read_timeout: int) -> Engine:
     """A one-connection engine for the job's own row; it connects on first use."""
     return create_engine(
         SYNC_DATABASE_URL,
@@ -61,15 +68,15 @@ def _row_engine() -> Engine:
         pool_pre_ping=True,
         connect_args={
             "connect_timeout": _ROW_TIMEOUT_SECONDS,
-            "read_timeout": _ROW_TIMEOUT_SECONDS,
+            "read_timeout": read_timeout,
             "write_timeout": _ROW_TIMEOUT_SECONDS,
         },
     )
 
 
 #: The claim thread's connection, and the one that records how the job ended.
-_claim_engine = _row_engine()
-_record_engine = _row_engine()
+_claim_engine = _row_engine(_ROW_TIMEOUT_SECONDS)
+_record_engine = _row_engine(_RECORD_READ_TIMEOUT_SECONDS)
 
 
 def run_job(
@@ -125,10 +132,22 @@ def _finish(
     """
     try:
         _record(claimed, state, result=result, error=error)
-    except Exception:  # noqa: BLE001 - the runner gives the job back once this process exits
+    except DBAPIError:
+        logger.exception("job %s: could not reach the database to record it", claimed.job_id)
+        _end(1)  # the runner gives the job back, to run again
+    except Exception as unrecordable:  # noqa: BLE001 - e.g. a result that is not JSON
         logger.exception("job %s: could not record how it ended", claimed.job_id)
-        _end(1)
+        _record_failure(claimed, f"its outcome could not be recorded: {unrecordable}")
     _end(0)
+
+
+def _record_failure(claimed: ClaimedJob, error: str) -> None:
+    """Record the job as failed, or, if even that cannot be written, end for the runner."""
+    try:
+        _record(claimed, JobState.FAILED, error=error)
+    except Exception:  # noqa: BLE001 - the runner gives the job back once this process exits
+        logger.exception("job %s: could not record its failure", claimed.job_id)
+        _end(1)
 
 
 def _described(error: Exception) -> str:
@@ -231,6 +250,9 @@ def _end(code: int, *, runner_gone: bool = False) -> NoReturn:
     sees the exit. With the runner gone nobody will, so one SIGKILL to the group ends them all
     at once, this process too.
     """
+    for stream in (sys.stdout, sys.stderr):
+        with suppress(Exception):
+            stream.flush()
     if runner_gone:
         with suppress(OSError):
             os.killpg(0, signal.SIGKILL)
