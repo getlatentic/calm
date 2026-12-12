@@ -1,7 +1,8 @@
 """A progress event's kind, derived from its payload and indexed, so a page finds a run's start.
 
 The column is VIRTUAL: MySQL adds it without copying the table, and builds the index while
-jobs keep writing events.
+jobs keep writing events. Both statements name that algorithm and lock, so MySQL refuses
+them rather than fall back to copying the table or blocking writes.
 
 Revision ID: 0061_progress_event_kind
 Revises: 0060_draft_item_ids
@@ -10,7 +11,6 @@ Create Date: 2026-12-12
 
 from __future__ import annotations
 
-import sqlalchemy as sa
 from alembic import op
 
 revision = "0061_progress_event_kind"
@@ -27,12 +27,14 @@ def upgrade() -> None:
     from app.db.migration_utils import has_column, has_index
 
     if not has_column(_TABLE, "kind"):
-        op.add_column(
-            _TABLE,
-            sa.Column("kind", sa.String(64), sa.Computed(_KIND_OF_PAYLOAD, persisted=False)),
+        op.execute(
+            f"ALTER TABLE {_TABLE} ADD COLUMN kind VARCHAR(64) "
+            f"GENERATED ALWAYS AS ({_KIND_OF_PAYLOAD}) VIRTUAL, ALGORITHM=INSTANT"
         )
     if not has_index(_TABLE, _INDEX):
-        op.create_index(_INDEX, _TABLE, ["channel", "kind"])
+        op.execute(
+            f"ALTER TABLE {_TABLE} ADD INDEX {_INDEX} (channel, kind), ALGORITHM=INPLACE, LOCK=NONE"
+        )
 
 
 def downgrade() -> None:

@@ -19,22 +19,35 @@ import contextlib
 import json
 import logging
 
-from fastapi import WebSocket, WebSocketDisconnect
+from fastapi import WebSocket, WebSocketDisconnect, status
 
 from app.db.session import AsyncSessionLocal
-from app.infra.progress_feeds import ProgressFeeds
+from app.infra.progress_feeds import ProgressFeeds, ProgressReadError, WatcherTooSlowError
 
 logger = logging.getLogger(__name__)
 
 FEEDS = ProgressFeeds(AsyncSessionLocal)
 
 
+#: The close code for a page that fell too far behind its channel; it reconnects to catch up.
+CLOSE_FELL_BEHIND = 4008
+
+
 async def _forward(websocket: WebSocket, channel: str) -> None:
-    """Send every event written to ``channel`` after the socket opened, until cancelled."""
-    async with FEEDS.watch(channel) as watch:
-        while True:
-            for payload in await watch.next_events():
-                await websocket.send_text(json.dumps(payload))
+    """Send every event written to ``channel`` after the socket opened, until cancelled.
+
+    A page that falls too far behind, or whose channel cannot be read, is closed with a code
+    that says which, so it knows events were missed rather than that the run went quiet.
+    """
+    try:
+        async with FEEDS.watch(channel) as watch:
+            while True:
+                for payload in await watch.next_events():
+                    await websocket.send_text(json.dumps(payload))
+    except WatcherTooSlowError:
+        await websocket.close(CLOSE_FELL_BEHIND, "fell behind the progress channel")
+    except ProgressReadError:
+        await websocket.close(status.WS_1011_INTERNAL_ERROR, "progress could not be read")
 
 
 async def _wait_for_disconnect(websocket: WebSocket) -> None:

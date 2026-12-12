@@ -82,14 +82,23 @@ async def test_a_kind_longer_than_the_column_still_reports(session_factory) -> N
         assert len(await progress.after(session, _CHANNEL, 0, 10)) == 1
 
 
-async def test_a_line_still_settling_is_read_on_the_next_poll(session_factory, monkeypatch) -> None:
-    _report("start", "started")
+async def _age(session_factory, by: timedelta) -> None:
     async with session_factory() as session:
         await session.execute(
-            update(ProgressEvent).values(created_at=utc_now() - timedelta(seconds=5))
+            update(ProgressEvent)
+            .where(ProgressEvent.channel == _CHANNEL)
+            .values(created_at=utc_now() - by)
         )
         await session.commit()
-    monkeypatch.setattr(progress, "_SETTLE", timedelta(seconds=1))
+
+
+async def test_a_line_still_settling_is_read_on_the_next_poll(session_factory, monkeypatch) -> None:
+    monkeypatch.setattr(progress, "_SETTLE", timedelta(hours=1))
+    _report("start", "started")
+    await _age(session_factory, timedelta(hours=2))
     _report("tool", "just written")
 
     assert await _read(session_factory) == ["started"]
+
+    await _age(session_factory, timedelta(hours=2))
+    assert await _read(session_factory) == ["started", "just written"]

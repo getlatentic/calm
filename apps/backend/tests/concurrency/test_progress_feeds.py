@@ -38,8 +38,8 @@ def sessions(session_factory, monkeypatch) -> _CountedSessions:
     return _CountedSessions(session_factory)
 
 
-def _feeds(sessions: _CountedSessions, **limits: int) -> ProgressFeeds:
-    return ProgressFeeds(sessions, FeedLimits(poll_seconds=_POLL, **limits))
+def _feeds(sessions: _CountedSessions, poll_seconds: float = _POLL, **limits: int) -> ProgressFeeds:
+    return ProgressFeeds(sessions, FeedLimits(poll_seconds=poll_seconds, **limits))
 
 
 async def _until(done: Callable[[], bool]) -> None:
@@ -151,3 +151,76 @@ async def test_a_failed_read_reaches_every_watcher_and_the_next_starts_afresh(se
 def test_a_channel_keeps_at_least_one_reads_worth_of_events() -> None:
     with pytest.raises(ValueError, match="one read's worth"):
         FeedLimits(read_at_most=10, kept_in_memory=5)
+
+
+@pytest.mark.asyncio
+async def test_events_every_watcher_has_had_are_no_longer_held(sessions) -> None:
+    feeds = _feeds(sessions)
+    async with feeds.watch("synthetic:EXP-1") as first, feeds.watch("synthetic:EXP-1") as second:
+        for done in range(3):
+            progress.publish("synthetic:EXP-1", {"done": done})
+        assert len(await first.next_events()) == 3
+        assert first.kept == 3, "the second watcher has not had them"
+
+        assert len(await second.next_events()) == 3
+        assert first.kept == 0
+
+
+@pytest.mark.asyncio
+async def test_a_full_read_is_followed_at_once_by_the_next(sessions) -> None:
+    feeds = _feeds(sessions, poll_seconds=60, read_at_most=2)
+    async with feeds.watch("synthetic:EXP-1") as watch:
+        for done in range(5):
+            progress.publish("synthetic:EXP-1", {"done": done})
+        got: list[object] = []
+        async with asyncio.timeout(10):  # far less than one 60 s poll
+            while len(got) < 5:
+                got += await watch.next_events()
+
+    assert got == [{"done": done} for done in range(5)]
+
+
+@pytest.mark.asyncio
+async def test_watchers_starting_together_miss_nothing_written_while_they_start(
+    sessions, monkeypatch
+) -> None:
+    """B reads its place first, an event is written, then A reads its place and is done first."""
+    feeds = _feeds(sessions)
+    real = progress.latest
+    a_may_read, b_may_finish, b_has_read = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def latest(session, channel):
+        if asyncio.current_task().get_name() == "A":
+            await a_may_read.wait()
+            return await real(session, channel)
+        place = await real(session, channel)
+        b_has_read.set()
+        await b_may_finish.wait()
+        return place
+
+    monkeypatch.setattr(progress, "latest", latest)
+    got: dict[str, list[object]] = {}
+    both_started = asyncio.Barrier(3)
+
+    async def watcher() -> None:
+        async with feeds.watch("synthetic:EXP-1") as watch:
+            await both_started.wait()
+            mine = got.setdefault(asyncio.current_task().get_name(), [])
+            while {"done": "after"} not in mine:
+                mine += await watch.next_events()
+
+    async with asyncio.timeout(10), asyncio.TaskGroup() as group:
+        group.create_task(watcher(), name="A")
+        group.create_task(watcher(), name="B")
+        await b_has_read.wait()
+        progress.publish("synthetic:EXP-1", {"done": "while starting"})
+        a_may_read.set()
+        await _until(
+            lambda: any(w.seen is not None for c in feeds._channels.values() for w in c.watches)
+        )
+        b_may_finish.set()
+        await both_started.wait()
+        progress.publish("synthetic:EXP-1", {"done": "after"})
+
+    assert got["B"] == [{"done": "while starting"}, {"done": "after"}]
+    assert got["A"] == [{"done": "after"}]

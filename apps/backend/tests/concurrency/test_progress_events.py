@@ -86,9 +86,28 @@ async def test_events_older_than_a_day_are_forgotten(session_factory, count_rows
     progress.publish("synthetic:EXP-1", {"phase": "new"})
 
     async with session_factory() as session:
-        await progress.forget_old(session)
+        assert await progress.forget_old(session) == 1
 
     assert await count_rows(ProgressEvent) == 1
+
+
+@pytest.mark.asyncio
+async def test_one_cleanup_deletes_at_most_a_batch(session_factory, count_rows, monkeypatch) -> None:
+    monkeypatch.setattr(progress, "FORGET_AT_MOST", 2)
+    for phase in range(3):
+        progress.publish("synthetic:EXP-1", {"phase": phase})
+    async with session_factory() as session:
+        await session.execute(
+            update(ProgressEvent).values(created_at=utc_now() - timedelta(days=2))
+        )
+        await session.commit()
+
+    async with session_factory() as session:
+        assert await progress.forget_old(session) == 2
+    async with session_factory() as session:
+        assert await progress.forget_old(session) == 1
+
+    assert await count_rows(ProgressEvent) == 0
 
 
 @pytest.mark.asyncio
@@ -96,7 +115,7 @@ async def test_a_lost_progress_event_never_fails_the_work(monkeypatch) -> None:
     def _down(*_args, **_kwargs):  # type: ignore[no-untyped-def]
         raise ConnectionError("database away")
 
-    monkeypatch.setattr(progress.sync_engine, "begin", _down)
+    monkeypatch.setattr(progress.sync_engine, "connect", _down)
 
     progress.publish("synthetic:EXP-1", {"phase": "rating"})
 
