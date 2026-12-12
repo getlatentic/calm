@@ -132,11 +132,11 @@ async def _source_audit_descriptives(
 ) -> SourceAuditDescriptives:
     items = await data.list_audit_items_for_executions(execution_db_ids=execution_ids)
     ratings = await data.list_audit_ratings_for_items(audit_item_db_ids=[item.id for item in items])
+    bucket = {0: "fail", 1: "partial", 2: "pass"}
     criteria = {
-        criterion_id: {"fail": 0, "partial": 0, "pass": 0}  # nosec B105
+        criterion_id: dict.fromkeys(bucket.values(), 0)
         for criterion_id in _SOURCE_AUDIT_CRITERION_IDS
     }
-    bucket = {0: "fail", 1: "partial", 2: "pass"}
     scores: list[float] = []
     for rating in ratings:
         scores.append(float(rating.source_grounding_score))

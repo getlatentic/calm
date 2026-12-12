@@ -35,8 +35,6 @@ from tests.content_engine_support import (
 )
 from tests.external_server import external_server
 
-pytestmark = pytest.mark.asyncio
-
 GOOD = {"server": "maths", "url": "https://tools.example.org/mcp", "tools": ["solve"]}
 
 
@@ -78,6 +76,7 @@ def test_plain_http_is_allowed_only_to_the_local_machine() -> None:
     assert McpServerRef.from_record(local).url == "http://127.0.0.1:9000/mcp"
 
 
+@pytest.mark.asyncio
 async def test_a_spec_stores_the_servers_it_lists_and_refuses_the_same_one_twice(
     db: AsyncSession,
 ) -> None:
@@ -93,6 +92,7 @@ async def test_a_spec_stores_the_servers_it_lists_and_refuses_the_same_one_twice
         await catalogue.add(db, TYPE, {**SPEC, "mcp": [GOOD, GOOD]}, "Researcher")
 
 
+@pytest.mark.asyncio
 async def test_only_the_tools_a_ref_lists_are_offered_each_under_its_servers_name() -> None:
     async with external_server() as external:
         ref = McpServerRef("maths", external.url, ("solve",), "MATHS_TOKEN")
@@ -108,6 +108,7 @@ async def test_only_the_tools_a_ref_lists_are_offered_each_under_its_servers_nam
     assert refused.is_error
 
 
+@pytest.mark.asyncio
 async def test_the_token_goes_to_its_own_server_only_and_only_as_a_bearer_header() -> None:
     async with external_server() as external:
         ref = McpServerRef("maths", external.url, ("solve",), "MATHS_TOKEN")
@@ -118,6 +119,7 @@ async def test_the_token_goes_to_its_own_server_only_and_only_as_a_bearer_header
     assert set(external.seen) == {"Bearer s3cret"}
 
 
+@pytest.mark.asyncio
 async def test_a_server_with_no_secret_is_called_without_credentials() -> None:
     async with external_server() as external:
         async with mounted([McpServerRef("maths", external.url, ("solve",))], {}):
@@ -126,6 +128,7 @@ async def test_a_server_with_no_secret_is_called_without_credentials() -> None:
     assert set(external.seen) == {""}
 
 
+@pytest.mark.asyncio
 async def test_a_secret_that_is_not_set_stops_the_run_before_anything_is_connected() -> None:
     ref = McpServerRef("maths", "http://127.0.0.1:1/mcp", ("solve",), "MATHS_TOKEN")
 
@@ -134,6 +137,7 @@ async def test_a_secret_that_is_not_set_stops_the_run_before_anything_is_connect
             pass
 
 
+@pytest.mark.asyncio
 async def test_a_listed_tool_the_server_does_not_have_stops_the_run() -> None:
     async with external_server() as external:
         ref = McpServerRef("maths", external.url, ("solve", "missing"))
@@ -142,6 +146,7 @@ async def test_a_listed_tool_the_server_does_not_have_stops_the_run() -> None:
                 pass
 
 
+@pytest.mark.asyncio
 async def test_a_source_offers_only_the_tools_it_names(db: AsyncSession) -> None:
     async with external_server() as external:
         async with Client(external.url) as client:
@@ -174,6 +179,7 @@ class _Recording(ScriptedWriter):
         return await super().write(client, draft, lesson, feedback=feedback)
 
 
+@pytest.mark.asyncio
 async def test_a_writer_is_offered_the_drafts_tools_and_the_types_external_ones_and_no_more(
     db: AsyncSession,
 ) -> None:
@@ -198,6 +204,7 @@ async def test_a_writer_is_offered_the_drafts_tools_and_the_types_external_ones_
     assert "s3cret" not in json.dumps(writer.seen["draft"])
 
 
+@pytest.mark.asyncio
 async def test_a_type_whose_server_cannot_be_used_stops_the_build_with_the_reason(
     db: AsyncSession,
 ) -> None:
@@ -215,6 +222,7 @@ async def test_a_type_whose_server_cannot_be_used_stops_the_build_with_the_reaso
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
 
+@pytest.mark.asyncio
 async def test_the_api_and_the_mcp_view_show_a_types_servers_but_not_where_they_are(
     db: AsyncSession,
 ) -> None:

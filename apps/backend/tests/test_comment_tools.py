@@ -24,7 +24,7 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure import wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_drafting, build_content_service
-from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.comments import MOST_WAITING, Comment, CommentDesk
 from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
@@ -324,3 +324,41 @@ async def test_the_page_calls_only_tools_the_server_has(db: AsyncSession) -> Non
     assert called == {"comment_on_content", "conversation_state", "show_content"}
     assert called <= offered
     assert "<!--conversation-->" not in page
+
+
+async def test_a_closing_desk_lets_the_turn_under_way_finish_and_begins_no_other(
+    db: AsyncSession,
+) -> None:
+    gate = asyncio.Event()
+    reviser = _Reviser(gate=gate)
+
+    @asynccontextmanager
+    async def same_session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    desk = CommentDesk(lambda: reviser, same_session)
+    for text in ("under way", "waiting"):
+        desk.take("C-1", Comment(text, None, None))
+    await asyncio.sleep(0.01)
+
+    desk.stop_taking()
+    asyncio.get_running_loop().call_later(0.1, gate.set)
+    await desk.close()
+
+    assert [asked[0] for asked in reviser.asked] == ["under way"]
+
+
+async def test_a_chat_with_too_many_waiting_says_why_through_the_tool(db: AsyncSession) -> None:
+    content_id = await _content(db)
+    reviser = _Reviser(gate=asyncio.Event())
+    async with _server(db, reviser) as (client, _desk):
+        for n in range(MOST_WAITING + 1):
+            await client.call_tool(
+                "comment_on_content", {"content_id": content_id, "comment": f"c{n}"}
+            )
+        refused = await client.call_tool(
+            "comment_on_content",
+            {"content_id": content_id, "comment": "one more"},
+        )
+
+    assert refused.is_error and "Wait for it to answer" in text_of(refused)

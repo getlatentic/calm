@@ -221,7 +221,10 @@ async def _relay_output(process: asyncio.subprocess.Process) -> None:
 
 
 async def _stopped(process: asyncio.subprocess.Process) -> None:
-    """Stop the server; kill it when it ignores the request to stop. One that is gone is left."""
+    """Stop the server; kill it when it ignores the request to stop. One that is gone is left.
+
+    It is killed too when the wait is cancelled, so a stopping app leaves no server behind.
+    """
     if process.returncode is not None:
         return
     with suppress(ProcessLookupError):
@@ -229,9 +232,12 @@ async def _stopped(process: asyncio.subprocess.Process) -> None:
     try:
         await asyncio.wait_for(process.wait(), timeout=_STOP_SECONDS)
     except TimeoutError:
-        with suppress(ProcessLookupError):
-            process.kill()
-        await process.wait()
+        pass
+    finally:
+        if process.returncode is None:
+            with suppress(ProcessLookupError):
+                process.kill()
+            await process.wait()
 
 
 def _kept_in_cache() -> dict[str, str]:

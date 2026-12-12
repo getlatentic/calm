@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -242,3 +243,42 @@ async def test_a_message_that_cannot_be_stopped_runs_on() -> None:
     await live.close_all()
 
     assert stopped is False and answer.summary == "heard saving"
+
+
+async def test_a_turn_still_running_at_stop_is_cancelled_after_the_grace() -> None:
+    desk, live = _Desk(delay=3600), LiveConversations()
+    turn = asyncio.create_task(live.say("t1", desk.opener("a"), Said("one", "turn 1")))
+    while not desk.opened:
+        await asyncio.sleep(0)
+
+    async with asyncio.timeout(5):
+        await live.close_all(grace_seconds=0.05)
+
+    assert desk.journal[-1] == "close a"
+    async with asyncio.timeout(5):
+        with pytest.raises(RuntimeError, match="stopping"):
+            await turn
+    assert desk.journal.count("open a") == 1, "no conversation opens once the app is stopping"
+
+
+async def test_closing_ends_even_when_a_conversation_will_not_finish_closing() -> None:
+    hold = asyncio.Event()
+
+    @asynccontextmanager
+    async def stubborn() -> AsyncIterator[Speaker]:
+        try:
+            yield _Chat([], "s", 3600)
+        finally:
+            await asyncio.shield(hold.wait())
+
+    live = LiveConversations()
+    turn = asyncio.create_task(live.say("t1", stubborn, Said("one")))
+    await asyncio.sleep(0.01)
+
+    async with asyncio.timeout(5):
+        await live.close_all(grace_seconds=0.05)
+
+    hold.set()
+    turn.cancel()
+    with contextlib.suppress(asyncio.CancelledError, RuntimeError):
+        await turn

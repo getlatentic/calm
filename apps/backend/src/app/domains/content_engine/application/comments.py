@@ -62,6 +62,10 @@ class _Standing:
     worker: asyncio.Task[None] | None = None
 
 
+#: How long, as the app stops, a worker is given to record its turn, and then, cancelled, to
+#: end; closing takes at most twice this.
+CLOSE_SECONDS = 2.0
+
 #: The most comments one chat has waiting; more are refused until the agent has answered some.
 MOST_WAITING = 5
 
@@ -75,6 +79,7 @@ class CommentDesk:
         self._content = content
         self._sessions = sessions
         self._standing: dict[str, _Standing] = {}
+        self._stopping = False
 
     def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
         """Take a comment to work on, and say how many are waiting, this one included.
@@ -108,15 +113,26 @@ class CommentDesk:
             return {"working": False, "waiting": 0, "error": None}
         return {"working": found.working, "waiting": len(found.waiting), "error": found.error}
 
+    def stop_taking(self) -> None:
+        """Begin no comment that waits; the ones under way go on. For the app stopping."""
+        self._stopping = True
+
     async def close(self) -> None:
-        """Stop working, as the app stops; a comment not yet answered is lost."""
+        """Let each worker record the turn it has, then cancel what remains.
+
+        A comment not yet begun is lost.
+        """
         workers = [s.worker for s in self._standing.values() if s.worker is not None]
-        for worker in workers:
+        if not workers:
+            return
+        _done, running = await asyncio.wait(workers, timeout=CLOSE_SECONDS)
+        for worker in running:
             worker.cancel()
-        await asyncio.gather(*workers, return_exceptions=True)
+        if running:
+            await asyncio.wait(running, timeout=CLOSE_SECONDS)
 
     async def _work(self, content_id: str, chat_id: str | None, standing: _Standing) -> None:
-        while standing.waiting:
+        while standing.waiting and not self._stopping:
             comment = standing.waiting.popleft()
             standing.working = True
             try:

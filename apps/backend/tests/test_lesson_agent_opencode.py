@@ -13,7 +13,7 @@ import pytest
 from calm.engine.live import LiveConversations
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
@@ -28,10 +28,16 @@ from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL
 from app.domains.content_engine.infrastructure.harness.opencode_lesson import OpenCodeLessonAgent
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model
 from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
-from tests.chat_support import feed_over
+from tests.chat_support import feed_on, feed_over
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson
 from tests.harness_script import message_text
-from tests.lesson_chat_support import lesson_executor, say_in, seed_period, start_chat
+from tests.lesson_chat_support import (
+    lesson_executor,
+    lesson_executor_on,
+    say_in,
+    seed_period,
+    start_chat,
+)
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = [
@@ -103,33 +109,43 @@ async def test_the_lesson_agent_makes_a_material_through_opencode_and_the_chat_r
 
 
 async def test_the_turn_ends_when_the_agent_shows_the_picker_whatever_it_does_next(
-    db: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    session_factory: async_sessionmaker[AsyncSession],
+    _test_engine: AsyncEngine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Ending the turn cancels the tool call the agent has started meanwhile, perhaps mid-query.
+    # Each call has a session of its own, as in the app, so that ends only the call's session.
     monkeypatch.setattr(opencode_home, "SESSIONS_DIR", tmp_path)
-    await seed_lesson(db)
-    await seed_period(db)
-    content = SqlAlchemyEngineContent(db)
-    content_id = await content.add(
-        kind="worked_examples", plan_version_id=PLAN, manifest={"sections": []}, refs={}
-    )
-    artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
-    assert artefact is not None
-    artefact.review_status = ArtefactReviewStatus.APPROVED
-    await db.flush()
-    await content.replace(content_id, {"sections": [], "n": 2}, based_on=1)
+    # One connection for the seed: its rows rely on the foreign-key checks it turns off there.
+    async with _test_engine.connect() as connection, session_factory(bind=connection) as db:
+        await seed_lesson(db)
+        await seed_period(db)
+        content = SqlAlchemyEngineContent(db)
+        content_id = await content.add(
+            kind="worked_examples", plan_version_id=PLAN, manifest={"sections": []}, refs={}
+        )
+        artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
+        assert artefact is not None
+        artefact.review_status = ArtefactReviewStatus.APPROVED
+        await db.flush()
+        await content.replace(content_id, {"sections": [], "n": 2}, based_on=1)
+        await db.commit()
 
     def script(body: dict[str, Any]) -> dict[str, Any]:
         if not _tool_results(body):
             return tool_call("engine_choose_version", {"content_id": content_id})
         return tool_call("engine_list_content_types", {}, call_id=f"more-{len(body['messages'])}")
 
-    feed, live = feed_over(db), LiveConversations()
+    feed, live = feed_on(session_factory), LiveConversations()
     with stub_model(script) as (stub, base_url):
-        executor = lesson_executor(
-            db, OpenCodeLessonAgent(Model("stub-model", base_url, "k")), feed, live
+        executor = lesson_executor_on(
+            session_factory, OpenCodeLessonAgent(Model("stub-model", base_url, "k")), feed, live
         )
-        chat = await start_chat(db, executor)
-        await say_in(executor, db, chat, "Change the examples.")
+        async with session_factory() as db:
+            chat = await start_chat(db, executor)
+            await db.commit()
+            await say_in(executor, db, chat, "Change the examples.")
         await live.close_all()
 
     events = await feed.since(chat.chat_id, 0)
