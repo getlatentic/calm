@@ -24,6 +24,7 @@ from app.infra.jobs.kinds import KINDS, JobKind
 from app.infra.jobs.models import Job, JobState
 from app.infra.jobs.queue import JobQueue
 from app.infra.jobs.runner import Runner
+from tests.job_handlers import SlowToArrive
 from tests.job_runner_process import KILLED_KIND
 
 pytestmark = pytest.mark.asyncio
@@ -117,6 +118,41 @@ async def test_a_job_runs_in_its_own_process_and_records_success(
     assert job.result == {"trace": str(trace)}
 
 
+async def test_a_process_slower_to_start_than_its_lease_keeps_its_job(
+    session_factory, monkeypatch, tmp_path
+) -> None:
+    trace = tmp_path / "slow"
+    name = "tests.slow_record"
+    monkeypatch.setitem(KINDS, name, SlowToArrive("tests.job_handlers:record", runs=1, seconds=6))
+    await _queue(session_factory, name, trace)
+    # MySQL keeps the lease to the second, so a 3 s lease against a 1 s heartbeat still leaves
+    # the runner a full beat of margin; the process takes twice the lease to arrive.
+    config = _FAST.model_copy(update={"lease_seconds": 3})
+
+    async with _running(session_factory, config):
+        job = await _until(session_factory, lambda job: job.finished_at is not None)
+
+    assert (job.state, job.attempts, job.last_error) == (JobState.SUCCEEDED, 1, None)
+    assert _runs(trace) == ["ran"]
+
+
+async def test_a_process_that_never_starts_is_stopped_at_the_start_limit(
+    session_factory, monkeypatch, tmp_path
+) -> None:
+    trace = tmp_path / "stuck"
+    name = "tests.stuck_record"
+    monkeypatch.setitem(KINDS, name, SlowToArrive("tests.job_handlers:record", runs=1, seconds=60))
+    await _queue(session_factory, name, trace)
+    config = _FAST.model_copy(update={"start_limit_seconds": 2})
+
+    async with _running(session_factory, config):
+        job = await _until(session_factory, lambda job: job.finished_at is not None)
+
+    assert job.state == JobState.FAILED
+    assert job.last_error == "it did not start within 2s; stopped after 1 interrupted run(s)"
+    assert _runs(trace) == []
+
+
 async def test_a_handler_that_raises_fails_its_job_and_is_not_run_again(
     session_factory, kind, tmp_path
 ) -> None:
@@ -179,6 +215,48 @@ async def test_a_job_past_its_time_limit_is_stopped(session_factory, kind, tmp_p
         job = await _until(session_factory, lambda job: job.state == JobState.FAILED)
 
     assert job.last_error.startswith("it ran past the 2s time limit")
+
+
+async def _agent_started(session_factory, trace: Path) -> int:
+    await _until(session_factory, lambda _job: bool(_runs(trace)))
+    return int(_runs(trace)[0].removeprefix("agent="))
+
+
+async def test_a_job_its_runner_stops_takes_its_agents_with_it(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "agent"
+    await _queue(session_factory, kind("hang_with_agent"), trace)
+
+    async with _running(session_factory):
+        agent = await _agent_started(session_factory, trace)
+
+    await _gone(agent)
+
+
+async def test_an_agent_a_finished_job_left_running_is_stopped(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "agent"
+    await _queue(session_factory, kind("leave_agent"), trace)
+
+    async with _running(session_factory):
+        await _until(session_factory, lambda job: job.state == JobState.SUCCEEDED)
+        await _gone(int(_runs(trace)[0].removeprefix("agent=")))
+
+
+async def test_a_job_that_stops_itself_takes_its_agents_with_it(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "agent"
+    await _queue(session_factory, kind("hang_with_agent"), trace)
+
+    async with _running(session_factory):
+        agent = await _agent_started(session_factory, trace)
+        async with session_factory() as session:
+            await JobQueue(session).cancel(trace.name)
+            await session.commit()
+        await _gone(agent)
 
 
 async def test_a_cancelled_job_s_process_stops_itself(session_factory, kind, tmp_path) -> None:

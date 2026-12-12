@@ -142,6 +142,18 @@ async def test_a_job_whose_claim_lapsed_is_claimed_again_as_a_rerun(session_fact
     assert (job.runner, job.last_error) == ("host:2", "run 1 stopped renewing its claim")
 
 
+async def test_a_runner_leaves_alone_a_lapsed_job_it_still_has_a_process_for(
+    session_factory,
+) -> None:
+    await _queue(session_factory, "EXE-1")
+    first = await _claims(session_factory).claim()
+    await _lapse(session_factory, "EXE-1")
+
+    assert first is not None
+    assert await _claims(session_factory).claim(excluding={first.job_id}) is None
+    assert (await _job(session_factory, "EXE-1")).attempts == 1
+
+
 async def test_a_run_cut_short_is_given_back_to_run_again(session_factory) -> None:
     await _queue(session_factory, "EXE-1")
     claimed = await _claims(session_factory).claim()
