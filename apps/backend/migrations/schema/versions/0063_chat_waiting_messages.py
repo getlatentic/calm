@@ -1,7 +1,7 @@
 """The messages a desk took for a chat's agent that have not begun, kept across a restart.
 
-Revision ID: 0061_chat_waiting_messages
-Revises: 0060_draft_item_ids
+Revision ID: 0063_chat_waiting_messages
+Revises: 0062_progress_event_kind
 Create Date: 2026-12-12
 """
 
@@ -10,8 +10,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0061_chat_waiting_messages"
-down_revision = "0060_draft_item_ids"
+revision = "0063_chat_waiting_messages"
+down_revision = "0062_progress_event_kind"
 branch_labels = None
 depends_on = None
 

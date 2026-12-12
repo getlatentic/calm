@@ -184,6 +184,24 @@ def test_a_class_question_that_repeats_a_worked_example_of_its_step_is_sent_back
     assert issues[0].startswith("core1: the question 'Arrange 5/8")
 
 
+def test_a_question_that_does_another_sum_with_the_example_s_numbers_is_not_a_repeat() -> None:
+    worked = {"problem": "Add 1/4 + 2/4."}
+    draft = _draft(
+        "lesson-note",
+        core1={
+            "worked_examples": [worked],
+            **_asking("Subtract 2/4 − 1/4.", "Work out 1/4 × 2/4."),
+        },
+    )
+    reworded = _draft(
+        "lesson-note",
+        core1={"worked_examples": [worked], **_asking("What is the sum of 1/4 and 2/4?")},
+    )
+
+    assert questions_worked_already(draft) == []
+    assert len(questions_worked_already(reworded)) == 1
+
+
 def test_a_class_question_with_numbers_of_its_own_is_not_a_repeat() -> None:
     worked = {"problem": "Arrange the fractions 5/8, 8/14, 18/28 in descending order."}
     draft = _draft(

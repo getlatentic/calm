@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from calm.generation_log import GenerationLog
 
 from app.domains.content_engine.infrastructure.harness.opencode import Recorded
@@ -60,12 +61,13 @@ class _Agent(Recorded):
     role = "lesson_agent"
 
 
-def test_the_harness_tags_the_call_that_lost_the_cache() -> None:
+@pytest.mark.asyncio
+async def test_the_harness_tags_the_call_that_lost_the_cache() -> None:
     kept = _Kept()
     steps = Steps("ses_1")
     for n, tokens in enumerate([_call(5, 0, 4_000), _call(5, 4_005, 300), _call(5, 0, 4_600)]):
         steps.messages[f"msg_{n}"] = {"id": f"msg_{n}", "role": "assistant", "tokens": tokens}
 
-    _Agent(Model("ergo", "http://model", "key"), GenerationLog(kept)).record(steps)
+    await _Agent(Model("ergo", "http://model", "key"), GenerationLog(kept)).record(steps)
 
     assert [g.tags.get("cache_missed") for g in kept.written] == [None, None, 4_310]

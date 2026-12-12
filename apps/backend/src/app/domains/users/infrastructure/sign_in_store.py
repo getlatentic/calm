@@ -25,6 +25,23 @@ async def user_for_session(db: AsyncSession, token_hash: str, now: datetime) -> 
     return found.scalars().first()
 
 
+async def keep_session_until(
+    db: AsyncSession, token_hash: str, until: datetime, *, unless_after: datetime
+) -> None:
+    """Move a session's end on to ``until``, unless it already ends after ``unless_after``.
+
+    The second bound keeps a busy session from writing its row on every request.
+    """
+    connection = await db.connection()
+    moved = await connection.execute(
+        update(SignInSession)
+        .where(SignInSession.token_hash == token_hash, SignInSession.expires_at <= unless_after)
+        .values(expires_at=until)
+    )
+    if moved.rowcount:
+        await db.commit()
+
+
 class SqlAlchemySignInAccounts:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db

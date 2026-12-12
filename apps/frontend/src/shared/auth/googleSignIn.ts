@@ -2,10 +2,13 @@ import { API_BASE_URL } from "@/shared/api/client";
 
 /**
  * Where Google sign-in starts: the API sends the browser on to Google, and Google's reply comes
- * back to ``/sign-in/done`` here, which opens ``next``.
+ * back to ``/sign-in/done`` here, which opens ``next``. A guest's claim takes their work along.
  */
-export function googleSignInUrl(next: string): string {
+export function googleSignInUrl(next: string, guestClaim?: string): string {
   const query = new URLSearchParams({ origin: window.location.origin, next });
+  if (guestClaim) {
+    query.set("guest_claim", guestClaim);
+  }
   return `${API_BASE_URL}/auth/oidc/google/start?${query.toString()}`;
 }
 
