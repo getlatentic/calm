@@ -13,6 +13,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_server import (
     Model,
     OpenCodeUnavailableError,
 )
+from app.domains.content_engine.infrastructure.harness.workspace import write_whole
 
 pytestmark = pytest.mark.asyncio
 
@@ -97,3 +98,10 @@ def test_a_symlink_in_the_plugins_place_is_replaced_not_written_through(tmp_path
     assert not (plugins / "opencode_plugin.js").is_symlink()
     assert elsewhere.read_text(encoding="utf-8") == "// not the workspace's"
     assert sorted(entry.name for entry in (tmp_path / ".opencode").iterdir()) == ["plugins"]
+
+
+def test_a_write_that_fails_leaves_no_staged_file(tmp_path: Path) -> None:
+    with pytest.raises(UnicodeEncodeError):
+        write_whole(tmp_path / "SKILL.md", "lone \udc80 surrogate", staging=tmp_path)
+
+    assert list(tmp_path.iterdir()) == []

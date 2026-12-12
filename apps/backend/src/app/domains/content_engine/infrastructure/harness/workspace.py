@@ -131,12 +131,13 @@ def write_whole(target: Path, text: str, *, staging: Path) -> None:
     with tempfile.NamedTemporaryFile(
         "w", encoding="utf-8", dir=staging, prefix=".writing-", delete=False
     ) as staged:
-        staged.write(text)
-    try:
-        os.replace(staged.name, target)
-    except OSError:
-        Path(staged.name).unlink(missing_ok=True)
-        raise
+        try:
+            staged.write(text)
+            staged.close()
+            os.replace(staged.name, target)
+        except BaseException:
+            Path(staged.name).unlink(missing_ok=True)
+            raise
 
 
 def _digest(skill: WorkspaceSkill) -> str:
