@@ -129,19 +129,16 @@ class DshChecker(_Recorded):
         ):
             verdict = http_server("answer", endpoint.url, endpoint.headers())
             session = await run.agent.new_session(run.workspace, (verdict,))
-
-            def answered() -> bool:
-                return answer.arguments is not None
-
             message = checker_message(brief, unit, part)
             turn = await run.agent.prompt(
-                session, message, model_calls=CHECKER_STEPS, done=answered
+                session, message, model_calls=CHECKER_STEPS, answer=answer
             )
-            reason = None if answered() else refusal(written_answer(turn.text))
+            given = answer.arguments is not None
+            reason = None if given else refusal(written_answer(turn.text))
             if reason is not None and turn.model_calls < CHECKER_STEPS:
                 left = CHECKER_STEPS - turn.model_calls
                 turn = await run.agent.prompt(
-                    session, answer_again(reason), model_calls=left, done=answered
+                    session, answer_again(reason), model_calls=left, answer=answer
                 )
             self._record(run)
         if answer.arguments is not None:

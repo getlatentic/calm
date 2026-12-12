@@ -7,6 +7,7 @@ checker's answer through its one tool, and the tokens recorded for every model c
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import shutil
@@ -15,6 +16,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from acp.schema import ToolCallProgress
 from calm.engine.loop import RESUMES, CheckerStoppedError, EngineIncompleteError, Request
 from calm.engine.tools import Source, mounted
 from calm.plugins.skills import Skill, SkillFile
@@ -24,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.app_engine import app_engine
+from app.domains.content_engine.infrastructure.harness.acp import _Listener
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
@@ -149,6 +152,33 @@ async def test_a_valid_answer_on_the_last_allowed_model_call_is_kept() -> None:
 
     assert found == ["s1 has no example"]
     assert len(stub.requests) == CHECKER_STEPS
+
+
+async def test_a_checker_makes_no_model_call_after_its_verdict_however_late_updates_come(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Under load the client heard of the verdict's tool call ending only after dsh had made
+    another model call: a paid call whose answer was thrown away."""
+    heard = _Listener.session_update
+
+    async def late(self: _Listener, session_id: str, update: object, **kwargs: object) -> None:
+        if isinstance(update, ToolCallProgress):
+            await asyncio.sleep(1)
+        await heard(self, session_id, update, **kwargs)
+
+    monkeypatch.setattr(_Listener, "session_update", late)
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any(m["role"] == "tool" for m in body["messages"]):
+            return answer("Done.")
+        return tool_call(_tools(body)[0], {"errors": ["s1 has no example"]})
+
+    with stub_model(reply) as (stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await checker.errors({}, {}, {})
+
+    assert found == ["s1 has no example"]
+    assert len(stub.requests) == 1
 
 
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:

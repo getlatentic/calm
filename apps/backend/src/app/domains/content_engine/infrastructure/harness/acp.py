@@ -3,12 +3,12 @@
 The SDK runs the connection. What is kept here is what this client decides: the agent has
 no file system or terminal of the client's, it may run the tools it is given (they are the
 engine's own), what it says is kept, and its turn is cancelled once it has made as many
-model calls as the loop allows, or once the answer it was asked for has come.
+model calls as the loop allows, or as soon as the answer it was asked for has come.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable, Mapping
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -45,6 +45,7 @@ from acp.schema import (
     WriteTextFileResponse,
 )
 
+from app.domains.content_engine.infrastructure.harness.answer_tool import Answer
 from app.domains.content_engine.infrastructure.harness.programs import resolved
 
 #: ACP lines carry whole prompts and tool results.
@@ -68,7 +69,6 @@ class Turn:
     """What one prompt came to: why it stopped, what the agent said, and its model calls."""
 
     model_calls_allowed: int
-    done: Callable[[], bool]
     stop_reason: str = ""
     said: list[str] = field(default_factory=list)
     model_calls: int = 0
@@ -83,13 +83,12 @@ class Turn:
         return "".join(self.said).strip()
 
     def over(self) -> bool:
-        """Whether the turn should be cancelled now.
+        """Whether the turn has spent its model calls and should be cancelled now.
 
         The agent reports a model call before it runs that call's tools, so the last allowed
         call's tools are let finish: its answer may be one.
         """
-        spent = self.ran_at_the_limit and not self.running
-        return spent or self.done()
+        return self.ran_at_the_limit and not self.running
 
 
 class _Listener(Client):
@@ -120,9 +119,16 @@ class _Listener(Client):
         elif isinstance(update, UsageUpdate):
             # The agent reports its context use once after each model call.
             turn.model_calls += 1
-        if turn.over() and not turn.cancelled and self.agent is not None:
-            turn.cancelled = True
-            await self.agent.cancel(session_id=session_id)
+        if turn.over():
+            await self.cancel(session_id)
+
+    async def cancel(self, session_id: str) -> None:
+        """Cancel the turn under way, once."""
+        turn = self.turn
+        if turn is None or turn.cancelled or self.agent is None:
+            return
+        turn.cancelled = True
+        await self.agent.cancel(session_id=session_id)
 
     async def request_permission(
         self,
@@ -222,19 +228,31 @@ class AcpAgent:
             raise self.failed("session/new", error) from error
         return opened.session_id
 
+    async def _cancelled(self, session_id: str) -> None:
+        """Cancel the turn, and return once the agent has taken the cancel.
+
+        A cancel is a notification, with no reply. The agent reads its messages in order, so the
+        reply to the request sent after it means the cancel was taken first: a tool result sent
+        back after that cannot start another model call.
+        """
+        await self._listener.cancel(session_id)
+        await self._connection.list_sessions()
+
     async def prompt(
         self,
         session_id: str,
         text: str,
         *,
         model_calls: int,
-        done: Callable[[], bool] = lambda: False,
+        answer: Answer | None = None,
     ) -> Turn:
-        """One prompt's turn, cancelled after ``model_calls`` model calls or once ``done``.
+        """One prompt's turn, cancelled after ``model_calls`` model calls or once ``answer`` comes.
 
-        ``done`` is asked after every update the agent sends, such as a tool call's end.
+        The turn is cancelled from inside the answer tool's call, before its result goes back.
         """
-        turn = self._listener.turn = Turn(model_calls, done)
+        turn = self._listener.turn = Turn(model_calls)
+        if answer is not None:
+            answer.on_given = lambda: self._cancelled(session_id)
         try:
             answered = await self._connection.prompt(
                 session_id=session_id, prompt=[text_block(text)]
@@ -243,6 +261,8 @@ class AcpAgent:
             raise self.failed("session/prompt", error) from error
         finally:
             self._listener.turn = None
+            if answer is not None:
+                answer.on_given = None
         turn.stop_reason = str(answered.stop_reason)
         return turn
 
