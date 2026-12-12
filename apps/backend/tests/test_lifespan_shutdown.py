@@ -44,6 +44,7 @@ class _Runner:
 def _app(steps: _Steps) -> SimpleNamespace:
     @contextlib.asynccontextmanager
     async def mcp_sessions() -> AsyncGenerator[None]:
+        await steps.step("mcp start")()
         yield
         steps.taken.append("mcp sessions")
 
@@ -91,7 +92,14 @@ async def test_the_database_pools_close_last(monkeypatch: pytest.MonkeyPatch) ->
 
     await _serve_and_stop(steps)
 
-    assert steps.taken == ["default school", "cut off", "serving", *_SHUTDOWN, "database pools"]
+    assert steps.taken == [
+        "default school",
+        "cut off",
+        "mcp start",
+        "serving",
+        *_SHUTDOWN,
+        "database pools",
+    ]
 
 
 @pytest.mark.asyncio
@@ -121,3 +129,22 @@ async def test_the_pools_close_when_starting_up_fails(monkeypatch: pytest.Monkey
         await _serve_and_stop(steps)
 
     assert steps.taken == ["default school", "cut off", "database pools"]
+
+
+@pytest.mark.asyncio
+async def test_the_runner_stops_when_the_mcp_sessions_fail_to_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    steps = _Steps(failing="mcp start")
+    _stand_in(monkeypatch, steps)
+
+    with pytest.raises(RuntimeError, match="mcp start failed"):
+        await _serve_and_stop(steps)
+
+    assert steps.taken[-5:] == [
+        "mcp start",
+        "comment desk",
+        "live conversations",
+        "runner stopped",
+        "database pools",
+    ]

@@ -1,9 +1,10 @@
 """A quiet websocket is kept alive by the server's pings, so nginx does not close it.
 
 nginx closes a proxied connection that carries nothing for ``proxy_read_timeout`` (300 s); a
-progress channel can be quiet for longer. The API runs uvicorn with ``--ws websockets-sansio``,
-which pings only from uvicorn 0.44 on. This runs a real uvicorn server with that protocol and
-reads the raw frames a quiet socket receives.
+progress channel can be quiet for longer. uvicorn's ``websockets-sansio`` protocol, which the
+API runs, pings only from uvicorn 0.44 on: this runs a real uvicorn server with it and reads
+the raw frames a quiet socket receives. ``test_deployed_server_command`` checks that the
+deployed flags keep pings on, at an interval nginx allows.
 """
 
 from __future__ import annotations
@@ -34,23 +35,23 @@ async def _server(ping_seconds: float) -> AsyncGenerator[int]:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = int(sock.getsockname()[1])
-    config = uvicorn.Config(
-        Starlette(routes=[WebSocketRoute("/quiet", _quiet)]),
-        port=port,
-        ws="websockets-sansio",
-        ws_ping_interval=ping_seconds,
-        log_level="warning",
-    )
-    server = uvicorn.Server(config)
-    serving = asyncio.create_task(server.serve())
-    try:
-        async with asyncio.timeout(10):
-            while not server.started:
-                await asyncio.sleep(0.01)
-        yield port
-    finally:
-        server.should_exit = True
-        await serving
+        config = uvicorn.Config(
+            Starlette(routes=[WebSocketRoute("/quiet", _quiet)]),
+            ws="websockets-sansio",
+            ws_ping_interval=ping_seconds,
+            log_level="warning",
+        )
+        server = uvicorn.Server(config)
+        serving = asyncio.create_task(server.serve(sockets=[sock]))
+        try:
+            async with asyncio.timeout(10):
+                while not server.started:
+                    assert not serving.done(), "the server stopped while starting"
+                    await asyncio.sleep(0.01)
+            yield port
+        finally:
+            server.should_exit = True
+            await serving
 
 
 async def _first_frame_opcode(port: int) -> int:
@@ -70,6 +71,7 @@ async def _first_frame_opcode(port: int) -> int:
         return header[0] & 0x0F
     finally:
         writer.close()
+        await writer.wait_closed()
 
 
 @pytest.mark.asyncio

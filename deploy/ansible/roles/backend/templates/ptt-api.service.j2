@@ -12,11 +12,12 @@ WorkingDirectory={{ app_root }}/apps/backend
 EnvironmentFile={{ app_root }}/apps/backend/.env
 # The engine's own OpenCode comes first; no other app's PATH has it.
 Environment=PATH={{ opencode_bin }}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ExecStart=/usr/local/bin/uv run uvicorn app.main:app --host 127.0.0.1 --port {{ backend_port }} --ws websockets-sansio
+ExecStart=/usr/local/bin/uv run uvicorn app.main:app --host 127.0.0.1 --port {{ backend_port }} --ws websockets-sansio --timeout-graceful-shutdown 15
 Restart=always
 RestartSec=3
 # The API runs background jobs, each in a child process. On stop only uvicorn is signalled,
 # so its runner can stop those jobs and give them back to run again before anything is killed.
+# uvicorn gives open requests 15 s, then the jobs get 5 s and the pools close, within 30 s.
 KillMode=mixed
 TimeoutStopSec=30
 
