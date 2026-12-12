@@ -47,11 +47,10 @@ from app.domains.content.infrastructure.wiring import build_content_service, bui
 from app.domains.content.infrastructure.workspace_plugin_store import SqlAlchemyWorkspacePlugins
 from app.domains.content.jobs import generation_subject
 from app.domains.content.progress import generation_channel
-from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
+from app.domains.content_engine.infrastructure.progress_lines import data_of, latest_run
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.domains.users.api.guest_routes import counts_as_guest_ask
-from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import Actor
@@ -391,7 +390,7 @@ async def generation_progress(
     """What the agent making this content is doing, from the latest run's start on."""
     await _assert_owns(actor, db, plan_version_id)
     channel = generation_channel(plan_version_id, type)
-    fresh = lines_after(await progress.after(db, channel, 0), after)
+    fresh = await latest_run(db, channel, after)
     return GenerationProgress(
         lines=[
             GenerationProgressLine(id=event_id, kind=str(event.get("kind")), data=data_of(event))

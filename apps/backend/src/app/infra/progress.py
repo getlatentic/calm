@@ -12,9 +12,10 @@ import logging
 from datetime import datetime, timedelta
 
 from calm.json_types import JsonObject
-from sqlalchemy import BigInteger, String, delete, func, insert, select
+from sqlalchemy import BigInteger, Computed, Index, String, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.db.base import Base
 from app.db.coltypes import JSON, MICROSECOND_DATETIME
@@ -27,6 +28,8 @@ logger = logging.getLogger(__name__)
 _KEPT_FOR = timedelta(days=1)
 #: Far longer than a one-row insert takes to commit.
 _SETTLE = timedelta(seconds=1)
+#: The SQL that derives ``kind`` from the payload; the migration adding the column uses it too.
+KIND_OF_PAYLOAD = "substr(json_unquote(json_extract(payload, '$.kind')), 1, 64)"
 
 
 class ProgressEvent(Base):
@@ -38,6 +41,10 @@ class ProgressEvent(Base):
     channel: Mapped[str] = mapped_column(String(128), index=True)
     payload: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(MICROSECOND_DATETIME, default=utc_now, index=True)
+    #: The payload's ``kind``, kept by MySQL so a reader can find a run's start by index.
+    kind: Mapped[str | None] = mapped_column(String(64), Computed(KIND_OF_PAYLOAD, persisted=True))
+
+    __table_args__ = (Index("ix_progress_events_channel_kind", "channel", "kind"),)
 
 
 def publish(channel: str, event: JsonObject) -> None:
@@ -63,23 +70,48 @@ async def latest(session: AsyncSession, channel: str) -> int:
     )
 
 
-async def after(session: AsyncSession, channel: str, seen: int) -> list[tuple[int, JsonObject]]:
-    """The channel's settled events written after ``seen``, oldest first.
+async def after(
+    session: AsyncSession, channel: str, seen: int, limit: int
+) -> list[tuple[int, JsonObject]]:
+    """At most ``limit`` of the channel's settled events written after ``seen``, oldest first.
 
     Two jobs reporting at once can commit out of id order, so an event is read only once it
     is a moment old: by then any event with a lower id has committed too, and none is skipped.
     """
-    settled = utc_now() - _SETTLE
     rows = await session.execute(
         select(ProgressEvent.id, ProgressEvent.payload)
-        .where(
-            ProgressEvent.channel == channel,
-            ProgressEvent.id > seen,
-            ProgressEvent.created_at <= settled,
-        )
+        .where(ProgressEvent.channel == channel, ProgressEvent.id > seen, _settled())
         .order_by(ProgressEvent.id)
+        .limit(limit)
     )
     return [(event_id, payload) for event_id, payload in rows.tuples()]
+
+
+async def last_settled(
+    session: AsyncSession, channel: str, after: int, limit: int
+) -> list[tuple[int, JsonObject]]:
+    """The newest ``limit`` settled events on the channel after ``after``, oldest first."""
+    rows = await session.execute(
+        select(ProgressEvent.id, ProgressEvent.payload)
+        .where(ProgressEvent.channel == channel, ProgressEvent.id > after, _settled())
+        .order_by(ProgressEvent.id.desc())
+        .limit(limit)
+    )
+    return [(event_id, payload) for event_id, payload in reversed(rows.tuples().all())]
+
+
+async def last_of_kind(session: AsyncSession, channel: str, kind: str) -> int | None:
+    """The id of the channel's newest event of ``kind``, if it has one; read from an index."""
+    newest: int | None = await session.scalar(
+        select(func.max(ProgressEvent.id)).where(
+            ProgressEvent.channel == channel, ProgressEvent.kind == kind
+        )
+    )
+    return newest
+
+
+def _settled() -> ColumnElement[bool]:
+    return ProgressEvent.created_at <= utc_now() - _SETTLE
 
 
 async def forget_old(session: AsyncSession) -> None:

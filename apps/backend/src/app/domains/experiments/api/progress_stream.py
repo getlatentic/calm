@@ -2,7 +2,8 @@
 
 Both experiment progress streams (synthetic-test flows, generation) are server→client: a
 job writes events to a channel in the ``progress_events`` table, and this sends each one to
-the browser as it appears, reading what is new every half second.
+the browser as it appears. Every socket on a channel shares one reader of the table
+(``ProgressFeeds``), so more pages watching cost no more database reads.
 
 A send-only loop would leak the handler coroutine: ``WebSocketDisconnect`` is only surfaced
 when the handler *receives* from the socket, so it would never see a client close or a
@@ -21,27 +22,19 @@ import logging
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.db.session import AsyncSessionLocal
-from app.infra import progress
+from app.infra.progress_feeds import ProgressFeeds
 
 logger = logging.getLogger(__name__)
 
-#: How often the relay reads what is new on its channel.
-_POLL_SECONDS = 0.5
+FEEDS = ProgressFeeds(AsyncSessionLocal)
 
 
 async def _forward(websocket: WebSocket, channel: str) -> None:
     """Send every event written to ``channel`` after the socket opened, until cancelled."""
-    async with AsyncSessionLocal() as session:
-        await progress.forget_old(session)
-        seen = await progress.latest(session, channel)
-        await session.commit()
-    while True:
-        await asyncio.sleep(_POLL_SECONDS)
-        async with AsyncSessionLocal() as session:
-            events = await progress.after(session, channel, seen)
-        for event_id, payload in events:
-            await websocket.send_text(json.dumps(payload))
-            seen = event_id
+    async with FEEDS.watch(channel) as watch:
+        while True:
+            for payload in await watch.next_events():
+                await websocket.send_text(json.dumps(payload))
 
 
 async def _wait_for_disconnect(websocket: WebSocket) -> None:

@@ -41,7 +41,7 @@ async def test_a_watcher_sees_only_what_is_reported_after_it_connects(session_fa
     await _settle(session_factory)
 
     async with session_factory() as session:
-        events = await progress.after(session, "synthetic:EXP-1", seen)
+        events = await progress.after(session, "synthetic:EXP-1", seen, 10)
     assert [payload for _id, payload in events] == [
         {"phase": "rating", "done": 1},
         {"phase": "rating", "done": 2},
@@ -54,11 +54,25 @@ async def test_an_event_just_written_waits_until_it_has_settled(session_factory)
     progress.publish("synthetic:EXP-1", {"phase": "fresh"})
 
     async with session_factory() as session:
-        assert await progress.after(session, "synthetic:EXP-1", 0) == []
+        assert await progress.after(session, "synthetic:EXP-1", 0, 10) == []
 
     await _settle(session_factory)
     async with session_factory() as session:
-        assert len(await progress.after(session, "synthetic:EXP-1", 0)) == 1
+        assert len(await progress.after(session, "synthetic:EXP-1", 0, 10)) == 1
+
+
+@pytest.mark.asyncio
+async def test_one_read_returns_at_most_its_limit_oldest_first(session_factory) -> None:
+    for done in range(5):
+        progress.publish("synthetic:EXP-1", {"done": done})
+    await _settle(session_factory)
+
+    async with session_factory() as session:
+        first = await progress.after(session, "synthetic:EXP-1", 0, 3)
+        rest = await progress.after(session, "synthetic:EXP-1", first[-1][0], 3)
+
+    assert [payload["done"] for _id, payload in first + rest] == [0, 1, 2, 3, 4]
+    assert len(first) == 3
 
 
 @pytest.mark.asyncio

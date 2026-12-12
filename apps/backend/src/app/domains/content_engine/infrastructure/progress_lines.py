@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from calm.json_types import JsonObject
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.infra import progress
 
 #: The most events of an agent's work one read returns.
 MAX_LINES = 300
 
 
-def lines_after(
-    events: Sequence[tuple[int, JsonObject]], after: int
+async def latest_run(
+    session: AsyncSession, channel: str, after: int
 ) -> list[tuple[int, JsonObject]]:
-    """The events of the latest run past ``after``: a run begins at its ``start`` event."""
-    starts = [index for index, (_, event) in enumerate(events) if event.get("kind") == "start"]
-    current = events[starts[-1] :] if starts else []
-    return [(event_id, event) for event_id, event in current if event_id > after][-MAX_LINES:]
+    """The latest run's events past ``after``, at most ``MAX_LINES`` of the newest.
+
+    A run begins at its ``start`` event. Both reads go by index, so a page polling a channel
+    with a long history reads only the lines it will show.
+    """
+    start = await progress.last_of_kind(session, channel, "start")
+    if start is None:
+        return []
+    return await progress.last_settled(session, channel, max(after, start - 1), MAX_LINES)
 
 
 def data_of(event: JsonObject) -> JsonObject:
