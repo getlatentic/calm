@@ -249,8 +249,8 @@ class AcpAgent:
         """Cancel the turn, and return once the agent has taken the cancel.
 
         A cancel is a notification, with no reply. dsh aborts the turn as it handles the cancel,
-        before it reads anything after it, so the turn usually ends, and the agent closes, before
-        the request sent after the cancel is answered; either shows the cancel was taken. Any
+        before it reads anything after it, so the turn ends, and the run closes the connection,
+        before the request sent after the cancel is answered; either shows the cancel was taken. Any
         reply, an error or one the SDK cannot read included, shows it too: a tool result sent back
         after that cannot start another model call. This runs inside the answer tool's call, so a
         failure is logged, not raised: the verdict is kept either way.
