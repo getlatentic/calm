@@ -2,7 +2,8 @@
 
 Both experiment progress streams (synthetic-test flows, generation) are server→client: a
 job writes events to a channel in the ``progress_events`` table, and this sends each one to
-the browser as it appears, reading what is new every half second.
+the browser as it appears. Every socket on a channel shares one reader of the table
+(``ProgressFeeds``), so more pages watching cost no more database reads.
 
 A send-only loop would leak the handler coroutine: ``WebSocketDisconnect`` is only surfaced
 when the handler *receives* from the socket, so it would never see a client close or a
@@ -18,30 +19,35 @@ import contextlib
 import json
 import logging
 
-from fastapi import WebSocket, WebSocketDisconnect
+from fastapi import WebSocket, WebSocketDisconnect, status
 
 from app.db.session import AsyncSessionLocal
-from app.infra import progress
+from app.infra.progress_feeds import ProgressFeeds, ProgressReadError, WatcherTooSlowError
 
 logger = logging.getLogger(__name__)
 
-#: How often the relay reads what is new on its channel.
-_POLL_SECONDS = 0.5
+FEEDS = ProgressFeeds(AsyncSessionLocal)
+
+
+#: The close code for a page that fell too far behind its channel and missed events.
+CLOSE_FELL_BEHIND = 4008
 
 
 async def _forward(websocket: WebSocket, channel: str) -> None:
-    """Send every event written to ``channel`` after the socket opened, until cancelled."""
-    async with AsyncSessionLocal() as session:
-        await progress.forget_old(session)
-        seen = await progress.latest(session, channel)
-        await session.commit()
-    while True:
-        await asyncio.sleep(_POLL_SECONDS)
-        async with AsyncSessionLocal() as session:
-            events = await progress.after(session, channel, seen)
-        for event_id, payload in events:
-            await websocket.send_text(json.dumps(payload))
-            seen = event_id
+    """Send every event written to ``channel`` after the socket opened, until cancelled.
+
+    A page that falls too far behind, or whose channel cannot be read, is closed with a code
+    that says which, so it knows events were missed rather than that the run went quiet.
+    """
+    try:
+        async with FEEDS.watch(channel) as watch:
+            while True:
+                for payload in await watch.next_events():
+                    await websocket.send_text(json.dumps(payload))
+    except WatcherTooSlowError:
+        await websocket.close(CLOSE_FELL_BEHIND, "fell behind the progress channel")
+    except ProgressReadError:
+        await websocket.close(status.WS_1011_INTERNAL_ERROR, "progress could not be read")
 
 
 async def _wait_for_disconnect(websocket: WebSocket) -> None:
@@ -53,8 +59,8 @@ async def _wait_for_disconnect(websocket: WebSocket) -> None:
     to the handler, so this is what lets graceful shutdown actually complete.
     """
     with contextlib.suppress(WebSocketDisconnect):
-        while True:
-            await websocket.receive()
+        while (await websocket.receive())["type"] != "websocket.disconnect":
+            pass
 
 
 async def stream_channel_to_websocket(websocket: WebSocket, channel: str) -> None:

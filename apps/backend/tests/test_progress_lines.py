@@ -7,10 +7,6 @@ from calm.engine.tap import AgentChatEvent
 
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
 from app.domains.content.progress import generation_channel
-from app.domains.content_engine.infrastructure.progress_lines import (
-    MAX_LINES,
-    lines_after,
-)
 from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
 from app.infra import progress
 
@@ -23,39 +19,6 @@ def test_a_lessons_channel_is_the_same_for_both_spellings_of_its_id() -> None:
     dashed = "04F1F1F6-4EB8-4BF6-829E-D1E23587F62F"
 
     assert drafting_channel(dashed) == drafting_channel(dashed.replace("-", "").lower())
-
-
-def test_only_the_latest_run_is_read() -> None:
-    events = [
-        (1, _event("start", "Started")),
-        (2, _event("tool", "Wrote a part")),
-        (3, _event("start", "Started")),
-        (4, _event("agent_text", "Reading the records")),
-    ]
-
-    assert [event_id for event_id, _ in lines_after(events, 0)] == [3, 4]
-
-
-def test_a_page_reads_on_from_the_last_line_it_has() -> None:
-    events = [(1, _event("start", "Started")), (2, _event("tool", "a")), (3, _event("tool", "b"))]
-
-    assert [event_id for event_id, _ in lines_after(events, 2)] == [3]
-    assert lines_after(events, 3) == []
-
-
-def test_events_with_no_run_started_are_not_read() -> None:
-    assert lines_after([(1, _event("tool", "stale"))], 0) == []
-
-
-def test_a_long_run_returns_its_latest_lines() -> None:
-    events = [(1, _event("start", "Started"))] + [
-        (n, _event("tool", str(n))) for n in range(2, MAX_LINES + 20)
-    ]
-
-    found = lines_after(events, 0)
-
-    assert len(found) == MAX_LINES
-    assert found[-1][0] == MAX_LINES + 19
 
 
 @pytest.mark.asyncio
