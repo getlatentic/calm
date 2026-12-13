@@ -404,10 +404,10 @@ async def test_a_comment_kept_across_a_drop_that_cannot_be_forgotten_stays_in_it
     await asyncio.wait_for(kept.keeping.wait(), timeout=10)
     await desk.drop_waiting(CONTENT, CHAT)
     kept.let.set()
-    with pytest.raises(ConnectionError):
-        await taking
+    place = await taking
     await _quiet(desk)
 
+    assert place == 1
     assert agent.answered == ["Shorter."]
 
 

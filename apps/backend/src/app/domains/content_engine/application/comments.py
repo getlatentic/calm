@@ -15,10 +15,10 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from calm.drafts.turn import TurnStoppedError
 from calm.json_types import JsonObject
@@ -36,6 +36,8 @@ from app.domains.content.application.errors import ContentError
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 _log = logging.getLogger(__name__)
+
+_T = TypeVar("_T")
 
 
 class Reviser(Protocol):
@@ -123,6 +125,8 @@ class CommentDesk:
         self._kept = kept
         self._standing: dict[str, _Standing] = {}
         self._stopping = False
+        #: Shielded work its caller may leave; held so it runs to the end.
+        self._shielded: set[Awaitable[object]] = set()
 
     async def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
         """Keep a comment to work on, and say how many are waiting, this one included.
@@ -137,7 +141,7 @@ class CommentDesk:
             )
         standing.keeping += 1
         # Shielded: a caller that goes away mid-way leaves the comment kept and in its line.
-        return await asyncio.shield(
+        return await self._shield(
             self._keep(content_id, chat_id, standing, comment, standing.drops)
         )
 
@@ -171,7 +175,7 @@ class CommentDesk:
         dropped, still_keeping = list(found.waiting), found.keeping
         found.waiting.clear()
         # Shielded: a caller that goes away mid-way cannot part the line from what is kept.
-        await asyncio.shield(self._forget_dropped(content_id, chat_id, found, dropped))
+        await self._shield(self._forget_dropped(content_id, chat_id, found, dropped))
         return len(dropped) + still_keeping
 
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
@@ -223,10 +227,29 @@ class CommentDesk:
             standing.keeping -= 1
         taken = _Taken(waiting_id, comment)
         if standing.drops != drops:
-            await self._forget_dropped(content_id, chat_id, standing, [taken])
+            await self._forget_late(content_id, chat_id, standing, taken)
         else:
             self._queue(content_id, chat_id, standing, taken)
         return len(standing.waiting) + (1 if standing.working else 0)
+
+    async def _forget_late(
+        self, content_id: str, chat_id: str | None, standing: _Standing, taken: _Taken
+    ) -> None:
+        """Drop a comment kept across a drop; one that cannot be forgotten is answered.
+
+        Its sender is told it was taken either way, so no one sends it again.
+        """
+        try:
+            await self._forget_dropped(content_id, chat_id, standing, [taken])
+        except Exception:  # noqa: BLE001  (back in its line, it is answered as sent)
+            _log.exception("could not drop waiting comment %s", taken.waiting_id)
+
+    async def _shield(self, work: Coroutine[object, object, _T]) -> _T:
+        """Run ``work`` to the end even if the caller goes away, holding it until it ends."""
+        task = asyncio.create_task(work)
+        self._shielded.add(task)
+        task.add_done_callback(self._shielded.discard)
+        return await asyncio.shield(task)
 
     def _queue(
         self, content_id: str, chat_id: str | None, standing: _Standing, taken: _Taken
