@@ -81,8 +81,11 @@ class _Standing:
     waiting: deque[_Taken] = field(default_factory=deque)
     #: Comments taken that are still being kept; they count towards ``MOST_WAITING``.
     keeping: int = 0
-    #: How many times the chat's waiting comments were dropped; one kept across a drop is dropped.
+    #: How many times the chat's waiting comments were dropped; one kept across a drop that
+    #: succeeds is dropped.
     drops: int = 0
+    #: Each drop by its number, while a comment is being kept, which waits to see if it succeeds.
+    drop_runs: dict[int, asyncio.Task[None]] = field(default_factory=dict)
     working: bool = False
     error: str | None = None
     worker: asyncio.Task[None] | None = None
@@ -179,8 +182,13 @@ class CommentDesk:
         found.drops += 1
         dropped, still_keeping = list(found.waiting), found.keeping
         found.waiting.clear()
+        run = self._hold(
+            asyncio.create_task(self._forget_dropped(content_id, chat_id, found, dropped))
+        )
+        if still_keeping:
+            found.drop_runs[found.drops] = run
         # Shielded: a caller that goes away mid-way cannot part the line from what is kept.
-        await self._shield(self._forget_dropped(content_id, chat_id, found, dropped))
+        await self._shielded_wait(run)
         return len(dropped) + still_keeping
 
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
@@ -195,7 +203,7 @@ class CommentDesk:
         self._stopping = True
 
     async def close(self) -> None:
-        """Let each worker record the turn it has, then cancel what remains.
+        """Let each worker record the turn it has, and each keep or drop end, then cancel the rest.
 
         A comment not yet begun stays kept, to be resumed when the app starts again.
         """
@@ -231,11 +239,20 @@ class CommentDesk:
         finally:
             standing.keeping -= 1
         taken = _Taken(waiting_id, comment)
-        if standing.drops != drops:
+        if await self._dropped_since(standing, drops):
             await self._forget_late(content_id, chat_id, standing, taken)
         else:
             self._queue(content_id, chat_id, standing, taken)
         return len(standing.waiting) + (1 if standing.working else 0)
+
+    @staticmethod
+    async def _dropped_since(standing: _Standing, drops: int) -> bool:
+        """Whether a drop begun after the ``drops``-th succeeded; a failed one left the line be."""
+        runs = [run for number, run in standing.drop_runs.items() if number > drops]
+        if standing.keeping == 0:
+            standing.drop_runs.clear()
+        ended = await asyncio.gather(*map(asyncio.shield, runs), return_exceptions=True)
+        return any(result is None for result in ended)
 
     async def _forget_late(
         self, content_id: str, chat_id: str | None, standing: _Standing, taken: _Taken
@@ -254,9 +271,15 @@ class CommentDesk:
 
         A caller that went away hears no failure, so the work logs its own.
         """
-        task = asyncio.create_task(work)
+        return await self._shielded_wait(self._hold(asyncio.create_task(work)))
+
+    def _hold(self, task: asyncio.Task[_T]) -> asyncio.Task[_T]:
         self._shielded.add(task)
         task.add_done_callback(self._shielded.discard)
+        return task
+
+    @staticmethod
+    async def _shielded_wait(task: asyncio.Task[_T]) -> _T:
         try:
             return await asyncio.shield(task)
         except asyncio.CancelledError:

@@ -104,7 +104,7 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
     }
 
 
-#: The comments on content that the agent that wrote it is working on, for as long as the app runs.
+#: The comments on content that the agent that wrote it is working on; kept across a restart.
 COMMENT_DESK = CommentDesk(
     lambda: build_content_service(),
     AsyncSessionLocal,

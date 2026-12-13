@@ -485,6 +485,7 @@ async def test_a_drop_whose_caller_left_logs_that_it_failed(
     with caplog.at_level(logging.ERROR), pytest.raises(asyncio.CancelledError):
         await dropping
     kept.let.set()
+    agent.gate.set()  # type: ignore[union-attr]
     await desk.close()
 
     assert any("work its caller left failed" in r.getMessage() for r in caplog.records)
@@ -505,3 +506,50 @@ async def test_closing_lets_a_message_its_sender_left_finish_being_kept(
     await desk.close()
 
     assert await _kept(session_factory) == ["Shorter."]
+
+
+class _KeepsLateForgetsNot(WaitingMessages):
+    """Once armed, keeps a message only when the test lets it; the first forget fails."""
+
+    def __init__(self, sessions: Maker) -> None:
+        super().__init__("content", sessions)
+        self.armed = False
+        self.keeping = asyncio.Event()
+        self.let = asyncio.Event()
+        self.failed = False
+
+    async def keep(self, waiting: Waiting) -> int:
+        if self.armed:
+            self.keeping.set()
+            await self.let.wait()
+        return await super().keep(waiting)
+
+    async def forget(self, waiting_ids: Sequence[int]) -> None:
+        if waiting_ids and not self.failed:
+            self.failed = True
+            raise ConnectionError("the database went away")
+        await super().forget(waiting_ids)
+
+
+async def test_a_stop_that_fails_drops_nothing_being_kept(session_factory: Maker) -> None:
+    await _chat(session_factory)
+    feed = ChatFeed(session_factory)
+    gate = asyncio.Event()
+    agent = _Agent(feed, gate=gate)
+    kept = _KeepsLateForgetsNot(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+    for text in ("under way", "waiting"):
+        await desk.take(CONTENT, Comment(text, None, "Ada"), CHAT)
+    await _until_begun(feed, "under way")
+
+    kept.armed = True
+    taking = asyncio.create_task(desk.take(CONTENT, Comment("being kept", None, "Ada"), CHAT))
+    await asyncio.wait_for(kept.keeping.wait(), timeout=10)
+    with pytest.raises(ConnectionError):
+        await desk.drop_waiting(CONTENT, CHAT)
+    kept.let.set()
+    await taking
+    gate.set()
+    await _quiet(desk)
+
+    assert agent.answered == ["under way", "waiting", "being kept"]
