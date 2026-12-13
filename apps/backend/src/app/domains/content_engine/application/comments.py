@@ -106,6 +106,10 @@ def _key(content_id: str, chat_id: str | None) -> str:
     return f"{content_id}|{chat_id or ''}"
 
 
+async def _none() -> int:
+    return 0
+
+
 def _log_failure(task: asyncio.Task[object]) -> None:
     if not task.cancelled() and (failure := task.exception()) is not None:
         _log.error("waiting comments: work its caller left failed", exc_info=failure)
@@ -173,21 +177,28 @@ class CommentDesk:
             self._queue(waiting.content_id, waiting.chat_id, standing, _Taken(waiting_id, comment))
         return len(kept)
 
-    async def drop_waiting(self, content_id: str, chat_id: str | None = None) -> int:
-        """Drop the comments in a chat that have not begun; how many there were.
+    def drop_waiting(
+        self, content_id: str, chat_id: str | None = None
+    ) -> Coroutine[object, object, int]:
+        """Drop the comments in a chat that have not begun; await it for how many there were.
 
-        One still being kept is dropped once it is. If they cannot be forgotten, they stay in
-        their line, so a restart never answers a comment the teacher dropped.
+        From the call on, no comment in the chat begins until the drop ends, so its turn under
+        way can be stopped at once. One still being kept is dropped once it is. If they cannot be
+        forgotten, they stay in their line, so a restart never answers a comment the teacher
+        dropped.
         """
         found = self._standing.get(_key(content_id, chat_id))
         if found is None:
-            return 0
+            return _none()
         found.drops += 1
         still_keeping = found.keeping
         drop = self._drop(content_id, chat_id, found, found.dropping)
         run = found.dropping = self._hold(asyncio.create_task(drop))
         if still_keeping:
             found.drop_runs[found.drops] = run
+        return self._dropped(run, still_keeping)
+
+    async def _dropped(self, run: asyncio.Task[int], still_keeping: int) -> int:
         # Shielded: a caller that goes away mid-way cannot part the line from what is kept.
         return await self._shielded_wait(run) + still_keeping
 

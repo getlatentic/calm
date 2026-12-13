@@ -195,10 +195,12 @@ async def stop_chat(
         chat = await build_content_service().chat(db, content_id, chat_id)
     except ContentError as error:
         _raise(error)
+    # Dropping first holds the next waiting comment back, so stopping the turn cannot start it.
+    dropping = COMMENT_DESK.drop_waiting(content_id, desk_chat(chat))
     try:
-        dropped = await COMMENT_DESK.drop_waiting(content_id, desk_chat(chat))
-    finally:
         stopped = await LIVE_CONVERSATIONS.stop(chat.chat_id)
+    finally:
+        dropped = await dropping
     return Stopped(stopped=stopped, dropped=dropped)
 
 

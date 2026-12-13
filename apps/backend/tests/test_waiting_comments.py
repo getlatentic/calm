@@ -598,3 +598,70 @@ async def test_a_second_stop_drops_what_a_first_that_failed_put_back(
 
     assert agent.answered == ["under way"]
     assert await _kept(session_factory) == []
+
+
+class _ForgetWaits(WaitingMessages):
+    """Forgets messages only once the test lets it."""
+
+    def __init__(self, sessions: Maker) -> None:
+        super().__init__("content", sessions)
+        self.forgetting = asyncio.Event()
+        self.let = asyncio.Event()
+
+    async def forget(self, waiting_ids: Sequence[int]) -> None:
+        if waiting_ids:
+            self.forgetting.set()
+            await self.let.wait()
+        await super().forget(waiting_ids)
+
+
+async def test_no_comment_begins_during_a_drop_and_one_sent_then_is_answered_after(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    feed = ChatFeed(session_factory)
+    gate = asyncio.Event()
+    agent = _Agent(feed, gate=gate)
+    kept = _ForgetWaits(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+    for text in ("under way", "waiting"):
+        await desk.take(CONTENT, Comment(text, None, "Ada"), CHAT)
+    await _until_begun(feed, "under way")
+
+    dropping = asyncio.create_task(desk.drop_waiting(CONTENT, CHAT))
+    await asyncio.wait_for(kept.forgetting.wait(), timeout=10)
+    await desk.take(CONTENT, Comment("sent during the drop", None, "Ada"), CHAT)
+    gate.set()
+    await asyncio.sleep(0.2)
+    begun_during_the_drop = list(agent.answered)
+    kept.let.set()
+    assert await dropping == 1
+    await _quiet(desk)
+
+    assert begun_during_the_drop == ["under way"]
+    assert agent.answered == ["under way", "sent during the drop"]
+
+
+async def test_three_stops_in_a_row_each_end_and_leave_the_chat_working(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    feed = ChatFeed(session_factory)
+    gate = asyncio.Event()
+    agent = _Agent(feed, gate=gate)
+    kept = _ForgetWaits(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+    for text in ("under way", "waiting"):
+        await desk.take(CONTENT, Comment(text, None, "Ada"), CHAT)
+    await _until_begun(feed, "under way")
+
+    stops = [asyncio.create_task(desk.drop_waiting(CONTENT, CHAT)) for _ in range(3)]
+    await asyncio.wait_for(kept.forgetting.wait(), timeout=10)
+    kept.let.set()
+    gate.set()
+    dropped = await asyncio.wait_for(asyncio.gather(*stops), timeout=10)
+    await desk.take(CONTENT, Comment("after", None, "Ada"), CHAT)
+    await _quiet(desk)
+
+    assert dropped == [1, 0, 0]
+    assert agent.answered == ["under way", "after"]

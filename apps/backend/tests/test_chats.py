@@ -416,6 +416,36 @@ async def test_a_chat_is_stopped_even_when_its_waiting_messages_cannot_be_droppe
     assert stopped == [chat["chat_id"]]
 
 
+async def test_a_chat_turn_is_stopped_without_waiting_for_its_drop(
+    http: tuple[AsyncClient, list[object]],  # noqa: F811
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = http
+    content_id = await _content(db, seeded=True)
+    chat = (await client.post(f"/content/{content_id}/chats", json={})).json()
+    stopped = asyncio.Event()
+
+    class _Desk:
+        async def drop_waiting(self, content: str, chat: str | None = None) -> int:
+            await stopped.wait()
+            return 1
+
+    class _Live:
+        async def stop(self, key: str) -> bool:
+            stopped.set()
+            return True
+
+    monkeypatch.setattr(chat_routes, "COMMENT_DESK", _Desk())
+    monkeypatch.setattr(chat_routes, "LIVE_CONVERSATIONS", _Live())
+
+    answer = await asyncio.wait_for(
+        client.post(f"/content/{content_id}/chats/{chat['chat_id']}/stop"), timeout=10
+    )
+
+    assert answer.json() == {"stopped": True, "dropped": 1}
+
+
 async def test_a_chat_is_stopped_over_http_and_its_waiting_messages_dropped(
     http: tuple[AsyncClient, list[object]],  # noqa: F811
     db: AsyncSession,

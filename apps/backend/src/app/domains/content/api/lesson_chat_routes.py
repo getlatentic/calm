@@ -220,10 +220,12 @@ async def stop_chat(
     """
     lesson = await owned_lesson(actor, db, lesson_id)
     await _chat(build_lesson_chat_service(), db, lesson, chat_id)
+    # Dropping first holds the next waiting comment back, so stopping the turn cannot start it.
+    dropping = LESSON_DESK.drop_waiting(lesson, chat_id)
     try:
-        dropped = await LESSON_DESK.drop_waiting(lesson, chat_id)
-    finally:
         stopped = await LIVE_CONVERSATIONS.stop(chat_id)
+    finally:
+        dropped = await dropping
     return Stopped(stopped=stopped, dropped=dropped)
 
 
