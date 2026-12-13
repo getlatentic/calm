@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import re
 import shutil
 from collections.abc import AsyncIterator
@@ -427,4 +428,40 @@ async def test_a_connection_closed_after_the_turn_is_the_cancel_taken_and_before
 
     assert [r.getMessage() for r in caplog.records] == [
         "the agent did not take the cancel of s-running"
+    ]
+
+
+async def test_an_agent_that_never_answers_its_handshake_fails_once_its_time_is_up(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(acp, "_OPEN_SECONDS", 0.2)
+
+    with pytest.raises(acp.AcpError, match="initialize: TimeoutError"):
+        async with (
+            asyncio.timeout(10),
+            acp.launched(("sleep", "30"), env=dict(os.environ), cwd=tmp_path),
+        ):
+            pass
+
+
+class _Stalled:
+    """An agent connection whose cancel never goes out."""
+
+    async def cancel(self, **kwargs: object) -> None:
+        await asyncio.Event().wait()
+
+
+async def test_a_limit_cancel_the_agent_never_takes_is_logged_with_its_session(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(acp, "_CANCEL_SECONDS", 0.05)
+    listener = _Listener()
+    listener.on_connect(_Stalled())  # type: ignore[arg-type]
+    listener.turn = acp.Turn(model_calls_allowed=1, ran_at_the_limit=True)
+
+    with caplog.at_level(logging.WARNING, logger=acp.__name__):
+        await asyncio.wait_for(listener.session_update("s-1", object()), timeout=10)
+
+    assert [r.getMessage() for r in caplog.records] == [
+        "the agent did not take the limit's cancel of s-1"
     ]

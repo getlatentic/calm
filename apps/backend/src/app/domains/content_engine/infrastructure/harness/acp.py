@@ -133,8 +133,8 @@ class _Listener(Client):
         if turn.over():
             try:
                 await self.cancel(session_id)
-            except TimeoutError:
-                _log.warning("the agent did not take the cancel of %s", session_id)
+            except (TimeoutError, OSError):
+                _log.warning("the agent did not take the limit's cancel of %s", session_id)
 
     async def cancel(self, session_id: str) -> None:
         """Cancel the turn under way, once."""
