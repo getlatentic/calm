@@ -1,7 +1,7 @@
 """One tool a harness in its own process answers through, for a harness without structured output.
 
 The checker's verdict comes back as a native tool call, as DeepAgents' answer tool and
-OpenCode's structured output bring it, rather than as JSON the model writes in its reply.
+OpenCode's prompt plugin brings it, rather than as JSON the model writes in its reply.
 """
 
 from __future__ import annotations

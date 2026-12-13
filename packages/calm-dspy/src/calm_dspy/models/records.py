@@ -108,7 +108,7 @@ class Model:
     """Request options OpenCode adds to every call of this model, as its provider sees them.
 
     DeepSeek's thinking mode answers 400 "Thinking mode does not support this tool_choice"
-    to the forced tool choice that OpenCode's structured output sends, so the checker of a
+    to the forced tool choice the adapter sets for the answer tool, so the checker of a
     run on it could never answer. Measured against api.deepseek.com on 2026-11-03: the
     same request is a 200 with ``thinking`` disabled.
     """

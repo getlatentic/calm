@@ -26,10 +26,11 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
     reply_failure,
     reply_text,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_agent_session import AgentSession
 from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
-from app.domains.content_engine.infrastructure.harness.opencode_session import AgentSession, Model
+from app.domains.content_engine.infrastructure.harness.opencode_session import Model
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 
 #: Model calls one message may take: a draft is one call per part, and a message may make several.

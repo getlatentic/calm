@@ -1,10 +1,9 @@
 ---
 # The content engine writes on OpenCode 2 (apps/backend/.../harness/opencode_server.py), which
-# refuses any release but the two it was traced on. OpenCode 2 is a single release binary, not
+# refuses any release but the one it was traced on. OpenCode 2 is a single release binary, not
 # an npm package. Each release is unpacked into its own folder, which only the API's service
 # puts on its PATH (ptt-api.service), so no other app on the box finds it. Staging and
-# production share the box and can run different releases. An OpenCode 1 installed in
-# {{ opencode_prefix }}/node_modules stays where it is: the study is reproduced with that release.
+# production share the box and can run different releases.
 - name: Tools directory
   ansible.builtin.file:
     path: "{{ item }}"
@@ -54,6 +53,15 @@
   changed_when: false
   failed_when: (opencode_checked.stdout | trim | regex_replace('^opencode v?', '')) != opencode_version
 
+- name: The npm install of OpenCode 1 is removed
+  ansible.builtin.file:
+    path: "{{ opencode_prefix }}/{{ item }}"
+    state: absent
+  loop:
+    - node_modules
+    - package.json
+    - package-lock.json
+
 - name: Releases that an API service on the box runs
   ansible.builtin.shell: "grep -hoE '{{ opencode_prefix }}/[^:]+' /etc/systemd/system/ptt-api*.service || true"
   register: opencode_in_use
@@ -63,7 +71,6 @@
   ansible.builtin.find:
     paths: "{{ opencode_prefix }}"
     file_type: directory
-    excludes: node_modules
   register: opencode_folders
 
 - name: A release that no API service runs is removed

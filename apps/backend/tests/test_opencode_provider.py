@@ -32,7 +32,7 @@ def test_gemma_is_asked_for_low_reasoning_effort() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_models_reasoning_effort_is_sent_with_each_call() -> None:
     with stub_model(lambda _body: tool_call("StructuredOutput", {"errors": []})) as (stub, url):
         await OpenCodeChecker(Model("google.gemma-4-31b", url, "k")).errors(
@@ -44,7 +44,7 @@ async def test_a_models_reasoning_effort_is_sent_with_each_call() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_each_call_of_a_reading_is_logged_with_how_long_it_took() -> None:
     log, rows = captured_log()
     with stub_model(lambda _body: tool_call("StructuredOutput", {"errors": []})) as (_, url):

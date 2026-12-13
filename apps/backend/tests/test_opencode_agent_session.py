@@ -9,12 +9,12 @@ import httpx
 import pytest
 from calm.json_types import JsonObject
 
+from app.domains.content_engine.infrastructure.harness.opencode_agent_session import AgentSession
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
     ANSWER_TOOL,
     EventsEndedError,
 )
-from app.domains.content_engine.infrastructure.harness.opencode_v2_session import SessionV2
 
 pytestmark = pytest.mark.asyncio
 
@@ -35,7 +35,7 @@ def _info(reply: JsonObject) -> JsonObject:
 
 def _session(
     events: list[str], *, prompt_status: int = 200, interrupt_status: int = 200
-) -> SessionV2:
+) -> AgentSession:
     def serve(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/event":
             return httpx.Response(200, content="".join(events).encode())
@@ -48,7 +48,7 @@ def _session(
     client = httpx.AsyncClient(
         transport=httpx.MockTransport(serve), base_url="http://opencode.test"
     )
-    return SessionV2(client, SESSION, Model("m", "http://x", "k"))
+    return AgentSession(client, SESSION, Model("m", "http://x", "k"))
 
 
 async def test_a_run_whose_events_end_before_it_goes_idle_is_an_error() -> None:

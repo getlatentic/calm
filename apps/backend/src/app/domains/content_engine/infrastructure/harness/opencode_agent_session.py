@@ -1,8 +1,8 @@
-"""One OpenCode 2 session: a prompt run to the end, and every model step it took on the way.
+"""One OpenCode session: a prompt run to the end, and every model step it took on the way.
 
-OpenCode 2 answers a prompt at once and runs the agent in the background, so the end of the
-run is read from the server's event stream. Its events are turned into the events of
-OpenCode 1 (see ``opencode_v2_events``), which the step log and the chat already read.
+OpenCode answers a prompt at once and runs the agent in the background, so the end of the run
+is read from the server's event stream. Its events are turned into the message and part events
+the step log and the chat read (see ``opencode_events``).
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import httpx
 from calm.engine.tap import current_tap
 from calm.json_types import JsonObject
 
+from app.domains.content_engine.infrastructure.harness.opencode_events import Translator
 from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
 from app.domains.content_engine.infrastructure.harness.opencode_home import (
     remember_session,
@@ -31,7 +32,6 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
     read_events,
     until_idle,
 )
-from app.domains.content_engine.infrastructure.harness.opencode_v2_events import Translator
 
 #: How long the server has to take an interrupt, so a hung server never holds a stop for the
 #: length of a run.
@@ -41,7 +41,7 @@ _ABORT_SECONDS = 15.0
 async def _translated(
     events: AsyncIterator[JsonObject], translator: Translator, stop: Callable[[], Awaitable[None]]
 ) -> AsyncIterator[JsonObject]:
-    """The events as 1.x events; the run is stopped as soon as the agent has given its answer."""
+    """The events as step log events; the run is stopped once the agent has given its answer."""
     stopped = False
     async for event in events:
         for translated in translator.take(event):
@@ -52,7 +52,7 @@ async def _translated(
 
 
 @dataclass(frozen=True)
-class SessionV2:
+class AgentSession:
     http: httpx.AsyncClient
     id: str
     model: Model
@@ -62,7 +62,7 @@ class SessionV2:
     @classmethod
     async def open(
         cls, http: httpx.AsyncClient, model: Model, *, kept: Path | None = None
-    ) -> SessionV2:
+    ) -> AgentSession:
         """A session on the server: the one ``kept`` holds if the server has it, else a new one."""
         if kept is not None and (earlier := remembered_session(kept)) is not None:
             found = await http.get(f"/api/session/{earlier}")
@@ -163,7 +163,7 @@ def _answered(steps: Steps) -> JsonObject | None:
 
 
 def _last(steps: Steps, translator: Translator) -> JsonObject:
-    """The run's last message as OpenCode 1 gives a reply: its parts, its error, its answer."""
+    """The run's last message as the agent's reply: its parts, its error, its answer."""
     every = steps.each()
     last: JsonObject = every[-1] if every else {"info": {}, "parts": []}
     info = last["info"] if isinstance(last["info"], dict) else {}
