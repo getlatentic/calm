@@ -50,6 +50,7 @@ from app.domains.users.infrastructure.google_oidc import (
     finish_sign_in,
     google_client,
 )
+from app.domains.users.infrastructure.guest_handover_store import SqlAlchemyGuestHandover
 from app.domains.users.infrastructure.sign_in_store import SqlAlchemySignInAccounts
 from app.shared.schema_base import StrictRequest
 
@@ -88,14 +89,15 @@ async def start_google_sign_in(
     request: Request,
     origin: str = Query(max_length=256),
     next_path: str | None = Query(default=None, alias="next", max_length=512),
+    guest_claim: str | None = Query(default=None, max_length=128),
 ) -> RedirectResponse:
-    """Send the browser to Google's sign-in page."""
+    """Send the browser to Google's sign-in page; a guest's claim goes along with it."""
     frontend = _frontend_origin(origin)
     if frontend is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Sign in from the CALM website.")
     try:
         client = google_client()
-        attempt = new_attempt(frontend, next_path)
+        attempt = new_attempt(frontend, next_path, guest_claim)
         redirect_uri = _redirect_uri(request)
         to_google = await authorization_url(client, attempt, redirect_uri)
     except GoogleSignInNotSetUpError as error:
@@ -160,7 +162,14 @@ async def finish_google_sign_in(
     if identity is None:
         return _back_to_frontend(f"{frontend}/sign-in?error=failed", secure)
     try:
-        handoff = await hand_off_google_sign_in(db, accounts, classes, identity)
+        handoff = await hand_off_google_sign_in(
+            db,
+            accounts,
+            classes,
+            identity,
+            guests=SqlAlchemyGuestHandover(db),
+            guest_claim=attempt.guest_claim,
+        )
     except EmailInUseError:
         log.warning("Google sign-in refused: the email belongs to another Google account")
         return _back_to_frontend(f"{frontend}/sign-in?error=email_in_use", secure)

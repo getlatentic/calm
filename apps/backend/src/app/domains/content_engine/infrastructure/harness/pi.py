@@ -63,20 +63,23 @@ class _Recorded:
         self._model = model
         self._log = log
 
-    def _record(self, turns: list[Turn], workspace: JsonObject | None = None) -> None:
+    async def _record(self, turns: list[Turn], workspace: JsonObject | None = None) -> None:
         """Log every model call of the run, with the tokens pi counted for it."""
         if self._log is None:
             return
         tags = current_tags()
         model = f"openai/{self._model.id}"
+        generations: list[Generation] = []
         for turn in turns:
             for message in turn.messages:
                 request: JsonObject = {"harness": "pi", "timestamp": message.get("timestamp")}
                 if workspace is not None:
                     request["workspace"] = workspace
                 response: JsonObject = {"message": message}
-                generation = Generation(model, dict(tags), request, response, None, _usage(message))
-                self._log.record(generation)
+                generations.append(
+                    Generation(model, dict(tags), request, response, None, _usage(message))
+                )
+        await self._log.record_all_off_loop(generations)
 
 
 def _stopped(turn: Turn) -> str:
@@ -114,7 +117,7 @@ class PiWriter(_Recorded):
                     writer_message(given, lesson, feedback, entry=entry),
                     model_calls=turns_for(draft),
                 )
-        self._record([turn], manifest(skills) if skills is not None else None)
+        await self._record([turn], manifest(skills) if skills is not None else None)
         if _stopped(turn):
             raise WriterStoppedError(f"the writer stopped: {_stopped(turn)}")
         return turn.text
@@ -146,7 +149,7 @@ class PiChecker(_Recorded):
                             answer_again(reason), model_calls=CHECKER_STEPS - spent, done=answered
                         )
                     )
-        self._record(turns)
+        await self._record(turns)
         if answer.arguments is not None:
             return verdict_of(answer.arguments)
         return verdict_of(written_answer(turns[-1].text))
