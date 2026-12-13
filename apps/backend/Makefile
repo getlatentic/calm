@@ -7,7 +7,8 @@
 #   radon     cyclomatic complexity + maintainability index (reporting)
 #   xenon     fails the build when complexity exceeds the threshold (gate)
 #   mypy      type-level mistakes (deeper than ty)
-#   coverage  branch coverage — which risky paths are actually tested
+#   coverage  branch coverage — which risky paths are actually tested; the
+#             tests run on parallel workers (pytest-xdist)
 #   bandit    common security smells
 #   vulture   dead code
 #   pylint    inference + design smells ruff can't do (duplicate-code,
@@ -55,8 +56,12 @@ types:
 	uv run mypy
 	uv run python scripts/check_ty_baseline.py
 
+# The tests run on one worker per core (each gets its own database; see
+# tests/session_database.py). `make coverage TEST_WORKERS=0` runs them in one process.
+TEST_WORKERS ?= auto
+
 coverage:
-	uv run coverage run --branch -m pytest
+	uv run pytest -n $(TEST_WORKERS) --cov --cov-report=
 	uv run coverage report -m
 
 security:
