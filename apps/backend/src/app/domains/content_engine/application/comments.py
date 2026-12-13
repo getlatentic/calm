@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Callable, Coroutine
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Protocol, TypeVar
@@ -100,6 +100,11 @@ def _key(content_id: str, chat_id: str | None) -> str:
     return f"{content_id}|{chat_id or ''}"
 
 
+def _log_failure(task: asyncio.Task[object]) -> None:
+    if not task.cancelled() and (failure := task.exception()) is not None:
+        _log.error("waiting comments: work its caller left failed", exc_info=failure)
+
+
 def desk_chat(chat: ChatRecord) -> str | None:
     """The desk names the content's own chat by leaving the chat out."""
     return None if chat.slot == 0 else chat.chat_id
@@ -126,7 +131,7 @@ class CommentDesk:
         self._standing: dict[str, _Standing] = {}
         self._stopping = False
         #: Shielded work its caller may leave; held so it runs to the end.
-        self._shielded: set[Awaitable[object]] = set()
+        self._shielded: set[asyncio.Task[object]] = set()
 
     async def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
         """Keep a comment to work on, and say how many are waiting, this one included.
@@ -195,9 +200,9 @@ class CommentDesk:
         A comment not yet begun stays kept, to be resumed when the app starts again.
         """
         workers = [s.worker for s in self._standing.values() if s.worker is not None]
-        if not workers:
+        if not workers and not self._shielded:
             return
-        _done, running = await asyncio.wait(workers, timeout=CLOSE_SECONDS)
+        _done, running = await asyncio.wait([*workers, *self._shielded], timeout=CLOSE_SECONDS)
         for worker in running:
             worker.cancel()
         if running:
@@ -245,11 +250,18 @@ class CommentDesk:
             _log.exception("could not drop waiting comment %s", taken.waiting_id)
 
     async def _shield(self, work: Coroutine[object, object, _T]) -> _T:
-        """Run ``work`` to the end even if the caller goes away, holding it until it ends."""
+        """Run ``work`` to the end even if the caller goes away, holding it until it ends.
+
+        A caller that went away hears no failure, so the work logs its own.
+        """
         task = asyncio.create_task(work)
         self._shielded.add(task)
         task.add_done_callback(self._shielded.discard)
-        return await asyncio.shield(task)
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            task.add_done_callback(_log_failure)
+            raise
 
     def _queue(
         self, content_id: str, chat_id: str | None, standing: _Standing, taken: _Taken
@@ -277,7 +289,9 @@ class CommentDesk:
     async def _answer(self, content_id: str, chat_id: str | None, taken: _Taken) -> str | None:
         """Run the comment's turn, then forget it; the failure the teacher is to read, if any.
 
-        A turn cancelled as the app stops is not forgotten: if it did not begin, it is resumed.
+        A turn cancelled as the app stops is not forgotten: if it did not begin, it is resumed. A
+        kind whose turn keeps no user message begins it only as the turn is recorded, and saves
+        nothing before, so one cut off is answered again.
         """
         comment = taken.comment
         try:

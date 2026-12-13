@@ -11,6 +11,7 @@ One process serves each desk: two over one database would both resume its messag
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Generator, Sequence
 from contextlib import AbstractAsyncContextManager, contextmanager
 from contextvars import ContextVar
@@ -24,6 +25,9 @@ from app.domains.artefact_revision.models.waiting_message import ChatWaitingMess
 from app.shared.time import utc_now
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+#: Each read or write of the waiting messages; Stop waits on one before it stops the turn.
+_DB_SECONDS = 10.0
 
 #: The waiting message whose turn is running in this context, if a desk began one.
 _BEGINNING: ContextVar[int | None] = ContextVar("waiting_message_beginning", default=None)
@@ -75,7 +79,7 @@ class WaitingMessages:
             base_version=waiting.base_version,
             created_at=utc_now(),
         )
-        async with self._sessions() as db:
+        async with asyncio.timeout(_DB_SECONDS), self._sessions() as db:
             db.add(row)
             await db.commit()
             return row.id
@@ -83,7 +87,7 @@ class WaitingMessages:
     async def forget(self, waiting_ids: Sequence[int]) -> None:
         if not waiting_ids:
             return
-        async with self._sessions() as db:
+        async with asyncio.timeout(_DB_SECONDS), self._sessions() as db:
             await db.execute(
                 delete(ChatWaitingMessage).where(ChatWaitingMessage.id.in_(waiting_ids))
             )
@@ -91,7 +95,7 @@ class WaitingMessages:
 
     async def kept(self) -> list[tuple[int, Waiting]]:
         """Every message the desk keeps, in the order it took them."""
-        async with self._sessions() as db:
+        async with asyncio.timeout(_DB_SECONDS), self._sessions() as db:
             rows = await db.scalars(
                 select(ChatWaitingMessage)
                 .where(ChatWaitingMessage.desk == self._desk)

@@ -7,6 +7,7 @@ a restart is a second desk over the same database.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
@@ -15,6 +16,7 @@ from calm.json_types import JsonObject
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.domains.artefact_revision.application import waiting_messages
 from app.domains.artefact_revision.application.chat_feed import CUT_OFF, ChatFeed
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.service import (
@@ -424,3 +426,82 @@ async def test_a_desk_that_stopped_answers_what_it_resumes(session_factory: Make
     await _quiet(desk)
 
     assert agent.answered == ["Shorter."]
+
+
+class _Unreachable:
+    """Sessions from a database that never answers."""
+
+    async def __aenter__(self) -> AsyncSession:
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    async def __aexit__(self, *_: object) -> None:
+        return None
+
+
+async def test_each_read_and_write_of_waiting_messages_gives_up_in_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(waiting_messages, "_DB_SECONDS", 0.05)
+    kept = WaitingMessages("content", _Unreachable)  # type: ignore[arg-type]
+
+    with pytest.raises(TimeoutError):
+        await kept.keep(Waiting(CONTENT, CHAT, "Shorter.", None, "Ada", None))
+    with pytest.raises(TimeoutError):
+        await kept.forget([1])
+    with pytest.raises(TimeoutError):
+        await kept.kept()
+
+
+class _FailingLater(WaitingMessages):
+    """Forgets messages only once the test lets it, and then cannot."""
+
+    def __init__(self, sessions: Maker) -> None:
+        super().__init__("content", sessions)
+        self.forgetting = asyncio.Event()
+        self.let = asyncio.Event()
+
+    async def forget(self, waiting_ids: Sequence[int]) -> None:
+        self.forgetting.set()
+        await self.let.wait()
+        raise ConnectionError("the database went away")
+
+
+async def test_a_drop_whose_caller_left_logs_that_it_failed(
+    session_factory: Maker, caplog: pytest.LogCaptureFixture
+) -> None:
+    await _chat(session_factory)
+    feed = ChatFeed(session_factory)
+    agent = _Agent(feed, gate=asyncio.Event())
+    kept = _FailingLater(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+    for text in ("under way", "second"):
+        await desk.take(CONTENT, Comment(text, None, "Ada"), CHAT)
+    await _until_begun(feed, "under way")
+
+    dropping = asyncio.create_task(desk.drop_waiting(CONTENT, CHAT))
+    await asyncio.wait_for(kept.forgetting.wait(), timeout=10)
+    dropping.cancel()
+    with caplog.at_level(logging.ERROR), pytest.raises(asyncio.CancelledError):
+        await dropping
+    kept.let.set()
+    await desk.close()
+
+    assert any("work its caller left failed" in r.getMessage() for r in caplog.records)
+
+
+async def test_closing_lets_a_message_its_sender_left_finish_being_kept(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    kept = _Slow(session_factory)
+    desk = CommentDesk(lambda: _Agent(ChatFeed(session_factory)), session_factory, kept)
+    taking = asyncio.create_task(desk.take(CONTENT, Comment("Shorter.", None, "Ada"), CHAT))
+    await asyncio.wait_for(kept.keeping.wait(), timeout=10)
+    taking.cancel()
+    desk.stop_taking()
+
+    asyncio.get_running_loop().call_later(0.1, kept.let.set)
+    await desk.close()
+
+    assert await _kept(session_factory) == ["Shorter."]
