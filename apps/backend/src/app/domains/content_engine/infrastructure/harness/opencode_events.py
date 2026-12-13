@@ -1,10 +1,9 @@
-"""OpenCode 2's session events, as the events of OpenCode 1 that the step log and the chat read.
+"""OpenCode's session events, as the message and part events the step log and the chat read.
 
-OpenCode 1 reports a message and each of its parts as they change. OpenCode 2 reports what
-happens in a step: text and reasoning start, grow and end, and a tool's input starts, is
-called, and succeeds or fails. The step log (``Steps``) and the chat (``Feed``) read the first
-shape, so each 2.x event is turned into the 1.x events that say the same thing, and both work
-on either release.
+OpenCode reports what happens in a step: text and reasoning start, grow and end, and a tool's
+input starts, is called, and succeeds or fails. The step log (``Steps``) and the chat (``Feed``)
+read a message and each of its parts as they last changed, so each event is turned into the
+message and part events that say the same thing.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ def _text_of(content: object) -> str:
 
 @dataclass
 class Translator:
-    """Turns the events of one session into 1.x events, keeping what a later event needs."""
+    """Turns one session's events into step log events, keeping what a later event needs."""
 
     session_id: str
     #: Why the run failed, when it did: the message of the error that ended it.
@@ -71,7 +70,7 @@ class Translator:
         }
 
     def take(self, event: JsonObject) -> list[JsonObject]:
-        """The 1.x events that say what ``event`` says of this session; none for any other."""
+        """The step log events that say what ``event`` says of this session; none for any other."""
         data = _object(event.get("data"))
         handler = self._handlers.get(str(event.get("type")))
         if handler is None or data.get("sessionID") != self.session_id:

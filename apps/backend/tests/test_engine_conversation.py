@@ -120,7 +120,7 @@ def _plan(turns: list[list[tuple[str, str]]], summaries: list[str]) -> Reply:
     return reply
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -162,7 +162,7 @@ async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
     )
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_conversation_opened_again_continues_the_session_the_last_one_left(
     db: AsyncSession,
 ) -> None:
@@ -193,7 +193,7 @@ async def test_a_conversation_opened_again_continues_the_session_the_last_one_le
     assert "Clearer s1." in users[1]
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_conversation_opened_again_on_another_model_continues_on_that_model(
     db: AsyncSession,
 ) -> None:
@@ -246,7 +246,7 @@ def _creation_then_revision(body: dict[str, Any]) -> dict[str, Any]:
     return tool_call("engine_revise_part", arguments, call_id="revise-1")
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_a_comment_under_the_key_the_content_was_made_with_goes_to_the_same_agent(
     db: AsyncSession,
 ) -> None:
@@ -289,7 +289,7 @@ async def test_a_message_that_changes_nothing_saves_no_version(db: AsyncSession)
     assert await _titles(db, content_id) == (2, ["A", "B, simpler"])
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_what_an_opencode_writer_does_reaches_the_tap_of_the_message_it_answers(
     db: AsyncSession,
 ) -> None:
@@ -369,7 +369,7 @@ def _slow_then_revise(body: dict[str, Any]) -> dict[str, Any]:
     return tool_call("engine_revise_part", arguments)
 
 
-@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)")
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="install OpenCode 2.4.4")
 async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goes_on_in_its_session(
     db: AsyncSession,
 ) -> None:

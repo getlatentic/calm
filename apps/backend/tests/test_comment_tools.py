@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -114,7 +115,9 @@ async def _content(db: AsyncSession) -> str:
 
 
 async def _quiet(desk: CommentDesk, content_id: str) -> None:
-    for _ in range(200):
+    """Wait for the desk to finish its turns; a loaded machine can take seconds for one."""
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
         standing = desk.standing(content_id)
         if not standing["working"] and not standing["waiting"]:
             return

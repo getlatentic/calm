@@ -14,10 +14,10 @@ from app.infra.jobs.process import _described
 
 
 def test_a_task_group_failure_records_the_error_inside_it() -> None:
-    cause = RuntimeError("opencode 1.18.10 found; the adapter needs 2.4.4")
+    cause = RuntimeError("opencode 2.3.0 found; the adapter needs 2.4.4")
     wrapped = ExceptionGroup("outer", [ExceptionGroup("inner", [cause])])
 
-    assert _described(wrapped) == "RuntimeError: opencode 1.18.10 found; the adapter needs 2.4.4"
+    assert _described(wrapped) == "RuntimeError: opencode 2.3.0 found; the adapter needs 2.4.4"
 
 
 def test_a_group_of_several_errors_is_recorded_as_the_group() -> None:
@@ -28,7 +28,7 @@ def test_a_group_of_several_errors_is_recorded_as_the_group() -> None:
 
 def test_a_missing_writer_is_recorded_as_its_code() -> None:
 
-    wrapped = ExceptionGroup("task group", [OpenCodeUnavailableError("opencode 1.18.10 found")])
+    wrapped = ExceptionGroup("task group", [OpenCodeUnavailableError("opencode 2.3.0 found")])
     assert _described(wrapped) == "writer_unavailable"
 
 
