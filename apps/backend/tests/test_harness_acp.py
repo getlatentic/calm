@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 import pytest
+from acp import RequestError
 from acp.schema import ListSessionsResponse
 
 from app.domains.content_engine.infrastructure.harness import acp
@@ -133,6 +134,46 @@ async def test_a_limit_cancel_the_agent_never_takes_is_logged_with_its_session(
 
     with caplog.at_level(logging.WARNING, logger=acp.__name__):
         await asyncio.wait_for(listener.session_update("s-1", object()), timeout=10)
+
+    assert [r.getMessage() for r in caplog.records] == [
+        "the agent did not take the limit's cancel of s-1"
+    ]
+
+
+class _Refused:
+    """An agent with no ``session/list``: it answers the barrier with method-not-found."""
+
+    async def list_sessions(self) -> None:
+        raise RequestError.method_not_found("session/list")
+
+
+async def test_an_agent_that_refuses_the_barrier_has_taken_the_cancel(
+    caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    agent = acp.AcpAgent(_Refused(), _Listener(), tmp_path / "agent.stderr")  # type: ignore[arg-type]
+
+    with caplog.at_level(logging.WARNING, logger=acp.__name__):
+        await agent._cancelled("s-1", asyncio.Event())
+
+    assert caplog.records == []
+
+
+class _Gone:
+    """An agent connection that has closed."""
+
+    async def cancel(self, **kwargs: object) -> None:
+        raise ConnectionError("Connection closed")
+
+
+async def test_a_limit_cancel_on_a_closed_connection_is_logged_with_its_session(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    listener = _Listener()
+    listener.on_connect(_Gone())  # type: ignore[arg-type]
+    listener.turn = acp.Turn(model_calls_allowed=1, ran_at_the_limit=True)
+
+    with caplog.at_level(logging.WARNING, logger=acp.__name__):
+        await listener.session_update("s-1", object())
 
     assert [r.getMessage() for r in caplog.records] == [
         "the agent did not take the limit's cancel of s-1"
