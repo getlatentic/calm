@@ -1,0 +1,13 @@
+---
+# A dump taken before the backend role changes the schema. It runs the backup unit that an earlier
+# deploy installed, so a failed dump stops the deploy. The first deploy has no unit and no data.
+- name: Backup unit installed by an earlier deploy
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ db_backup_unit }}.service"
+  register: backup_unit
+
+- name: Dump the database before the schema changes
+  ansible.builtin.systemd_service:
+    name: "{{ db_backup_unit }}.service"
+    state: started
+  when: backup_unit.stat.exists

@@ -26,6 +26,13 @@
         that: release_tag is match(release_tag_pattern)
         fail_msg: "Production deploys only a release tag: -e release_tag=vYYYY.MM.DD (got '{{ release_tag }}')."
       when: deploy_env == 'production'
+
+    # Before any role changes the packages or the schema.
+    - name: Dump the database
+      ansible.builtin.include_role:
+        name: db_backup
+        tasks_from: before_deploy
+
   roles:
     - common # base packages, app user, uv, WeasyPrint libs
     - opencode # the engine's harness, pinned (OpenCode 2's release binary, in {{ opencode_prefix }})

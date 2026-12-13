@@ -29,6 +29,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint:config
       - run: npm run layout:check
+      - run: shellcheck deploy/ci/*.sh
+      - run: node --test 'deploy/ci/tests/*.test.mjs'
       - run: npx turbo type-check test --filter=@app/frontend --filter=@calm/react --filter=@calm/attention
       - run: npm run unused
       - run: npm run deps:check
