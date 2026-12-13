@@ -29,6 +29,7 @@ from app.domains.content_engine.infrastructure.wiring import (
     build_drafting_service,
     build_save_tools,
 )
+from app.domains.content_engine.mcp.refusals import Sessions
 from app.domains.content_engine.mcp.server import build_content_mcp
 from migrations.data.content_registry_seed import seed_content_registry
 
@@ -178,12 +179,16 @@ async def one_at_a_time(db: AsyncSession) -> AsyncIterator[AsyncSession]:
 
 def server_over(db: AsyncSession, checker: Callable[[], Checker] | None = None) -> MCPServer:
     """The engine's server, every call on the test's own session."""
+    return server_on(lambda: one_at_a_time(db), checker)
 
+
+def server_on(sessions: Sessions, checker: Callable[[], Checker] | None = None) -> MCPServer:
+    """The engine's server, each call in a session from ``sessions``."""
     return build_content_mcp(
-        drafting=build_drafting_service(lambda: server_over(db)),
+        drafting=build_drafting_service(lambda: server_on(sessions)),
         content=build_content_service,
         catalogue=build_content_catalogue,
-        sessions=lambda: one_at_a_time(db),
+        sessions=sessions,
         tools=build_draft_tools(),
         saves=build_save_tools(),
         content_files=build_content_files(),

@@ -14,6 +14,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 
+from app.domains.content.application.errors import ContentError
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.comments import Comment, CommentDesk
 from app.domains.content_engine.mcp.caller import APP, caller, permit
@@ -73,9 +74,12 @@ def add_comment_tools(
                 permit(db, signed_in, "revise", plan_version_id=record.plan_version_id, obj=_REVISE)
             )
             by = signed_in.actor.display_name if signed_in.actor is not None else APP
-        waiting = comments.take(
-            content_id, Comment(text, _highlight(unit_id, path, selected_text), by), chat_id
-        )
+        try:
+            waiting = comments.take(
+                content_id, Comment(text, _highlight(unit_id, path, selected_text), by), chat_id
+            )
+        except ContentError as error:
+            raise ToolError(error.detail) from error
         return {"content_id": content_id, "accepted": True, "waiting": waiting}
 
     @server.tool()

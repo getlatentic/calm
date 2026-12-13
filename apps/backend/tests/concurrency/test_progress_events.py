@@ -10,11 +10,12 @@ import threading
 import time
 from datetime import timedelta
 
+import anyio.from_thread
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 
-from app.db.session import engine
+from app.db.session import close_engines
 from app.domains.experiments.api.progress_stream import FEEDS
 from app.infra import progress
 from app.infra.progress import ProgressEvent
@@ -131,18 +132,24 @@ def _until_the_relay_has_its_place() -> None:
 
 
 def test_the_experiment_websocket_relays_what_a_job_reports(session_factory) -> None:
-    """The route a researcher's page opens, fed by a publisher on another connection."""
+    """The route a researcher's page opens, on the app's own pooled engine."""
     del session_factory  # the fixture empties the tables around the test
-    try:
-        with TestClient(app).websocket_connect("/experiments/EXP-1/synthetic/ws") as socket:
-            _until_the_relay_has_its_place()
-            progress.publish("synthetic:EXP-1", {"flow": "generation", "type": "condition_done"})
+    client = TestClient(app)
+    # The app runs on the portal's loop. Holding it for the whole test lets the pools close on
+    # it, as the app's lifespan closes them, before the loop goes. ``with TestClient(app)``
+    # would hold it too, but also runs the lifespan, which starts the job runner.
+    with anyio.from_thread.start_blocking_portal() as portal:
+        client.portal = portal
+        try:
+            with client.websocket_connect("/experiments/EXP-1/synthetic/ws") as socket:
+                _until_the_relay_has_its_place()
+                progress.publish(
+                    "synthetic:EXP-1", {"flow": "generation", "type": "condition_done"}
+                )
 
-            assert socket.receive_json() == {"flow": "generation", "type": "condition_done"}
-    finally:
-        # The relay pooled connections on the test client's own loop, which is closed now;
-        # abandon them rather than let a later test check one out.
-        engine.sync_engine.dispose(close=False)
+                assert socket.receive_json() == {"flow": "generation", "type": "condition_done"}
+        finally:
+            portal.call(close_engines)
 
 
 class _LockingConnection:
