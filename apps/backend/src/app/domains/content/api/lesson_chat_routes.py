@@ -220,8 +220,11 @@ async def stop_chat(
     """
     lesson = await owned_lesson(actor, db, lesson_id)
     await _chat(build_lesson_chat_service(), db, lesson, chat_id)
-    dropped = await LESSON_DESK.drop_waiting(lesson, chat_id)
-    return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat_id), dropped=dropped)
+    try:
+        dropped = await LESSON_DESK.drop_waiting(lesson, chat_id)
+    finally:
+        stopped = await LIVE_CONVERSATIONS.stop(chat_id)
+    return Stopped(stopped=stopped, dropped=dropped)
 
 
 @router.get("/{lesson_id}/chats/{chat_id}/events")

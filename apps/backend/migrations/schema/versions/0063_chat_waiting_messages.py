@@ -31,7 +31,7 @@ def upgrade() -> None:
             sa.Column("chat_id", sa.String(64), nullable=True),
             sa.Column("text", sa.Text(), nullable=False),
             sa.Column("highlight", JSON(), nullable=True),
-            sa.Column("requested_by", sa.String(200), nullable=True),
+            sa.Column("requested_by", sa.String(255), nullable=True),
             sa.Column("base_version", sa.Integer(), nullable=True),
             sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.text("now()")),
             mysql_charset="utf8mb4",

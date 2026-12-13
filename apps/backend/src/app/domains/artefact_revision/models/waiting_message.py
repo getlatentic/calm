@@ -24,7 +24,7 @@ class ChatWaitingMessage(Base):
     chat_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     text: Mapped[str] = mapped_column(Text)
     highlight: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    requested_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    requested_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
     base_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=sql_text("now()")

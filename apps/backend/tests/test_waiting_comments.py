@@ -382,3 +382,45 @@ async def test_a_comment_still_being_kept_when_its_chat_is_stopped_is_dropped(
     assert dropped == 1
     assert agent.answered == []
     assert await _kept(session_factory) == []
+
+
+class _SlowFailing(_Slow):
+    """Keeps a message once the test lets it, but cannot forget one."""
+
+    async def forget(self, waiting_ids: Sequence[int]) -> None:
+        if waiting_ids:
+            raise ConnectionError("the database went away")
+
+
+async def test_a_comment_kept_across_a_drop_that_cannot_be_forgotten_stays_in_its_line(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    agent = _Agent(ChatFeed(session_factory))
+    kept = _SlowFailing(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+
+    taking = asyncio.create_task(desk.take(CONTENT, Comment("Shorter.", None, "Ada"), CHAT))
+    await asyncio.wait_for(kept.keeping.wait(), timeout=10)
+    await desk.drop_waiting(CONTENT, CHAT)
+    kept.let.set()
+    with pytest.raises(ConnectionError):
+        await taking
+    await _quiet(desk)
+
+    assert agent.answered == ["Shorter."]
+
+
+async def test_a_desk_that_stopped_answers_what_it_resumes(session_factory: Maker) -> None:
+    await _chat(session_factory)
+    await WaitingMessages("content", session_factory).keep(
+        Waiting(CONTENT, CHAT, "Shorter.", None, "Ada", None)
+    )
+    agent = _Agent(ChatFeed(session_factory))
+    desk = _desk(agent, session_factory)
+    desk.stop_taking()
+
+    await desk.resume()
+    await _quiet(desk)
+
+    assert agent.answered == ["Shorter."]

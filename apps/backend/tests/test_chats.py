@@ -388,6 +388,34 @@ async def test_a_turn_stopped_tells_its_chat_so_and_saves_nothing(db: AsyncSessi
     assert version == 1
 
 
+async def test_a_chat_is_stopped_even_when_its_waiting_messages_cannot_be_dropped(
+    http: tuple[AsyncClient, list[object]],  # noqa: F811
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = http
+    content_id = await _content(db, seeded=True)
+    chat = (await client.post(f"/content/{content_id}/chats", json={})).json()
+    stopped: list[str] = []
+
+    class _Desk:
+        async def drop_waiting(self, content: str, chat: str | None = None) -> int:
+            raise ConnectionError("the database went away")
+
+    class _Live:
+        async def stop(self, key: str) -> bool:
+            stopped.append(key)
+            return True
+
+    monkeypatch.setattr(chat_routes, "COMMENT_DESK", _Desk())
+    monkeypatch.setattr(chat_routes, "LIVE_CONVERSATIONS", _Live())
+
+    with pytest.raises(ConnectionError):
+        await client.post(f"/content/{content_id}/chats/{chat['chat_id']}/stop")
+
+    assert stopped == [chat["chat_id"]]
+
+
 async def test_a_chat_is_stopped_over_http_and_its_waiting_messages_dropped(
     http: tuple[AsyncClient, list[object]],  # noqa: F811
     db: AsyncSession,

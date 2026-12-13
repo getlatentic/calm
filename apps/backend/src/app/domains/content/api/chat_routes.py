@@ -195,8 +195,11 @@ async def stop_chat(
         chat = await build_content_service().chat(db, content_id, chat_id)
     except ContentError as error:
         _raise(error)
-    dropped = await COMMENT_DESK.drop_waiting(content_id, desk_chat(chat))
-    return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat.chat_id), dropped=dropped)
+    try:
+        dropped = await COMMENT_DESK.drop_waiting(content_id, desk_chat(chat))
+    finally:
+        stopped = await LIVE_CONVERSATIONS.stop(chat.chat_id)
+    return Stopped(stopped=stopped, dropped=dropped)
 
 
 @router.get("/{content_id}/chats/{chat_id}/events")

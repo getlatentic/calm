@@ -146,6 +146,7 @@ class CommentDesk:
 
         Call it as the app starts, once it can serve the agents' turns.
         """
+        self._stopping = False
         kept = await self._kept.kept()
         for waiting_id, waiting in kept:
             comment = Comment(
@@ -167,11 +168,11 @@ class CommentDesk:
         if found is None:
             return 0
         found.drops += 1
-        dropped = list(found.waiting)
+        dropped, still_keeping = list(found.waiting), found.keeping
         found.waiting.clear()
         # Shielded: a caller that goes away mid-way cannot part the line from what is kept.
         await asyncio.shield(self._forget_dropped(content_id, chat_id, found, dropped))
-        return len(dropped) + found.keeping
+        return len(dropped) + still_keeping
 
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
         """Whether the agent is working on a comment, how many wait, and the last failure."""
@@ -220,10 +221,11 @@ class CommentDesk:
             waiting_id = await self._kept.keep(_waiting(content_id, chat_id, comment))
         finally:
             standing.keeping -= 1
+        taken = _Taken(waiting_id, comment)
         if standing.drops != drops:
-            await self._kept.forget([waiting_id])
+            await self._forget_dropped(content_id, chat_id, standing, [taken])
         else:
-            self._queue(content_id, chat_id, standing, _Taken(waiting_id, comment))
+            self._queue(content_id, chat_id, standing, taken)
         return len(standing.waiting) + (1 if standing.working else 0)
 
     def _queue(
