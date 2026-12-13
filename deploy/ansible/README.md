@@ -157,6 +157,72 @@ On the first run, add `-e run_seeds=true`.
 
 For a faster frontend rollback, open the Pages project, select **Deployments**, and select **Rollback** on the previous production deployment.
 
+### Deploy from GitHub
+
+The Deploy workflow (`.github/workflows/deploy.yml`) runs the same playbook from GitHub.
+
+- **Staging** deploys each commit of `main` that passes CI. It deploys that commit and not a later one: if `main` has moved on, the run does nothing, because the push that moved it has its own run.
+- **Production** deploys when you run the workflow by hand, then approve it:
+  1. Push the release tag, as in "Release to production" above.
+  2. Open **Actions**, select **Deploy**, and select **Run workflow** on `main`.
+  3. Set `environment` to `production`, `release_tag` to the tag, and `confirm` to `production`.
+  4. Approve the run as the reviewer.
+
+  The tag must be on `main` and not behind the `release` branch. After the playbook and the health check pass, the workflow moves `release` to the tag, and Cloudflare Pages builds the frontend. A rollback goes back, so it stays a manual step (see "Roll back production").
+
+- Every deploy first runs the backup unit on the server, so a dump from just before the schema changes is in the backups folder. A failed dump stops the deploy.
+- **Staging by hand:** run the workflow with `environment` set to `staging`, from any branch.
+
+The `environment` job checks the setup below before anything deploys. Staging is skipped until its environment exists. Production fails unless its environment has a required reviewer, allows `main` only, and does not let administrators bypass the rules. A repository secret with the name of a deploy secret also fails the run, because it would stand in for a missing environment secret.
+
+#### One-time setup
+
+Replace `<login>` with your GitHub login and `<server>` with the server's address.
+
+1. Make a key for GitHub only. Add its public half to `/root/.ssh/authorized_keys` on the server. Remove that line to revoke GitHub's access:
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C calm-github-deploy -f ~/.config/lpcg/github-deploy-key
+   ssh-copy-id -i ~/.config/lpcg/github-deploy-key.pub root@<server>
+   ```
+
+2. Save the server's host key, and compare its fingerprint with one that you already trust:
+
+   ```bash
+   ssh-keyscan -t ed25519 <server> > /tmp/known_hosts
+   ssh-keygen -lf /tmp/known_hosts
+   ```
+
+3. Make the two environments. Production needs you as the reviewer, `main` as its only branch, and no bypass for administrators:
+
+   ```bash
+   gh api -X PUT repos/getlatentic/calm/environments/staging
+   gh api -X PUT repos/getlatentic/calm/environments/production --input - <<JSON
+   {"reviewers": [{"type": "User", "id": $(gh api users/<login> --jq .id)}],
+    "prevent_self_review": false, "can_admins_bypass": false,
+    "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+   JSON
+   gh api -X POST repos/getlatentic/calm/environments/production/deployment-branch-policies -f name=main -f type=branch
+   ```
+
+   `prevent_self_review` is off so that one person can run and approve a deploy. Turn it on when a second reviewer exists.
+
+4. Put the secrets and variables in each environment, and in no other place. Set `ENV` to `staging` and `VAULT` to `greencloud-staging`, then do it again with `production` and `greencloud`:
+
+   ```bash
+   ENV=staging VAULT=greencloud-staging
+   gh secret set DEPLOY_SSH_KEY --env "$ENV" < ~/.config/lpcg/github-deploy-key
+   gh secret set DEPLOY_KNOWN_HOSTS --env "$ENV" < /tmp/known_hosts
+   gh secret set VAULT_PASSWORD --env "$ENV" < ~/.config/lpcg/vault_pass.txt
+   gh secret set INSTANCE_VAULT --env "$ENV" < deploy/ansible/$VAULT.vault.yml
+   gh variable set DEPLOY_HOST --env "$ENV" --body <server>
+   gh variable set HEALTH_URL --env "$ENV" --body https://calm-staging-api.getlatentic.com/api/health   # production: https://calm-api.getlatentic.com/api/health
+   ```
+
+   `INSTANCE_VAULT` is the encrypted vault file, and `VAULT_PASSWORD` opens it. Set `INSTANCE_VAULT` again each time that you change a vault file.
+
+The playbook connects as `root` and installs packages, so the key is as strong as a root login on a server that other apps share. Keep it in the two environments only, and keep the reviewer on production.
+
 ### What a deploy does
 
 Each deploy pulls the code, writes `.env`, runs the migrations, seeds and plugin installs, and restarts the API when anything changed.

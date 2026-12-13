@@ -1,0 +1,115 @@
+name: Deploy
+
+# Staging follows main: each push to main that passes CI is deployed there. Production is deployed
+# only by hand, from main, with a release tag, "production" typed in confirm, and the reviewer's
+# approval. Secrets belong to the GitHub environment of the same name.
+# deploy/ansible/README.md, Deploy from GitHub.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        default: staging
+      release_tag:
+        description: Production only. The tag on main to deploy, such as v2026.12.14
+        required: false
+        default: ""
+      confirm:
+        description: Type production to deploy production
+        required: false
+        default: ""
+
+concurrency:
+  group: deploy-${{ inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # A job that names an environment creates it when it is missing, with no reviewer and no branch
+  # rule. So the deploy job runs only once the owner has made its environment: staging is skipped
+  # until then, and production fails unless it asks for a reviewer and allows main only.
+  environment:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # This job names no environment, so it sees only repository and organization secrets.
+      # Each is passed as whether it is set, never as its value.
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY_SECRET_DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          REPOSITORY_SECRET_DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS != '' }}
+          REPOSITORY_SECRET_VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD != '' }}
+          REPOSITORY_SECRET_INSTANCE_VAULT: ${{ secrets.INSTANCE_VAULT != '' }}
+          ENVIRONMENT: ${{ inputs.environment || 'staging' }}
+          REF: ${{ github.ref }}
+        run: deploy/ci/check-deploy-environment.sh "$ENVIRONMENT" "$REF"
+
+  deploy:
+    needs: environment
+    if: needs.environment.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      # All history and the tags: the script checks that a release tag is on main and ahead of the
+      # release branch, and runs the playbook from a worktree of the commit it deploys.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Ansible
+        run: |
+          uv tool install --python 3.13 'ansible-core==2.21.0'
+          ansible-galaxy collection install -r deploy/ansible/requirements.yml
+      - name: Deploy ${{ inputs.environment || 'staging' }}
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD }}
+          INSTANCE_VAULT: ${{ secrets.INSTANCE_VAULT }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          CONFIRM: ${{ inputs.confirm }}
+          ENVIRONMENT: ${{ inputs.environment || 'staging' }}
+          TARGET: ${{ inputs.release_tag || github.event.workflow_run.head_sha || github.sha }}
+        run: deploy/ci/deploy.sh "$ENVIRONMENT" "$TARGET"
+
+  # Cloudflare Pages builds production from the release branch, so the frontend goes out when the
+  # branch moves to the tag. deploy.sh has checked that the move goes forward.
+  frontend:
+    needs: deploy
+    if: inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move the release branch to the tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: git push origin "refs/tags/${RELEASE_TAG}^{commit}:refs/heads/release"
