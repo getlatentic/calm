@@ -227,7 +227,8 @@ class AcpAgent:
     def failed(self, doing: str, error: Exception) -> AcpError:
         """An error naming what failed, with the tail of what the agent wrote to stderr."""
         said = self._errors.read_text(encoding="utf-8", errors="replace")[-_ERROR_TAIL:]
-        return AcpError(f"the agent failed during {doing}: {error}; it said: {said}")
+        reason = str(error) or type(error).__name__
+        return AcpError(f"the agent failed during {doing}: {reason}; it said: {said}")
 
     async def new_session(self, cwd: Path, servers: tuple[HttpMcpServer, ...] = ()) -> str:
         try:
@@ -239,20 +240,25 @@ class AcpAgent:
             raise self.failed("session/new", error) from error
         return opened.session_id
 
-    async def _cancelled(self, session_id: str) -> None:
+    async def _cancelled(self, session_id: str, turn_over: asyncio.Event) -> None:
         """Cancel the turn, and return once the agent has taken the cancel.
 
-        A cancel is a notification, with no reply. The agent reads its messages in order, so the
-        reply to the request sent after it means the cancel was taken first: a tool result sent
-        back after that cannot start another model call. It runs inside the answer tool's call, so
-        a failure is logged, not raised: the verdict is kept either way.
+        A cancel is a notification, with no reply. dsh aborts the turn as it handles the cancel,
+        before it reads anything after it, so any reply to a request sent after it, an error
+        included, means the cancel was taken: a tool result sent back after that cannot start
+        another model call. A turn that ended has taken it too; the agent may close as it ends.
+        This runs inside the answer tool's call, so a failure is logged, not raised: the verdict
+        is kept either way.
         """
         try:
             async with asyncio.timeout(_CANCEL_SECONDS):
                 await self._listener.cancel(session_id)
                 await self._connection.list_sessions()
-        except (TimeoutError, RequestError, OSError):
-            _log.warning("the agent did not confirm the cancel of %s", session_id, exc_info=True)
+        except RequestError:
+            return
+        except (TimeoutError, OSError):
+            if not turn_over.is_set():
+                _log.warning("the agent did not take the cancel of %s", session_id, exc_info=True)
 
     async def prompt(
         self,
@@ -267,8 +273,9 @@ class AcpAgent:
         The turn is cancelled from inside the answer tool's call, before its result goes back.
         """
         turn = self._listener.turn = Turn(model_calls)
+        turn_over = asyncio.Event()
         if answer is not None:
-            answer.on_given = lambda: self._cancelled(session_id)
+            answer.on_given = lambda: self._cancelled(session_id, turn_over)
         try:
             async with asyncio.timeout(_TURN_SECONDS):
                 answered = await self._connection.prompt(
@@ -277,6 +284,7 @@ class AcpAgent:
         except Exception as error:
             raise self.failed("session/prompt", error) from error
         finally:
+            turn_over.set()
             self._listener.turn = None
             if answer is not None:
                 answer.on_given = None

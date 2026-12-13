@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -202,6 +204,57 @@ async def test_a_verdict_stands_when_the_agent_never_confirms_the_cancel(
         found = await asyncio.wait_for(checker.errors({}, {}, {}), timeout=60)
 
     assert found == ["s1 has no example"]
+
+
+async def test_a_verdict_cancels_the_turn_and_then_waits_for_the_agent_to_take_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    order: list[str] = []
+    cancel, listed = _Listener.cancel, ClientSideConnection.list_sessions
+
+    async def cancelling(self: _Listener, session_id: str) -> None:
+        order.append("cancel")
+        await cancel(self, session_id)
+
+    async def listing(self: ClientSideConnection, **kwargs: object) -> object:
+        order.append("barrier")
+        return await listed(self)
+
+    monkeypatch.setattr(_Listener, "cancel", cancelling)
+    monkeypatch.setattr(ClientSideConnection, "list_sessions", listing)
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any(m["role"] == "tool" for m in body["messages"]):
+            return answer("Done.")
+        return tool_call(_tools(body)[0], {"errors": []})
+
+    with stub_model(reply) as (_stub, base_url):
+        await DshChecker(DshModel("stub-model", base_url, "k")).errors({}, {}, {})
+
+    assert order[:2] == ["cancel", "barrier"]
+
+
+class _Silent:
+    """A connection whose agent never answers."""
+
+    async def list_sessions(self) -> None:
+        await asyncio.Event().wait()
+
+
+async def test_a_cancel_the_agent_never_takes_is_logged_unless_its_turn_ended(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(acp, "_CANCEL_SECONDS", 0.05)
+    agent = acp.AcpAgent(_Silent(), _Listener(), tmp_path / "agent.stderr")  # type: ignore[arg-type]
+    running, ended = asyncio.Event(), asyncio.Event()
+    ended.set()
+
+    with caplog.at_level(logging.WARNING, logger=acp.__name__):
+        await agent._cancelled("s-running", running)
+        await agent._cancelled("s-ended", ended)
+
+    logged = [record.getMessage() for record in caplog.records]
+    assert logged == ["the agent did not take the cancel of s-running"]
 
 
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:
