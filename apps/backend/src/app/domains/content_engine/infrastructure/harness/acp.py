@@ -46,6 +46,7 @@ from acp.schema import (
     WaitForTerminalExitResponse,
     WriteTextFileResponse,
 )
+from pydantic import ValidationError
 
 from app.domains.content_engine.infrastructure.harness.answer_tool import Answer
 from app.domains.content_engine.infrastructure.harness.programs import resolved
@@ -138,7 +139,8 @@ class _Listener(Client):
         if turn is None or turn.cancelled or self.agent is None:
             return
         turn.cancelled = True
-        await self.agent.cancel(session_id=session_id)
+        async with asyncio.timeout(_CANCEL_SECONDS):
+            await self.agent.cancel(session_id=session_id)
 
     async def request_permission(
         self,
@@ -244,17 +246,17 @@ class AcpAgent:
         """Cancel the turn, and return once the agent has taken the cancel.
 
         A cancel is a notification, with no reply. dsh aborts the turn as it handles the cancel,
-        before it reads anything after it, so any reply to a request sent after it, an error
-        included, means the cancel was taken: a tool result sent back after that cannot start
-        another model call. A turn that ended has taken it too; the agent may close as it ends.
-        This runs inside the answer tool's call, so a failure is logged, not raised: the verdict
-        is kept either way.
+        before it reads anything after it, so the turn usually ends, and the agent closes, before
+        the request sent after the cancel is answered; either shows the cancel was taken. Any
+        reply, an error or one the SDK cannot read included, shows it too: a tool result sent back
+        after that cannot start another model call. This runs inside the answer tool's call, so a
+        failure is logged, not raised: the verdict is kept either way.
         """
         try:
             async with asyncio.timeout(_CANCEL_SECONDS):
                 await self._listener.cancel(session_id)
                 await self._connection.list_sessions()
-        except RequestError:
+        except (RequestError, ValidationError):
             return
         except (TimeoutError, OSError):
             if not turn_over.is_set():

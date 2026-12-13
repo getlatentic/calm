@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 from acp.client.connection import ClientSideConnection
-from acp.schema import ToolCallProgress
+from acp.schema import ListSessionsResponse, ToolCallProgress
 from calm.engine.loop import RESUMES, CheckerStoppedError, EngineIncompleteError, Request
 from calm.engine.tools import Source, mounted
 from calm.plugins.skills import Skill, SkillFile
@@ -161,8 +161,7 @@ async def test_a_valid_answer_on_the_last_allowed_model_call_is_kept() -> None:
 async def test_a_checker_makes_no_model_call_after_its_verdict_however_late_updates_come(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Under load the client heard of the verdict's tool call ending only after dsh had made
-    another model call: a paid call whose answer was thrown away."""
+    """The verdict ends the turn even when dsh's report that the tool call ended comes late."""
     heard = _Listener.session_update
 
     async def late(self: _Listener, session_id: str, update: object, **kwargs: object) -> None:
@@ -199,11 +198,12 @@ async def test_a_verdict_stands_when_the_agent_never_confirms_the_cancel(
             return answer("Done.")
         return tool_call(_tools(body)[0], {"errors": ["s1 has no example"]})
 
-    with stub_model(reply) as (_stub, base_url):
+    with stub_model(reply) as (stub, base_url):
         checker = DshChecker(DshModel("stub-model", base_url, "k"))
         found = await asyncio.wait_for(checker.errors({}, {}, {}), timeout=60)
 
     assert found == ["s1 has no example"]
+    assert len(stub.requests) == 1
 
 
 async def test_a_verdict_cancels_the_turn_and_then_waits_for_the_agent_to_take_it(
@@ -239,6 +239,19 @@ class _Silent:
 
     async def list_sessions(self) -> None:
         await asyncio.Event().wait()
+
+    async def new_session(self, **kwargs: object) -> None:
+        await asyncio.Event().wait()
+
+    async def prompt(self, **kwargs: object) -> None:
+        await asyncio.Event().wait()
+
+
+class _Garbled:
+    """A connection whose agent answers the barrier with a reply the SDK cannot read."""
+
+    async def list_sessions(self) -> None:
+        ListSessionsResponse.model_validate({})
 
 
 async def test_a_cancel_the_agent_never_takes_is_logged_unless_its_turn_ended(
@@ -367,3 +380,28 @@ async def test_dsh_reaches_an_external_tool_the_type_lists_and_never_sees_its_to
     assert any("the answer is 42" in text for text in tool_replies(stub.requests))
     assert "s3cret-token" not in json.dumps(stub.requests)
     assert set(external.seen) == {"Bearer s3cret-token"}
+
+
+async def test_an_agent_that_never_answers_fails_each_step_once_its_time_is_up(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(acp, "_OPEN_SECONDS", 0.05)
+    monkeypatch.setattr(acp, "_TURN_SECONDS", 0.05)
+    (tmp_path / "agent.stderr").write_text("", encoding="utf-8")
+    agent = acp.AcpAgent(_Silent(), _Listener(), tmp_path / "agent.stderr")  # type: ignore[arg-type]
+
+    with pytest.raises(acp.AcpError, match="session/new: TimeoutError"):
+        await asyncio.wait_for(agent.new_session(tmp_path), timeout=10)
+    with pytest.raises(acp.AcpError, match="session/prompt: TimeoutError"):
+        await asyncio.wait_for(agent.prompt("s-1", "Check this.", model_calls=3), timeout=10)
+
+
+async def test_a_reply_the_sdk_cannot_read_still_shows_the_cancel_was_taken(
+    caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    agent = acp.AcpAgent(_Garbled(), _Listener(), tmp_path / "agent.stderr")  # type: ignore[arg-type]
+
+    with caplog.at_level(logging.WARNING, logger=acp.__name__):
+        await agent._cancelled("s-1", asyncio.Event())
+
+    assert caplog.records == []
