@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from acp.client.connection import ClientSideConnection
 from acp.schema import ToolCallProgress
 from calm.engine.loop import RESUMES, CheckerStoppedError, EngineIncompleteError, Request
 from calm.engine.tools import Source, mounted
@@ -26,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.app_engine import app_engine
+from app.domains.content_engine.infrastructure.harness import acp
 from app.domains.content_engine.infrastructure.harness.acp import _Listener
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
@@ -179,6 +181,27 @@ async def test_a_checker_makes_no_model_call_after_its_verdict_however_late_upda
 
     assert found == ["s1 has no example"]
     assert len(stub.requests) == 1
+
+
+async def test_a_verdict_stands_when_the_agent_never_confirms_the_cancel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def never(self: ClientSideConnection, **kwargs: object) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(acp, "_CANCEL_SECONDS", 0.2)
+    monkeypatch.setattr(ClientSideConnection, "list_sessions", never)
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any(m["role"] == "tool" for m in body["messages"]):
+            return answer("Done.")
+        return tool_call(_tools(body)[0], {"errors": ["s1 has no example"]})
+
+    with stub_model(reply) as (_stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await asyncio.wait_for(checker.errors({}, {}, {}), timeout=60)
+
+    assert found == ["s1 has no example"]
 
 
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:

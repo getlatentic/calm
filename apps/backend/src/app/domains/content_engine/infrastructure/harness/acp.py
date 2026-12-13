@@ -8,6 +8,8 @@ model calls as the loop allows, or as soon as the answer it was asked for has co
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -52,6 +54,14 @@ from app.domains.content_engine.infrastructure.harness.programs import resolved
 _LINE_LIMIT = 16 * 1024 * 1024
 #: How much of the agent's error output an error quotes.
 _ERROR_TAIL = 2000
+#: How long the agent has to start, or to open a session.
+_OPEN_SECONDS = 120.0
+#: How long one prompt's turn may run.
+_TURN_SECONDS = 3600.0
+#: How long the agent has to take a cancel; past it, the verdict stands and a model call may follow.
+_CANCEL_SECONDS = 15.0
+
+_log = logging.getLogger(__name__)
 
 
 class AcpError(RuntimeError):
@@ -221,9 +231,10 @@ class AcpAgent:
 
     async def new_session(self, cwd: Path, servers: tuple[HttpMcpServer, ...] = ()) -> str:
         try:
-            opened = await self._connection.new_session(
-                cwd=str(cwd.resolve()), mcp_servers=[*servers]
-            )
+            async with asyncio.timeout(_OPEN_SECONDS):
+                opened = await self._connection.new_session(
+                    cwd=str(cwd.resolve()), mcp_servers=[*servers]
+                )
         except Exception as error:
             raise self.failed("session/new", error) from error
         return opened.session_id
@@ -233,10 +244,15 @@ class AcpAgent:
 
         A cancel is a notification, with no reply. The agent reads its messages in order, so the
         reply to the request sent after it means the cancel was taken first: a tool result sent
-        back after that cannot start another model call.
+        back after that cannot start another model call. It runs inside the answer tool's call, so
+        a failure is logged, not raised: the verdict is kept either way.
         """
-        await self._listener.cancel(session_id)
-        await self._connection.list_sessions()
+        try:
+            async with asyncio.timeout(_CANCEL_SECONDS):
+                await self._listener.cancel(session_id)
+                await self._connection.list_sessions()
+        except (TimeoutError, RequestError, OSError):
+            _log.warning("the agent did not confirm the cancel of %s", session_id, exc_info=True)
 
     async def prompt(
         self,
@@ -254,9 +270,10 @@ class AcpAgent:
         if answer is not None:
             answer.on_given = lambda: self._cancelled(session_id)
         try:
-            answered = await self._connection.prompt(
-                session_id=session_id, prompt=[text_block(text)]
-            )
+            async with asyncio.timeout(_TURN_SECONDS):
+                answered = await self._connection.prompt(
+                    session_id=session_id, prompt=[text_block(text)]
+                )
         except Exception as error:
             raise self.failed("session/prompt", error) from error
         finally:
@@ -288,9 +305,10 @@ async def launched(
         ) as (connection, _process):
             agent = AcpAgent(connection, listener, errors)
             try:
-                await connection.initialize(
-                    protocol_version=PROTOCOL_VERSION, client_capabilities=capabilities
-                )
+                async with asyncio.timeout(_OPEN_SECONDS):
+                    await connection.initialize(
+                        protocol_version=PROTOCOL_VERSION, client_capabilities=capabilities
+                    )
             except Exception as error:
                 raise agent.failed("initialize", error) from error
             yield agent
