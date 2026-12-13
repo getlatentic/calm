@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import threading
@@ -87,11 +88,28 @@ class GenerationLog:
 
     def record_all(self, generations: Sequence[Generation]) -> None:
         """Record the calls of one run in a single write."""
-        for generation in generations:
-            count(generation.token_usage)
+        self._count(generations)
         try:
             self._sink.write_all(generations)
         except Exception:  # noqa: BLE001 - generation logging must never break generation
             logger.warning(
                 "generation log: failed to write %d generations", len(generations), exc_info=True
             )
+
+    async def record_all_off_loop(self, generations: Sequence[Generation]) -> None:
+        """``record_all`` for async code: the sink writes on a worker thread, not the event loop.
+
+        Tokens are counted here, on the loop, since the block's spend is shared by its tasks.
+        """
+        self._count(generations)
+        try:
+            await asyncio.to_thread(self._sink.write_all, list(generations))
+        except Exception:  # noqa: BLE001 - generation logging must never break generation
+            logger.warning(
+                "generation log: failed to write %d generations", len(generations), exc_info=True
+            )
+
+    @staticmethod
+    def _count(generations: Sequence[Generation]) -> None:
+        for generation in generations:
+            count(generation.token_usage)

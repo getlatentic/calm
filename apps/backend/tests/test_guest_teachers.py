@@ -9,11 +9,12 @@ from urllib.parse import parse_qsl
 
 import pytest
 import pytest_asyncio
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient, MockTransport, Response
 from httpx import Request as HttpRequest
-from sqlalchemy import func, select
+from pydantic import BaseModel
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG, GuestTeacherConfig
@@ -128,7 +129,22 @@ def _asks_app() -> FastAPI:
     async def ask() -> None:
         return None
 
+    async def not_yours() -> None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not your lesson.")
+
+    @app.post("/refused", dependencies=[Depends(counts_as_guest_ask), Depends(not_yours)])
+    async def refused() -> None:
+        return None
+
+    @app.post("/message", status_code=204, dependencies=[Depends(counts_as_guest_ask)])
+    async def message(body: _Message) -> None:
+        return None
+
     return app
+
+
+class _Message(BaseModel):
+    text: str
 
 
 @pytest_asyncio.fixture
@@ -148,7 +164,7 @@ async def _asks_by(db: AsyncSession, user_id: str) -> int:
     return (await db.execute(query)).scalar_one()
 
 
-async def test_the_guest_link_opens_a_teacher_with_a_class_signed_in_for_a_day(
+async def test_the_guest_link_opens_a_teacher_with_a_class_kept_until_five_idle_days(
     client: AsyncClient, db: AsyncSession
 ) -> None:
     await add_template_curricula(db, "Mathematics")
@@ -170,13 +186,44 @@ async def test_the_guest_link_opens_a_teacher_with_a_class_signed_in_for_a_day(
     assert classes == ["JSS1"]
     assert expires is not None
     # MySQL keeps whole seconds.
-    assert abs(expires.replace(tzinfo=None) - opened_at - timedelta(hours=24)) < timedelta(
-        seconds=5
-    )
+    assert abs(expires.replace(tzinfo=None) - opened_at - timedelta(days=5)) < timedelta(seconds=5)
     ends_at = datetime.fromisoformat(me["guest_ends_at"]).replace(tzinfo=None)
     assert abs(ends_at - expires.replace(tzinfo=None)) < timedelta(seconds=5), (
         "ends with the session"
     )
+
+
+async def test_each_use_moves_a_guests_end_on_and_an_ended_class_stays_ended(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    await add_template_curricula(db, "Mathematics")
+    guest = await _open_guest(client)
+    user_id = uuid.UUID((await client.get("/auth/me", headers=guest)).json()["teacher_id"])
+    now = utc_now().replace(tzinfo=None)
+
+    await _set_session_end(db, user_id, now + timedelta(days=1))
+    await client.get("/auth/me", headers=guest)
+    renewed = await _session_end(db, user_id)
+    await _set_session_end(db, user_id, now - timedelta(seconds=1))
+    ended = await client.get("/auth/me", headers=guest)
+
+    assert abs(renewed - now - timedelta(days=5)) < timedelta(seconds=5)
+    assert ended.json()["role"] == "anonymous", "five idle days end the class for good"
+    assert await _session_end(db, user_id) < now, "an ended session is not renewed"
+
+
+async def _set_session_end(db: AsyncSession, user_id: uuid.UUID, ends: datetime) -> None:
+    await db.execute(
+        update(SignInSession).where(SignInSession.user_id == user_id).values(expires_at=ends)
+    )
+    await db.commit()
+
+
+async def _session_end(db: AsyncSession, user_id: uuid.UUID) -> datetime:
+    db.expire_all()
+    ends = await db.scalar(select(SignInSession.expires_at).where(SignInSession.user_id == user_id))
+    assert ends is not None
+    return ends.replace(tzinfo=None)
 
 
 async def test_the_guest_link_shows_the_class_a_guest_will_be_given_before_it_is_made(
@@ -271,6 +318,20 @@ async def test_all_guests_together_share_a_daily_cap(
     assert statuses == [204] * 3
     assert refused.status_code == 429
     assert refused.json()["detail"].startswith("Guests have used today's asks.")
+
+
+async def test_a_request_the_route_refuses_gives_its_ask_back(
+    client: AsyncClient, asks: AsyncClient, db: AsyncSession
+) -> None:
+    guest = await _open_guest(client)
+    user_id = (await client.get("/auth/me", headers=guest)).json()["teacher_id"]
+
+    refused = await asks.post("/refused", headers=guest)
+    invalid = await asks.post("/message", headers=guest, json={})
+    accepted = await asks.post("/message", headers=guest, json={"text": "Make the slides."})
+
+    assert (refused.status_code, invalid.status_code, accepted.status_code) == (403, 422, 204)
+    assert await _asks_by(db, user_id) == 1
 
 
 async def test_asks_older_than_a_day_no_longer_count(client: AsyncClient, db: AsyncSession) -> None:

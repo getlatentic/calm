@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
@@ -30,10 +31,15 @@ from calm.engine.loop import (
 from calm.engine.tap import Tap, tapping
 from calm.engine.tools import ExternalServerError
 
+logger = logging.getLogger(__name__)
+
 #: How many conversations may be open at once: each holds an agent process.
 LIMIT = 3
 #: How long a conversation stays open with no message.
 IDLE_SECONDS = 600.0
+#: How long, as the app stops, a turn under way is given to finish before it is cancelled,
+#: and then how long its cancelled clean-up is given; closing takes at most twice this.
+CLOSE_GRACE_SECONDS = 5.0
 
 #: What a message can fail with and leave the conversation open to be continued.
 _RECOVERABLE = (
@@ -65,7 +71,7 @@ class TooManyConversationsError(RuntimeError):
     """Every place for an open conversation is taken by one that is working."""
 
 
-class _ClosedError(RuntimeError):
+class ConversationsClosedError(RuntimeError):
     """The conversation closed before it took the message."""
 
 
@@ -103,7 +109,7 @@ class _Live:
             self._refuse(error)
         finally:
             forget(self)
-            self._refuse(_ClosedError("the conversation closed"))
+            self._refuse(ConversationsClosedError("the conversation closed"))
 
     async def _serve(self, speaker: Speaker) -> None:
         while True:
@@ -117,6 +123,9 @@ class _Live:
             self._speaker = speaker
             try:
                 built = await self._run(speaker, pending)
+            except asyncio.CancelledError:
+                self._answer(pending, error=ConversationsClosedError("the app is stopping"))
+                raise
             except TurnStoppedError as error:
                 self._answer(pending, error=error)
             except _RECOVERABLE as error:
@@ -181,6 +190,7 @@ class LiveConversations:
         self._limit = limit
         self._idle = idle_seconds
         self._live: dict[str, _Live] = {}
+        self._closed = False
 
     def is_open(self, key: str) -> bool:
         return key in self._live
@@ -205,25 +215,47 @@ class LiveConversations:
             live.inbox.put_nowait(pending)
             try:
                 return await pending.done
-            except _ClosedError:
+            except ConversationsClosedError:
                 continue
-        raise _ClosedError("the conversation closed twice")
+        raise ConversationsClosedError("the conversation closed twice")
 
-    async def close_all(self) -> None:
-        """Close every open conversation, as the app stops."""
+    @property
+    def closing(self) -> bool:
+        """Whether the app has begun closing every conversation; none opens after."""
+        return self._closed
+
+    async def close_all(self, grace_seconds: float = CLOSE_GRACE_SECONDS) -> None:
+        """Close every open conversation, as the app stops.
+
+        A turn under way can take minutes, longer than a stopping service is given, so one
+        still running after ``grace_seconds`` is cancelled; its waiting message is told so.
+        """
+        self._closed = True
         tasks = [live.task for live in self._live.values() if live.task is not None]
         for live in list(self._live.values()):
             live.stop()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        if not tasks:
+            return
+        _finished, running = await asyncio.wait(tasks, timeout=grace_seconds)
+        for task in running:
+            task.cancel()
+        if running:
+            _ended, left = await asyncio.wait(running, timeout=grace_seconds)
+            if left:
+                logger.warning("%d conversations did not finish closing", len(left))
 
     async def _for(self, key: str, opener: Opener) -> _Live:
         """The open conversation of ``key``, or a new one once there is room for it.
 
         Making room waits, and another message may open the same conversation meanwhile, so
-        the table is looked at again after each wait.
+        the table is looked at again after each wait. Once the app is stopping, none opens.
         """
+        if self._closed:
+            raise ConversationsClosedError("the app is stopping")
         while (live := self._live.get(key)) is None and len(self._live) >= self._limit:
             await self._close_the_longest_idle()
+            if self._closed:
+                raise ConversationsClosedError("the app is stopping")
         if live is not None:
             return live
         live = _Live(self._idle)

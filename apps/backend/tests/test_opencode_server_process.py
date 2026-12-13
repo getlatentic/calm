@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -18,23 +17,43 @@ from app.domains.content_engine.infrastructure.harness.opencode_server import (
 pytestmark = pytest.mark.asyncio
 
 
-def _process(stdout: bytes = b"", *, returncode: int | None = None, gone: bool = False):
-    reader = asyncio.StreamReader()
-    reader.feed_data(stdout)
-    reader.feed_eof()
-    calls: list[str] = []
+class _FakeProcess:
+    """Like ``asyncio.subprocess.Process``: waiting for it sets its return code."""
 
-    async def wait() -> int:
-        return 3
+    def __init__(self, stdout: bytes, returncode: int | None, *, gone: bool, hangs: bool) -> None:
+        self.stdout = asyncio.StreamReader()
+        self.stdout.feed_data(stdout)
+        self.stdout.feed_eof()
+        self.returncode = returncode
+        self.calls: list[str] = []
+        self._gone = gone
+        self._hangs = hangs
+        self._killed = asyncio.Event()
 
-    def terminate() -> None:
-        calls.append("terminate")
-        if gone:
+    async def wait(self) -> int:
+        if self._hangs:
+            await self._killed.wait()
+        self.returncode = -9 if self._killed.is_set() else 3
+        return self.returncode
+
+    def terminate(self) -> None:
+        self.calls.append("terminate")
+        if self._gone:
             raise ProcessLookupError
 
-    return SimpleNamespace(
-        stdout=reader, returncode=returncode, wait=wait, terminate=terminate, calls=calls
-    )
+    def kill(self) -> None:
+        self.calls.append("kill")
+        self._killed.set()
+
+
+def _process(
+    stdout: bytes = b"",
+    *,
+    returncode: int | None = None,
+    gone: bool = False,
+    hangs: bool = False,
+) -> _FakeProcess:
+    return _FakeProcess(stdout, returncode, gone=gone, hangs=hangs)
 
 
 async def test_the_server_sees_only_what_it_needs_of_the_apis_environment(
@@ -60,6 +79,18 @@ async def test_stopping_a_server_that_is_already_gone_raises_nothing() -> None:
     await opencode_server._stopped(vanished)  # type: ignore[arg-type]
 
     assert exited.calls == [] and vanished.calls == ["terminate"]
+
+
+async def test_a_server_whose_stop_is_cancelled_is_killed() -> None:
+    stuck = _process(hangs=True)
+    stopping = asyncio.create_task(opencode_server._stopped(stuck))  # type: ignore[arg-type]
+    await asyncio.sleep(0)
+
+    stopping.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await stopping
+
+    assert stuck.calls == ["terminate", "kill"]
 
 
 async def test_a_server_that_exits_before_listening_says_what_it_wrote() -> None:

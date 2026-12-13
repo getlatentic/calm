@@ -93,7 +93,7 @@ def stub_model(reply: Reply) -> Iterator[tuple[StubModel, str]]:
     app = Starlette(routes=[Route("/v1/chat/completions", model.chat, methods=["POST"])])
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
-    server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+    server = uvicorn.Server(uvicorn.Config(app, log_level="error", ws="websockets-sansio"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     while not server.started:

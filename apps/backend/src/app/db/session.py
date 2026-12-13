@@ -1,5 +1,7 @@
 """Database engine and session factory (MySQL)."""
 
+import asyncio
+
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -25,6 +27,18 @@ sync_engine = create_engine(SYNC_DATABASE_URL, future=True)
 SessionLocal = sessionmaker(
     bind=sync_engine, autoflush=False, autocommit=False, future=True, expire_on_commit=False
 )
+
+
+async def close_engines() -> None:
+    """Close every pooled connection, on the running loop, as the app stops.
+
+    An aiomysql connection must close on the loop that opened it; one left to the garbage
+    collector after that loop has gone is dropped without a goodbye, which MySQL counts as an
+    aborted client.
+    """
+    await engine.dispose()
+    await asyncio.to_thread(sync_engine.dispose)
+
 
 # Imported here, after the engines, so every session this module hands out is guarded, and
 # registers the drawings its flushes write.
