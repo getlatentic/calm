@@ -266,4 +266,4 @@ _hypothesis_settings.register_profile(
 _hypothesis_settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))
 
 # Read once the settings above are in place: the plugin imports the app.
-pytest_plugins = ["tests.learner_sign_in_world"]
+pytest_plugins = ["tests.committed_sessions", "tests.learner_sign_in_world"]
