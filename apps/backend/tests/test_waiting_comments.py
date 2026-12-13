@@ -7,6 +7,7 @@ a restart is a second desk over the same database.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import pytest
@@ -15,13 +16,17 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domains.artefact_revision.application.chat_feed import CUT_OFF, ChatFeed
-from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
+from app.domains.artefact_revision.application.service import (
+    ArtefactRevisionService,
+    RevisionRecord,
+)
 from app.domains.artefact_revision.application.waiting_messages import (
     Waiting,
     WaitingMessages,
     beginning,
 )
-from app.domains.artefact_revision.models import ChatWaitingMessage, RevisionThread
+from app.domains.artefact_revision.models import ChatWaitingMessage, RevisionThread, RevisionTurn
 from app.domains.content.application.errors import ContentError
 from app.domains.content_engine.application.comments import MOST_WAITING, Comment, CommentDesk
 
@@ -96,6 +101,16 @@ async def _quiet(desk: CommentDesk) -> None:
     raise AssertionError("the desk never went quiet")
 
 
+async def _until_begun(feed: ChatFeed, text: str) -> None:
+    """Wait until the chat keeps the user message that begins ``text``'s turn."""
+    deadline = asyncio.get_running_loop().time() + 30
+    while asyncio.get_running_loop().time() < deadline:
+        if any(e.data == {"text": text} for e in await feed.since(CHAT, 0)):
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError(f"{text!r} never began")
+
+
 async def test_comments_waiting_when_the_app_stops_are_answered_in_order_after_it_starts(
     session_factory: Maker,
 ) -> None:
@@ -105,7 +120,7 @@ async def test_comments_waiting_when_the_app_stops_are_answered_in_order_after_i
     first = _desk(stuck, session_factory)
     for text in ("under way", "second", "third"):
         await first.take(CONTENT, Comment(text, {"unit_id": "s1"}, "Ada", 2), CHAT)
-    await asyncio.sleep(0.2)
+    await _until_begun(feed, "under way")
 
     first.stop_taking()
     await first.close()
@@ -258,3 +273,112 @@ async def test_a_comment_whose_sender_goes_away_while_it_is_kept_still_waits_its
     assert sending.cancelled()
     assert desk.standing(CONTENT, CHAT)["waiting"] == 1
     assert await _kept(session_factory) == ["sent"]
+
+
+class _NoUserMessage:
+    """A built-in kind's executor: its turn keeps no user message in the chat."""
+
+    artefact_type = "note"
+
+    async def revise(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+        thread_id: str,
+        instruction: str,
+        highlight: JsonObject | None,
+        conversation_summary: str,
+        base_version: int | None = None,
+    ) -> RevisionExecutionOutcome:
+        return RevisionExecutionOutcome(subject_id, subject_id, {}, instruction, True)
+
+    async def current_artefact(
+        self, *, db: AsyncSession, subject_id: str
+    ) -> tuple[str | None, JsonObject | None]:
+        return subject_id, {}
+
+
+async def test_a_turn_that_keeps_no_user_message_ends_its_waiting_message_as_it_is_recorded(
+    session_factory: Maker,
+) -> None:
+    service = ArtefactRevisionService((_NoUserMessage(),))
+    waiting_id = await WaitingMessages("content", session_factory).keep(
+        Waiting(CONTENT, None, "Shorter.", None, "Ada", None)
+    )
+    async with session_factory() as db:
+        thread = await service.get_or_create_thread(
+            db=db, artefact_type="note", subject_id=CONTENT, created_by="Ada"
+        )
+        with beginning(waiting_id):
+            await service.submit_turn(
+                db=db, thread_id=thread.revision_thread_id, instruction="Shorter.", highlight=None
+            )
+
+    async with session_factory() as db:
+        turns = await db.scalar(select(func.count()).select_from(RevisionTurn))
+    assert await _kept(session_factory) == []
+    assert turns == 1
+
+
+class _Failing(WaitingMessages):
+    """Keeps messages, but cannot forget them."""
+
+    async def forget(self, waiting_ids: Sequence[int]) -> None:
+        raise ConnectionError("the database went away")
+
+
+async def test_comments_that_cannot_be_forgotten_when_dropped_stay_in_their_line(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    feed = ChatFeed(session_factory)
+    agent = _Agent(feed, gate=asyncio.Event())
+    desk = CommentDesk(lambda: agent, session_factory, _Failing("content", session_factory))
+    for text in ("under way", "second"):
+        await desk.take(CONTENT, Comment(text, None, "Ada"), CHAT)
+    await _until_begun(feed, "under way")
+
+    with pytest.raises(ConnectionError):
+        await desk.drop_waiting(CONTENT, CHAT)
+    standing = desk.standing(CONTENT, CHAT)
+    assert agent.gate is not None
+    agent.gate.set()
+    await _quiet(desk)
+
+    assert standing["waiting"] == 1
+    assert agent.answered == ["under way", "second"]
+
+
+class _Slow(WaitingMessages):
+    """Keeps a message only once the test lets it."""
+
+    def __init__(self, sessions: Maker) -> None:
+        super().__init__("content", sessions)
+        self.keeping = asyncio.Event()
+        self.let = asyncio.Event()
+
+    async def keep(self, waiting: Waiting) -> int:
+        self.keeping.set()
+        await self.let.wait()
+        return await super().keep(waiting)
+
+
+async def test_a_comment_still_being_kept_when_its_chat_is_stopped_is_dropped(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    agent = _Agent(ChatFeed(session_factory))
+    kept = _Slow(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+
+    taking = asyncio.create_task(desk.take(CONTENT, Comment("Shorter.", None, "Ada"), CHAT))
+    await asyncio.wait_for(kept.keeping.wait(), timeout=10)
+    dropped = await desk.drop_waiting(CONTENT, CHAT)
+    kept.let.set()
+    await taking
+    await _quiet(desk)
+
+    assert dropped == 1
+    assert agent.answered == []
+    assert await _kept(session_factory) == []

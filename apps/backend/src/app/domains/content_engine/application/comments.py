@@ -25,7 +25,7 @@ from calm.json_types import JsonObject
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
 from app.domains.artefact_revision.application.waiting_messages import (
     Waiting,
     WaitingMessages,
@@ -79,6 +79,8 @@ class _Standing:
     waiting: deque[_Taken] = field(default_factory=deque)
     #: Comments taken that are still being kept; they count towards ``MOST_WAITING``.
     keeping: int = 0
+    #: How many times the chat's waiting comments were dropped; one kept across a drop is dropped.
+    drops: int = 0
     working: bool = False
     error: str | None = None
     worker: asyncio.Task[None] | None = None
@@ -94,6 +96,11 @@ MOST_WAITING = 5
 
 def _key(content_id: str, chat_id: str | None) -> str:
     return f"{content_id}|{chat_id or ''}"
+
+
+def desk_chat(chat: ChatRecord) -> str | None:
+    """The desk names the content's own chat by leaving the chat out."""
+    return None if chat.slot == 0 else chat.chat_id
 
 
 def _waiting(content_id: str, chat_id: str | None, comment: Comment) -> Waiting:
@@ -130,7 +137,9 @@ class CommentDesk:
             )
         standing.keeping += 1
         # Shielded: a caller that goes away mid-way leaves the comment kept and in its line.
-        return await asyncio.shield(self._keep(content_id, chat_id, standing, comment))
+        return await asyncio.shield(
+            self._keep(content_id, chat_id, standing, comment, standing.drops)
+        )
 
     async def resume(self) -> int:
         """Work on the comments kept when the app last stopped; how many.
@@ -149,14 +158,20 @@ class CommentDesk:
         return len(kept)
 
     async def drop_waiting(self, content_id: str, chat_id: str | None = None) -> int:
-        """Drop the comments in a chat that have not begun; how many there were."""
+        """Drop the comments in a chat that have not begun; how many there were.
+
+        One still being kept is dropped once it is. If they cannot be forgotten, they stay in
+        their line, so a restart never answers a comment the teacher dropped.
+        """
         found = self._standing.get(_key(content_id, chat_id))
         if found is None:
             return 0
-        dropped = [taken.waiting_id for taken in found.waiting]
+        found.drops += 1
+        dropped = list(found.waiting)
         found.waiting.clear()
-        await self._kept.forget(dropped)
-        return len(dropped)
+        # Shielded: a caller that goes away mid-way cannot part the line from what is kept.
+        await asyncio.shield(self._forget_dropped(content_id, chat_id, found, dropped))
+        return len(dropped) + found.keeping
 
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
         """Whether the agent is working on a comment, how many wait, and the last failure."""
@@ -183,14 +198,32 @@ class CommentDesk:
         if running:
             await asyncio.wait(running, timeout=CLOSE_SECONDS)
 
+    async def _forget_dropped(
+        self, content_id: str, chat_id: str | None, standing: _Standing, dropped: list[_Taken]
+    ) -> None:
+        try:
+            await self._kept.forget([taken.waiting_id for taken in dropped])
+        except Exception:
+            for taken in dropped:
+                self._queue(content_id, chat_id, standing, taken)
+            raise
+
     async def _keep(
-        self, content_id: str, chat_id: str | None, standing: _Standing, comment: Comment
+        self,
+        content_id: str,
+        chat_id: str | None,
+        standing: _Standing,
+        comment: Comment,
+        drops: int,
     ) -> int:
         try:
             waiting_id = await self._kept.keep(_waiting(content_id, chat_id, comment))
         finally:
             standing.keeping -= 1
-        self._queue(content_id, chat_id, standing, _Taken(waiting_id, comment))
+        if standing.drops != drops:
+            await self._kept.forget([waiting_id])
+        else:
+            self._queue(content_id, chat_id, standing, _Taken(waiting_id, comment))
         return len(standing.waiting) + (1 if standing.working else 0)
 
     def _queue(

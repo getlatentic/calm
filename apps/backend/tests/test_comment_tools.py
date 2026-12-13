@@ -16,11 +16,13 @@ from calm.engine.loop import Request, WriterStoppedError
 from calm.engine.tools import text_of
 from calm.json_types import JsonObject
 from mcp import Client
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefact_revision.application.waiting_messages import WaitingMessages
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.domains.artefact_revision.models.waiting_message import ChatWaitingMessage
 from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure import wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -365,3 +367,21 @@ async def test_a_chat_with_too_many_waiting_says_why_through_the_tool(db: AsyncS
         )
 
     assert refused.is_error and "Wait for it to answer" in text_of(refused)
+
+
+async def test_a_chat_that_is_not_on_the_content_is_refused_and_nothing_is_kept(
+    db: AsyncSession,
+) -> None:
+    content_id = await _content(db)
+    async with _server(db, _Reviser()) as (client, _desk):
+        commented = await client.call_tool(
+            "comment_on_content",
+            {"content_id": content_id, "comment": "Shorter.", "chat_id": "RVT-" + "x" * 80},
+        )
+        state = await client.call_tool(
+            "conversation_state", {"content_id": content_id, "chat_id": "RVT-none"}
+        )
+
+    kept = await db.scalar(select(func.count()).select_from(ChatWaitingMessage))
+    assert commented.is_error and state.is_error
+    assert kept == 0

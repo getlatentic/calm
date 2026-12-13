@@ -2,9 +2,11 @@
 
 A desk keeps each message it takes until the message's turn begins. A turn begins when its chat
 keeps the turn's user message, and the waiting row is deleted in that same transaction: a message
-is either still waiting or in its chat's transcript, never both and never neither. A turn that
-ends without keeping a user message is forgotten by its desk once it ends. As it starts, a desk
-resumes what it kept, in the order it took it.
+is either still waiting or in its chat's transcript, never both and never neither. A kind whose
+turns keep no user message deletes the row in the transaction that records the turn. As it
+starts, a desk resumes what it kept, in the order it took it.
+
+One process serves each desk: two over one database would both resume its messages.
 """
 
 from __future__ import annotations
