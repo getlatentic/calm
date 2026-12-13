@@ -131,7 +131,10 @@ class _Listener(Client):
             # The agent reports its context use once after each model call.
             turn.model_calls += 1
         if turn.over():
-            await self.cancel(session_id)
+            try:
+                await self.cancel(session_id)
+            except TimeoutError:
+                _log.warning("the agent did not take the cancel of %s", session_id)
 
     async def cancel(self, session_id: str) -> None:
         """Cancel the turn under way, once."""

@@ -247,6 +247,13 @@ class _Silent:
         await asyncio.Event().wait()
 
 
+class _Closed:
+    """A connection that closes before the agent answers the barrier."""
+
+    async def list_sessions(self) -> None:
+        raise ConnectionError("Connection closed")
+
+
 class _Garbled:
     """A connection whose agent answers the barrier with a reply the SDK cannot read."""
 
@@ -405,3 +412,19 @@ async def test_a_reply_the_sdk_cannot_read_still_shows_the_cancel_was_taken(
         await agent._cancelled("s-1", asyncio.Event())
 
     assert caplog.records == []
+
+
+async def test_a_connection_closed_after_the_turn_is_the_cancel_taken_and_before_it_is_logged(
+    caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    agent = acp.AcpAgent(_Closed(), _Listener(), tmp_path / "agent.stderr")  # type: ignore[arg-type]
+    running, ended = asyncio.Event(), asyncio.Event()
+    ended.set()
+
+    with caplog.at_level(logging.WARNING, logger=acp.__name__):
+        await agent._cancelled("s-ended", ended)
+        await agent._cancelled("s-running", running)
+
+    assert [r.getMessage() for r in caplog.records] == [
+        "the agent did not take the cancel of s-running"
+    ]
