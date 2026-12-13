@@ -553,3 +553,48 @@ async def test_a_stop_that_fails_drops_nothing_being_kept(session_factory: Maker
     await _quiet(desk)
 
     assert agent.answered == ["under way", "waiting", "being kept"]
+
+
+class _FirstForgetWaits(WaitingMessages):
+    """The first forget waits until the test lets it, then fails."""
+
+    def __init__(self, sessions: Maker) -> None:
+        super().__init__("content", sessions)
+        self.forgetting = asyncio.Event()
+        self.let = asyncio.Event()
+        self.failed = False
+
+    async def forget(self, waiting_ids: Sequence[int]) -> None:
+        if waiting_ids and not self.failed:
+            self.failed = True
+            self.forgetting.set()
+            await self.let.wait()
+            raise ConnectionError("the database went away")
+        await super().forget(waiting_ids)
+
+
+async def test_a_second_stop_drops_what_a_first_that_failed_put_back(
+    session_factory: Maker,
+) -> None:
+    await _chat(session_factory)
+    feed = ChatFeed(session_factory)
+    gate = asyncio.Event()
+    agent = _Agent(feed, gate=gate)
+    kept = _FirstForgetWaits(session_factory)
+    desk = CommentDesk(lambda: agent, session_factory, kept)
+    for text in ("under way", "waiting"):
+        await desk.take(CONTENT, Comment(text, None, "Ada"), CHAT)
+    await _until_begun(feed, "under way")
+
+    first = asyncio.create_task(desk.drop_waiting(CONTENT, CHAT))
+    await asyncio.wait_for(kept.forgetting.wait(), timeout=10)
+    second = asyncio.create_task(desk.drop_waiting(CONTENT, CHAT))
+    gate.set()
+    kept.let.set()
+    with pytest.raises(ConnectionError):
+        await first
+    assert await second == 1
+    await _quiet(desk)
+
+    assert agent.answered == ["under way"]
+    assert await _kept(session_factory) == []

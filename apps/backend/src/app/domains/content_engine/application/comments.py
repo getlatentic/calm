@@ -85,7 +85,10 @@ class _Standing:
     #: succeeds is dropped.
     drops: int = 0
     #: Each drop by its number, while a comment is being kept, which waits to see if it succeeds.
-    drop_runs: dict[int, asyncio.Task[None]] = field(default_factory=dict)
+    drop_runs: dict[int, asyncio.Task[int]] = field(default_factory=dict)
+    #: The drop under way, if any; the next waits for it, to drop again what a failed one put
+    #: back, and no comment begins until the last ends.
+    dropping: asyncio.Task[int] | None = None
     working: bool = False
     error: str | None = None
     worker: asyncio.Task[None] | None = None
@@ -180,16 +183,33 @@ class CommentDesk:
         if found is None:
             return 0
         found.drops += 1
-        dropped, still_keeping = list(found.waiting), found.keeping
-        found.waiting.clear()
-        run = self._hold(
-            asyncio.create_task(self._forget_dropped(content_id, chat_id, found, dropped))
-        )
+        still_keeping = found.keeping
+        drop = self._drop(content_id, chat_id, found, found.dropping)
+        run = found.dropping = self._hold(asyncio.create_task(drop))
         if still_keeping:
             found.drop_runs[found.drops] = run
         # Shielded: a caller that goes away mid-way cannot part the line from what is kept.
-        await self._shielded_wait(run)
-        return len(dropped) + still_keeping
+        return await self._shielded_wait(run) + still_keeping
+
+    async def _drop(
+        self,
+        content_id: str,
+        chat_id: str | None,
+        found: _Standing,
+        earlier: asyncio.Task[int] | None,
+    ) -> int:
+        """Forget what waits once the drop before has ended, so what a failed one put back goes."""
+        try:
+            if earlier is not None:
+                await asyncio.wait([earlier])
+            dropped = list(found.waiting)
+            found.waiting.clear()
+            await self._forget_dropped(content_id, chat_id, found, dropped)
+            return len(dropped)
+        finally:
+            if found.dropping is asyncio.current_task():
+                found.dropping = None
+                self._serve(content_id, chat_id, found)
 
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
         """Whether the agent is working on a comment, how many wait, and the last failure."""
@@ -252,7 +272,7 @@ class CommentDesk:
         if standing.keeping == 0:
             standing.drop_runs.clear()
         ended = await asyncio.gather(*map(asyncio.shield, runs), return_exceptions=True)
-        return any(result is None for result in ended)
+        return any(not isinstance(result, BaseException) for result in ended)
 
     async def _forget_late(
         self, content_id: str, chat_id: str | None, standing: _Standing, taken: _Taken
@@ -297,11 +317,14 @@ class CommentDesk:
         standing.waiting.append(taken)
         if len(standing.waiting) > 1 and standing.waiting[-2].waiting_id > taken.waiting_id:
             standing.waiting = deque(sorted(standing.waiting, key=lambda each: each.waiting_id))
-        if standing.worker is None or standing.worker.done():
+        self._serve(content_id, chat_id, standing)
+
+    def _serve(self, content_id: str, chat_id: str | None, standing: _Standing) -> None:
+        if standing.waiting and (standing.worker is None or standing.worker.done()):
             standing.worker = asyncio.create_task(self._work(content_id, chat_id, standing))
 
     async def _work(self, content_id: str, chat_id: str | None, standing: _Standing) -> None:
-        while standing.waiting and not self._stopping:
+        while standing.waiting and standing.dropping is None and not self._stopping:
             taken = standing.waiting.popleft()
             standing.working = True
             try:
