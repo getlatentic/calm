@@ -43,6 +43,20 @@ class BoardPlanResponse(_FromBoard):
     steps: list[BoardStepResponse]
 
 
+class DraftingStepResponse(_FromBoard):
+    title: str
+    minutes: int | None
+
+
+class DraftingPlanResponse(_FromBoard):
+    """The plan as far as the agent has written it: the steps so far, and how many parts are in."""
+
+    objectives: list[str]
+    steps: list[DraftingStepResponse]
+    written: int
+    total: int
+
+
 class BoardCellResponse(_FromBoard):
     state: Literal["done", "writing", "waiting"]
     title: str | None
@@ -72,6 +86,8 @@ class LessonBoardResponse(_FromBoard):
     #: The current plan's steps that differ from the version a row was made from.
     changed_steps: list[str]
     rows: list[BoardRowResponse]
+    #: Set while the plan is being written and has no version yet.
+    drafting: DraftingPlanResponse | None
 
 
 @router.get("/{lesson_id}/board", response_model=LessonBoardResponse)

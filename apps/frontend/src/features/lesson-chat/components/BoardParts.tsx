@@ -135,6 +135,23 @@ export function StepCard({ column }: { column: StepColumn }) {
   );
 }
 
+/** The plan's steps so far while the agent writes it, then a pulsing card for what is still to come. */
+export function WritingSteps({ columns }: { columns: StepColumn[] }) {
+  return (
+    <ol aria-label="The plan so far" className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2.5 p-1">
+      {columns.map((column) => (
+        <li key={column.id}>
+          <StepCard column={column} />
+        </li>
+      ))}
+      <li
+        aria-hidden
+        className="min-h-20 animate-pulse rounded-xl border border-dashed border-[#d3dee5] bg-[#e4ecf1]/50"
+      />
+    </ol>
+  );
+}
+
 /** A material's name at the start of its row, and a way to open the whole of it. */
 export function RowHeading({
   label,

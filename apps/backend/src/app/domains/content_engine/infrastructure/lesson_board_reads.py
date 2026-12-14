@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.types import ArtefactReviewStatus
@@ -25,6 +26,7 @@ from app.domains.content_engine.application.lesson_board.board import LessonBoar
 from app.domains.content_engine.application.lesson_board.plan import PlanVersionRecord
 from app.domains.content_engine.application.lesson_board.rows import DraftRecord, SavedMaterial
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
+from app.domains.content_engine.infrastructure.plan_progress import outline_being_written
 
 
 async def _plan_versions(db: AsyncSession, period: uuid.UUID) -> list[PlanVersionRecord]:
@@ -99,7 +101,8 @@ async def read_lesson_board(
 ) -> LessonBoard:
     """The board of the lesson named by its period id.
 
-    ``is_working`` says whether a turn of a chat runs now.
+    ``is_working`` says whether a turn of a chat runs now. A lesson with no plan version yet shows
+    the plan as far as the agent has written it.
     """
     types = await SqlAlchemyContentTypes().all(db)
     versions = await _plan_versions(db, uuid.UUID(lesson_id))
@@ -107,4 +110,8 @@ async def read_lesson_board(
     saved = await _saved(db, {d.saved_as for d in drafts if d.saved_as is not None})
     chats = {d.made_in for d in drafts if d.is_open and d.made_in is not None}
     working = frozenset(chat for chat in chats if is_working(chat))
-    return project_board(versions, drafts, saved, types, working_chats=working)
+    board = project_board(versions, drafts, saved, types, working_chats=working)
+    if board.plan is not None:
+        return board
+    drafting = await outline_being_written(db, lesson_id, is_working=is_working)
+    return replace(board, drafting=drafting)

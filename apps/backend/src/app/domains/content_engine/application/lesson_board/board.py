@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from calm.engine.drafting.plan_outline import PlanOutline
 from calm.plugins.content_types import ContentTypeDefinition
 
 from app.domains.artefacts.types.lesson_plan.domain.current_version import current_version
@@ -36,6 +37,8 @@ class LessonBoard:
     #: The current plan's steps that differ from the version a row was made from.
     changed_steps: list[str]
     rows: list[BoardRow]
+    #: What the plan says so far while it is being written, before it has a version.
+    drafting: PlanOutline | None = None
 
 
 @dataclass(frozen=True)
