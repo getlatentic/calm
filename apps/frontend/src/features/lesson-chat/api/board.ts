@@ -44,7 +44,7 @@ export type BoardRow = {
 };
 
 /** A step the agent has written into a plan that is not saved yet. */
-export type DraftingStep = { minutes: null | number; title: string };
+type DraftingStep = { minutes: null | number; title: string };
 
 /** The plan as far as the agent has written it; its parts come in one at a time. */
 export type DraftingPlan = {
