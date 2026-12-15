@@ -74,3 +74,16 @@ it("turns the agent's link to saved content into a button that opens it beside t
 
   expect(onOpen).toHaveBeenCalledWith("AT-9", null);
 });
+
+it("says what the agent is doing as one status line in the replies' column, not a centred note", () => {
+  const working: Transcript = {
+    ...empty,
+    working: true,
+    lines: [{ id: "e1", from: "teacher", text: "Make the lesson plan.", attached: [] }],
+  };
+  render(<ChatTranscript activity="status" queued={[]} transcript={working} />, { wrapper: AppProviders });
+
+  const status = screen.getByRole("status");
+  expect(status.textContent).toBe("The agent is working…");
+  expect(status.className).not.toContain("text-center");
+});

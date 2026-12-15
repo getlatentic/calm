@@ -42,6 +42,7 @@ vi.mock("../hooks/useLessonBoard", () => ({
 }));
 
 const board: Board = {
+  drafting: null,
   plan: {
     version_id: "LPV-1",
     status: "draft",
@@ -110,4 +111,31 @@ it("marks what a plan change touches and asks the agent to update it", () => {
   fireEvent.click(screen.getByText("Update them"));
 
   expect(make.onAsk).toHaveBeenCalledWith("Update the materials to the changed plan.");
+});
+
+it("shows the plan's steps as the agent writes them, with no review until it is saved", () => {
+  lesson.board = {
+    plan: null,
+    changed_steps: [],
+    rows: [],
+    drafting: {
+      objectives: [],
+      steps: [
+        { title: "Recall place value", minutes: 5 },
+        { title: "Count in millions", minutes: 25 },
+      ],
+      written: 2,
+      total: 3,
+    },
+  };
+  const make = making();
+  render(<LessonBoard lessonId="L-1" making={make} />);
+
+  expect(screen.getByText("Writing the plan")).toBeTruthy();
+  expect(screen.getByText("2 of 3 parts")).toBeTruthy();
+  expect(screen.getByText("Recall place value")).toBeTruthy();
+  expect(screen.getByText("Count in millions")).toBeTruthy();
+  expect(screen.queryByText("Review plan")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Close the lesson"));
+  expect(make.onClose).toHaveBeenCalled();
 });

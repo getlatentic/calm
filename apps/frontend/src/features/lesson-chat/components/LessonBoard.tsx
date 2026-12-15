@@ -6,7 +6,7 @@ import type { ToMake } from "../lib/notMade";
 
 import { type BoardMaking, useLessonBoardScreen } from "../hooks/useLessonBoardScreen";
 import { useLessonHeading } from "../hooks/useLessonHeading";
-import { type Board, stillToAdd } from "../lib/boardView";
+import { type Board, stillToAdd, type WritingPlan } from "../lib/boardView";
 import { BoardGrid, StepPager } from "./BoardBody";
 import {
   AddChip,
@@ -16,6 +16,7 @@ import {
   CloseBoardButton,
   PhoneFoot,
   StatusPill,
+  WritingSteps,
 } from "./BoardParts";
 import { PlanReview } from "./PlanReview";
 
@@ -89,6 +90,18 @@ function BoardScreen({ board, screen, making, title }: BoardScreenProps) {
   );
 }
 
+function WritingScreen({ plan, making, title }: { making: BoardMaking; plan: WritingPlan; title: string }) {
+  return (
+    <article aria-label="This lesson" className="flex min-h-full flex-col">
+      <BoardHeader length={plan.progress} title={title}>
+        <StatusPill status={plan.status} />
+        <CloseBoardButton onClose={making.onClose} />
+      </BoardHeader>
+      <WritingSteps columns={plan.columns} />
+    </article>
+  );
+}
+
 /**
  * The lesson beside its chat: the plan's steps across the top and each material made from it as
  * a row of parts, one under each step. It fills in as the agent writes, shows what a plan change
@@ -106,6 +119,8 @@ export function LessonBoard({ lessonId, making }: { lessonId: string; making: Bo
       return <MutedText>Reading the lesson…</MutedText>;
     case "noPlan":
       return <MutedText>The lesson plan shows here once it is written.</MutedText>;
+    case "writing":
+      return <WritingScreen making={making} plan={view} title={title} />;
     default:
       return assertNever(view);
   }

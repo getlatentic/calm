@@ -27,6 +27,7 @@ const plan: BoardPlan = {
 
 const lesson: LessonBoard = {
   plan,
+  drafting: null,
   changed_steps: [],
   rows: [
     {

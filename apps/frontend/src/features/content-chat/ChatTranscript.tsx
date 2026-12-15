@@ -26,6 +26,7 @@ import {
   QueuedMark,
   ScrollEnd,
   ShowButton,
+  StatusLine,
   ViewBox,
   ViewFallback,
   ViewItem,
@@ -182,7 +183,7 @@ function ClosingNotes({
   const workingNote = workingOn ? `${runningLine(workingOn)}…` : "The agent is working…";
   return (
     <>
-      {showWorking && <NoteLine>{workingNote}</NoteLine>}
+      {showWorking && <StatusLine>{workingNote}</StatusLine>}
       {downloadFailed && <NoteLine>The file could not be prepared. Try again.</NoteLine>}
     </>
   );

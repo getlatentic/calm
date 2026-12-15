@@ -1,6 +1,6 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
-import type { BoardCell, BoardRow, BoardStep, LessonBoard } from "../api/board";
+import type { BoardCell, BoardRow, BoardStep, DraftingPlan, LessonBoard } from "../api/board";
 
 /** A plan step as a column heading. */
 export type StepColumn = {
@@ -61,7 +61,16 @@ export type Board = {
   status: PlanStatus;
 };
 
-export type BoardView = (Board & { kind: "board" }) | { kind: "loading" } | { kind: "noPlan" };
+/** The plan while the agent writes it: the steps so far, and how much of it is still to come. */
+export type WritingPlan = {
+  columns: StepColumn[];
+  kind: "writing";
+  /** How many parts of the plan are in, out of how many. */
+  progress: string;
+  status: PlanStatus;
+};
+
+export type BoardView = (Board & { kind: "board" }) | WritingPlan | { kind: "loading" } | { kind: "noPlan" };
 
 const LESSON_WIDE = "lesson";
 
@@ -107,10 +116,15 @@ function planStatus(board: LessonBoard, approved: boolean): PlanStatus {
   return { label: approved ? "Approved" : "Draft plan", tone: "neutral" };
 }
 
+const WRITING_STATUS: PlanStatus = { label: "Writing the plan", tone: "neutral" };
+
 /** Where the lesson's plan stands, for the chat's header on a phone; none before there is a plan. */
 export function planStatusOf(board: LessonBoard | undefined): null | PlanStatus {
   const plan = board?.plan;
-  return board && plan ? planStatus(board, plan.status === "approved") : null;
+  if (board && plan) {
+    return planStatus(board, plan.status === "approved");
+  }
+  return board?.drafting ? WRITING_STATUS : null;
 }
 
 function columnOf(step: BoardStep, label: string, changed: ReadonlySet<string>): StepColumn {
@@ -166,6 +180,24 @@ function rowView(row: BoardRow, columns: readonly StepColumn[]): RowView {
   };
 }
 
+function writingView(drafting: DraftingPlan): WritingPlan {
+  const labels = stepLabels(drafting.steps.map(() => "core"));
+  const columns = drafting.steps.map((step, index) => ({
+    id: `drafting-${index}`,
+    label: labels[index] ?? "Step",
+    title: step.title,
+    summary: null,
+    time: minutesText(step.minutes),
+    changed: false,
+  }));
+  return {
+    kind: "writing",
+    columns,
+    progress: `${drafting.written} of ${drafting.total} parts`,
+    status: WRITING_STATUS,
+  };
+}
+
 /** The board as drawn: the plan's steps as columns, each material a row of cells under them. */
 export function boardViewOf(board: LessonBoard | undefined): BoardView {
   if (board === undefined) {
@@ -173,7 +205,7 @@ export function boardViewOf(board: LessonBoard | undefined): BoardView {
   }
   const { plan } = board;
   if (plan === null) {
-    return { kind: "noPlan" };
+    return board.drafting ? writingView(board.drafting) : { kind: "noPlan" };
   }
   const changed = new Set(board.changed_steps);
   const labels = stepLabels(plan.steps.map((step) => step.kind));
@@ -191,8 +223,9 @@ export function boardViewOf(board: LessonBoard | undefined): BoardView {
   };
 }
 
-/** The board is worth showing once the lesson has a plan; before that the chat has the room. */
-export const boardHasLesson = (board: LessonBoard | undefined): boolean => board?.plan != null;
+/** The board is worth showing once the lesson has a plan, or the agent is writing one; before that the chat has the room. */
+export const boardHasLesson = (board: LessonBoard | undefined): boolean =>
+  board?.plan != null || board?.drafting != null;
 
 /** The materials still to add: those offered that have no row on the board yet, not even a draft. */
 export function stillToAdd<T extends { type: string }>(offered: readonly T[], rows: readonly { type: string }[]): T[] {

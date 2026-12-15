@@ -180,7 +180,7 @@ async def test_the_board_shows_the_plan_and_each_material_by_step(
         "lines": ["Add the tops"],
         "count": 2,
     }
-    assert no_plan.json() == {"plan": None, "changed_steps": [], "rows": []}
+    assert no_plan.json() == {"plan": None, "changed_steps": [], "rows": [], "drafting": None}
     assert not_a_lesson.status_code == 404
     assert not_hers.status_code == 403
 
@@ -235,3 +235,47 @@ async def test_the_board_costs_the_same_queries_however_many_materials_it_has(
 
     assert few == 4
     assert await _statements(db) == few
+
+
+def _plan_draft(lesson: str, made_in: str) -> ContentDraftRecord:
+    return ContentDraftRecord(
+        draft_id="CDR-PLAN",
+        type="lesson-plan",
+        kind="lesson_plan",
+        spec_revision=1,
+        session_id=lesson,
+        unit="lesson",
+        units=[
+            {"unit": "lesson", "unit_id": "lesson", "label": "Fractions"},
+            {"unit": "curriculum_objective", "unit_id": "po1", "label": "Add"},
+        ],
+        parts={"lesson": {"intro": {"title": "Recall", "estimated_minutes": 5}}},
+        status="open",
+        made_in=made_in,
+        created_by="engine",
+    )
+
+
+async def test_a_lesson_with_no_plan_shows_it_as_far_as_the_agent_has_written(
+    http: tuple[AsyncClient, list[Actor]],  # noqa: F811
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = http
+    lesson = uuid.uuid4().hex
+    db.add(_plan_draft(lesson, WRITING_CHAT))
+    await db.flush()
+
+    _turn_running(monkeypatch, running=True)
+    writing = (await client.get(f"/lessons/{lesson}/board")).json()
+    _turn_running(monkeypatch, running=False)
+    stopped = (await client.get(f"/lessons/{lesson}/board")).json()
+
+    assert writing["plan"] is None
+    assert writing["drafting"] == {
+        "objectives": [],
+        "steps": [{"title": "Recall", "minutes": 5}],
+        "written": 1,
+        "total": 2,
+    }
+    assert stopped["drafting"] is None

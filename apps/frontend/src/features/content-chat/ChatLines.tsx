@@ -25,6 +25,15 @@ export function NoteLine({ children }: { children: ReactNode }) {
   return <li className="text-center text-xs text-muted-foreground">{children}</li>;
 }
 
+/** What the agent is doing now: one muted, pulsing line in the column of its replies. */
+export function StatusLine({ children }: { children: ReactNode }) {
+  return (
+    <li className="animate-pulse px-1 py-1 text-sm text-muted-foreground" role="status">
+      {children}
+    </li>
+  );
+}
+
 export function AgentLine({ children }: { children: ReactNode }) {
   return <li className="px-1 py-1 text-sm text-foreground">{children}</li>;
 }

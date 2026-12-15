@@ -9,7 +9,10 @@ from calm.specification.parts import Unit
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
-from app.domains.content_engine.infrastructure.plan_progress import drafting_outline
+from app.domains.content_engine.infrastructure.plan_progress import (
+    drafting_outline,
+    outline_being_written,
+)
 
 UNITS = (
     LessonUnit("lesson", "Word problems", Unit.LESSON),
@@ -65,8 +68,11 @@ def test_a_part_without_a_title_or_minutes_is_left_out_or_blank() -> None:
     assert [(step.title, step.minutes) for step in outline.steps] == [("Translate", None)]
 
 
-def _draft(draft_id: str, session_id: str, status: str, parts: dict) -> ContentDraftRecord:
+def _draft(
+    draft_id: str, session_id: str, status: str, parts: dict, made_in: str | None = None
+) -> ContentDraftRecord:
     return ContentDraftRecord(
+        made_in=made_in,
         draft_id=draft_id,
         type="lesson-plan",
         kind="lesson_plan",
@@ -106,3 +112,25 @@ async def test_a_lesson_with_no_open_draft_has_no_outline(db: AsyncSession) -> N
     await db.flush()
 
     assert await drafting_outline(db, "S-3") is None
+
+
+@pytest.mark.asyncio
+async def test_the_plan_shows_while_a_turn_of_its_chat_is_writing_it(db: AsyncSession) -> None:
+    parts = {"po1": objective_part("Translate it.", "Translate", 15)}
+    db.add(_draft("DR-open", "S-4", "open", parts, made_in="CHAT-1"))
+    await db.flush()
+
+    outline = await outline_being_written(db, "S-4", is_working=lambda chat: chat == "CHAT-1")
+
+    assert outline is not None
+    assert [step.title for step in outline.steps] == ["Translate"]
+
+
+@pytest.mark.asyncio
+async def test_a_draft_no_turn_is_writing_shows_nothing(db: AsyncSession) -> None:
+    db.add(_draft("DR-stale", "S-5", "open", {"lesson": LESSON_PART}, made_in="CHAT-2"))
+    db.add(_draft("DR-unowned", "S-6", "open", {"lesson": LESSON_PART}))
+    await db.flush()
+
+    assert await outline_being_written(db, "S-5", is_working=lambda _chat: False) is None
+    assert await outline_being_written(db, "S-6", is_working=lambda _chat: True) is None

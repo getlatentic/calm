@@ -7,6 +7,7 @@ import {
   boardMinWidth,
   boardViewOf,
   lessonLength,
+  planStatusOf,
   sizeOnBoard,
   stepLabels,
   stillToAdd,
@@ -34,6 +35,7 @@ const row = (over: Partial<BoardRow> = {}): BoardRow => ({
 });
 
 const board = (over: Partial<LessonBoard> = {}): LessonBoard => ({
+  drafting: null,
   plan: {
     version_id: "LPV-1",
     status: "draft",
@@ -70,7 +72,30 @@ describe("boardViewOf", () => {
     expect(boardViewOf(undefined).kind).toBe("loading");
     expect(boardViewOf(board({ plan: null })).kind).toBe("noPlan");
     expect(boardHasLesson(board({ plan: null }))).toBe(false);
-    expect(boardHasLesson(board())).toBe(true);
+  });
+
+  it("shows the plan as far as the agent has written it, before it has a version", () => {
+    const drafting = {
+      objectives: [],
+      steps: [
+        { title: "Recall", minutes: 5 },
+        { title: "Count in millions", minutes: null },
+      ],
+      written: 1,
+      total: 3,
+    };
+    const view = boardViewOf(board({ plan: null, drafting }));
+
+    expect(view.kind).toBe("writing");
+    expect(boardHasLesson(board({ plan: null, drafting }))).toBe(true);
+    expect(planStatusOf(board({ plan: null, drafting }))?.label).toBe("Writing the plan");
+    expect(view).toMatchObject({
+      progress: "1 of 3 parts",
+      columns: [
+        { label: "Step 1", title: "Recall", time: "5 min" },
+        { label: "Step 2", title: "Count in millions", time: null },
+      ],
+    });
   });
 
   it("lines each material's parts up under the plan's steps, leaving a gap where it has none", () => {
