@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export type Settling = {
+type Settling = {
   /** How long the text on screen stays up before another can replace it. */
   holdMs: number;
   /** How long a new text must stay the latest before it shows, so a brief one never does. */
