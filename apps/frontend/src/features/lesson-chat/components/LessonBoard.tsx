@@ -2,11 +2,10 @@ import { Button } from "@/shared/components/ui/button";
 import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import type { ToMake } from "../lib/notMade";
-
 import { type BoardMaking, useLessonBoardScreen } from "../hooks/useLessonBoardScreen";
 import { useLessonHeading } from "../hooks/useLessonHeading";
 import { type Board, stillToAdd, type WritingPlan } from "../lib/boardView";
+import { makeLabel, type ToMake, toMake as toMakeFor } from "../lib/notMade";
 import { BoardGrid, StepPager } from "./BoardBody";
 import {
   AddChip,
@@ -32,6 +31,19 @@ function MoreToMake({ toMake, onMake }: { onMake: (item: ToMake) => void; toMake
         <AddChip key={item.type} label={item.label} onAdd={() => onMake(item)} />
       ))}
     </AddToLesson>
+  );
+}
+
+/** The lesson has no plan and none is being written: the way to start one. */
+function NoPlan({ busy, onMake }: { busy: boolean; onMake: (item: ToMake) => void }) {
+  const [plan] = toMakeFor("none", [], []);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <MutedText>This lesson has no plan yet.</MutedText>
+      <Button disabled={busy} onClick={() => onMake(plan)}>
+        {makeLabel(plan.label)}
+      </Button>
+    </div>
   );
 }
 
@@ -118,7 +130,7 @@ export function LessonBoard({ lessonId, making }: { lessonId: string; making: Bo
     case "loading":
       return <MutedText>Reading the lesson…</MutedText>;
     case "noPlan":
-      return <MutedText>The lesson plan shows here once it is written.</MutedText>;
+      return <NoPlan busy={making.busy} onMake={making.onMake} />;
     case "writing":
       return <WritingScreen making={making} plan={view} title={title} />;
     default:

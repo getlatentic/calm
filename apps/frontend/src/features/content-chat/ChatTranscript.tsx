@@ -38,6 +38,7 @@ import { runningLine } from "./toolLine";
 import { transcriptLayout } from "./transcriptLayout";
 import { useContentLinks } from "./useContentLinks";
 import { useScrollToEnd } from "./useScrollToEnd";
+import { useSettledText } from "./useSettledText";
 import { contentIdOf, viewMode } from "./viewMode";
 
 function ContentPage({ heading, contentId, version }: { contentId: string; heading: string; version: null | number }) {
@@ -170,6 +171,9 @@ function LineView({
 const showsWorkingNote = (transcript: Transcript, activity: Activity, inSteps: boolean): boolean =>
   transcript.working && !transcript.partial && (activity === "status" || !inSteps);
 
+/** How long a status stays up before the next one replaces it, so it can be read. */
+const STATUS_HOLD_MS = 1500;
+
 /** The notes under the chat: what the agent is doing while it works, and a file that failed to download. */
 function ClosingNotes({
   showWorking,
@@ -180,7 +184,11 @@ function ClosingNotes({
   showWorking: boolean;
   workingOn: Transcript["workingOn"];
 }) {
-  const workingNote = workingOn ? `${runningLine(workingOn.tool, workingOn.unit)}…` : "Thinking…";
+  const workingNote = useSettledText(
+    workingOn ? `${runningLine(workingOn.tool, workingOn.unit)}…` : "Thinking…",
+    STATUS_HOLD_MS,
+    showWorking,
+  );
   return (
     <>
       {showWorking && <StatusLine>{workingNote}</StatusLine>}

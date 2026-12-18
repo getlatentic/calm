@@ -10,6 +10,8 @@ import { useLessonBoard } from "./useLessonBoard";
 
 /** What the board can ask of the chat beside it. */
 export type BoardMaking = {
+  /** The agent is busy with a message, so asking it for more would queue behind it. */
+  busy: boolean;
   /** Says something to the chat's agent, as the teacher. */
   onAsk: (text: string) => void;
   /** Closes the board, giving the chat the room. */
