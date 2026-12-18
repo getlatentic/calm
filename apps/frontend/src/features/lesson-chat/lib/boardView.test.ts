@@ -155,6 +155,14 @@ it("offers to add only the materials with no row on the board, so a draft is not
   expect(stillToAdd(offered, rows)).toEqual([{ type: "lesson-note", label: "Lesson note" }]);
 });
 
+it("never offers the lesson plan on the board that shows it, even before the plans list knows it", () => {
+  const offered = [
+    { type: "lesson-plan", label: "Lesson plan" },
+    { type: "lesson-note", label: "Lesson note" },
+  ];
+  expect(stillToAdd(offered, [])).toEqual([{ type: "lesson-note", label: "Lesson note" }]);
+});
+
 it("is wide enough for the materials' names and every step at its narrowest", () => {
   expect(boardMinWidth(4)).toBe("calc(7rem + 800px)");
 });
