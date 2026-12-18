@@ -61,7 +61,7 @@ export const INTERACTIONS: readonly Interaction[] = [
 
 /** Photographed on desktop only: these controls do not exist on a phone-width screen. */
 export const DESKTOP_INTERACTIONS: readonly Interaction[] = [
-  accountMenu("teacher", "/app/home"),
+  accountMenu("teacher", "/app/chat"),
   accountMenu("admin", "/admin"),
-  sidebar("teacher", "/app/home"),
+  sidebar("teacher", "/app/chat"),
 ];

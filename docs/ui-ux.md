@@ -33,7 +33,7 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 
 | Task                                                                         | Route                                                    |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Ask the agent, and see what waits for my review                              | `/app/home`                                              |
+| Ask the agent, and see what waits for my review                              | `/app/chat`                                              |
 | Set up a class from a curriculum (workspace owner)                           | `/app/setup`                                             |
 | Pick a week and a lesson                                                     | `/app/lessons`                                           |
 | Open one lesson's home                                                       | `/app/lessons/:lessonPeriodId`                           |

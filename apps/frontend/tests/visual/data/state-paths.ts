@@ -10,7 +10,7 @@ export const STATE_PATHS: ReadonlySet<string> = new Set([
   "/app/experiment-plans",
   "/app/learners",
   "/app/lessons",
-  "/app/home",
+  "/app/chat",
   "/app/settings/account",
   `/app/settings/workspaces/${S.workspace}`,
   "/app/syllabus",

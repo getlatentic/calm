@@ -7,7 +7,7 @@ export type AuthMe = {
   full_name?: null | string;
   /** When a guest's class ends unless it is used again; null for everyone else. */
   guest_ends_at?: null | string;
-  /** Opened from the guest link at /teach: kept in this browser, with a daily allowance of asks. */
+  /** Opened from the guest link at /app/chat: kept in this browser, with a daily allowance of asks. */
   is_guest?: boolean;
   is_research_manager: boolean;
   /** A learner still on their starting password changes it before anything else. */

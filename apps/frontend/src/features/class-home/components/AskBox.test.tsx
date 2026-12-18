@@ -65,7 +65,7 @@ it("Make it opens the lesson the box names when the ask names no topic, without 
 });
 
 it("keeps words typed before Home opened in the box, unsent, beside the lesson", () => {
-  const leave = arrive(draftingAt("/app/home", "a class test on"));
+  const leave = arrive(draftingAt("/app/chat", "a class test on"));
 
   expect(leave).not.toHaveBeenCalled();
   expect((screen.getByLabelText("What do you want to make?") as HTMLTextAreaElement).value).toBe("a class test on");

@@ -12,14 +12,14 @@ import type { TeachingWorkspace } from "../types";
 import { formatClassLabel } from "./labels";
 
 const PAGES = [
-  { href: "/app/home", label: "Home", icon: HouseIcon, under: [] as string[] },
+  { href: "/app/chat", label: "Home", icon: HouseIcon, under: [] as string[] },
   // The lesson-plan page is where a lesson is planned, so it belongs under Lessons.
   { href: "/app/lessons", label: "Lessons", icon: BookOpenIcon, under: ["/app/lesson-plan"] },
   { href: "/app/learners", label: "Learners", icon: UsersIcon, under: [] as string[] },
 ];
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
-const LISTS_THAT_FOLLOW_THE_CLASS = ["/app/home", "/app/lessons", "/app/lesson-plan", "/app/lesson-preview"];
+const LISTS_THAT_FOLLOW_THE_CLASS = ["/app/chat", "/app/lessons", "/app/lesson-plan", "/app/lesson-preview"];
 
 const isUnder = (pathname: string, path: string): boolean => pathname === path || pathname.startsWith(`${path}/`);
 

@@ -12,7 +12,7 @@ import { MakingIcon } from "./makingIcon";
 type IdeaListProps = {
   ideas: Idea[];
   leave: (href: string) => void;
-  /** Shown before the class exists, on /teach: the same rows, not yet to be opened. */
+  /** Shown before the class exists, on /app/chat: the same rows, not yet to be opened. */
   locked?: boolean;
 };
 

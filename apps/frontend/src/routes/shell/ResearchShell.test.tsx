@@ -119,7 +119,7 @@ const activeTabs = () =>
 
 it("gives a learner on their starting password the page to change it, and nothing else", () => {
   state.actor = { role: "student", name: "Dayo", password_change_required: true };
-  const { container } = render(shell("/app/home"));
+  const { container } = render(shell("/app/chat"));
   markup("change password", container);
   expect(screen.getByText("choose a password")).toBeTruthy();
   expect(screen.queryByText("the page")).toBeNull();
@@ -251,7 +251,7 @@ it("signs out, refreshes who the person is and leaves for the role-aware home", 
 
 it("signs out from the teacher frame's menu the same way", async () => {
   state.actor = TEACHER;
-  render(shell("/app/home"));
+  render(shell("/app/chat"));
   fireEvent.click(screen.getByRole("button", { name: "nav user Bisi" }));
   await vi.waitFor(() => expect(state.refresh).toHaveBeenCalled());
   expect(screen.getByTestId("where").textContent).toBe("/app");

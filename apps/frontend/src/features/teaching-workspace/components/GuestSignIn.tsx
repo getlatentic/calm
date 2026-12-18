@@ -3,7 +3,7 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { useKeepGuestWork } from "../hooks/useKeepGuestWork";
 
-/** For a guest from /teach, above their name: signing in with Google takes what they made along. */
+/** For a guest from /app/chat, above their name: signing in with Google takes what they made along. */
 export function GuestSignIn() {
   const { data: me } = useAuthMe();
   const keep = useKeepGuestWork("/app");

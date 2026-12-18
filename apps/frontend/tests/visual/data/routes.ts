@@ -46,7 +46,7 @@ const teacher = [
   `/app/learners/${S.learner}`,
   `/app/learners/${S.learner}/lessons`,
   `/app/learners/${S.learner}/details`,
-  "/app/home",
+  "/app/chat",
   "/app/lessons",
   lesson,
   `${lesson}/evidence`,

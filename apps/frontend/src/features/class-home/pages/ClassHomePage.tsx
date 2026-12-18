@@ -14,7 +14,7 @@ import { useHomeExit } from "../motion/useHomeExit";
 const LOADING = <PageSkeleton className="mx-auto max-w-2xl pt-10" label="Loading your class" />;
 
 /**
- * ``/app/home``: one box to ask, what waits for the teacher's review, then ideas from the scheme of
+ * ``/app/chat``: one box to ask, what waits for the teacher's review, then ideas from the scheme of
  * work. ``loading`` stands in until the class is known.
  */
 export function ClassHomePage({ loading = LOADING }: { loading?: ReactNode }) {

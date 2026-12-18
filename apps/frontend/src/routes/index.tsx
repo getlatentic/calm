@@ -16,6 +16,7 @@ import StudyPage from "@/features/study/pages/StudyPage";
 import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import InvitePage from "@/features/workspaces/InvitePage";
 
+import { ChatRoute } from "./ChatRoute";
 import {
   LegacyExperimentRedirect,
   LegacyLessonPlanRedirect,
@@ -29,7 +30,6 @@ import { RootLayout } from "./RootLayout";
 import { RouteErrorPage } from "./RouteErrorPage";
 import { ResearchShell } from "./shell/ResearchShell";
 import { teacherRoutes } from "./teacher-routes";
-import { TeachRoute } from "./TeachRoute";
 
 function StudyStoryRoute() {
   const { experimentId = "" } = useParams();
@@ -65,8 +65,9 @@ export const routes: RouteObject[] = [
       { path: "/sign-in", element: <SignInPage /> },
       { path: "/sign-in/done", element: <SignInDonePage /> },
       { path: "/student", element: <LearnerSignInPage /> },
-      // Public guest class: anyone with the link gets a class and its Home, kept in their browser.
-      { path: "/teach", element: <TeachRoute /> },
+      // The chat Home, for anyone: a visitor with the link gets a class and its Home, kept in their browser.
+      { path: "/app/chat", element: <ChatRoute /> },
+      { path: "/teach", element: <NavigateWithSearch to="/app/chat" /> },
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },

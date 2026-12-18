@@ -92,7 +92,7 @@ function Understood({ chat }: { chat: PlanChat }) {
       {isWriting && (
         <MutedText size="xs">
           Not this lesson?{" "}
-          <Link className="text-primary hover:underline" href="/app/home">
+          <Link className="text-primary hover:underline" href="/app/chat">
             Choose another
           </Link>
         </MutedText>

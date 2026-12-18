@@ -12,7 +12,7 @@ const choose = (facts: Partial<ShellFacts>) => chooseShell({ ...FACTS, ...facts 
 
 it("asks for a new password before any page, packet or teacher frame", () => {
   expect(choose({ passwordChangeRequired: true, pathname: "/research/rater/h1/p1" })).toBe("change-password");
-  expect(choose({ passwordChangeRequired: true, pathname: "/app/home" })).toBe("change-password");
+  expect(choose({ passwordChangeRequired: true, pathname: "/app/chat" })).toBe("change-password");
 });
 
 it("draws a rater packet edge to edge, but not the rater's list page", () => {

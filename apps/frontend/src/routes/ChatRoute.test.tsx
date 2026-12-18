@@ -6,7 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import type { TurnstileOptions } from "@/shared/lib/turnstile";
 
-import { TeachRoute } from "./TeachRoute";
+import { ChatRoute } from "./ChatRoute";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
@@ -31,7 +31,7 @@ const widget = vi.hoisted(() => ({
 
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
-  usePathname: () => "/teach",
+  usePathname: () => "/app/chat",
   useSearchParams: () => new URLSearchParams("draft=slides%20on"),
 }));
 vi.mock("@/shared/api/client", () => ({ API_BASE_URL: "https://api.example/api", apiFetch: api.fetch }));
@@ -58,6 +58,9 @@ vi.mock("@/features/teaching-workspace/components/TeacherShell", () => ({
     </div>
   ),
 }));
+vi.mock("./shell/ResearchShell", () => ({
+  ResearchShell: ({ children }: { children: React.ReactNode }) => <div data-testid="member-frame">{children}</div>,
+}));
 vi.mock("@/features/class-home/pages/ClassHomePage", () => ({
   ClassHomePage: ({ loading }: { loading: React.ReactNode }) => (
     <>
@@ -70,10 +73,9 @@ vi.mock("@/features/class-home/pages/ClassHomePage", () => ({
 function Page({ client }: { client: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/teach"]}>
+      <MemoryRouter initialEntries={["/app/chat"]}>
         <Routes>
-          <Route element={<TeachRoute />} path="/teach" />
-          <Route element={<p>Your own Home</p>} path="/app/home" />
+          <Route element={<ChatRoute />} path="/app/chat" />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -164,7 +166,7 @@ it("shows Home in the teacher's frame, then the class's Home on the same page, k
     body: JSON.stringify({ turnstile_token: "token-1" }),
   });
   expect(widget.options).toMatchObject({ action: "guest_teacher", appearance: "interaction-only", theme: "light" });
-  expect(router.replace).toHaveBeenCalledWith("/teach?draft=slides%20on");
+  expect(router.replace).toHaveBeenCalledWith("/app/chat?draft=slides%20on");
   expect(status()).toBe("Opening your class…");
 
   act(() => becomeSignedIn("teacher"));
@@ -172,7 +174,7 @@ it("shows Home in the teacher's frame, then the class's Home on the same page, k
   expect((screen.getByLabelText("What do you want to make?") as HTMLTextAreaElement).value).toBe("slides on");
   expect(screen.getByText("Opening your class…")).toBeTruthy();
   expect(screen.getByTestId("teacher-shell").dataset.session).toBe("signed-in");
-  expect(screen.queryByText("Your own Home")).toBeNull();
+  expect(screen.queryByTestId("member-frame")).toBeNull();
 });
 
 it("keeps send off throughout, and asks for the click only when Cloudflare wants one", async () => {
@@ -208,18 +210,19 @@ it("says why when the class did not open, and tries again with a fresh token", a
 
   await waitFor(() => expect(auth.setSessionToken).toHaveBeenCalledWith("guest-token"));
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(router.replace).toHaveBeenCalledWith("/teach");
+  expect(router.replace).toHaveBeenCalledWith("/app/chat");
   expect(api.fetch).toHaveBeenLastCalledWith("/auth/guest-teacher", {
     method: "POST",
     body: JSON.stringify({ turnstile_token: "token-2" }),
   });
 });
 
-it("sends someone already signed in to their own Home, and opens no guest", () => {
+it("gives someone already signed in their own Home in the workspace's frame, and opens no guest", () => {
   auth.me = { role: "teacher" };
   render(<Page client={newClient()} />);
 
-  expect(screen.getByText("Your own Home")).toBeTruthy();
+  expect(screen.getByTestId("member-frame")).toBeTruthy();
+  expect(screen.getByText("The class's Home")).toBeTruthy();
   expect(widget.render).not.toHaveBeenCalled();
 });
 
