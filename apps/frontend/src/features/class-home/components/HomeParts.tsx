@@ -27,7 +27,7 @@ export function HomeSection({
 }: {
   children: ReactNode;
   heading: string;
-  name: "ideas" | "waiting";
+  name: "chats" | "ideas" | "waiting";
 }) {
   const headingId = `${name}-heading`;
   return (

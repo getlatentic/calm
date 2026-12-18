@@ -6,19 +6,22 @@ import { Link } from "@/shared/router";
 import { AskBox } from "../components/AskBox";
 import { HomeHeading, HomeLayout } from "../components/HomeParts";
 import { IdeaList } from "../components/IdeaList";
+import { RecentChatList } from "../components/RecentChatList";
 import { WaitingList } from "../components/WaitingList";
 import { useClassHome } from "../hooks/useClassHome";
+import { useRecentChats } from "../hooks/useRecentChats";
 import { homeSubtitle } from "../lib/homeHeading";
 import { useHomeExit } from "../motion/useHomeExit";
 
 const LOADING = <PageSkeleton className="mx-auto max-w-2xl pt-10" label="Loading your class" />;
 
 /**
- * ``/app/chat``: one box to ask, what waits for the teacher's review, then ideas from the scheme of
+ * ``/app/chat``: one box to ask, the chats she has had lately, what waits for the teacher's review, then ideas from the scheme of
  * work. ``loading`` stands in until the class is known.
  */
 export function ClassHomePage({ loading = LOADING }: { loading?: ReactNode }) {
   const home = useClassHome();
+  const recentChats = useRecentChats();
   const scope = useRef<HTMLDivElement>(null);
   const leave = useHomeExit(scope);
   if (home.isLoading) {
@@ -50,6 +53,7 @@ export function ClassHomePage({ loading = LOADING }: { loading?: ReactNode }) {
         leave={leave}
         materials={home.materials}
       />
+      <RecentChatList rows={recentChats} />
       <WaitingList items={home.waiting} />
       <IdeaList ideas={home.ideas} leave={leave} />
     </HomeLayout>

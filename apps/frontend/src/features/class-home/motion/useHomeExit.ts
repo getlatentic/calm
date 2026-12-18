@@ -21,7 +21,7 @@ export function useHomeExit(scope: RefObject<HTMLElement | null>) {
     const drop = box ? Math.max(0, window.innerHeight - box.getBoundingClientRect().bottom - 24) : 0;
     gsap
       .timeline({ defaults: { ease: "power2.in" }, onComplete: () => router.push(href) })
-      .to(root.querySelectorAll("[data-home=head], [data-home=ideas], [data-home=waiting]"), {
+      .to(root.querySelectorAll("[data-home=head], [data-home=chats], [data-home=ideas], [data-home=waiting]"), {
         y: -20,
         autoAlpha: 0,
         duration: 0.3,

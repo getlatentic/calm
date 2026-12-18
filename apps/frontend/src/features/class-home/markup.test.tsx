@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   home: {},
 }));
 vi.mock("./hooks/useClassHome", () => ({ useClassHome: () => state.home }));
+vi.mock("./hooks/useRecentChats", () => ({ useRecentChats: () => [] }));
 vi.mock("./motion/useHomeExit", () => ({ useHomeExit: () => vi.fn() }));
 
 const strip = (html: string) => html.replace(/\s(id|aria-controls|aria-labelledby|for|aria-describedby)="[^"]*"/g, "");
