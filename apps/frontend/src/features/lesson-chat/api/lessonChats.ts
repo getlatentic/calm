@@ -16,6 +16,25 @@ export type LessonChat = {
   working: boolean;
 };
 
+/** A chat among the teacher's recent ones, with the lesson it is about. */
+export type RecentChat = {
+  chat_id: string;
+  last_at: string;
+  lesson_id: string;
+  /** None until the lesson has been named. */
+  lesson_title: null | string;
+  period_number: number;
+  title: string;
+  week_number: number;
+  working: boolean;
+};
+
+export const recentChatsKey = ["recentLessonChats"] as const;
+
+/** The teacher's most recently active chats across their lessons, newest first. */
+export const listRecentChats = (limit: number): Promise<RecentChat[]> =>
+  apiFetch<RecentChat[]>(`/lessons/chats/recent?limit=${limit}`);
+
 /** A material attached to a message, at the version the teacher means. */
 export type Attachment = { content_id: string; version: number };
 
