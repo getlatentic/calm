@@ -15,14 +15,14 @@ const SORT_OPTIONS = (Object.keys(ORDER_LABEL) as LearnerOrder[]).map((key) => (
 const SEARCH_FIELD = {
   type: "search",
   "aria-label": "Search learners",
-  placeholder: "Search learners",
-  className: "h-8 w-full sm:ml-auto sm:w-56",
+  placeholder: "Search",
+  className: "h-8 min-w-0 flex-1 sm:ml-auto sm:w-56 sm:flex-none",
 } as const;
 
 const SORT_SELECT = {
   "aria-label": "Sort",
   size: "sm",
-  className: "w-auto",
+  className: "w-auto shrink-0",
   options: SORT_OPTIONS,
 } as const;
 
@@ -43,12 +43,14 @@ export function ListToolbar({ filter, search, sort }: ListToolbarProps) {
   return (
     <>
       <LearnerFilters {...filter} />
-      <Input {...SEARCH_FIELD} value={search.value} onChange={(event) => search.onChange(event.target.value)} />
-      <OptionSelect
-        {...SORT_SELECT}
-        value={sort.value}
-        onValueChange={(value) => sort.onChange(value as LearnerOrder)}
-      />
+      <div className="flex w-full items-center gap-2 sm:contents">
+        <Input {...SEARCH_FIELD} value={search.value} onChange={(event) => search.onChange(event.target.value)} />
+        <OptionSelect
+          {...SORT_SELECT}
+          value={sort.value}
+          onValueChange={(value) => sort.onChange(value as LearnerOrder)}
+        />
+      </div>
     </>
   );
 }
