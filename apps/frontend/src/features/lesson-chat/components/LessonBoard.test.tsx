@@ -68,7 +68,8 @@ const board: Board = {
   ],
 };
 
-const making = () => ({
+const making = (busy = false) => ({
+  busy,
   onAsk: vi.fn(),
   onClose: vi.fn(),
   onMake: vi.fn(),
@@ -148,4 +149,14 @@ it("offers to make the plan when the lesson has none and none is being written",
   fireEvent.click(screen.getByRole("button", { name: "Make lesson plan" }));
 
   expect(make.onMake).toHaveBeenCalledWith({ type: "lesson-plan", label: "Lesson plan" });
+});
+
+it("does not offer the plan again while the agent is busy with a message", () => {
+  lesson.board = { plan: null, changed_steps: [], rows: [], drafting: null };
+  const make = making(true);
+  render(<LessonBoard lessonId="L-1" making={make} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Make lesson plan" }));
+
+  expect(make.onMake).not.toHaveBeenCalled();
 });

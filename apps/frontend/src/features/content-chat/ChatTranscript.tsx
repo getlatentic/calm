@@ -187,6 +187,7 @@ function ClosingNotes({
   const workingNote = useSettledText(
     workingOn ? `${runningLine(workingOn.tool, workingOn.unit)}…` : "Thinking…",
     STATUS_HOLD_MS,
+    showWorking,
   );
   return (
     <>

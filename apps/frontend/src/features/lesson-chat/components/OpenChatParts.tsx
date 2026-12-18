@@ -68,6 +68,7 @@ export function OpenChatPane({ screen }: { screen: Screen }) {
     <LessonBoard
       lessonId={screen.lessonId}
       making={{
+        busy: screen.chat.transcript.working,
         toMake: screen.toMake,
         onMake: screen.make,
         onOpen: screen.openMaterial,

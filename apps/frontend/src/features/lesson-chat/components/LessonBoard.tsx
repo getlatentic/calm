@@ -35,12 +35,14 @@ function MoreToMake({ toMake, onMake }: { onMake: (item: ToMake) => void; toMake
 }
 
 /** The lesson has no plan and none is being written: the way to start one. */
-function NoPlan({ onMake }: { onMake: (item: ToMake) => void }) {
+function NoPlan({ busy, onMake }: { busy: boolean; onMake: (item: ToMake) => void }) {
   const [plan] = toMakeFor("none", [], []);
   return (
     <div className="flex flex-col items-start gap-3">
       <MutedText>This lesson has no plan yet.</MutedText>
-      <Button onClick={() => onMake(plan)}>{makeLabel(plan.label)}</Button>
+      <Button disabled={busy} onClick={() => onMake(plan)}>
+        {makeLabel(plan.label)}
+      </Button>
     </div>
   );
 }
@@ -128,7 +130,7 @@ export function LessonBoard({ lessonId, making }: { lessonId: string; making: Bo
     case "loading":
       return <MutedText>Reading the lesson…</MutedText>;
     case "noPlan":
-      return <NoPlan onMake={making.onMake} />;
+      return <NoPlan busy={making.busy} onMake={making.onMake} />;
     case "writing":
       return <WritingScreen making={making} plan={view} title={title} />;
     default:

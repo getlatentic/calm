@@ -14,7 +14,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 it("holds the first text for the hold time before a new one replaces it", () => {
-  const { result, rerender } = renderHook(({ text }) => useSettledText(text, 1000), {
+  const { result, rerender } = renderHook(({ text }) => useSettledText(text, 1000, true), {
     initialProps: { text: "" },
   });
   rerender({ text: "Writing a part…" });
@@ -30,7 +30,7 @@ it("holds the first text for the hold time before a new one replaces it", () => 
 });
 
 it("shows a change at once when the text has been up for the hold time already", () => {
-  const { result, rerender } = renderHook(({ text }) => useSettledText(text, 1000), {
+  const { result, rerender } = renderHook(({ text }) => useSettledText(text, 1000, true), {
     initialProps: { text: "" },
   });
   rerender({ text: "Thinking…" });
@@ -42,7 +42,7 @@ it("shows a change at once when the text has been up for the hold time already",
 });
 
 it("skips the texts that came and went while it waited", () => {
-  const { result, rerender } = renderHook(({ text }) => useSettledText(text, 1000), {
+  const { result, rerender } = renderHook(({ text }) => useSettledText(text, 1000, true), {
     initialProps: { text: "" },
   });
   rerender({ text: "A" });
@@ -53,4 +53,22 @@ it("skips the texts that came and went while it waited", () => {
   advance(700);
 
   expect(result.current).toBe("C");
+});
+
+it("follows the text at once while not active, so the next run starts on its own text", () => {
+  const { result, rerender } = renderHook(({ text, active }) => useSettledText(text, 1000, active), {
+    initialProps: { text: "", active: true },
+  });
+  rerender({ text: "Saving the draft…", active: true });
+  advance(0);
+  advance(300);
+  rerender({ text: "Thinking…", active: false });
+  advance(0);
+
+  expect(result.current).toBe("Thinking…");
+
+  rerender({ text: "Writing a part…", active: true });
+  advance(0);
+
+  expect(result.current).toBe("Writing a part…");
 });
