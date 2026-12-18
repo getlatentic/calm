@@ -30,5 +30,5 @@ it("lights Setup for schools and learners, Plugins and Ops for their own pages",
 it("lights nothing for a page no tab owns, and matches whole path segments only", () => {
   expect(activeNavHref("/research/unowned")).toBeNull();
   expect(activeNavHref("/research/pluginsx")).toBeNull();
-  expect(activeNavHref("/app/home")).toBeNull();
+  expect(activeNavHref("/app/chat")).toBeNull();
 });

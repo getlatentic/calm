@@ -12,7 +12,7 @@ export type GuestClass = {
   term: string;
 };
 
-/** The guest class to show on /teach; it changes only when the template does. */
+/** The guest class to show on /app/chat; it changes only when the template does. */
 export const useGuestClass = () =>
   useQuery({
     queryKey: ["auth", "guest-teacher", "class"],

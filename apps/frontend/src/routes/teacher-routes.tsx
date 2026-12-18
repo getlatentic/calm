@@ -6,7 +6,6 @@ import { MaterialChatPage } from "@/features/agent-chat/pages/MaterialChatPage";
 import { PlanChatPage } from "@/features/agent-chat/pages/PlanChatPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
 import { LessonLearnerEvidencePage } from "@/features/class-evidence/pages/LessonLearnerEvidencePage";
-import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
 import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { ClassSetupPage } from "@/features/class-setup/ClassSetupPage";
 import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
@@ -231,7 +230,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "learners/sign-in-cards", element: <SignInCardsPage /> },
   { path: "learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "learners/:learnerId/:tab", element: <LearnerDetailRoute /> },
-  { path: "home", element: <ClassHomePage /> },
+  { path: "home", element: <NavigateWithSearch to="/app/chat" /> },
   { path: "lessons", element: <ClassLandingPage /> },
   { path: "lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
   {

@@ -1,7 +1,7 @@
 import { assertNever } from "@/shared/lib/assertNever";
 
 /**
- * Where a visitor's free class stands on /teach: still being checked, waiting on their click,
+ * Where a visitor's free class stands on /app/chat: still being checked, waiting on their click,
  * open and loading, or stopped.
  */
 export type OpeningStage =

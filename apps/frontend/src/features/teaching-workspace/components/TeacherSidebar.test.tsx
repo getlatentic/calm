@@ -136,13 +136,13 @@ function markup(name: string, container: HTMLElement): string {
 
 it("shows nothing while the classes load", () => {
   state.isLoading = true;
-  const { container } = render(tree("/app/home"));
+  const { container } = render(tree("/app/chat"));
   expect(markup("loading", container)).toBe("");
 });
 
 it("shows nothing for a teacher with no class", () => {
   state.currentWorkspace = null;
-  const { container } = render(tree("/app/home"));
+  const { container } = render(tree("/app/chat"));
   expect(markup("no class, teacher", container)).toBe("");
 });
 
@@ -195,7 +195,7 @@ it("lists this week's lessons, other classes and, for an admin, the admin pages"
   state.workspaces = [WORKSPACE, ENGLISH, SECOND_TERM];
   state.waiting = { W2: 2 };
   state.scheme = SCHEME;
-  const { container } = render(tree("/app/home"));
+  const { container } = render(tree("/app/chat"));
   markup("class full", container);
   expect(screen.getByText("This week")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Ordering fractions" }).getAttribute("href")).toBe("/app/lessons/P2/chats");
@@ -226,14 +226,14 @@ it("lists the open lesson's week by its number when it is not the week being tau
 
 it("lists the week chosen on Home", () => {
   state.scheme = SCHEME;
-  render(tree("/app/home?week=2"));
+  render(tree("/app/chat?week=2"));
   expect(screen.getByText("Week 2")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Decimals" })).toBeTruthy();
 });
 
 it("lists the first week when the term has no week being taught", () => {
   state.scheme = { ...SCHEME, current_week_number: null };
-  render(tree("/app/home"));
+  render(tree("/app/chat"));
   expect(screen.getByText("Week 1")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Fractions" })).toBeTruthy();
 });

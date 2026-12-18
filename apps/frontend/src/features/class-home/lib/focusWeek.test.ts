@@ -26,11 +26,11 @@ describe("focusWeek", () => {
 
 describe("weekHref", () => {
   it("puts the chosen week in the address and keeps the other parameters", () => {
-    expect(weekHref("/app/home", new URLSearchParams("tab=x"), WEEKS[2], WEEKS[0])).toBe("/app/home?tab=x&week=3");
+    expect(weekHref("/app/chat", new URLSearchParams("tab=x"), WEEKS[2], WEEKS[0])).toBe("/app/chat?tab=x&week=3");
   });
 
   it("drops the parameter for the teaching week", () => {
-    expect(weekHref("/app/home", new URLSearchParams("week=3"), WEEKS[0], WEEKS[0])).toBe("/app/home");
+    expect(weekHref("/app/chat", new URLSearchParams("week=3"), WEEKS[0], WEEKS[0])).toBe("/app/chat");
   });
 });
 
@@ -63,8 +63,8 @@ describe("the lesson the ask box names", () => {
 
   it("goes in the address unless it is the week's first, and a new week drops it", () => {
     const params = new URLSearchParams("lesson=L9");
-    expect(lessonHref("/app/home", params, { week: first, lessonId: "L2" }, first)).toBe("/app/home?lesson=L2");
-    expect(lessonHref("/app/home", params, { week: first, lessonId: "L1" }, first)).toBe("/app/home");
-    expect(weekHref("/app/home", params, { ...first, number: 3 }, first)).toBe("/app/home?week=3");
+    expect(lessonHref("/app/chat", params, { week: first, lessonId: "L2" }, first)).toBe("/app/chat?lesson=L2");
+    expect(lessonHref("/app/chat", params, { week: first, lessonId: "L1" }, first)).toBe("/app/chat");
+    expect(weekHref("/app/chat", params, { ...first, number: 3 }, first)).toBe("/app/chat?week=3");
   });
 });

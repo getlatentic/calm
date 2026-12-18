@@ -30,7 +30,7 @@ function Address() {
 
 function renderPicker() {
   render(
-    <MemoryRouter initialEntries={["/app/home"]}>
+    <MemoryRouter initialEntries={["/app/chat"]}>
       <LessonPicker shownLesson={SHOWN} teachingWeek={WEEKS[0]} weeks={WEEKS} />
       <Address />
     </MemoryRouter>,
@@ -48,11 +48,11 @@ it("lists each week's lessons under the week, and marks the week being taught", 
 it("switches to the lesson the teacher picks, and to its week", async () => {
   renderPicker();
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Lesson 3b" }));
-  expect(screen.getByTestId("address").textContent).toBe("/app/home?week=3&lesson=w3-b");
+  expect(screen.getByTestId("address").textContent).toBe("/app/chat?week=3&lesson=w3-b");
 });
 
 it("needs no lesson in the address for a week's first lesson", async () => {
   renderPicker();
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Lesson 2a" }));
-  expect(screen.getByTestId("address").textContent).toBe("/app/home?week=2");
+  expect(screen.getByTestId("address").textContent).toBe("/app/chat?week=2");
 });

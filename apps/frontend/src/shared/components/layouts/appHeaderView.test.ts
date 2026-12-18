@@ -6,7 +6,6 @@ it("hides the bar where the page carries its own header", () => {
   const paths = [
     "/",
     "/sign-in",
-    "/teach",
     "/research",
     "/research/rater/h1/abc",
     "/app/x",

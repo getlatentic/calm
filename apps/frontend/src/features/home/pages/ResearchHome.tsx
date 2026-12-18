@@ -57,7 +57,7 @@ export function ResearchHome() {
       );
     case "teacher":
       // A teacher, and an admin who teaches too, opens into the class they last used.
-      return <Navigate replace to="/app/home" />;
+      return <Navigate replace to="/app/chat" />;
     default:
       return assertNever(view);
   }

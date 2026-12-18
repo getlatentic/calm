@@ -63,7 +63,7 @@ describe("signing in", () => {
     cy.visit("/sign-in");
     signInAtGoogle(teacher);
 
-    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/home");
+    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/chat");
     cy.location("hash").should("eq", "");
     cy.get("[data-testid=home-ask]").should("be.visible");
     cy.get("[data-testid=home-idea]").first().should("contain.text", "Plan");
