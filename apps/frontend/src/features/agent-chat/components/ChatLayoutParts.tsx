@@ -34,13 +34,22 @@ function StickyComposer({ children }: { children: ReactNode }) {
   return <div className="sticky bottom-0 mt-auto bg-(--chat-surface) pt-2">{children}</div>;
 }
 
-/** The foot of the chat: before anything is said, the intro with the composer in the middle; after, the composer alone. */
-export function ChatFoot({ intro, composer }: { composer: ReactNode; intro?: ReactNode }) {
+/** The foot of the chat: before anything is said, the intro, the composer and what to try, in the middle; after, the composer alone. */
+export function ChatFoot({
+  intro,
+  composer,
+  suggestions,
+}: {
+  composer: ReactNode;
+  intro?: ReactNode;
+  suggestions?: ReactNode;
+}) {
   if (intro) {
     return (
       <ChatIntro>
         {intro}
         {composer}
+        {suggestions}
       </ChatIntro>
     );
   }

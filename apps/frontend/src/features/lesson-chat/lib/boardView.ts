@@ -3,6 +3,7 @@ import { assertNever } from "@/shared/lib/assertNever";
 import type { BoardCell, BoardRow, BoardStep, DraftingPlan, LessonBoard } from "../api/board";
 
 import { PLAN_TYPE } from "./notMade";
+import { readableMath } from "./previewText";
 
 /** A plan step as a column heading. */
 export type StepColumn = {
@@ -147,17 +148,19 @@ function cellView(cell: BoardCell | undefined, changed: boolean): CellView {
     return { kind: "none" };
   }
   switch (cell.state) {
-    case "done":
+    case "done": {
+      const lines = cell.lines.map(readableMath);
       return {
         kind: "done",
         look: cell.count === null ? "text" : "slides",
         title: cell.title,
-        lines: cell.lines,
-        inOneLine: cell.lines.join(" · "),
+        lines,
+        inOneLine: lines.join(" · "),
         count: cell.count,
         countText: slidesText(cell.count),
         changed,
       };
+    }
     case "waiting":
       return { kind: "waiting" };
     case "writing":

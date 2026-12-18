@@ -5,7 +5,7 @@ import { ASK } from "@/features/agent-chat/lib/chatPaths";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { useSearchParams } from "@/shared/router";
 
-import { LessonIntro } from "../components/LessonIntro";
+import { LessonIntro, LessonSuggestions } from "../components/LessonIntro";
 import { OpenChatComposer, OpenChatHeader, OpenChatPane, OpenChatThread } from "../components/OpenChatParts";
 import { useFoldSidebarBeside } from "../hooks/useFoldSidebarBeside";
 import { useLessonHeading } from "../hooks/useLessonHeading";
@@ -24,7 +24,8 @@ function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string }) {
       header: <OpenChatHeader heading={heading} screen={screen} />,
       thread: <OpenChatThread screen={screen} />,
       composer: <OpenChatComposer screen={screen} />,
-      intro: screen.isEmpty && <LessonIntro toMake={screen.toMake} onMake={screen.make} />,
+      intro: screen.isEmpty && <LessonIntro />,
+      suggestions: screen.isEmpty && <LessonSuggestions toMake={screen.toMake} onMake={screen.make} />,
     },
     pane: {
       content: screen.pane.shown ? <OpenChatPane screen={screen} /> : undefined,

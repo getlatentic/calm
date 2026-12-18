@@ -171,8 +171,8 @@ function LineView({
 const showsWorkingNote = (transcript: Transcript, activity: Activity, inSteps: boolean): boolean =>
   transcript.working && !transcript.partial && (activity === "status" || !inSteps);
 
-/** How long a status stays up before the next one replaces it, so it can be read. */
-const STATUS_HOLD_MS = 1500;
+/** A status stays up long enough to read, and a new one must last a moment before it shows. */
+const STATUS_TIMING = { holdMs: 1500, settleMs: 1200 };
 
 /** The notes under the chat: what the agent is doing while it works, and a file that failed to download. */
 function ClosingNotes({
@@ -185,8 +185,8 @@ function ClosingNotes({
   workingOn: Transcript["workingOn"];
 }) {
   const workingNote = useSettledText(
-    workingOn ? `${runningLine(workingOn.tool, workingOn.unit)}…` : "Thinking…",
-    STATUS_HOLD_MS,
+    workingOn ? runningLine(workingOn.tool, workingOn.unit) : "Thinking",
+    STATUS_TIMING,
     showWorking,
   );
   return (

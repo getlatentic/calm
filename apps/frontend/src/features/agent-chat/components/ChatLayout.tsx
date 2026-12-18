@@ -24,8 +24,10 @@ export type ChatParts = {
   composer: ReactNode;
   /** Above the chat, staying put while it scrolls: what the chat is about, and its chats. */
   header?: ReactNode;
-  /** Before anything is said: shown with the composer in the middle, then both move to the foot. */
+  /** Before anything is said: shown with the composer in the middle, then both move to the foot. On a phone it also keeps the pane's tab away. */
   intro?: ReactNode;
+  /** Before anything is said: ways to begin, shown under the composer. */
+  suggestions?: ReactNode;
   thread: ReactNode;
 };
 
@@ -42,7 +44,7 @@ export type PaneParts = {
  * stands, such as Writing or Draft. Without pane `content`, the chat is shown on its own.
  */
 export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: ChatParts; pane: PaneParts }) {
-  const { header, thread, composer, intro } = chat;
+  const { header, thread, composer, intro, suggestions } = chat;
   const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(
     arriving,
     pane.status,
@@ -53,11 +55,11 @@ export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: 
     <ChatSection header={top}>
       <ChatScroll>
         {thread}
-        <ChatFoot composer={composer} intro={intro} />
+        <ChatFoot composer={composer} intro={intro} suggestions={suggestions} />
       </ChatScroll>
     </ChatSection>
   );
-  if (pane.content === undefined) {
+  if (pane.content === undefined || (!wide && intro)) {
     return <ChatAlone scope={scope}>{chatUnder(header)}</ChatAlone>;
   }
   const made = <PaneSection label={pane.label}>{pane.content}</PaneSection>;
