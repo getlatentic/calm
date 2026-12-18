@@ -33,7 +33,7 @@ export function BlockView({ block }: { block: ContentBlock }) {
 }
 
 const CONTENT_CLASS = {
-  scrolling: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain",
+  scrolling: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto",
   plain: "flex flex-col gap-6",
 } as const;
 
