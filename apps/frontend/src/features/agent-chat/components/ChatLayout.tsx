@@ -26,6 +26,8 @@ export type ChatParts = {
   header?: ReactNode;
   /** Before anything is said: shown with the composer in the middle, then both move to the foot. */
   intro?: ReactNode;
+  /** Before anything is said: ways to begin, shown under the composer. */
+  suggestions?: ReactNode;
   thread: ReactNode;
 };
 
@@ -42,7 +44,7 @@ export type PaneParts = {
  * stands, such as Writing or Draft. Without pane `content`, the chat is shown on its own.
  */
 export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: ChatParts; pane: PaneParts }) {
-  const { header, thread, composer, intro } = chat;
+  const { header, thread, composer, intro, suggestions } = chat;
   const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(
     arriving,
     pane.status,
@@ -53,7 +55,7 @@ export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: 
     <ChatSection header={top}>
       <ChatScroll>
         {thread}
-        <ChatFoot composer={composer} intro={intro} />
+        <ChatFoot composer={composer} intro={intro} suggestions={suggestions} />
       </ChatScroll>
     </ChatSection>
   );

@@ -6,30 +6,39 @@ import { IntroHeading, IntroLayout, MakeList } from "./IntroParts";
 /** Most materials offered as a first step; the rest are on the board. */
 const SHOWN = 4;
 
-/** What a new chat says before anything is said: the question, and the materials to make. */
-export function LessonIntro({ toMake, onMake }: { onMake: (item: ToMake) => void; toMake: readonly ToMake[] }) {
-  const hasThingsToMake = toMake.length > 0;
-  const offered = toMake.slice(0, SHOWN);
+/** What a new chat says before anything is said: the question. */
+export function LessonIntro() {
   return (
     <IntroLayout>
       <IntroHeading>What would you like to prepare?</IntroHeading>
-      {hasThingsToMake && (
-        <MakeList>
-          {offered.map((item) => (
-            <li key={item.type}>
-              <Button
-                className="rounded-full"
-                data-testid={`intro-make-${item.type}`}
-                size="sm"
-                variant="outline"
-                onClick={() => onMake(item)}
-              >
-                {makeLabel(item.label)}
-              </Button>
-            </li>
-          ))}
-        </MakeList>
-      )}
+    </IntroLayout>
+  );
+}
+
+/** Under the composer: the materials to make as a first step, one chip each. */
+export function LessonSuggestions({ toMake, onMake }: { onMake: (item: ToMake) => void; toMake: readonly ToMake[] }) {
+  const offered = toMake.slice(0, SHOWN);
+  if (offered.length === 0) {
+    return null;
+  }
+  return (
+    <IntroLayout>
+      <p className="text-xs font-medium text-muted-foreground">Or start with</p>
+      <MakeList>
+        {offered.map((item) => (
+          <li key={item.type}>
+            <Button
+              className="rounded-full"
+              data-testid={`intro-make-${item.type}`}
+              size="sm"
+              variant="outline"
+              onClick={() => onMake(item)}
+            >
+              {makeLabel(item.label)}
+            </Button>
+          </li>
+        ))}
+      </MakeList>
     </IntroLayout>
   );
 }
