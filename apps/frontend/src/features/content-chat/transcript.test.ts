@@ -256,9 +256,9 @@ describe("transcript", () => {
 
   it("shows a failure, and a tool the agent has started and not finished", () => {
     let state = transcriptOf([kept(1, "user_message", { text: "Go." })]);
-    state = reduce(state, live("working_on", { tool: "revise_part" }));
+    state = reduce(state, live("working_on", { tool: "revise_part", unit_id: "jss1-po02" }));
 
-    expect(state.workingOn).toBe("revise_part");
+    expect(state.workingOn).toEqual({ tool: "revise_part", unit: "jss1-po02" });
 
     state = reduce(state, kept(2, "turn_failed", { error: "the agent stopped" }));
 

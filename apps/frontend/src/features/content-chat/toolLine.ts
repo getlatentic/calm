@@ -47,8 +47,6 @@ export function toolLine(line: Tool): string {
 }
 
 const RUNNING: Record<string, string> = {
-  add_part: "Writing a part",
-  revise_part: "Revising a part",
   start_draft: "Opening a draft",
   read_draft: "Reading the draft back",
   locate_text: "Looking for the selected text",
@@ -62,5 +60,10 @@ const RUNNING: Record<string, string> = {
   read: "Reading a file",
 };
 
-/** What a tool says to a person while it runs. */
-export const runningLine = (tool: string): string => RUNNING[tool] ?? tool;
+const RUNNING_ON_PART: Record<string, string> = { add_part: "Writing", revise_part: "Revising" };
+
+/** What a tool says to a person while it runs; a part-writing tool names the part. */
+export function runningLine(tool: string, unit?: string): string {
+  const verb = RUNNING_ON_PART[tool];
+  return verb ? `${verb} ${partOf(unit)}` : (RUNNING[tool] ?? tool);
+}

@@ -40,6 +40,8 @@ it("keeps another content type's unit and says what it does not know as it is na
 
 it("says a running tool in the present tense", () => {
   expect(runningLine("revise_part")).toBe("Revising a part");
+  expect(runningLine("add_part", "lesson")).toBe("Writing the lesson's own part");
+  expect(runningLine("add_part", "jss1-math-po03")).toBe("Writing objective 3's part");
   expect(runningLine("something_new")).toBe("something_new");
 });
 

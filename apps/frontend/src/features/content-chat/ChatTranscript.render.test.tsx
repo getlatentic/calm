@@ -84,6 +84,18 @@ it("says what the agent is doing as one status line in the replies' column, not 
   render(<ChatTranscript activity="status" queued={[]} transcript={working} />, { wrapper: AppProviders });
 
   const status = screen.getByRole("status");
-  expect(status.textContent).toBe("The agent is working…");
+  expect(status.textContent).toBe("Thinking…");
   expect(status.className).not.toContain("text-center");
+});
+
+it("names the part the agent is writing while it writes it", () => {
+  const writing: Transcript = {
+    ...empty,
+    working: true,
+    workingOn: { tool: "add_part", unit: "jss1-math-po02" },
+    lines: [{ id: "e1", from: "teacher", text: "Make the lesson plan.", attached: [] }],
+  };
+  render(<ChatTranscript activity="status" queued={[]} transcript={writing} />, { wrapper: AppProviders });
+
+  expect(screen.getByRole("status").textContent).toBe("Writing objective 2's part…");
 });

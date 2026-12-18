@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 
 import type { Step } from "./steps";
+import type { WorkingOn } from "./transcript";
 
 import { stepRow } from "./stepRows";
 import { toolCount } from "./steps";
@@ -80,7 +81,7 @@ export function StepsCard({
 }: {
   active: boolean;
   steps: readonly Step[];
-  workingOn: null | string;
+  workingOn: null | WorkingOn;
 }) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const open = chosen ?? active;
@@ -89,7 +90,7 @@ export function StepsCard({
   const markState = active ? "running" : "done";
   const title = active ? "Working on it" : "Worked on it";
   const stepWord = count === 1 ? "step" : "steps";
-  const workingLine = active && workingOn ? `${runningLine(workingOn)}…` : null;
+  const workingLine = active && workingOn ? `${runningLine(workingOn.tool, workingOn.unit)}…` : null;
   return (
     <StepsItem>
       <Button
