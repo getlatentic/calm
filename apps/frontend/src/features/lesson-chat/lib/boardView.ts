@@ -2,6 +2,8 @@ import { assertNever } from "@/shared/lib/assertNever";
 
 import type { BoardCell, BoardRow, BoardStep, DraftingPlan, LessonBoard } from "../api/board";
 
+import { PLAN_TYPE } from "./notMade";
+
 /** A plan step as a column heading. */
 export type StepColumn = {
   /** A plan change touched this step. */
@@ -227,9 +229,12 @@ export function boardViewOf(board: LessonBoard | undefined): BoardView {
 export const boardHasLesson = (board: LessonBoard | undefined): boolean =>
   board?.plan != null || board?.drafting != null;
 
-/** The materials still to add: those offered that have no row on the board yet, not even a draft. */
+/**
+ * The materials still to add: those offered that have no row on the board yet, not even a draft.
+ * The board is the plan, so the plan is never offered on it, even while the plans list lags the board.
+ */
 export function stillToAdd<T extends { type: string }>(offered: readonly T[], rows: readonly { type: string }[]): T[] {
-  const onBoard = new Set(rows.map((row) => row.type));
+  const onBoard = new Set([PLAN_TYPE, ...rows.map((row) => row.type)]);
   return offered.filter((item) => !onBoard.has(item.type));
 }
 

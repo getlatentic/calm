@@ -10,7 +10,7 @@ export type ToMake = { label: string; type: string };
 /** Where a lesson's plan stands: not made, waiting for review, or approved. */
 export type PlanState = "approved" | "draft" | "none";
 
-const PLAN = "lesson-plan";
+export const PLAN_TYPE = "lesson-plan";
 
 /** The materials a lesson can have that none of its materials is, in the order they are met. */
 export function notMade(types: readonly ContentTypeInfo[], made: readonly Material[]): ToMake[] {
@@ -23,7 +23,7 @@ export function notMade(types: readonly ContentTypeInfo[], made: readonly Materi
 /** What the lesson can have and has not: with no plan, the plan; with one, draft or approved, the materials not yet made. */
 export function toMake(state: PlanState, types: readonly ContentTypeInfo[], made: readonly Material[]): ToMake[] {
   if (state === "none") {
-    return [{ type: PLAN, label: "Lesson plan" }];
+    return [{ type: PLAN_TYPE, label: "Lesson plan" }];
   }
   return notMade(types, made);
 }
