@@ -56,11 +56,13 @@ export type Transcript = {
   version: null | number;
   /** The agent is busy with a message. */
   working: boolean;
-  /** The tool the agent has just started, while it runs. */
-  workingOn: null | string;
+  /** The tool the agent has just started, and the part it works on, while it runs. */
+  workingOn: null | WorkingOn;
   /** The agent has spoken since its last tool call, so the turn's summary adds nothing. */
   wrote: boolean;
 };
+
+export type WorkingOn = { tool: string; unit: string | undefined };
 
 export const empty: Transcript = {
   lines: [],
@@ -125,7 +127,11 @@ const onThinking: Handler = (state, id, data) => {
   return { ...state, lines: [...state.lines, line], working: true };
 };
 
-const onWorkingOn: Handler = (state, _id, data) => ({ ...state, working: true, workingOn: text(data.tool) });
+const onWorkingOn: Handler = (state, _id, data) => ({
+  ...state,
+  working: true,
+  workingOn: { tool: text(data.tool), unit: text(data.unit_id) || undefined },
+});
 
 /**
  * The lines without the thoughts the agent had just before a tool call, and what they said: they

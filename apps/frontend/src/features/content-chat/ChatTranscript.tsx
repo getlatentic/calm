@@ -180,7 +180,7 @@ function ClosingNotes({
   showWorking: boolean;
   workingOn: Transcript["workingOn"];
 }) {
-  const workingNote = workingOn ? `${runningLine(workingOn)}…` : "The agent is working…";
+  const workingNote = workingOn ? `${runningLine(workingOn.tool, workingOn.unit)}…` : "Thinking…";
   return (
     <>
       {showWorking && <StatusLine>{workingNote}</StatusLine>}
