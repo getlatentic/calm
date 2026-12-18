@@ -24,7 +24,7 @@ export type ChatParts = {
   composer: ReactNode;
   /** Above the chat, staying put while it scrolls: what the chat is about, and its chats. */
   header?: ReactNode;
-  /** Before anything is said: shown with the composer in the middle, then both move to the foot. */
+  /** Before anything is said: shown with the composer in the middle, then both move to the foot. On a phone it also keeps the pane's tab away. */
   intro?: ReactNode;
   /** Before anything is said: ways to begin, shown under the composer. */
   suggestions?: ReactNode;
@@ -59,7 +59,7 @@ export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: 
       </ChatScroll>
     </ChatSection>
   );
-  if (pane.content === undefined) {
+  if (pane.content === undefined || (!wide && intro)) {
     return <ChatAlone scope={scope}>{chatUnder(header)}</ChatAlone>;
   }
   const made = <PaneSection label={pane.label}>{pane.content}</PaneSection>;

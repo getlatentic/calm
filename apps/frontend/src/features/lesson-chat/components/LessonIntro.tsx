@@ -23,15 +23,15 @@ export function LessonSuggestions({ toMake, onMake }: { onMake: (item: ToMake) =
   }
   return (
     <IntroLayout>
-      <p className="text-xs font-medium text-muted-foreground">Or start with</p>
+      <p className="text-xs text-muted-foreground">Or start with</p>
       <MakeList>
         {offered.map((item) => (
           <li key={item.type}>
             <Button
-              className="rounded-full"
+              className="rounded-full border-transparent bg-muted/70 text-foreground/80 hover:bg-muted"
               data-testid={`intro-make-${item.type}`}
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => onMake(item)}
             >
               {makeLabel(item.label)}
