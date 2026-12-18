@@ -139,3 +139,13 @@ it("shows the plan's steps as the agent writes them, with no review until it is 
   fireEvent.click(screen.getByLabelText("Close the lesson"));
   expect(make.onClose).toHaveBeenCalled();
 });
+
+it("offers to make the plan when the lesson has none and none is being written", () => {
+  lesson.board = { plan: null, changed_steps: [], rows: [], drafting: null };
+  const make = making();
+  render(<LessonBoard lessonId="L-1" making={make} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Make lesson plan" }));
+
+  expect(make.onMake).toHaveBeenCalledWith({ type: "lesson-plan", label: "Lesson plan" });
+});

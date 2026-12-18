@@ -43,7 +43,11 @@ export type PaneParts = {
  */
 export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: ChatParts; pane: PaneParts }) {
   const { header, thread, composer, intro } = chat;
-  const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(arriving, pane.status);
+  const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(
+    arriving,
+    pane.status,
+    pane.content !== undefined,
+  );
 
   const chatUnder = (top: ReactNode) => (
     <ChatSection header={top}>

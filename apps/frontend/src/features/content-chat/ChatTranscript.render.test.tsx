@@ -99,3 +99,21 @@ it("names the part the agent is writing while it writes it", () => {
 
   expect(screen.getByRole("status").textContent).toBe("Writing objective 2's part…");
 });
+
+it("shows the agent's muted lines in one block, not one block each", () => {
+  const done: Transcript = {
+    ...empty,
+    lines: [
+      { id: "e1", from: "teacher", text: "Make it.", attached: [] },
+      { id: "e2", from: "agent", text: "Let me start the plan.", minor: true },
+      { id: "e3", from: "agent", text: "Let me write the part again.", minor: true },
+      { id: "e4", from: "agent", text: "The plan is saved." },
+    ],
+  };
+  render(<ChatTranscript activity="status" queued={[]} transcript={done} />, { wrapper: AppProviders });
+
+  const lines = screen.getAllByRole("listitem");
+  expect(lines).toHaveLength(3);
+  expect(lines[1].textContent).toContain("Let me start the plan.");
+  expect(lines[1].textContent).toContain("Let me write the part again.");
+});
