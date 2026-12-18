@@ -25,7 +25,12 @@ export function LearnerFilters({
   const hasNotesToReview = notesToReview > 0;
   const pick = (next: string[]) => onChange((next[0] as LearnerFilter | undefined) ?? "all");
   return (
-    <ToggleGroup {...GROUP} className="flex-wrap" value={[value]} onValueChange={pick}>
+    <ToggleGroup
+      {...GROUP}
+      className="max-w-full flex-nowrap overflow-x-auto sm:flex-wrap [&>*]:shrink-0"
+      value={[value]}
+      onValueChange={pick}
+    >
       <ToggleGroupItem value="all">
         All <span className="text-muted-foreground">{classSize}</span>
       </ToggleGroupItem>
