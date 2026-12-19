@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { BoardRow, BoardStep, LessonBoard } from "../api/board";
+import type { BoardCell, BoardRow, BoardStep, LessonBoard } from "../api/board";
 
 import {
   boardHasLesson,
@@ -141,6 +141,26 @@ describe("boardViewOf", () => {
     expect(view.columns.map((column) => column.changed)).toEqual([true, false, false]);
     expect(view.rows[0]?.cells[0]?.cell).toMatchObject({ kind: "done", changed: true });
     expect(view.status).toEqual({ label: "Plan changed", tone: "amber" });
+  });
+
+  it("counts the parts to rewrite and asks for exactly those, naming each material and step", () => {
+    const done: BoardCell = { state: "done", title: null, lines: [], count: null };
+    const view = boardViewOf(
+      board({
+        changed_steps: ["intro", "core1"],
+        rows: [
+          row({ label: "Slides", cells: { intro: done, core1: done, evaluation: done } }),
+          row({ label: "Lesson note", cells: { intro: done } }),
+          row({ label: "Class test", cells: { evaluation: done } }),
+        ],
+      }),
+    );
+    if (view.kind !== "board") {
+      throw new Error(view.kind);
+    }
+    expect(view.outOfDate).toBe("3 parts");
+    expect(view.updateRequest).toContain("- Slides: Title intro; Title core1\n- Lesson note: Title intro");
+    expect(view.updateRequest).not.toContain("Class test");
   });
 });
 

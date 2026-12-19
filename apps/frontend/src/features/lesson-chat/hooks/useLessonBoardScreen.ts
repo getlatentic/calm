@@ -21,7 +21,6 @@ export type BoardMaking = {
   toMake: readonly ToMake[];
 };
 
-const UPDATE_TO_THE_PLAN = "Update the materials to the changed plan.";
 const WIDE = "(min-width: 768px)";
 
 /** The board and what the teacher is doing on it: the step shown on a phone, and the plan open for review. */
@@ -58,7 +57,7 @@ export function useLessonBoardScreen(lessonId: string, making: BoardMaking) {
     approval: { approving: lesson.approving, onApprove: onPlan(lesson.approvePlan), problem: lesson.problem },
     undoChange: onPlan(lesson.undoChange),
     undoing: lesson.undoing,
-    updateMaterials: () => making.onAsk(UPDATE_TO_THE_PLAN),
+    updateMaterials: (request: string) => making.onAsk(request),
     problem: lesson.failedToRead ? "The lesson could not be read." : lesson.problem,
     openOf: (row: RowView) => {
       const { contentId, version } = row;

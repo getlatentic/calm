@@ -66,6 +66,8 @@ export type Board = {
   reviewVariant: "default" | "outline";
   rows: RowView[];
   status: PlanStatus;
+  /** The message that asks the agent to rewrite exactly those parts, so it has nothing to ask back. */
+  updateRequest: string;
 };
 
 /** The plan while the agent writes it: the steps so far, and how much of it is still to come. */
@@ -211,6 +213,24 @@ function outOfDateParts(rows: readonly RowView[]): number {
   return rows.flatMap((row) => row.cells).filter(({ cell }) => cell.kind === "done" && cell.changed).length;
 }
 
+function staleSteps(row: RowView, columns: readonly StepColumn[]): string[] {
+  return row.cells.flatMap(({ cell, stepId }) =>
+    cell.kind === "done" && cell.changed ? [columns.find((column) => column.id === stepId)?.title ?? stepId] : [],
+  );
+}
+
+/** One line for each material with parts to rewrite: its name, then the steps whose parts they are. */
+function updateRequestOf(rows: readonly RowView[], columns: readonly StepColumn[]): string {
+  const lines = rows.flatMap((row) => {
+    const steps = staleSteps(row, columns);
+    return steps.length === 0 ? [] : [`- ${row.label}: ${steps.join("; ")}`];
+  });
+  return [
+    "The plan changed. Rewrite these parts to follow it, and save each material when its parts are done. Do not ask which: these are the ones.",
+    ...lines,
+  ].join("\n");
+}
+
 /** The board as drawn: the plan's steps as columns, each material a row of cells under them. */
 export function boardViewOf(board: LessonBoard | undefined): BoardView {
   if (board === undefined) {
@@ -228,6 +248,7 @@ export function boardViewOf(board: LessonBoard | undefined): BoardView {
   return {
     kind: "board",
     outOfDate: partsText(outOfDateParts(rows)),
+    updateRequest: updateRequestOf(rows, columns),
     duration: lessonLength(plan.minutes, plan.steps.length),
     status: planStatus(board, plan.status === "approved"),
     planIsDraft,

@@ -113,7 +113,8 @@ it("marks what a plan change touches and asks the agent to update it", () => {
   expect(screen.getByText("Edited · 5 min")).toBeTruthy();
   fireEvent.click(screen.getByText("Rewrite 1 part"));
 
-  expect(make.onAsk).toHaveBeenCalledWith("Update the materials to the changed plan.");
+  expect(make.onAsk).toHaveBeenCalledWith(expect.stringContaining("- Slides: "));
+  expect(make.onAsk).toHaveBeenCalledWith(expect.stringContaining("Do not ask which"));
 });
 
 it("shows the plan's steps as the agent writes them, with no review until it is saved", () => {
