@@ -14,5 +14,5 @@ export function chatState(chat: LessonChat): ChatState {
   if (lines.length > 0 || chat.queued.length > 0 || working) {
     return "started";
   }
-  return pastLines === null ? "reading" : "empty";
+  return pastLines === null && !chat.drafting ? "reading" : "empty";
 }

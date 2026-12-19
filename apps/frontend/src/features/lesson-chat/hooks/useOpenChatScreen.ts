@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
+import { DRAFT_CHAT, lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { useRouter } from "@/shared/router";
 
 import type { Attached } from "../lib/attachments";
@@ -9,17 +9,17 @@ import { chatState } from "../lib/chatState";
 import { makeRequest, type ToMake } from "../lib/notMade";
 import { chatNameLookup, materialLabel, openedAt, paneStatusOf, waitingToRead } from "../lib/openChatView";
 import { useLessonChat } from "./useLessonChat";
-import { useLessonChats, useStartLessonChat } from "./useLessonChats";
+import { useLessonChats } from "./useLessonChats";
 import { useLessonMaterials } from "./useLessonMaterials";
 import { useLessonPane } from "./useLessonPane";
 import { useOpenWhatChatShowed } from "./useOpenWhatChatShowed";
 import { useSendAskedOnce } from "./useSendAskedOnce";
 
 /** One open chat about a lesson: the chat, the lesson's materials, which one is open beside it, and the ways to move between them. */
-export function useOpenChatScreen(lessonId: string, chatId: string) {
+/** `chatId` is null for a new chat, which is stored when its first message is sent. */
+export function useOpenChatScreen(lessonId: string, chatId: null | string) {
   const router = useRouter();
   const chats = useLessonChats(lessonId);
-  const start = useStartLessonChat(lessonId);
   const { materials, toMake, isLoading } = useLessonMaterials(lessonId);
   const pane = useLessonPane(lessonId, { isLoading, list: materials });
   const [open, setOpen] = useState<Attached | null>(null);
@@ -42,7 +42,6 @@ export function useOpenChatScreen(lessonId: string, chatId: string) {
     isLoading,
     open,
     chatList: chats.data ?? [],
-    starting: start.isPending,
     isEmpty: state === "empty",
     started: state === "started",
     pane,
@@ -57,8 +56,7 @@ export function useOpenChatScreen(lessonId: string, chatId: string) {
     },
     closeMaterial: () => setOpen(null),
     selectChat: (next: string) => router.push(lessonChatsPath(lessonId, next)),
-    startChat: () =>
-      start.mutate(undefined, { onSuccess: (made) => router.push(lessonChatsPath(lessonId, made.chat_id)) }),
+    startChat: () => router.push(lessonChatsPath(lessonId, DRAFT_CHAT)),
     make: (item: ToMake) => {
       void chat.ask(makeRequest(item.label));
     },
