@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 
 import { isChatPath } from "@/features/agent-chat/lib/chatPaths";
+import { useRecentChats } from "@/features/class-home/hooks/useRecentChats";
 import { WEEK_PARAM } from "@/features/class-home/lib/focusWeek";
 import { weekRows } from "@/features/class-landing/lib/weeks";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
@@ -19,6 +20,7 @@ import {
   otherClasses,
   otherClassesGroup,
   pageGroup,
+  recentChatsGroup,
   weekGroup,
 } from "../lib/sidebarGroups";
 import { useLessonScope } from "./useLessonScope";
@@ -48,12 +50,14 @@ function useClassGroups(isAdmin: boolean, inChat: boolean, lessonPeriodId: null 
   const others = otherClasses(workspaces, currentWorkspace);
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
+  const recentChats = useRecentChats();
   const chosenWeek = useSearchParams().get(WEEK_PARAM);
   if (!currentWorkspace) {
     return null;
   }
   return [
     pageGroup(pathname, inChat, learners.data?.learners.length),
+    recentChatsGroup(recentChats, pathname),
     weekGroup(weekRows(scheme.data), { lessonPeriodId, inChat, chosenWeek }),
     otherClassesGroup(others, waiting, pathname, (workspace, stayOn) => {
       setWorkspace(workspace);
