@@ -20,6 +20,7 @@ export function OpenChatHeader({ screen, heading }: { heading: LessonHeading; sc
         labelOf: screen.labelOf,
         onSelect: screen.selectChat,
       }}
+      isEmpty={screen.isEmpty}
       starting={screen.starting}
       onStart={screen.startChat}
     />
