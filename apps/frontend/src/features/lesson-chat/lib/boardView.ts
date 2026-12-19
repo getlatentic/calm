@@ -12,6 +12,8 @@ export type StepColumn = {
   id: string;
   /** Where it falls in the lesson: Intro, Step 1, Check. */
   label: string;
+  /** What sits at the heading's right: its time, led by "Edited" when a plan change touched it. */
+  side: null | string;
   summary: null | string;
   time: null | string;
   title: string;
@@ -56,6 +58,8 @@ export type Board = {
   columns: StepColumn[];
   /** How long the lesson runs and how many steps it has. */
   duration: string;
+  /** The parts written from a step that has since changed, as "1 part" or "3 parts". */
+  outOfDate: string;
   /** A draft plan's change can be undone; an approved plan is changed by asking again. */
   planIsDraft: boolean;
   /** Review is the next thing to do while the plan is a draft and nothing waits on a change. */
@@ -121,14 +125,20 @@ function planStatus(board: LessonBoard, approved: boolean): PlanStatus {
 
 const WRITING_STATUS: PlanStatus = { label: "Writing the plan", tone: "neutral" };
 
+const sideText = (time: null | string, edited: boolean): null | string =>
+  edited ? ["Edited", time].filter((part) => part !== null).join(" · ") : time;
+
 function columnOf(step: BoardStep, label: string, changed: ReadonlySet<string>): StepColumn {
+  const time = minutesText(step.minutes);
+  const edited = changed.has(step.step_id);
   return {
     id: step.step_id,
     label,
     title: step.title ?? label,
     summary: step.summary,
-    time: minutesText(step.minutes),
-    changed: changed.has(step.step_id),
+    time,
+    side: sideText(time, edited),
+    changed: edited,
   };
 }
 
@@ -184,6 +194,7 @@ function writingView(drafting: DraftingPlan): WritingPlan {
     title: step.title,
     summary: null,
     time: minutesText(step.minutes),
+    side: minutesText(step.minutes),
     changed: false,
   }));
   return {
@@ -192,6 +203,12 @@ function writingView(drafting: DraftingPlan): WritingPlan {
     progress: `${drafting.written} of ${drafting.total} parts`,
     status: WRITING_STATUS,
   };
+}
+
+const partsText = (count: number): string => `${count} ${count === 1 ? "part" : "parts"}`;
+
+function outOfDateParts(rows: readonly RowView[]): number {
+  return rows.flatMap((row) => row.cells).filter(({ cell }) => cell.kind === "done" && cell.changed).length;
 }
 
 /** The board as drawn: the plan's steps as columns, each material a row of cells under them. */
@@ -207,15 +224,17 @@ export function boardViewOf(board: LessonBoard | undefined): BoardView {
   const labels = stepLabels(plan.steps.map((step) => step.kind));
   const columns = plan.steps.map((step, index) => columnOf(step, labels[index] ?? "Step", changed));
   const planIsDraft = plan.status === "draft";
+  const rows = board.rows.map((row) => rowView(row, columns));
   return {
     kind: "board",
+    outOfDate: partsText(outOfDateParts(rows)),
     duration: lessonLength(plan.minutes, plan.steps.length),
     status: planStatus(board, plan.status === "approved"),
     planIsDraft,
     reviewVariant: planIsDraft && changed.size === 0 ? "default" : "outline",
     changed: changed.size > 0,
     columns,
-    rows: board.rows.map((row) => rowView(row, columns)),
+    rows,
   };
 }
 

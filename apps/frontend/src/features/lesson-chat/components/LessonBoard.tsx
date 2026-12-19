@@ -49,9 +49,9 @@ function NoPlan({ busy, onMake }: { busy: boolean; onMake: (item: ToMake) => voi
 
 function PlanChanged({ board, screen }: { board: Board; screen: Screen }) {
   return (
-    <ChangedPlanNotice>
+    <ChangedPlanNotice parts={board.outOfDate}>
       <Button size="sm" onClick={screen.updateMaterials}>
-        Update them
+        Rewrite {board.outOfDate}
       </Button>
       {board.planIsDraft && (
         <Button disabled={screen.undoing} size="sm" variant="outline" onClick={screen.undoChange}>

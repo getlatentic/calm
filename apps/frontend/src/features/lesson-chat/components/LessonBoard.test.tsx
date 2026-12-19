@@ -108,8 +108,10 @@ it("marks what a plan change touches and asks the agent to update it", () => {
   render(<LessonBoard lessonId="L-1" making={make} />);
 
   expect(screen.getByText("Plan changed")).toBeTruthy();
-  expect(screen.getByText("Will be rewritten")).toBeTruthy();
-  fireEvent.click(screen.getByText("Update them"));
+  expect(screen.getByText(/1 part of the materials still follow the old plan/)).toBeTruthy();
+  expect(screen.getByText("Out of date")).toBeTruthy();
+  expect(screen.getByText("Edited · 5 min")).toBeTruthy();
+  fireEvent.click(screen.getByText("Rewrite 1 part"));
 
   expect(make.onAsk).toHaveBeenCalledWith("Update the materials to the changed plan.");
 });
