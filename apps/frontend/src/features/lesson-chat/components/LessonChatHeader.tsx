@@ -57,24 +57,22 @@ function ReopenBoardButton({ closed, onReopen }: { closed: boolean; onReopen: ()
   );
 }
 
-/** Above a lesson's chat: the lesson it is about, and its chats to move between. */
+/** Above a lesson's chat: the lesson it is about, and a way to start a new chat once this one has begun. */
 export function LessonChatHeader({
   heading,
-  chats,
   lesson,
+  newChat,
 }: {
-  chats: ReactNode;
   heading: LessonHeading;
   lesson: LessonAside;
+  newChat: ReactNode;
 }) {
   return (
     <>
       <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sm:px-5" data-testid="lesson-chat-header">
         <MenuButton />
         <HeadingText heading={heading} />
-        <nav aria-label="Chats" className="flex max-w-[48%] min-w-0 items-center">
-          {chats}
-        </nav>
+        {newChat}
         <ReopenBoardButton closed={lesson.closed} onReopen={lesson.onReopen} />
       </header>
       <PhoneStatus status={lesson.status} />
