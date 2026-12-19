@@ -4,6 +4,7 @@ and that what it saves through the relay is recorded as made in the chat.
 
 from __future__ import annotations
 
+import asyncio
 import re
 import shutil
 from pathlib import Path
@@ -145,6 +146,11 @@ async def test_the_turn_ends_when_the_agent_shows_the_picker_whatever_it_does_ne
             await db.commit()
             await say_in(executor, db, chat, "Change the examples.")
         await live.close_all()
+        # How many calls the agent got in before the turn ended depends on the machine's speed;
+        # that none follow once it has ended does not.
+        requests_at_end = len(stub.requests)
+        await asyncio.sleep(0.5)
+        assert len(stub.requests) == requests_at_end
 
     events = await feed.since(chat.chat_id, 0)
     assert [e.kind for e in events if e.kind in ("view", "turn_done", "turn_stopped")] == [
@@ -153,4 +159,3 @@ async def test_the_turn_ends_when_the_agent_shows_the_picker_whatever_it_does_ne
     ]
     done = [e for e in events if e.kind == "turn_done"][0]
     assert done.data["changed"] is False and done.data["summary"] == WHICH_VERSION
-    assert len(stub.requests) <= 3
