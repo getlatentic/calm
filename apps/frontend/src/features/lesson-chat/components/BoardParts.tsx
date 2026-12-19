@@ -61,12 +61,12 @@ export function StatusPill({ status }: { status: PlanStatus }) {
 }
 
 /** A plan change not yet carried into the materials, and the ways to settle it. */
-export function ChangedPlanNotice({ children }: { children: ReactNode }) {
+export function ChangedPlanNotice({ children, parts }: { children: ReactNode; parts: string }) {
   return (
     <aside
       className={cn("mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm text-amber-900", AMBER)}
     >
-      <span className="flex-1">The plan changed. The parts marked below follow the old plan.</span>
+      <span className="flex-1">You changed the plan. {parts} of the materials still follow the old plan.</span>
       {children}
     </aside>
   );
@@ -127,7 +127,7 @@ export function StepCard({ column }: { column: StepColumn }) {
     <div className={cn("flex h-full min-h-20 min-w-0 flex-col gap-1 rounded-xl border px-3 py-2.5 text-left", box)}>
       <span className={cn("flex justify-between font-mono text-[0.7rem] tracking-wide uppercase", label)}>
         <span>{column.label}</span>
-        {column.time && <span>{column.time}</span>}
+        <span>{column.side}</span>
       </span>
       <span className="text-sm leading-snug font-semibold break-words">{column.title}</span>
       {column.summary && <span className="line-clamp-2 text-xs text-muted-foreground">{column.summary}</span>}
@@ -235,11 +235,10 @@ function TextBody({ cell }: { cell: DoneView }) {
 }
 
 function DoneCell({ cell }: { cell: DoneView }) {
-  const box = cell.changed ? AMBER : "border-border bg-card";
   const body = cell.look === "slides" ? <SlidesBody cell={cell} /> : <TextBody cell={cell} />;
   return (
-    <div className={cn(CELL, "border text-foreground/80", box)}>
-      {cell.changed && <span className="text-[0.7rem] font-medium text-amber-800">Will be rewritten</span>}
+    <div className={cn(CELL, "border border-border bg-card text-foreground/80")}>
+      {cell.changed && <span className="text-[0.7rem] font-medium text-amber-800">Out of date</span>}
       {body}
     </div>
   );

@@ -12,6 +12,8 @@ export type StepColumn = {
   id: string;
   /** Where it falls in the lesson: Intro, Step 1, Check. */
   label: string;
+  /** What sits at the heading's right: its time, led by "Edited" when a plan change touched it. */
+  side: null | string;
   summary: null | string;
   time: null | string;
   title: string;
@@ -56,12 +58,16 @@ export type Board = {
   columns: StepColumn[];
   /** How long the lesson runs and how many steps it has. */
   duration: string;
+  /** The parts written from a step that has since changed, as "1 part" or "3 parts". */
+  outOfDate: string;
   /** A draft plan's change can be undone; an approved plan is changed by asking again. */
   planIsDraft: boolean;
   /** Review is the next thing to do while the plan is a draft and nothing waits on a change. */
   reviewVariant: "default" | "outline";
   rows: RowView[];
   status: PlanStatus;
+  /** The message that asks the agent to rewrite exactly those parts, so it has nothing to ask back. */
+  updateRequest: string;
 };
 
 /** The plan while the agent writes it: the steps so far, and how much of it is still to come. */
@@ -121,14 +127,20 @@ function planStatus(board: LessonBoard, approved: boolean): PlanStatus {
 
 const WRITING_STATUS: PlanStatus = { label: "Writing the plan", tone: "neutral" };
 
+const sideText = (time: null | string, edited: boolean): null | string =>
+  edited ? ["Edited", time].filter((part) => part !== null).join(" · ") : time;
+
 function columnOf(step: BoardStep, label: string, changed: ReadonlySet<string>): StepColumn {
+  const time = minutesText(step.minutes);
+  const edited = changed.has(step.step_id);
   return {
     id: step.step_id,
     label,
     title: step.title ?? label,
     summary: step.summary,
-    time: minutesText(step.minutes),
-    changed: changed.has(step.step_id),
+    time,
+    side: sideText(time, edited),
+    changed: edited,
   };
 }
 
@@ -184,6 +196,7 @@ function writingView(drafting: DraftingPlan): WritingPlan {
     title: step.title,
     summary: null,
     time: minutesText(step.minutes),
+    side: minutesText(step.minutes),
     changed: false,
   }));
   return {
@@ -192,6 +205,30 @@ function writingView(drafting: DraftingPlan): WritingPlan {
     progress: `${drafting.written} of ${drafting.total} parts`,
     status: WRITING_STATUS,
   };
+}
+
+const partsText = (count: number): string => `${count} ${count === 1 ? "part" : "parts"}`;
+
+function outOfDateParts(rows: readonly RowView[]): number {
+  return rows.flatMap((row) => row.cells).filter(({ cell }) => cell.kind === "done" && cell.changed).length;
+}
+
+function staleSteps(row: RowView, columns: readonly StepColumn[]): string[] {
+  return row.cells.flatMap(({ cell, stepId }) =>
+    cell.kind === "done" && cell.changed ? [columns.find((column) => column.id === stepId)?.title ?? stepId] : [],
+  );
+}
+
+/** One line for each material with parts to rewrite: its name, then the steps whose parts they are. */
+function updateRequestOf(rows: readonly RowView[], columns: readonly StepColumn[]): string {
+  const lines = rows.flatMap((row) => {
+    const steps = staleSteps(row, columns);
+    return steps.length === 0 ? [] : [`- ${row.label}: ${steps.join("; ")}`];
+  });
+  return [
+    "The plan changed. Rewrite these parts to follow it, and save each material when its parts are done. Do not ask which: these are the ones.",
+    ...lines,
+  ].join("\n");
 }
 
 /** The board as drawn: the plan's steps as columns, each material a row of cells under them. */
@@ -207,15 +244,18 @@ export function boardViewOf(board: LessonBoard | undefined): BoardView {
   const labels = stepLabels(plan.steps.map((step) => step.kind));
   const columns = plan.steps.map((step, index) => columnOf(step, labels[index] ?? "Step", changed));
   const planIsDraft = plan.status === "draft";
+  const rows = board.rows.map((row) => rowView(row, columns));
   return {
     kind: "board",
+    outOfDate: partsText(outOfDateParts(rows)),
+    updateRequest: updateRequestOf(rows, columns),
     duration: lessonLength(plan.minutes, plan.steps.length),
     status: planStatus(board, plan.status === "approved"),
     planIsDraft,
     reviewVariant: planIsDraft && changed.size === 0 ? "default" : "outline",
     changed: changed.size > 0,
     columns,
-    rows: board.rows.map((row) => rowView(row, columns)),
+    rows,
   };
 }
 
