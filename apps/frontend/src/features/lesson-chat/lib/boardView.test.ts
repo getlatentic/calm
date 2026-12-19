@@ -7,7 +7,6 @@ import {
   boardMinWidth,
   boardViewOf,
   lessonLength,
-  planStatusOf,
   sizeOnBoard,
   stepLabels,
   stillToAdd,
@@ -88,7 +87,6 @@ describe("boardViewOf", () => {
 
     expect(view.kind).toBe("writing");
     expect(boardHasLesson(board({ plan: null, drafting }))).toBe(true);
-    expect(planStatusOf(board({ plan: null, drafting }))?.label).toBe("Writing the plan");
     expect(view).toMatchObject({
       progress: "1 of 3 parts",
       columns: [

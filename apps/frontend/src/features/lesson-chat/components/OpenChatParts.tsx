@@ -14,7 +14,7 @@ type Screen = ReturnType<typeof useOpenChatScreen>;
 export function OpenChatHeader({ screen, heading }: { heading: LessonHeading; screen: Screen }) {
   const newChat = screen.isEmpty ? null : <NewChatButton onStart={screen.startChat} />;
   const { pane } = screen;
-  const lesson = { status: pane.planStatus, closed: pane.closed, onReopen: pane.reopen };
+  const lesson = { closed: pane.closed, onReopen: pane.reopen };
   return <LessonChatHeader heading={heading} lesson={lesson} newChat={newChat} />;
 }
 

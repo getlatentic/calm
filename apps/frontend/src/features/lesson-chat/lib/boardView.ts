@@ -121,15 +121,6 @@ function planStatus(board: LessonBoard, approved: boolean): PlanStatus {
 
 const WRITING_STATUS: PlanStatus = { label: "Writing the plan", tone: "neutral" };
 
-/** Where the lesson's plan stands, for the chat's header on a phone; none before there is a plan. */
-export function planStatusOf(board: LessonBoard | undefined): null | PlanStatus {
-  const plan = board?.plan;
-  if (board && plan) {
-    return planStatus(board, plan.status === "approved");
-  }
-  return board?.drafting ? WRITING_STATUS : null;
-}
-
 function columnOf(step: BoardStep, label: string, changed: ReadonlySet<string>): StepColumn {
   return {
     id: step.step_id,
