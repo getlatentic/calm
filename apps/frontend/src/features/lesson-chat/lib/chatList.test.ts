@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LessonChat } from "../api/lessonChats";
 
-import { ago, byRecent, chatCountText, chatSubtitle, lessonChatName } from "./chatList";
+import { ago, byRecent, chatSubtitle, lessonChatName, listedChats } from "./chatList";
 
 const NOW = Date.parse("2026-11-21T12:00:00Z");
 const chat = (over: Partial<LessonChat>): LessonChat => ({
@@ -57,7 +57,13 @@ describe("chatSubtitle", () => {
   });
 });
 
-it("counts the lesson's chats beside the open one only when there is more than one", () => {
-  expect(chatCountText(1)).toBeNull();
-  expect(chatCountText(3)).toBe("· 3");
+describe("listedChats", () => {
+  it("lists chats with something in them and the open one, not chats nobody wrote in", () => {
+    const named = chat({ chat_id: "A", title: "Slides" });
+    const working = chat({ chat_id: "B", working: true });
+    const made = chat({ chat_id: "C", materials: ["AT-1"] });
+    const blank = chat({ chat_id: "D" });
+    const open = chat({ chat_id: "E" });
+    expect(listedChats([named, working, made, blank, open], "E").map((c) => c.chat_id)).toEqual(["A", "B", "C", "E"]);
+  });
 });

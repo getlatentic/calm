@@ -3,30 +3,19 @@ import type { LessonHeading } from "../lib/lessonHeading";
 
 import { LessonBoard } from "./LessonBoard";
 import { LessonChatHeader } from "./LessonChatHeader";
-import { LessonChatPicker } from "./LessonChatPicker";
 import { LessonComposer } from "./LessonComposer";
 import { LessonThread } from "./LessonThread";
 import { MaterialsPane } from "./MaterialsPane";
+import { NewChatButton } from "./NewChatButton";
 
 type Screen = ReturnType<typeof useOpenChatScreen>;
 
-/** Above the chat: the lesson it is about, and the lesson's chats. */
+/** Above the chat: the lesson it is about, and a way to start a new chat. */
 export function OpenChatHeader({ screen, heading }: { heading: LessonHeading; screen: Screen }) {
-  const picker = (
-    <LessonChatPicker
-      choices={{
-        chats: screen.chatList,
-        selected: screen.chatId,
-        labelOf: screen.labelOf,
-        onSelect: screen.selectChat,
-      }}
-      isEmpty={screen.isEmpty}
-      onStart={screen.startChat}
-    />
-  );
+  const newChat = screen.isEmpty ? null : <NewChatButton onStart={screen.startChat} />;
   const { pane } = screen;
   const lesson = { status: pane.planStatus, closed: pane.closed, onReopen: pane.reopen };
-  return <LessonChatHeader chats={picker} heading={heading} lesson={lesson} />;
+  return <LessonChatHeader heading={heading} lesson={lesson} newChat={newChat} />;
 }
 
 /** What is said in the chat. */

@@ -7,7 +7,7 @@ import type { Attached } from "../lib/attachments";
 
 import { chatState } from "../lib/chatState";
 import { makeRequest, type ToMake } from "../lib/notMade";
-import { chatNameLookup, materialLabel, openedAt, paneStatusOf, waitingToRead } from "../lib/openChatView";
+import { chatNameLookup, openedAt, paneStatusOf, waitingToRead } from "../lib/openChatView";
 import { useLessonChat } from "./useLessonChat";
 import { useLessonChats } from "./useLessonChats";
 import { useLessonMaterials } from "./useLessonMaterials";
@@ -41,13 +41,11 @@ export function useOpenChatScreen(lessonId: string, chatId: null | string) {
     toMake,
     isLoading,
     open,
-    chatList: chats.data ?? [],
     isEmpty: state === "empty",
     started: state === "started",
     pane,
     /** Unknown until the materials are read, so their arrival is not news. */
     paneStatus: isLoading ? undefined : paneStatusOf(waitingToRead(materials)),
-    labelOf: (contentId: string) => materialLabel(materials, contentId),
     chatNameOf: chatNameLookup(chats.data ?? []),
     openMaterial: (contentId: string, version: null | number) => {
       setOpen(openedAt(materials, contentId, version));
@@ -55,7 +53,6 @@ export function useOpenChatScreen(lessonId: string, chatId: null | string) {
       pane.reopen();
     },
     closeMaterial: () => setOpen(null),
-    selectChat: (next: string) => router.push(lessonChatsPath(lessonId, next)),
     startChat: () => router.push(lessonChatsPath(lessonId, DRAFT_CHAT)),
     make: (item: ToMake) => {
       void chat.ask(makeRequest(item.label));

@@ -35,19 +35,6 @@ export function chatSubtitle(
   return [made.join(", "), ago(chat.last_at, now)].filter(Boolean).join(" · ");
 }
 
-/** "· 3" beside the open chat's name when the lesson has more than one chat; null for one. */
 /** The chats worth listing: ones with something in them, and the open one. A chat nobody wrote in is only clutter. */
 export const listedChats = (chats: readonly LessonChat[], selected: null | string): LessonChat[] =>
   chats.filter((chat) => chat.title !== null || chat.working || chat.materials.length > 0 || chat.chat_id === selected);
-
-/**
- * What the header's chat controls are for. The list is for moving to another chat; the pencil is
- * for starting one. An empty chat is already a new one, so it has no pencil, and with no other
- * chat to move to it has no list either.
- */
-export const pickerParts = (chatCount: number, isEmpty: boolean): { list: boolean; newChat: boolean } => ({
-  list: !isEmpty || chatCount > 1,
-  newChat: !isEmpty,
-});
-
-export const chatCountText = (count: number): null | string => (count > 1 ? `· ${count}` : null);
