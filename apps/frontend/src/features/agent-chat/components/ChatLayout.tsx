@@ -19,6 +19,11 @@ const ShowPaneContext = createContext<(() => void) | null>(null);
 
 export const useShowPane = () => useContext(ShowPaneContext);
 
+/** On a phone, a way for the pane to bring the chat back into view, such as after it sends the agent a request; null when both are in view. */
+const ShowChatContext = createContext<(() => void) | null>(null);
+
+export const useShowChat = () => useContext(ShowChatContext);
+
 /** The chat's own parts. */
 export type ChatParts = {
   composer: ReactNode;
@@ -45,7 +50,7 @@ export type PaneParts = {
  */
 export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: ChatParts; pane: PaneParts }) {
   const { header, thread, composer, intro, suggestions } = chat;
-  const { wide, view, setView, showPane, scope, paneNews, resize } = useChatLayout(
+  const { wide, view, setView, showPane, showChat, scope, paneNews, resize } = useChatLayout(
     arriving,
     pane.status,
     pane.content !== undefined,
@@ -78,10 +83,12 @@ export function ChatLayout({ chat, pane, arriving }: { arriving: boolean; chat: 
   };
   return (
     <ShowPaneContext.Provider value={showPane}>
-      <PhoneFrame>
-        {header}
-        <TwoTabs {...tabs} />
-      </PhoneFrame>
+      <ShowChatContext.Provider value={showChat}>
+        <PhoneFrame>
+          {header}
+          <TwoTabs {...tabs} />
+        </PhoneFrame>
+      </ShowChatContext.Provider>
     </ShowPaneContext.Provider>
   );
 }

@@ -23,6 +23,7 @@ export function useChatLayout(arriving: boolean, paneStatus: PaneStatus, paneSho
     view,
     setView,
     showPane: () => setView("pane"),
+    showChat: () => setView("chat"),
     scope,
     paneNews: usePaneNews(view, paneStatus),
     resize: { width: chatWidth, onChange: setChatWidth },

@@ -1,3 +1,5 @@
+import { useShowChat } from "@/features/agent-chat/components/ChatLayout";
+
 import type { useOpenChatScreen } from "../hooks/useOpenChatScreen";
 import type { LessonHeading } from "../lib/lessonHeading";
 
@@ -53,15 +55,23 @@ export function OpenChatComposer({ screen }: { screen: Screen }) {
 
 /** The lesson board beside the chat, or the material opened from it. */
 export function OpenChatPane({ screen }: { screen: Screen }) {
+  const showChat = useShowChat();
+  /** Asking the agent from the board brings the chat into view on a phone, so she sees it begin. */
+  const inChat =
+    <Args extends unknown[]>(act: (...args: Args) => void) =>
+    (...args: Args) => {
+      showChat?.();
+      act(...args);
+    };
   const board = (
     <LessonBoard
       lessonId={screen.lessonId}
       making={{
         busy: screen.chat.transcript.working,
         toMake: screen.toMake,
-        onMake: screen.make,
+        onMake: inChat(screen.make),
         onOpen: screen.openMaterial,
-        onAsk: screen.askAgent,
+        onAsk: inChat(screen.askAgent),
         onClose: screen.pane.close,
       }}
     />
