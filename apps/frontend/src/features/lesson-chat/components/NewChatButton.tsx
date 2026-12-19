@@ -8,6 +8,7 @@ const BUTTON = {
   "aria-label": "New chat",
   title: "New chat",
   "data-testid": "new-chat",
+  className: "text-muted-foreground hover:text-foreground",
 } as const;
 
 /** Starts a new chat about the lesson; the chats already had are in the sidebar. */
