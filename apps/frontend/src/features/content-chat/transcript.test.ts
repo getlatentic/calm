@@ -217,17 +217,14 @@ describe("transcript", () => {
     expect(state.lines.some((l) => l.from === "note")).toBe(false);
   });
 
-  it("says when nothing changed, and carries the version to the view that follows", () => {
+  it("says nothing when nothing changed, and carries the version to the view that follows", () => {
     const state = transcriptOf([
       kept(1, "turn_done", { summary: "", changed: false }),
       kept(2, "turn_done", { summary: "x", changed: true, version: 4 }),
       kept(3, "view", { tool: "show_content", input: { content_id: "AT-1" } }),
     ]);
 
-    expect(state.lines[0]).toMatchObject({
-      from: "note",
-      text: "No change was made.",
-    });
+    expect(state.lines.filter((line) => line.from === "note")).toMatchObject([{ text: "Saved as version 4." }]);
     expect(state.lines.at(-1)).toMatchObject({
       from: "view",
       tool: "show_content",

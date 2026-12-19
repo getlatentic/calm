@@ -205,10 +205,7 @@ const onView: Handler = (state, id, data) => {
   return { ...state, lines: [...state.lines, line] };
 };
 
-function savedNote(changed: boolean, version: null | number): string {
-  if (!changed) {
-    return "No change was made.";
-  }
+function savedNote(version: null | number): string {
   return version === null ? "Saved." : `Saved as version ${version}.`;
 }
 
@@ -228,8 +225,9 @@ function finished(state: Transcript, id: string, data: Record<string, unknown>):
   }
   const lines = mutedBeforeTheLast(spoken);
   const version = typeof data.version === "number" ? data.version : state.version;
-  const saved = data.changed !== false;
-  lines.push({ id, from: "note", text: savedNote(saved, version), saved });
+  if (data.changed !== false) {
+    lines.push({ id, from: "note", text: savedNote(version), saved: true });
+  }
   return { ...state, lines, version, wrote: false, ...idle };
 }
 
