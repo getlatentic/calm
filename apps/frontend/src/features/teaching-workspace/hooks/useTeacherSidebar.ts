@@ -17,13 +17,14 @@ import { chooseSidebar } from "../lib/sidebarChoice";
 import {
   adminGroup,
   adminOnlyGroups,
+  listGroup,
   otherClasses,
   otherClassesGroup,
   pageGroup,
-  recentChatsGroup,
   weekGroup,
 } from "../lib/sidebarGroups";
 import { useLessonScope } from "./useLessonScope";
+import { useSidebarList } from "./useSidebarList";
 import { useWaitingByClass } from "./useWaitingByClass";
 
 export type SidebarView =
@@ -31,6 +32,9 @@ export type SidebarView =
   | { groups: NavGroup[]; kind: "class" }
   | { kind: "empty" }
   | { kind: "lesson"; lessonPeriodId: string };
+
+/** How many recent chats the sidebar lists. */
+const SIDEBAR_CHATS = 12;
 
 /** The lesson the teacher was last in; it stays while the next page's lesson is found. */
 function useLastLesson(lessonPeriodId: null | string): null | string {
@@ -50,15 +54,16 @@ function useClassGroups(isAdmin: boolean, inChat: boolean, lessonPeriodId: null 
   const others = otherClasses(workspaces, currentWorkspace);
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
-  const recentChats = useRecentChats();
+  const recentChats = useRecentChats(SIDEBAR_CHATS);
+  const [list, chooseList] = useSidebarList();
   const chosenWeek = useSearchParams().get(WEEK_PARAM);
   if (!currentWorkspace) {
     return null;
   }
   return [
     pageGroup(pathname, inChat, learners.data?.learners.length),
-    recentChatsGroup(recentChats, pathname),
-    weekGroup(weekRows(scheme.data), { lessonPeriodId, inChat, chosenWeek }),
+    listGroup(list, chooseList, recentChats, pathname),
+    list === "lessons" ? weekGroup(weekRows(scheme.data), { lessonPeriodId, inChat, chosenWeek }) : null,
     otherClassesGroup(others, waiting, pathname, (workspace, stayOn) => {
       setWorkspace(workspace);
       if (stayOn) {

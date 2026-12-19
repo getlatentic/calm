@@ -15,6 +15,7 @@ import {
 import { assertNever } from "@/shared/lib/assertNever";
 import { Link } from "@/shared/router";
 
+import { GroupSwitch } from "./GroupSwitch";
 import { type GroupView, groupViews } from "./navGroupView";
 import { rowKind } from "./sidebarRow";
 
@@ -39,7 +40,21 @@ export type NavItem = {
 };
 
 /** A group of rows under a heading; a `folded` group shows only its heading until opened, or while a page in it is. */
-export type NavGroup = { folded?: boolean; heading?: string; items: NavItem[] };
+export type NavGroup = {
+  folded?: boolean;
+  heading?: string;
+  items: NavItem[];
+  /** In place of a heading: ways to list what is under it. It is not on the folded rail. */
+  switcher?: NavSwitch;
+};
+
+/** The choice between listings of a group: which is shown, and what picking another does. */
+export type NavSwitch = {
+  label: string;
+  onChange: (value: string) => void;
+  options: readonly { label: string; value: string }[];
+  value: string;
+};
 
 /** Hidden while the sidebar is folded to a rail of icons. */
 const OFF_THE_RAIL = "group-data-[collapsible=icon]:hidden";
@@ -131,6 +146,7 @@ function GroupSection({ view }: { view: GroupView }) {
     case "open":
       return (
         <SidebarGroup className={railClass(view.onRail)}>
+          {view.group.switcher && <GroupSwitch switcher={view.group.switcher} />}
           {view.hasHeading && <SidebarGroupLabel>{view.group.heading}</SidebarGroupLabel>}
           <Rows items={view.group.items} />
         </SidebarGroup>

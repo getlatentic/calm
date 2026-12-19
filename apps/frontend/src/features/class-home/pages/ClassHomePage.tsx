@@ -19,9 +19,11 @@ const LOADING = <PageSkeleton className="mx-auto max-w-2xl pt-10" label="Loading
  * ``/app/chat``: one box to ask, the chats she has had lately, what waits for the teacher's review, then ideas from the scheme of
  * work. ``loading`` stands in until the class is known.
  */
+const HOME_CHATS = 5;
+
 export function ClassHomePage({ loading = LOADING }: { loading?: ReactNode }) {
   const home = useClassHome();
-  const recentChats = useRecentChats();
+  const recentChats = useRecentChats(HOME_CHATS);
   const scope = useRef<HTMLDivElement>(null);
   const leave = useHomeExit(scope);
   if (home.isLoading) {

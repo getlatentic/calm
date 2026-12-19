@@ -5,11 +5,9 @@ import { useNow } from "@/shared/hooks/useNow";
 
 import { type RecentChatRow, recentChatRows } from "../lib/recentChatRows";
 
-const SHOWN = 5;
-
-/** The rows of the teacher's most recent chats; none while they load or when there are none. */
-export function useRecentChats(): RecentChatRow[] {
+/** The rows of the teacher's `limit` most recent chats; none while they load or when there are none. */
+export function useRecentChats(limit: number): RecentChatRow[] {
   const now = useNow();
-  const chats = useQuery({ queryKey: recentChatsKey, queryFn: () => listRecentChats(SHOWN) });
+  const chats = useQuery({ queryKey: [...recentChatsKey, limit], queryFn: () => listRecentChats(limit) });
   return recentChatRows(chats.data ?? [], now);
 }

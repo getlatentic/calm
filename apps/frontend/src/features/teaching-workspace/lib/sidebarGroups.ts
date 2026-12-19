@@ -2,7 +2,7 @@ import { BookOpenIcon, HouseIcon, UsersIcon } from "lucide-react";
 
 import type { RecentChatRow } from "@/features/class-home/lib/recentChatRows";
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
-import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
+import type { NavGroup, NavItem } from "@/shared/components/workspace/SidebarNav";
 
 import { ADMIN_HOME, ADMIN_PAGES } from "@/features/admin/adminPages";
 import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
@@ -11,6 +11,7 @@ import { bareLessonId } from "@/features/lesson-plan/lib/planSourceFile";
 import type { TeachingWorkspace } from "../types";
 
 import { formatClassLabel } from "./labels";
+import { isSidebarList, SIDEBAR_LISTS, type SidebarList } from "./sidebarList";
 
 const PAGES = [
   { href: "/app/chat", label: "Home", icon: HouseIcon, under: [] as string[] },
@@ -55,18 +56,38 @@ export function pageGroup(pathname: string, inChat: boolean, learnerCount: numbe
   };
 }
 
-/** The teacher's latest chats, each opening that chat and naming its lesson, since chats are often named alike; the open one is marked. None, no group. */
-export function recentChatsGroup(rows: RecentChatRow[], pathname: string): NavGroup | null {
+const NO_CHATS: NavItem = { label: "No chats yet", disabled: true };
+
+function chatItems(rows: RecentChatRow[], pathname: string): NavItem[] {
   if (rows.length === 0) {
-    return null;
+    return [NO_CHATS];
   }
+  return rows.map((row) => ({ label: `${row.title} · ${row.lesson}`, href: row.href, active: pathname === row.href }));
+}
+
+/**
+ * What lists under the pages is a choice: the teacher's latest chats, each opening that chat and
+ * naming its lesson since chats are often named alike, or a week's lessons. This group holds the
+ * choice, and the chats when they are the one chosen; the open chat is marked.
+ */
+export function listGroup(
+  list: SidebarList,
+  choose: (list: SidebarList) => void,
+  rows: RecentChatRow[],
+  pathname: string,
+): NavGroup {
   return {
-    heading: "Recent chats",
-    items: rows.map((row) => ({
-      label: `${row.title} · ${row.lesson}`,
-      href: row.href,
-      active: pathname === row.href,
-    })),
+    switcher: {
+      label: "List",
+      options: SIDEBAR_LISTS,
+      value: list,
+      onChange: (value) => {
+        if (isSidebarList(value)) {
+          choose(value);
+        }
+      },
+    },
+    items: list === "chats" ? chatItems(rows, pathname) : [],
   };
 }
 
