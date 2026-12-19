@@ -1,4 +1,4 @@
-import { SquarePenIcon } from "lucide-react";
+import { MessageSquarePlusIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 
@@ -15,7 +15,7 @@ const BUTTON = {
 export function NewChatButton({ onStart }: { onStart: () => void }) {
   return (
     <Button {...BUTTON} onClick={onStart}>
-      <SquarePenIcon aria-hidden="true" />
+      <MessageSquarePlusIcon aria-hidden="true" />
     </Button>
   );
 }
