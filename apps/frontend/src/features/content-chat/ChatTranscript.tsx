@@ -33,6 +33,7 @@ import {
   ViewLabel,
 } from "./ChatLines";
 import { type ChatItem, type ContentLinks, type LinkList, linkRows } from "./linkLists";
+import { minorSummary } from "./minorSummary";
 import { StepsCard } from "./StepsCard";
 import { runningLine } from "./toolLine";
 import { transcriptLayout } from "./transcriptLayout";
@@ -147,7 +148,7 @@ function LineView({
   switch (line.from) {
     case "agent":
       return line.minor ? (
-        <MinorAgentLine>
+        <MinorAgentLine summary={minorSummary(line.text)}>
           <RevisionSummary blocks text={line.text} onContentLink={context.onContentLink} />
         </MinorAgentLine>
       ) : (
