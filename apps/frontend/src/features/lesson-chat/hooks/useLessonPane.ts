@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { Material } from "../lib/attachments";
 
-import { boardHasLesson, planStatusOf, sizeOnBoard } from "../lib/boardView";
+import { boardHasLesson, sizeOnBoard } from "../lib/boardView";
 import { useLessonBoardData } from "./useLessonBoard";
 
 /**
@@ -17,7 +17,6 @@ export function useLessonPane(lessonId: string, materials: { isLoading: boolean;
     shown: hasPane && !closed,
     /** She closed it, so the chat's header offers it back. */
     closed: hasPane && closed,
-    planStatus: planStatusOf(board.data),
     sizeOf: (contentId: string) => sizeOnBoard(board.data, contentId),
     close: () => setClosed(true),
     reopen: () => setClosed(false),

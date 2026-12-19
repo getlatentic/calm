@@ -5,10 +5,7 @@ import { MenuIcon, PanelRightOpenIcon } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { useSidebar } from "@/shared/components/ui/sidebar";
 
-import type { PlanStatus } from "../lib/boardView";
 import type { LessonHeading } from "../lib/lessonHeading";
-
-import { StatusPill } from "./BoardParts";
 
 /** On a phone the sidebar is a menu; the chat's header is where it opens from. */
 function MenuButton() {
@@ -32,19 +29,8 @@ function HeadingText({ heading }: { heading: LessonHeading }) {
   );
 }
 
-/** The lesson beside the chat: where its plan stands, and whether she closed the board. */
-type LessonAside = { closed: boolean; onReopen: () => void; status: null | PlanStatus };
-
-/** On a phone, where the plan stands, on a line of its own under the header; a wide screen has it on the board. */
-function PhoneStatus({ status }: { status: null | PlanStatus }) {
-  return (
-    status && (
-      <div className="flex shrink-0 border-b px-4 py-1.5 sm:px-5 lg:hidden">
-        <StatusPill status={status} />
-      </div>
-    )
-  );
-}
+/** The lesson beside the chat: whether she closed the board. */
+type LessonAside = { closed: boolean; onReopen: () => void };
 
 function ReopenBoardButton({ closed, onReopen }: { closed: boolean; onReopen: () => void }) {
   if (!closed) {
@@ -68,14 +54,11 @@ export function LessonChatHeader({
   newChat: ReactNode;
 }) {
   return (
-    <>
-      <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sm:px-5" data-testid="lesson-chat-header">
-        <MenuButton />
-        <HeadingText heading={heading} />
-        {newChat}
-        <ReopenBoardButton closed={lesson.closed} onReopen={lesson.onReopen} />
-      </header>
-      <PhoneStatus status={lesson.status} />
-    </>
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sm:px-5" data-testid="lesson-chat-header">
+      <MenuButton />
+      <HeadingText heading={heading} />
+      {newChat}
+      <ReopenBoardButton closed={lesson.closed} onReopen={lesson.onReopen} />
+    </header>
   );
 }
