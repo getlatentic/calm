@@ -1,6 +1,9 @@
 import type { ReactNode, Ref } from "react";
 
+import { ChevronRightIcon } from "lucide-react";
+
 import { Button } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 const CARD = "rounded-xl border border-border bg-card";
 
@@ -38,8 +41,19 @@ export function AgentLine({ children }: { children: ReactNode }) {
   return <li className="px-1 py-1 text-sm text-foreground">{children}</li>;
 }
 
-export function MinorAgentLine({ children }: { children: ReactNode }) {
-  return <li className="mr-8 border-l-2 border-border pl-3 text-xs text-muted-foreground">{children}</li>;
+/** What the agent said along the way: one line to open, the rest kept out of the way. */
+export function MinorAgentLine({ children, summary }: { children: ReactNode; summary: string }) {
+  return (
+    <li className="mr-8 text-xs text-muted-foreground">
+      <Collapsible className="group/minor">
+        <CollapsibleTrigger className="flex max-w-full items-center gap-1.5 rounded-md py-1 text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <span className="truncate">{summary}</span>
+          <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-data-[open]/minor:rotate-90" />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-1 border-l-2 border-border pl-3">{children}</CollapsibleContent>
+      </Collapsible>
+    </li>
+  );
 }
 
 export function BubbleLine({
