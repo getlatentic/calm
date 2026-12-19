@@ -12,7 +12,7 @@ import { useNow } from "@/shared/hooks/useNow";
 
 import type { LessonChat } from "../api/lessonChats";
 
-import { byRecent, chatCountText, chatSubtitle, lessonChatName } from "../lib/chatList";
+import { byRecent, chatCountText, chatSubtitle, lessonChatName, listedChats, pickerParts } from "../lib/chatList";
 import { ChatCount, ChatMenuHint, ChatMenuTitle, ChatTitle, WorkingDot } from "./PickerParts";
 
 /** The chats to choose from, which one is open, and what picking one does. */
@@ -108,19 +108,25 @@ function ChatMenu({ chats, selected, labelOf, onSelect }: ChatChoices) {
  */
 export function LessonChatPicker({
   choices,
+  isEmpty,
   onStart,
   starting,
 }: {
   choices: ChatChoices;
+  isEmpty: boolean;
   onStart: () => void;
   starting: boolean;
 }) {
+  const chats = listedChats(choices.chats, choices.selected);
+  const parts = pickerParts(chats.length, isEmpty);
   return (
     <Row className="min-w-0" gap={1.5}>
-      <ChatMenu {...choices} />
-      <Button {...NEW_CHAT_BUTTON} disabled={starting} onClick={onStart}>
-        <SquarePenIcon aria-hidden="true" />
-      </Button>
+      {parts.list && <ChatMenu {...choices} chats={chats} />}
+      {parts.newChat && (
+        <Button {...NEW_CHAT_BUTTON} disabled={starting} onClick={onStart}>
+          <SquarePenIcon aria-hidden="true" />
+        </Button>
+      )}
     </Row>
   );
 }
