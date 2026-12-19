@@ -36,12 +36,13 @@ def _iso(moment: datetime | None) -> str | None:
 async def job_health(db: AsyncSession) -> dict[str, Any]:
     """The runners online, how many stopped lately, the jobs in each state, the oldest wait."""
     now = utc_now()
+    database_now = as_utc((await db.execute(select(func.utc_timestamp(6)))).scalar_one())
     seen_lately = await db.execute(
         select(JobRunner)
-        .where(JobRunner.seen_at >= now - _RECENTLY_STOPPED)
+        .where(JobRunner.seen_at >= database_now - _RECENTLY_STOPPED)
         .order_by(JobRunner.seen_at.desc())
     )
-    runners = [_runner(runner, now) for runner in seen_lately.scalars()]
+    runners = [_runner(runner, database_now) for runner in seen_lately.scalars()]
     counts = dict(
         (await db.execute(select(Job.state, func.count()).group_by(Job.state))).tuples().all()
     )

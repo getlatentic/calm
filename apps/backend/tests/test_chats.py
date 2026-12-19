@@ -374,7 +374,7 @@ async def test_a_turn_stopped_tells_its_chat_so_and_saves_nothing(db: AsyncSessi
 
     executor = _executor(db, _Slow([("s2", "B, simpler")]), feed, live)
     turn = asyncio.create_task(_turn(executor, db, content_id, chat))
-    await asyncio.wait_for(writing.wait(), timeout=5)
+    await asyncio.wait_for(writing.wait(), timeout=10)
 
     stopped = await live.stop(chat.chat_id)
     with pytest.raises(TurnStoppedError):

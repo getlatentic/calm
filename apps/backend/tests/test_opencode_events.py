@@ -1,11 +1,11 @@
-"""OpenCode 2's session events become the 1.x events the step log and the chat read."""
+"""OpenCode's session events become the message and part events the step log reads."""
 
 from __future__ import annotations
 
 from calm.json_types import JsonObject
 
+from app.domains.content_engine.infrastructure.harness.opencode_events import Translator
 from app.domains.content_engine.infrastructure.harness.opencode_session import Steps
-from app.domains.content_engine.infrastructure.harness.opencode_v2_events import Translator
 
 SESSION = "ses_1"
 STEP = "msg_1"
