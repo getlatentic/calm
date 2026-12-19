@@ -14,6 +14,12 @@ export function groupViews(groups: NavGroup[]): GroupView[] {
       return { kind: "folded", key: group.heading, group };
     }
     const key = group.heading ?? index;
-    return { kind: "open", key, group, hasHeading: Boolean(group.heading), onRail: fitsTheRail(group) };
+    return {
+      kind: "open",
+      key,
+      group,
+      hasHeading: Boolean(group.heading),
+      onRail: !group.switcher && fitsTheRail(group),
+    };
   });
 }

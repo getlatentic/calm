@@ -78,6 +78,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  window.localStorage.setItem("calm.sidebar.list", "lessons");
   state.isLoading = false;
   state.workspaces = [WORKSPACE];
   state.currentWorkspace = WORKSPACE;
@@ -264,13 +265,36 @@ it("switches class without moving a teacher who is not on a list page", () => {
   expect(screen.getByTestId("where").textContent).toBe("/app/learners");
 });
 
-it("lists the recent chats under the pages, the open chat marked", () => {
+it("lists the recent chats under the pages, the open chat marked, when chats are the listing", () => {
+  window.localStorage.setItem("calm.sidebar.list", "chats");
+  state.scheme = SCHEME;
   state.recentChats = [
     { key: "a", title: "Slides for Monday", lesson: "Fractions", href: "/app/lessons/L1/chats/a" },
     { key: "b", title: "Class test", lesson: "Decimals", href: "/app/lessons/L2/chats/b" },
   ];
   render(tree("/app/lessons/L2/chats/b"));
-  expect(screen.getByText("Recent chats")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Class test · Decimals" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("link", { name: "Slides for Monday · Fractions" }).getAttribute("aria-current")).toBeNull();
+  expect(screen.queryByText("This week")).toBeNull();
+});
+
+it("says there are no chats yet when chats are the listing and there are none", () => {
+  window.localStorage.setItem("calm.sidebar.list", "chats");
+  render(tree("/app/chat"));
+  expect(screen.getByText("No chats yet")).toBeTruthy();
+});
+
+it("switches between the chats and the week's lessons, and keeps the choice", () => {
+  window.localStorage.setItem("calm.sidebar.list", "chats");
+  state.scheme = SCHEME;
+  render(tree("/app/chat"));
+  expect(screen.queryByText("This week")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Lessons" }));
+  expect(screen.getByText("This week")).toBeTruthy();
+  expect(window.localStorage.getItem("calm.sidebar.list")).toBe("lessons");
+
+  fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+  expect(screen.queryByText("This week")).toBeNull();
+  expect(window.localStorage.getItem("calm.sidebar.list")).toBe("chats");
 });
