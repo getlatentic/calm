@@ -115,6 +115,9 @@ class PlanLessons:
     async def concluded(self, plan_version_id: str) -> bool:
         return False
 
+    async def same_plan(self, plan_version_id: str, other: str) -> bool:
+        return plan_version_id == other
+
     async def current_plan_version(self, session_id: str) -> str | None:
         return None
 

@@ -53,7 +53,9 @@ to review when check_parts lists none.
 To change a material: start_draft(type, plan_version_id, content_id, base_version). Give the
 base_version of the version she attached. When she attached none, leave base_version out. Change
 the parts her message concerns with revise_part and leave the rest as they are, then check_parts
-and submit_draft.
+and submit_draft. When the plan changed since the material was made, give the lesson's current
+plan_version_id, not the one the material was made from: the new version then follows the changed
+plan, and the lesson's board stops marking the material out of date.
 A change is saved only when submit_draft succeeds: never tell her it is done before that.
 
 Slides follow the lesson's note when it has one, else its plan. When she asks for a lesson note

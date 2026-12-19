@@ -60,6 +60,12 @@ class SqlAlchemyLessons:
     async def concluded(self, plan_version_id: str) -> bool:
         return await is_concluded(self._db, plan_version_id)
 
+    async def same_plan(self, plan_version_id: str, other: str) -> bool:
+        plans = await self._db.scalars(
+            select(PlanVersion.plan_id).where(PlanVersion.version_id.in_({plan_version_id, other}))
+        )
+        return len(set(plans.all())) == 1
+
     async def current_plan_version(self, session_id: str) -> str | None:
         current = await current_plan_version(self._db, uuid.UUID(session_id))
         return current.version_id if current is not None else None

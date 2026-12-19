@@ -475,9 +475,21 @@ class DraftingService:
                 f"there is no {definition.slug} {content_id!r} to revise: content_id names a"
                 f" {definition.slug} already made. To make a new one, leave content_id out."
             )
-        if stored.plan_version_id != lesson.plan_version_id:
-            raise DraftError(f"{content_id} belongs to plan version {stored.plan_version_id}")
+        if not await self._follows_same_plan(stored.plan_version_id, lesson.plan_version_id):
+            raise DraftError(
+                f"{content_id} was made from plan version {stored.plan_version_id}, which is not a"
+                f" version of the same plan as {lesson.plan_version_id}"
+            )
         return Revising(stored.spec_revision, _reopened(stored), base)
+
+    async def _follows_same_plan(self, made_from: str, revising_under: str) -> bool:
+        """Content is revised under the plan version it was made from, or a later one of that plan.
+
+        Revised under a later version, the new version of the content follows that plan.
+        """
+        return made_from == revising_under or await self._lessons.same_plan(
+            made_from, revising_under
+        )
 
     async def _revising_plan(
         self,
