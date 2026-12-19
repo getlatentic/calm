@@ -18,7 +18,11 @@ export function ChatSection({ header, children }: { children: ReactNode; header?
 }
 
 export function ChatScroll({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6">{children}</div>;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6" data-chat="scroll">
+      {children}
+    </div>
+  );
 }
 
 /** Before anything is said: the intro and the composer, in the middle. */
@@ -81,10 +85,17 @@ export function PaneBar({ children }: { children: ReactNode }) {
   );
 }
 
-/** The chat on its own, while there is nothing beside it to show. */
+/**
+ * The chat on its own, while there is nothing beside it to show. The surface and header span the
+ * screen; only the messages and the composer keep a reading width, by padding the scroller in
+ * from both sides.
+ */
 export function ChatAlone({ scope, children }: { children: ReactNode; scope: Ref<HTMLDivElement> }) {
   return (
-    <div ref={scope} className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col lg:[&>section]:border-r-0">
+    <div
+      ref={scope}
+      className="flex min-h-0 w-full flex-1 flex-col [&_[data-chat=scroll]]:px-[max(1rem,calc((100%-48rem)/2))] lg:[&>section]:border-r-0"
+    >
       {children}
     </div>
   );

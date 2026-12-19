@@ -6,8 +6,14 @@ import { expect, it } from "vitest";
 import { RecentChatList } from "./RecentChatList";
 
 const rows = [
-  { key: "a", title: "Slides for Monday", detail: "Fractions · 2 h ago", href: "/app/lessons/l1/chats/a" },
-  { key: "b", title: "Class test", detail: "Decimals · now", href: "/app/lessons/l2/chats/b" },
+  {
+    key: "a",
+    title: "Slides for Monday",
+    lesson: "Fractions",
+    detail: "Fractions · 2 h ago",
+    href: "/app/lessons/l1/chats/a",
+  },
+  { key: "b", title: "Class test", lesson: "Decimals", detail: "Decimals · now", href: "/app/lessons/l2/chats/b" },
 ];
 
 it("lists each recent chat as a link to it", () => {

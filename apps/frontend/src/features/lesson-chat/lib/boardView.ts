@@ -120,7 +120,7 @@ export function lessonLength(minutes: null | number, steps: number): string {
 
 function planStatus(board: LessonBoard, approved: boolean): PlanStatus {
   if (board.changed_steps.length > 0) {
-    return { label: "Plan changed", tone: "amber" };
+    return { label: "Materials out of date", tone: "amber" };
   }
   return { label: approved ? "Approved" : "Draft plan", tone: "neutral" };
 }

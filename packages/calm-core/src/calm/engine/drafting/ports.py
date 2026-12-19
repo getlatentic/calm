@@ -80,6 +80,10 @@ class Lessons(Protocol):
 
     async def concluded(self, plan_version_id: str) -> bool: ...
 
+    async def same_plan(self, plan_version_id: str, other: str) -> bool:
+        """Whether the two plan versions are versions of one lesson's plan."""
+        ...
+
     async def current_plan_version(self, session_id: str) -> str | None:
         """The plan version the lesson's materials are made from; none while it has no plan.
 

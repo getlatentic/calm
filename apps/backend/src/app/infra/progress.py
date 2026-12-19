@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
@@ -88,7 +88,7 @@ def publish(channel: str, event: JsonObject) -> None:
 
 
 @contextmanager
-def _channel_turn(connection: Connection, channel: str) -> Iterator[None]:
+def _channel_turn(connection: Connection, channel: str) -> Generator[None]:
     """Hold the channel's named lock; it is the connection's, so a lost connection frees it.
 
     A pooled connection lives on after its user, and a rollback does not free a named lock,

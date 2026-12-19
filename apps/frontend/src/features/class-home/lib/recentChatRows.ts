@@ -3,7 +3,7 @@ import type { RecentChat } from "@/features/lesson-chat/api/lessonChats";
 import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { ago } from "@/features/lesson-chat/lib/chatList";
 
-export type RecentChatRow = { detail: string; href: string; key: string; title: string };
+export type RecentChatRow = { detail: string; href: string; key: string; lesson: string; title: string };
 
 /** Which lesson a chat is about, as the teacher knows it: its title, else its week and place in it. */
 const lessonLabel = (chat: RecentChat): string =>
@@ -14,6 +14,7 @@ export function recentChatRows(chats: readonly RecentChat[], now: number): Recen
   return chats.map((chat) => ({
     key: chat.chat_id,
     title: chat.title,
+    lesson: lessonLabel(chat),
     detail: `${lessonLabel(chat)} · ${chat.working ? "working now" : ago(chat.last_at, now)}`,
     href: lessonChatsPath(chat.lesson_id, chat.chat_id),
   }));

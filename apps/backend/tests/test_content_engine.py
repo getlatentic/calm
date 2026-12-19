@@ -25,6 +25,8 @@ from dspy.utils import DummyLM
 from mcp import Client
 from mcp.shared.exceptions import MCPError
 
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -37,6 +39,7 @@ from app.domains.content_engine.mcp.viewer import VIEWER_URI
 from tests.content_engine_support import (
     NOTE_S1,
     PLAN,
+    SESSION_PLAN,
     SPEC,
     TYPE,
     ScriptedWriter,
@@ -151,6 +154,52 @@ async def test_a_revision_reopens_the_parts_and_stores_the_next_version(db) -> N
     assert record is not None
     assert (record.version, record.review_status) == (2, "pending")
     assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B, simpler"]
+
+
+async def _add_plan_version(db, version_id: str, plan_id: str) -> None:  # type: ignore[no-untyped-def]
+    db.add(
+        PlanVersion(
+            version_id=version_id,
+            plan_id=plan_id,
+            source_type="experiment_manual",
+            session_plan=SESSION_PLAN,
+            status=PlanVersionStatus.DRAFT,
+        )
+    )
+    await db.flush()
+
+
+async def test_content_is_revised_under_a_later_version_of_its_plan_and_follows_it(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    await _add_plan_version(db, "LPV-ENGINE-2", "P-ENGINE-1")
+    first = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        Request(type=TYPE, plan_version_id=PLAN)
+    )
+
+    revised = await engine_over(db, ScriptedWriter({"s2": [part("B, new")]}, revise=True)).build(
+        Request(
+            TYPE, plan_version_id="LPV-ENGINE-2", content_id=first.saved_as, feedback="Follow it."
+        )
+    )
+
+    assert revised.saved_as == first.saved_as
+    record = await SqlAlchemyContentRecords().get(db, first.saved_as)
+    assert record is not None
+    assert (record.version, record.manifest["plan_version_id"]) == (2, "LPV-ENGINE-2")
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B, new"]
+
+
+async def test_content_is_not_revised_under_a_version_of_another_plan(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    await _add_plan_version(db, "LPV-OTHER-1", "P-OTHER-1")
+    first = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        Request(type=TYPE, plan_version_id=PLAN)
+    )
+
+    with pytest.raises(EngineRefusedError, match="not a version of the same plan"):
+        await engine_over(db, ScriptedWriter({}, revise=True)).build(
+            Request(TYPE, plan_version_id="LPV-OTHER-1", content_id=first.saved_as, feedback="x")
+        )
 
 
 async def test_a_draft_the_writer_leaves_unfinished_is_never_submitted(db) -> None:  # type: ignore[no-untyped-def]

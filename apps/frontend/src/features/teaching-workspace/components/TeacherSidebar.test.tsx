@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   scope: { lessonPeriodId: null as unknown, resolving: false },
   scheme: undefined as unknown,
   waiting: {},
+  recentChats: [] as { href: string; key: string; lesson: string; title: string }[],
 }));
 
 vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
@@ -47,6 +48,7 @@ vi.mock("../context/TeachingWorkspaceContext", () => ({
   }),
 }));
 vi.mock("../hooks/useLessonScope", () => ({ useLessonScope: () => state.scope }));
+vi.mock("@/features/class-home/hooks/useRecentChats", () => ({ useRecentChats: () => state.recentChats }));
 vi.mock("../hooks/useWaitingByClass", () => ({ useWaitingByClass: () => state.waiting }));
 vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
   useSchemeOfWork: () => ({ data: state.scheme }),
@@ -80,6 +82,7 @@ beforeEach(() => {
   state.workspaces = [WORKSPACE];
   state.currentWorkspace = WORKSPACE;
   state.role = "teacher";
+  state.recentChats = [];
   state.scope = { lessonPeriodId: null, resolving: false };
   state.scheme = undefined;
   state.waiting = {};
@@ -259,4 +262,15 @@ it("switches class without moving a teacher who is not on a list page", () => {
   fireEvent.click(screen.getByRole("button", { name: /JSS1 · English/ }));
   expect(state.setWorkspace).toHaveBeenCalledWith(ENGLISH);
   expect(screen.getByTestId("where").textContent).toBe("/app/learners");
+});
+
+it("lists the recent chats under the pages, the open chat marked", () => {
+  state.recentChats = [
+    { key: "a", title: "Slides for Monday", lesson: "Fractions", href: "/app/lessons/L1/chats/a" },
+    { key: "b", title: "Class test", lesson: "Decimals", href: "/app/lessons/L2/chats/b" },
+  ];
+  render(tree("/app/lessons/L2/chats/b"));
+  expect(screen.getByText("Recent chats")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Class test · Decimals" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Slides for Monday · Fractions" }).getAttribute("aria-current")).toBeNull();
 });

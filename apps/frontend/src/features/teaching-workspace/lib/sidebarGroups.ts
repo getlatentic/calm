@@ -1,5 +1,6 @@
 import { BookOpenIcon, HouseIcon, UsersIcon } from "lucide-react";
 
+import type { RecentChatRow } from "@/features/class-home/lib/recentChatRows";
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 import type { NavGroup } from "@/shared/components/workspace/SidebarNav";
 
@@ -50,6 +51,21 @@ export function pageGroup(pathname: string, inChat: boolean, learnerCount: numbe
       icon: page.icon,
       count: page.href.endsWith("/learners") ? learnerCount : undefined,
       active: !inChat && [page.href, ...page.under].some((path) => isUnder(pathname, path)),
+    })),
+  };
+}
+
+/** The teacher's latest chats, each opening that chat and naming its lesson, since chats are often named alike; the open one is marked. None, no group. */
+export function recentChatsGroup(rows: RecentChatRow[], pathname: string): NavGroup | null {
+  if (rows.length === 0) {
+    return null;
+  }
+  return {
+    heading: "Recent chats",
+    items: rows.map((row) => ({
+      label: `${row.title} · ${row.lesson}`,
+      href: row.href,
+      active: pathname === row.href,
     })),
   };
 }

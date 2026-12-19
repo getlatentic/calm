@@ -248,6 +248,21 @@ def test_a_material_made_from_an_earlier_version_names_the_steps_that_changed() 
     assert board.rows[0].made_from == "V1"
 
 
+def test_a_rewrite_under_the_current_version_clears_what_the_plan_change_marked() -> None:
+    v2_steps = [STEPS[0], _step("core", "Order by LCD, then compare."), _step("new", "Practise.")]
+    v2 = _version("V2", PlanVersionStatus.APPROVED, 4, v2_steps)
+    drafts = [
+        _draft("D1", "slide-deck", {"intro": SLIDES_PART}, saved_as="AT-SL", hour=1),
+        _draft("D2", "slide-deck", {"intro": SLIDES_PART}, saved_as="AT-SL", hour=2, version="V2"),
+    ]
+    saved = {"AT-SL": SavedMaterial("AT-SL", 2, rejected=False)}
+
+    board = project_board([V1, v2], drafts, saved, TYPES, working_chats=WRITING)
+
+    assert board.changed_steps == []
+    assert (board.rows[0].made_from, board.rows[0].version) == ("V2", 2)
+
+
 def test_a_draft_on_a_newer_version_than_the_current_one_is_not_shown() -> None:
     newer = _version("V2", PlanVersionStatus.DRAFT, 6, STEPS)
     drafts = [_draft("D1", "slide-deck", {}, status="open", version="V2")]
