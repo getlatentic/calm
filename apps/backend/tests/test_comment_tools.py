@@ -90,16 +90,25 @@ class _Reviser:
 
 @asynccontextmanager
 async def _server(db: AsyncSession, reviser: _Reviser) -> AsyncIterator[tuple[Client, CommentDesk]]:
+    # One session cannot serve two calls at once, so the calls that use the database take turns.
+    # The stand-in agent never touches the database, so the desk's own turns need no such wait.
+    turn = asyncio.Lock()
+
     @asynccontextmanager
-    async def same_session() -> AsyncIterator[AsyncSession]:
+    async def one_at_a_time() -> AsyncIterator[AsyncSession]:
+        async with turn:
+            yield db
+
+    @asynccontextmanager
+    async def unshared() -> AsyncIterator[AsyncSession]:
         yield db
 
-    desk = CommentDesk(lambda: reviser, same_session, WaitingMessages("content", same_session))
+    desk = CommentDesk(lambda: reviser, unshared, WaitingMessages("content", one_at_a_time))
     server = build_content_mcp(
         drafting=build_content_drafting(),
         content=build_content_service,
         catalogue=build_content_catalogue,
-        sessions=same_session,
+        sessions=one_at_a_time,
         comments=desk,
     )
     with as_the_app():
