@@ -19,6 +19,7 @@ from calm.json_types import JsonObject
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.waiting_messages import end_waiting
 from app.domains.artefact_revision.models.revision import ChatEvent, RevisionThread
 from app.shared.time import utc_now
 
@@ -45,11 +46,16 @@ class ChatFeed:
         self._watchers: dict[str, set[asyncio.Queue[StoredEvent]]] = {}
 
     async def record(self, thread_id: str, kind: str, data: JsonObject) -> StoredEvent:
-        """Keep an event in the chat's transcript, and hand it to the watchers."""
+        """Keep an event in the chat's transcript, and hand it to the watchers.
+
+        A user message begins the waiting message its turn answers, if a desk began one.
+        """
         async with self._sessions() as db:
             thread_db_id = await self._thread(db, thread_id)
             event = ChatEvent(thread_db_id=thread_db_id, kind=kind, data=data, created_at=utc_now())
             db.add(event)
+            if kind == "user_message":
+                await end_waiting(db)
             await db.commit()
             stored = StoredEvent(event.seq, kind, data, event.created_at)
         self._hand_out(thread_id, stored)

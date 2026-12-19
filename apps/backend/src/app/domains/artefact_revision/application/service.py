@@ -18,6 +18,7 @@ from app.domains.artefact_revision.application.executor import (
     RevisionExecutionOutcome,
     RevisionExecutor,
 )
+from app.domains.artefact_revision.application.waiting_messages import end_waiting
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
 from app.shared.concluded import ConcludedLessonError
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -338,6 +339,8 @@ class ArtefactRevisionService:
             created_at=utc_now(),
         )
         db.add(turn)
+        # A kind whose turn keeps no user message ends its waiting message with the turn.
+        await end_waiting(db)
         try:
             await db.commit()
         except IntegrityError as exc:

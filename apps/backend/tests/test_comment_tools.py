@@ -17,10 +17,13 @@ from calm.engine.loop import Request, WriterStoppedError
 from calm.engine.tools import text_of
 from calm.json_types import JsonObject
 from mcp import Client
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.waiting_messages import WaitingMessages
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.domains.artefact_revision.models.waiting_message import ChatWaitingMessage
 from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure import wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -91,7 +94,7 @@ async def _server(db: AsyncSession, reviser: _Reviser) -> AsyncIterator[tuple[Cl
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    desk = CommentDesk(lambda: reviser, same_session)
+    desk = CommentDesk(lambda: reviser, same_session, WaitingMessages("content", same_session))
     server = build_content_mcp(
         drafting=build_content_drafting(),
         content=build_content_service,
@@ -250,7 +253,7 @@ async def test_a_caller_who_has_not_signed_in_is_refused(db: AsyncSession) -> No
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    desk = CommentDesk(lambda: _Reviser(), same_session)
+    desk = CommentDesk(lambda: _Reviser(), same_session, WaitingMessages("content", same_session))
     server = build_content_mcp(
         drafting=build_content_drafting(),
         content=build_content_service,
@@ -286,7 +289,9 @@ async def test_comments_reach_one_kept_agent_and_each_saves_the_next_version(
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    desk = CommentDesk(build_content_service, same_session)
+    desk = CommentDesk(
+        build_content_service, same_session, WaitingMessages("content", same_session)
+    )
     server = build_content_mcp(
         drafting=build_content_drafting(),
         content=build_content_service,
@@ -339,9 +344,9 @@ async def test_a_closing_desk_lets_the_turn_under_way_finish_and_begins_no_other
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    desk = CommentDesk(lambda: reviser, same_session)
+    desk = CommentDesk(lambda: reviser, same_session, WaitingMessages("content", same_session))
     for text in ("under way", "waiting"):
-        desk.take("C-1", Comment(text, None, None))
+        await desk.take("C-1", Comment(text, None, None))
     await asyncio.sleep(0.01)
 
     desk.stop_taking()
@@ -365,3 +370,21 @@ async def test_a_chat_with_too_many_waiting_says_why_through_the_tool(db: AsyncS
         )
 
     assert refused.is_error and "Wait for it to answer" in text_of(refused)
+
+
+async def test_a_chat_that_is_not_on_the_content_is_refused_and_nothing_is_kept(
+    db: AsyncSession,
+) -> None:
+    content_id = await _content(db)
+    async with _server(db, _Reviser()) as (client, _desk):
+        commented = await client.call_tool(
+            "comment_on_content",
+            {"content_id": content_id, "comment": "Shorter.", "chat_id": "RVT-" + "x" * 80},
+        )
+        state = await client.call_tool(
+            "conversation_state", {"content_id": content_id, "chat_id": "RVT-none"}
+        )
+
+    kept = await db.scalar(select(func.count()).select_from(ChatWaitingMessage))
+    assert commented.is_error and state.is_error
+    assert kept == 0

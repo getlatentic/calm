@@ -13,10 +13,11 @@ from calm.json_types import JsonObject
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.service import ContentService
-from app.domains.content_engine.application.comments import Comment, CommentDesk
+from app.domains.content_engine.application.comments import Comment, CommentDesk, desk_chat
 from app.domains.content_engine.mcp.caller import APP, caller, permit
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload
@@ -38,6 +39,15 @@ def _highlight(
     if selected_text and selected_text.strip():
         kept["selected_text"] = selected_text.strip()
     return kept or None
+
+
+async def _desk_key(
+    db: AsyncSession, service: ContentService, content_id: str, chat_id: str | None
+) -> str | None:
+    """The desk's name for the chat ``chat_id`` names on the content, refused if there is none."""
+    if chat_id is None:
+        return None
+    return desk_chat(await refusing(service.chat(db, content_id, chat_id)))
 
 
 def add_comment_tools(
@@ -74,9 +84,12 @@ def add_comment_tools(
                 permit(db, signed_in, "revise", plan_version_id=record.plan_version_id, obj=_REVISE)
             )
             by = signed_in.actor.display_name if signed_in.actor is not None else APP
+            desk_key = await _desk_key(db, content(), content_id, chat_id)
         try:
-            waiting = comments.take(
-                content_id, Comment(text, _highlight(unit_id, path, selected_text), by), chat_id
+            waiting = await comments.take(
+                content_id,
+                Comment(text, _highlight(unit_id, path, selected_text), by),
+                desk_key,
             )
         except ContentError as error:
             raise ToolError(error.detail) from error
@@ -97,11 +110,12 @@ def add_comment_tools(
             record = await refusing(service.record(db, content_id))
             await refusing(permit(db, signed_in, "read", plan_version_id=record.plan_version_id))
             turns = await refusing(service.revisions(db, content_id))
+            desk_key = await _desk_key(db, service, content_id, chat_id)
         return {
             "content_id": content_id,
             "version": record.version,
             "review_status": record.review_status,
-            **comments.standing(content_id, chat_id),
+            **comments.standing(content_id, desk_key),
             "turns": [
                 {
                     "turn_number": turn.turn_number,

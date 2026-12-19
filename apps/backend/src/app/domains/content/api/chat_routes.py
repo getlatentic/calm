@@ -25,7 +25,7 @@ from app.domains.content.infrastructure.wiring import (
     LIVE_CONVERSATIONS,
     build_content_service,
 )
-from app.domains.content_engine.application.comments import Comment
+from app.domains.content_engine.application.comments import Comment, desk_chat
 from app.domains.users.api.guest_routes import counts_as_guest_ask
 from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
@@ -53,7 +53,7 @@ class ChatResponse(BaseModel):
             title=chat.title,
             created_by=chat.created_by,
             created_at=chat.created_at,
-            working=bool(COMMENT_DESK.standing(content_id, _desk_chat(chat)).get("working")),
+            working=bool(COMMENT_DESK.standing(content_id, desk_chat(chat)).get("working")),
         )
 
 
@@ -83,11 +83,6 @@ class Stopped(BaseModel):
     stopped: bool
     #: How many messages that had not begun were dropped.
     dropped: int
-
-
-def _desk_chat(chat: ChatRecord) -> str | None:
-    """The comment desk names the content's own chat by leaving the chat out."""
-    return None if chat.slot == 0 else chat.chat_id
 
 
 def _raise(error: ContentError) -> NoReturn:
@@ -178,7 +173,7 @@ async def send_message(
     }
     comment = Comment(body.text.strip(), highlight or None, actor.display_name, body.base_version)
     try:
-        return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+        return Accepted(waiting=await COMMENT_DESK.take(content_id, comment, desk_chat(chat)))
     except ContentError as error:
         _raise(error)
 
@@ -200,8 +195,13 @@ async def stop_chat(
         chat = await build_content_service().chat(db, content_id, chat_id)
     except ContentError as error:
         _raise(error)
-    dropped = COMMENT_DESK.drop_waiting(content_id, _desk_chat(chat))
-    return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat.chat_id), dropped=dropped)
+    # Dropping first holds the next waiting comment back, so stopping the turn cannot start it.
+    dropping = COMMENT_DESK.drop_waiting(content_id, desk_chat(chat))
+    try:
+        stopped = await LIVE_CONVERSATIONS.stop(chat.chat_id)
+    finally:
+        dropped = await dropping
+    return Stopped(stopped=stopped, dropped=dropped)
 
 
 @router.get("/{content_id}/chats/{chat_id}/events")

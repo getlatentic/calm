@@ -373,7 +373,7 @@ async def test_lesson_chats_are_listed_started_and_written_to_over_http(
     taken: list[tuple[str, Comment, str | None]] = []
 
     class _Desk:
-        def take(self, lesson: str, comment: Comment, chat: str | None = None) -> int:
+        async def take(self, lesson: str, comment: Comment, chat: str | None = None) -> int:
             taken.append((lesson, comment, chat))
             return len(taken)
 
@@ -430,7 +430,7 @@ async def test_a_chat_with_no_name_is_named_for_its_first_message_over_http(
     await seed_period(db)
 
     class _Desk:
-        def take(self, lesson: str, comment: Comment, chat: str | None = None) -> int:
+        async def take(self, lesson: str, comment: Comment, chat: str | None = None) -> int:
             return 1
 
         def standing(self, lesson: str, chat: str | None = None) -> JsonObject:

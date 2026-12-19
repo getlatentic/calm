@@ -202,7 +202,7 @@ async def send_message(
     highlight: JsonObject | None = {ATTACHED: list(attached)} if attached else None
     comment = Comment(body.text.strip(), highlight, actor.display_name)
     try:
-        return Accepted(waiting=LESSON_DESK.take(lesson, comment, chat_id))
+        return Accepted(waiting=await LESSON_DESK.take(lesson, comment, chat_id))
     except ContentError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
@@ -220,8 +220,13 @@ async def stop_chat(
     """
     lesson = await owned_lesson(actor, db, lesson_id)
     await _chat(build_lesson_chat_service(), db, lesson, chat_id)
-    dropped = LESSON_DESK.drop_waiting(lesson, chat_id)
-    return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat_id), dropped=dropped)
+    # Dropping first holds the next waiting comment back, so stopping the turn cannot start it.
+    dropping = LESSON_DESK.drop_waiting(lesson, chat_id)
+    try:
+        stopped = await LIVE_CONVERSATIONS.stop(chat_id)
+    finally:
+        dropped = await dropping
+    return Stopped(stopped=stopped, dropped=dropped)
 
 
 @router.get("/{lesson_id}/chats/{chat_id}/events")

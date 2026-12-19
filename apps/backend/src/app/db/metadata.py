@@ -6,7 +6,7 @@
 # registration imports below as re-exported so they are not flagged unused).
 
 from app.db.base import Base
-from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
+from app.domains.artefact_revision.models import ChatWaitingMessage, RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
 from app.domains.artefacts.core.infrastructure.models import (
     ArtefactPlan,
@@ -99,6 +99,7 @@ from app.infra.progress import ProgressEvent
 __all__ = [
     "AcademicYear",
     "ArtefactPlan",
+    "ChatWaitingMessage",
     "ContentApproval",
     "ContentDraftRecord",
     "ContentSpecificationRecord",
