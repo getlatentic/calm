@@ -142,7 +142,7 @@ describe("boardViewOf", () => {
     }
     expect(view.columns.map((column) => column.changed)).toEqual([true, false, false]);
     expect(view.rows[0]?.cells[0]?.cell).toMatchObject({ kind: "done", changed: true });
-    expect(view.status).toEqual({ label: "Plan changed", tone: "amber" });
+    expect(view.status).toEqual({ label: "Materials out of date", tone: "amber" });
   });
 });
 
