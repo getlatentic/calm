@@ -1,4 +1,4 @@
-import { SquarePenIcon } from "lucide-react";
+import { MessageSquarePlusIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 
@@ -8,13 +8,14 @@ const BUTTON = {
   "aria-label": "New chat",
   title: "New chat",
   "data-testid": "new-chat",
+  className: "text-muted-foreground hover:text-foreground",
 } as const;
 
 /** Starts a new chat about the lesson; the chats already had are in the sidebar. */
 export function NewChatButton({ onStart }: { onStart: () => void }) {
   return (
     <Button {...BUTTON} onClick={onStart}>
-      <SquarePenIcon aria-hidden="true" />
+      <MessageSquarePlusIcon aria-hidden="true" />
     </Button>
   );
 }

@@ -135,8 +135,9 @@ function NewsDot() {
 /** The pane's tab: its name, and whether it changed since she last looked. */
 type PaneTabLabel = { name: string; news: boolean };
 
-/** The tab in view stands out white against the grey row, as the header above it is. */
-const ON_TAB = "data-active:bg-card";
+/** Plain tabs on a rule: the one in view is underlined, and a focused one is shaded rather than framed. */
+const TAB =
+  "rounded-none text-[13px] focus-visible:border-transparent focus-visible:bg-muted/60 focus-visible:ring-0 focus-visible:outline-0 group-data-horizontal/tabs:after:bottom-0";
 
 /** On a phone: the header over the two tabs. */
 export function PhoneFrame({ children }: { children: ReactNode }) {
@@ -166,11 +167,11 @@ export function TwoTabs({
       value={value}
       onValueChange={(next) => onChange(next as "chat" | "pane")}
     >
-      <TabsList className="mx-4 mt-3 grid h-9 w-auto grid-cols-2">
-        <TabsTrigger className={ON_TAB} value="chat">
+      <TabsList className="grid h-10 w-full grid-cols-2 gap-0 rounded-none border-b p-0" variant="line">
+        <TabsTrigger className={TAB} value="chat">
           Chat
         </TabsTrigger>
-        <TabsTrigger className={ON_TAB} data-testid="chat-pane-tab" value="pane">
+        <TabsTrigger className={TAB} data-testid="chat-pane-tab" value="pane">
           {label.name}
           {label.news && <NewsDot />}
         </TabsTrigger>
