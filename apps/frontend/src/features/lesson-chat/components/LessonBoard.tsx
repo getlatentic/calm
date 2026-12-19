@@ -1,3 +1,4 @@
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { ErrorText, MutedText } from "@/shared/components/ui/Text";
 import { assertNever } from "@/shared/lib/assertNever";
@@ -128,7 +129,7 @@ export function LessonBoard({ lessonId, making }: { lessonId: string; making: Bo
     case "board":
       return <BoardScreen board={view} making={making} screen={screen} title={title} />;
     case "loading":
-      return <MutedText>Reading the lesson…</MutedText>;
+      return <ContentSkeleton label="Reading the lesson" lines={5} />;
     case "noPlan":
       return <NoPlan busy={making.busy} onMake={making.onMake} />;
     case "writing":

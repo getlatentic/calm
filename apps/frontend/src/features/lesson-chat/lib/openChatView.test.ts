@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LessonChat } from "../api/lessonChats";
 import type { Material } from "./attachments";
 
-import { chatNameLookup, materialLabel, openedAt, paneStatusOf, waitingToRead } from "./openChatView";
+import { chatNameLookup, materialLabel, openedAt, paneShown, paneStatusOf, waitingToRead } from "./openChatView";
 
 const material = (over: Partial<Material>): Material => ({
   contentId: "m1",
@@ -67,5 +67,29 @@ describe("chatNameLookup", () => {
 
   it("has no name for a chat that is not listed", () => {
     expect(chatNameLookup(chats)("C9")).toBeNull();
+  });
+});
+
+describe("paneShown", () => {
+  const lesson = { closed: false, hasContent: false, reading: false, stored: true };
+
+  it("shows a lesson that has a plan or a material", () => {
+    expect(paneShown({ ...lesson, hasContent: true })).toBe(true);
+  });
+
+  it("keeps the room for a stored chat while its lesson is read, so the page does not rearrange", () => {
+    expect(paneShown({ ...lesson, reading: true })).toBe(true);
+  });
+
+  it("holds nothing for a new chat while its lesson is read", () => {
+    expect(paneShown({ ...lesson, reading: true, stored: false })).toBe(false);
+  });
+
+  it("shows nothing once a lesson turns out to have nothing", () => {
+    expect(paneShown(lesson)).toBe(false);
+  });
+
+  it("stays shut after she closed it", () => {
+    expect(paneShown({ ...lesson, closed: true, hasContent: true })).toBe(false);
   });
 });

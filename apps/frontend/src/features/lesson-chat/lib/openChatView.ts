@@ -10,6 +10,18 @@ export const waitingToRead = (materials: readonly Material[]): number =>
 /** What the materials pane says beside its title: how many wait to be read; nothing when none do. */
 export const paneStatusOf = (waiting: number): null | string => (waiting > 0 ? `${waiting} to read` : null);
 
+/**
+ * Whether the lesson sits beside the chat. A lesson that has something to show is, and so is one
+ * still being read when the chat is a stored one: that chat is about a lesson with a plan, so the
+ * room is kept and the page does not rearrange itself when the board arrives.
+ */
+export const paneShown = (lesson: {
+  closed: boolean;
+  hasContent: boolean;
+  reading: boolean;
+  stored: boolean;
+}): boolean => (lesson.hasContent || (lesson.stored && lesson.reading)) && !lesson.closed;
+
 export const materialLabel = (materials: readonly Material[], contentId: string): string | undefined =>
   materials.find((m) => m.contentId === contentId)?.label;
 

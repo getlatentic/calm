@@ -21,7 +21,7 @@ export function useOpenChatScreen(lessonId: string, chatId: null | string) {
   const router = useRouter();
   const chats = useLessonChats(lessonId);
   const { materials, toMake, isLoading } = useLessonMaterials(lessonId);
-  const pane = useLessonPane(lessonId, { isLoading, list: materials });
+  const pane = useLessonPane(lessonId, { isLoading, list: materials }, chatId !== null);
   const [open, setOpen] = useState<Attached | null>(null);
   // Only a material she opened herself goes with her next message; one the chat showed does not.
   const [openedByHer, setOpenedByHer] = useState(false);
