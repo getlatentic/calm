@@ -7,7 +7,7 @@ OpenCode's prompt plugin brings it, rather than as JSON the model writes in its 
 from __future__ import annotations
 
 import secrets
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -32,6 +32,9 @@ class Answer:
     """What the tool was last called with; nothing until it is called."""
 
     arguments: JsonObject | None = None
+    #: Awaited once a call is kept, before its result goes back to the agent, so the agent's
+    #: turn can be stopped while the call is still in flight.
+    on_given: Callable[[], Awaitable[None]] | None = None
 
 
 def answer_server(tool: Tool, schema: type[BaseModel], answer: Answer) -> Server:
@@ -57,6 +60,8 @@ def answer_server(tool: Tool, schema: type[BaseModel], answer: Answer) -> Server
             reason = f"Error: the answer does not match the tool's schema: {error}"
             return CallToolResult(content=[TextContent(type="text", text=reason)], is_error=True)
         answer.arguments = arguments
+        if answer.on_given is not None:
+            await answer.on_given()
         return CallToolResult(content=[TextContent(type="text", text="Recorded.")])
 
     return Server("answer", on_list_tools=list_tools, on_call_tool=call_tool)

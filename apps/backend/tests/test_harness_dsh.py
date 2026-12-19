@@ -7,6 +7,7 @@ checker's answer through its one tool, and the tokens recorded for every model c
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import shutil
@@ -15,6 +16,8 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from acp.client.connection import ClientSideConnection
+from acp.schema import ToolCallProgress
 from calm.engine.loop import RESUMES, CheckerStoppedError, EngineIncompleteError, Request
 from calm.engine.tools import Source, mounted
 from calm.plugins.skills import Skill, SkillFile
@@ -24,6 +27,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.app_engine import app_engine
+from app.domains.content_engine.infrastructure.harness import acp
+from app.domains.content_engine.infrastructure.harness.acp import _Listener
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
@@ -149,6 +154,82 @@ async def test_a_valid_answer_on_the_last_allowed_model_call_is_kept() -> None:
 
     assert found == ["s1 has no example"]
     assert len(stub.requests) == CHECKER_STEPS
+
+
+async def test_a_checker_makes_no_model_call_after_its_verdict_however_late_updates_come(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The verdict ends the turn even when dsh's report that the tool call ended comes late."""
+    heard = _Listener.session_update
+
+    async def late(self: _Listener, session_id: str, update: object, **kwargs: object) -> None:
+        if isinstance(update, ToolCallProgress):
+            await asyncio.sleep(1)
+        await heard(self, session_id, update, **kwargs)
+
+    monkeypatch.setattr(_Listener, "session_update", late)
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any(m["role"] == "tool" for m in body["messages"]):
+            return answer("Done.")
+        return tool_call(_tools(body)[0], {"errors": ["s1 has no example"]})
+
+    with stub_model(reply) as (stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await checker.errors({}, {}, {})
+
+    assert found == ["s1 has no example"]
+    assert len(stub.requests) == 1
+
+
+async def test_a_verdict_stands_when_the_agent_never_confirms_the_cancel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def never(self: ClientSideConnection, **kwargs: object) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(acp, "_CANCEL_SECONDS", 0.2)
+    monkeypatch.setattr(ClientSideConnection, "list_sessions", never)
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any(m["role"] == "tool" for m in body["messages"]):
+            return answer("Done.")
+        return tool_call(_tools(body)[0], {"errors": ["s1 has no example"]})
+
+    with stub_model(reply) as (stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await asyncio.wait_for(checker.errors({}, {}, {}), timeout=60)
+
+    assert found == ["s1 has no example"]
+    assert len(stub.requests) == 1
+
+
+async def test_a_verdict_cancels_the_turn_and_then_waits_for_the_agent_to_take_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    order: list[str] = []
+    cancel, listed = _Listener.cancel, ClientSideConnection.list_sessions
+
+    async def cancelling(self: _Listener, session_id: str) -> None:
+        order.append("cancel")
+        await cancel(self, session_id)
+
+    async def listing(self: ClientSideConnection, **kwargs: object) -> object:
+        order.append("barrier")
+        return await listed(self)
+
+    monkeypatch.setattr(_Listener, "cancel", cancelling)
+    monkeypatch.setattr(ClientSideConnection, "list_sessions", listing)
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any(m["role"] == "tool" for m in body["messages"]):
+            return answer("Done.")
+        return tool_call(_tools(body)[0], {"errors": []})
+
+    with stub_model(reply) as (_stub, base_url):
+        await DshChecker(DshModel("stub-model", base_url, "k")).errors({}, {}, {})
+
+    assert order[:2] == ["cancel", "barrier"]
 
 
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:

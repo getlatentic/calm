@@ -3,12 +3,14 @@
 The SDK runs the connection. What is kept here is what this client decides: the agent has
 no file system or terminal of the client's, it may run the tools it is given (they are the
 engine's own), what it says is kept, and its turn is cancelled once it has made as many
-model calls as the loop allows, or once the answer it was asked for has come.
+model calls as the loop allows, or as soon as the answer it was asked for has come.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable, Mapping
+import asyncio
+import logging
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,13 +46,23 @@ from acp.schema import (
     WaitForTerminalExitResponse,
     WriteTextFileResponse,
 )
+from pydantic import ValidationError
 
+from app.domains.content_engine.infrastructure.harness.answer_tool import Answer
 from app.domains.content_engine.infrastructure.harness.programs import resolved
 
 #: ACP lines carry whole prompts and tool results.
 _LINE_LIMIT = 16 * 1024 * 1024
 #: How much of the agent's error output an error quotes.
 _ERROR_TAIL = 2000
+#: How long the agent has to start, or to open a session.
+_OPEN_SECONDS = 120.0
+#: How long one prompt's turn may run.
+_TURN_SECONDS = 3600.0
+#: How long the agent has to take a cancel; past it, the verdict stands and a model call may follow.
+_CANCEL_SECONDS = 15.0
+
+_log = logging.getLogger(__name__)
 
 
 class AcpError(RuntimeError):
@@ -68,7 +80,6 @@ class Turn:
     """What one prompt came to: why it stopped, what the agent said, and its model calls."""
 
     model_calls_allowed: int
-    done: Callable[[], bool]
     stop_reason: str = ""
     said: list[str] = field(default_factory=list)
     model_calls: int = 0
@@ -83,13 +94,12 @@ class Turn:
         return "".join(self.said).strip()
 
     def over(self) -> bool:
-        """Whether the turn should be cancelled now.
+        """Whether the turn has spent its model calls and should be cancelled now.
 
         The agent reports a model call before it runs that call's tools, so the last allowed
         call's tools are let finish: its answer may be one.
         """
-        spent = self.ran_at_the_limit and not self.running
-        return spent or self.done()
+        return self.ran_at_the_limit and not self.running
 
 
 class _Listener(Client):
@@ -120,8 +130,19 @@ class _Listener(Client):
         elif isinstance(update, UsageUpdate):
             # The agent reports its context use once after each model call.
             turn.model_calls += 1
-        if turn.over() and not turn.cancelled and self.agent is not None:
-            turn.cancelled = True
+        if turn.over():
+            try:
+                await self.cancel(session_id)
+            except (TimeoutError, OSError):
+                _log.warning("the agent did not take the limit's cancel of %s", session_id)
+
+    async def cancel(self, session_id: str) -> None:
+        """Cancel the turn under way, once."""
+        turn = self.turn
+        if turn is None or turn.cancelled or self.agent is None:
+            return
+        turn.cancelled = True
+        async with asyncio.timeout(_CANCEL_SECONDS):
             await self.agent.cancel(session_id=session_id)
 
     async def request_permission(
@@ -211,16 +232,38 @@ class AcpAgent:
     def failed(self, doing: str, error: Exception) -> AcpError:
         """An error naming what failed, with the tail of what the agent wrote to stderr."""
         said = self._errors.read_text(encoding="utf-8", errors="replace")[-_ERROR_TAIL:]
-        return AcpError(f"the agent failed during {doing}: {error}; it said: {said}")
+        reason = str(error) or type(error).__name__
+        return AcpError(f"the agent failed during {doing}: {reason}; it said: {said}")
 
     async def new_session(self, cwd: Path, servers: tuple[HttpMcpServer, ...] = ()) -> str:
         try:
-            opened = await self._connection.new_session(
-                cwd=str(cwd.resolve()), mcp_servers=[*servers]
-            )
+            async with asyncio.timeout(_OPEN_SECONDS):
+                opened = await self._connection.new_session(
+                    cwd=str(cwd.resolve()), mcp_servers=[*servers]
+                )
         except Exception as error:
             raise self.failed("session/new", error) from error
         return opened.session_id
+
+    async def _cancelled(self, session_id: str, turn_over: asyncio.Event) -> None:
+        """Cancel the turn, and return once the agent has taken the cancel.
+
+        A cancel is a notification, with no reply. dsh aborts the turn as it handles the cancel,
+        before it reads anything after it, so the turn ends, and the run closes the connection,
+        before the request sent after the cancel is answered; either shows the cancel was taken. Any
+        reply, an error or one the SDK cannot read included, shows it too: a tool result sent back
+        after that cannot start another model call. This runs inside the answer tool's call, so a
+        failure is logged, not raised: the verdict is kept either way.
+        """
+        try:
+            async with asyncio.timeout(_CANCEL_SECONDS):
+                await self._listener.cancel(session_id)
+                await self._connection.list_sessions()
+        except (RequestError, ValidationError):
+            return
+        except (TimeoutError, OSError):
+            if not turn_over.is_set():
+                _log.warning("the agent did not take the cancel of %s", session_id, exc_info=True)
 
     async def prompt(
         self,
@@ -228,21 +271,28 @@ class AcpAgent:
         text: str,
         *,
         model_calls: int,
-        done: Callable[[], bool] = lambda: False,
+        answer: Answer | None = None,
     ) -> Turn:
-        """One prompt's turn, cancelled after ``model_calls`` model calls or once ``done``.
+        """One prompt's turn, cancelled after ``model_calls`` model calls or once ``answer`` comes.
 
-        ``done`` is asked after every update the agent sends, such as a tool call's end.
+        The turn is cancelled from inside the answer tool's call, before its result goes back.
         """
-        turn = self._listener.turn = Turn(model_calls, done)
+        turn = self._listener.turn = Turn(model_calls)
+        turn_over = asyncio.Event()
+        if answer is not None:
+            answer.on_given = lambda: self._cancelled(session_id, turn_over)
         try:
-            answered = await self._connection.prompt(
-                session_id=session_id, prompt=[text_block(text)]
-            )
+            async with asyncio.timeout(_TURN_SECONDS):
+                answered = await self._connection.prompt(
+                    session_id=session_id, prompt=[text_block(text)]
+                )
         except Exception as error:
             raise self.failed("session/prompt", error) from error
         finally:
+            turn_over.set()
             self._listener.turn = None
+            if answer is not None:
+                answer.on_given = None
         turn.stop_reason = str(answered.stop_reason)
         return turn
 
@@ -268,9 +318,10 @@ async def launched(
         ) as (connection, _process):
             agent = AcpAgent(connection, listener, errors)
             try:
-                await connection.initialize(
-                    protocol_version=PROTOCOL_VERSION, client_capabilities=capabilities
-                )
+                async with asyncio.timeout(_OPEN_SECONDS):
+                    await connection.initialize(
+                        protocol_version=PROTOCOL_VERSION, client_capabilities=capabilities
+                    )
             except Exception as error:
                 raise agent.failed("initialize", error) from error
             yield agent
