@@ -23,6 +23,7 @@ it("names the chat, its lesson and when, and opens that chat", () => {
     {
       key: "RVT-1",
       title: "Slides for Monday",
+      lesson: "Millions and billions",
       detail: "Millions and billions · 2 h ago",
       href: "/app/lessons/lesson-1/chats/RVT-1",
     },

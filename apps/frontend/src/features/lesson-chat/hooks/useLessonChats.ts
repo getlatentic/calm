@@ -4,6 +4,7 @@ import {
   type Attachment,
   lessonChatsKey,
   listLessonChats,
+  recentChatsKey,
   sendLessonMessage,
   startLessonChat,
   stopLessonChat,
@@ -33,9 +34,10 @@ export function useSendLessonMessage(lessonId: string) {
   return useMutation({
     mutationFn: ({ chatId, text, attached }: { attached: readonly Attachment[]; chatId: string; text: string }) =>
       sendLessonMessage(lessonId, chatId, text, attached),
-    // The first message names the chat.
+    // The first message names the chat, so it joins the recent ones.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: lessonChatsKey(lessonId) });
+      void queryClient.invalidateQueries({ queryKey: recentChatsKey });
     },
   });
 }
