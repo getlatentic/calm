@@ -13,6 +13,9 @@ export const lessonChatPath = (lessonPeriodId: string, type: string = PLAN_TYPE)
 /** The address parameter that opens a lesson chat with something already asked of the agent. */
 export const ASK = "ask";
 
+/** The place of a chat not yet stored: it is stored when its first message is sent. */
+export const DRAFT_CHAT = "new";
+
 /** A chat about the whole lesson, whose agent makes and changes any of its materials. */
 export const lessonChatsPath = (lessonPeriodId: string, chatId?: string): string => {
   const chats = `/app/lessons/${encodeURIComponent(lessonPeriodId)}/chats`;

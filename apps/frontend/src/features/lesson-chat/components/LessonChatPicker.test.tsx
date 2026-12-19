@@ -21,7 +21,6 @@ const picker = (chats: LessonChat[], selected: null | string, onStart = vi.fn(),
     <LessonChatPicker
       choices={{ chats, selected, labelOf: () => undefined, onSelect: vi.fn() }}
       isEmpty={isEmpty}
-      starting={false}
       onStart={onStart}
     />,
   );

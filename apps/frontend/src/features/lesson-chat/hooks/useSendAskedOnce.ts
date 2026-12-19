@@ -3,8 +3,8 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { ASK, lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { useRouter, useSearchParams } from "@/shared/router";
 
-/** Sent here from a page that asks the agent for something: said once, then the address is clean. */
-export function useSendAskedOnce(lessonId: string, chatId: string, ask: (request: string) => unknown) {
+/** Sent here from a page that asks the agent for something: said once, then the address is clean; a new chat is opened by saying it. */
+export function useSendAskedOnce(lessonId: string, chatId: null | string, ask: (request: string) => unknown) {
   const router = useRouter();
   const asked = useSearchParams().get(ASK);
   const sent = useRef(false);
@@ -14,7 +14,9 @@ export function useSendAskedOnce(lessonId: string, chatId: string, ask: (request
     }
     sent.current = true;
     void ask(asked);
-    router.replace(lessonChatsPath(lessonId, chatId));
+    if (chatId !== null) {
+      router.replace(lessonChatsPath(lessonId, chatId));
+    }
   });
   useEffect(() => {
     if (asked !== null) {

@@ -110,12 +110,10 @@ export function LessonChatPicker({
   choices,
   isEmpty,
   onStart,
-  starting,
 }: {
   choices: ChatChoices;
   isEmpty: boolean;
   onStart: () => void;
-  starting: boolean;
 }) {
   const chats = listedChats(choices.chats, choices.selected);
   const parts = pickerParts(chats.length, isEmpty);
@@ -123,7 +121,7 @@ export function LessonChatPicker({
     <Row className="min-w-0" gap={1.5}>
       {parts.list && <ChatMenu {...choices} chats={chats} />}
       {parts.newChat && (
-        <Button {...NEW_CHAT_BUTTON} disabled={starting} onClick={onStart}>
+        <Button {...NEW_CHAT_BUTTON} onClick={onStart}>
           <SquarePenIcon aria-hidden="true" />
         </Button>
       )}

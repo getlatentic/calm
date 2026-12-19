@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ChatLayout } from "@/features/agent-chat/components/ChatLayout";
-import { ASK } from "@/features/agent-chat/lib/chatPaths";
+import { ASK, DRAFT_CHAT } from "@/features/agent-chat/lib/chatPaths";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { useSearchParams } from "@/shared/router";
 
@@ -12,7 +12,10 @@ import { useLessonHeading } from "../hooks/useLessonHeading";
 import { useOpenChatScreen } from "../hooks/useOpenChatScreen";
 import { useOpenLessonChat } from "../hooks/useOpenLessonChat";
 
-function OpenChat({ lessonId, chatId }: { chatId: string; lessonId: string }) {
+const storedChatId = (chatId: string): null | string => (chatId === DRAFT_CHAT ? null : chatId);
+
+/** `chatId` is null for a new chat, which is stored when its first message is sent. */
+function OpenChat({ lessonId, chatId }: { chatId: null | string; lessonId: string }) {
   const screen = useOpenChatScreen(lessonId, chatId);
   const heading = useLessonHeading(lessonId);
   useFoldSidebarBeside(screen.pane.shown);
@@ -52,7 +55,7 @@ function OpeningChat({ failed }: { failed: boolean }) {
 export function LessonChatPage({ lessonId, chatId }: { chatId: null | string; lessonId: string }) {
   const opening = useOpenLessonChat(lessonId, chatId);
   if (chatId !== null) {
-    return <OpenChat chatId={chatId} lessonId={lessonId} />;
+    return <OpenChat chatId={storedChatId(chatId)} lessonId={lessonId} />;
   }
   return <OpeningChat failed={opening.isError} />;
 }

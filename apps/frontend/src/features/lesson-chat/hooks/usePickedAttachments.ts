@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { type Attached, effectiveAttached, isAttached, toggled } from "../lib/attachments";
 
 /** What the next message attaches: what she picked by hand, else the material open beside the chat. */
-export function usePickedAttachments(chatId: string, open: Attached | null) {
+export function usePickedAttachments(chatId: null | string, open: Attached | null) {
   const [picked, setPicked] = useState<Attached[] | null>(null);
   const attached = effectiveAttached(picked, open);
 
