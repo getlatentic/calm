@@ -41,6 +41,9 @@ export function AgentLine({ children }: { children: ReactNode }) {
   return <li className="px-1 py-1 text-sm text-foreground">{children}</li>;
 }
 
+/** The notes sit in a box that scrolls once they run long. */
+const NOTES_BOX = "mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-muted/40 px-3 py-2";
+
 /** What the agent said along the way: one line to open, the rest kept out of the way. */
 export function MinorAgentLine({ children, summary }: { children: ReactNode; summary: string }) {
   return (
@@ -50,7 +53,9 @@ export function MinorAgentLine({ children, summary }: { children: ReactNode; sum
           <span className="truncate">{summary}</span>
           <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-data-[open]/minor:rotate-90" />
         </CollapsibleTrigger>
-        <CollapsibleContent className="mt-1 border-l-2 border-border pl-3">{children}</CollapsibleContent>
+        <CollapsibleContent>
+          <div className={NOTES_BOX}>{children}</div>
+        </CollapsibleContent>
       </Collapsible>
     </li>
   );

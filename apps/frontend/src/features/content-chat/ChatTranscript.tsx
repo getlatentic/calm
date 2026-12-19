@@ -149,7 +149,7 @@ function LineView({
     case "agent":
       return line.minor ? (
         <MinorAgentLine summary={minorSummary(line.text)}>
-          <RevisionSummary blocks text={line.text} onContentLink={context.onContentLink} />
+          <RevisionSummary blocks className="[&_p+p]:mt-2" text={line.text} onContentLink={context.onContentLink} />
         </MinorAgentLine>
       ) : (
         <AgentLine>
