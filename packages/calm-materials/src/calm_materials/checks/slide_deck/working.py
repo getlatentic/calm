@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator, Mapping
+from math import ceil
 
 from calm.text.latex_plain import plain_maths
 
@@ -20,6 +22,9 @@ _REASON_KEPT = 0.7
 _MIN_REASON_WORDS = 2
 #: A slide that is not a worked example holds this many points at most.
 _TEACHING_POINTS = LIMITS["teaching_points"]
+_LINES_PER_POINT = LIMITS["max_lines_per_point"]
+#: A worked slide's first point is the problem; the rest hold its working.
+_MAX_POINTS = LIMITS["max_points"]
 
 
 def _line_of(line: str) -> str:
@@ -105,3 +110,51 @@ def crowded_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
         for number, (_, points) in enumerate(slides_of(part), start=1)
         if len(points) > _TEACHING_POINTS and (unit.unit_id, number) not in worked
     ]
+
+
+#: Signs a slide may write for the note's, so ``10/2`` writes ``10 ÷ 2``.
+_SAME_SIGN = str.maketrans({"÷": "/", "×": "*", "·": "*", "−": "-", "–": "-", "—": "-"})
+
+
+def _written_form(text: str) -> str:
+    return "".join(plain_maths(text).split()).translate(_SAME_SIGN)
+
+
+def _points_of(lines: list[str], points: list[str]) -> list[int]:
+    """The working point that writes each line, read in order through the points.
+
+    A line is written where its text stands, so lines that share their numbers, as
+    ``2x = 13 - 3`` and ``2x = 10`` do, are still told apart. Each line is looked for from
+    the point that wrote the line before it; a line no point writes in the note's form
+    is not counted.
+    """
+    forms = [_written_form(point) for point in points]
+    placed: list[int] = []
+    point = 0
+    for line in map(_written_form, lines):
+        found = next((i for i in range(point, len(forms)) if line in forms[i]), None)
+        if found is not None:
+            placed.append(found)
+            point = found
+    return placed
+
+
+def _lines_allowed(line_count: int) -> int:
+    """Two lines to a point, or as many as the slide's working points need to hold them all."""
+    return max(_LINES_PER_POINT, ceil(line_count / (_MAX_POINTS - 1)))
+
+
+def packed_points(draft: Deck, note: Mapping[str, str]) -> list[str]:
+    """Each working point that writes more lines of the note's working than a class can follow."""
+    faults: list[str] = []
+    for step, _, number, points, lines in worked_slides(draft, note):
+        working = points[1:]
+        numbered = [_line_of(line) for line in lines if number_count(_line_of(line))]
+        allowed = _lines_allowed(len(numbered))
+        faults += [
+            f"{step}: slide {number}: the point {working[index][:_SHOWN]!r} writes {count} lines "
+            f"of the note's working; put at most {allowed} lines on a point, in order"
+            for index, count in sorted(Counter(_points_of(numbered, working)).items())
+            if count > allowed
+        ]
+    return faults
