@@ -4,6 +4,7 @@ import { MenuIcon, PanelRightOpenIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { useSidebar } from "@/shared/components/ui/sidebar";
+import { Link } from "@/shared/router";
 
 import type { LessonHeading } from "../lib/lessonHeading";
 
@@ -24,7 +25,13 @@ function HeadingText({ heading }: { heading: LessonHeading }) {
   return (
     <hgroup className="min-w-0 flex-1">
       <h1 className="truncate text-[15px] leading-tight font-semibold">{heading.title}</h1>
-      <p className="truncate text-xs text-muted-foreground">{heading.place}</p>
+      {heading.place && (
+        <p className="truncate text-xs text-muted-foreground">
+          <Link className="hover:text-foreground hover:underline" href="/app/chat">
+            {heading.place}
+          </Link>
+        </p>
+      )}
     </hgroup>
   );
 }
